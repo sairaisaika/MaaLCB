@@ -108,7 +108,14 @@ def collect_builds(get_node):
         keywords = KEEP
         if systems == 'choose':
             ticked = get_node(prefix + '_keywords').get('attach') or {}
-            keywords = sorted(key[3:] for key, on in ticked.items() if key.startswith('kw_') and on is True)
+            ticked = [key[3:] for key, on in ticked.items() if key.startswith('kw_') and on is True]
+            try:
+                text = get_node(prefix + '_keyword_order')['attach'].get('order', '')
+            except KeyError:
+                text = ''   # a pipeline packaged before the keyword order existed
+            from .keyword_order import ordered
+            # Most important first: the written order, then the other ticked keywords.
+            keywords = list(ordered(ticked, text))
         if order == 'custom':
             order = get_node(prefix + '_order_text')['attach'].get('order', '')
             if not isinstance(order, str) or not order.strip():
@@ -148,6 +155,7 @@ def apply_builds(directory, edits):
             # The run reads `formation_keywords` before `keywords` for the starting gift, so a
             # choice made here sets both: an imported value must not outrank what was ticked.
             fields['keywords'] = fields['formation_keywords'] = frozenset(keywords)
+            fields['keyword_order'] = tuple(keywords)
         if order == GAME:
             fields['deployment'] = ()
         elif order != KEEP:

@@ -21,29 +21,32 @@ ROOT = Path(__file__).resolve().parents[1]
 REVERSED = tuple(reversed(SINNERS))
 
 
-def nodes(slot=2, systems='keep', ticked=(), order='keep', text=''):
+def nodes(slot=2, systems='keep', ticked=(), order='keep', text='', keyword_order=''):
     """The option nodes as the framework hands them over after the ticked cases are merged."""
     prefix = f'Global_global_team_{slot}'
     chosen = {prefix + '_systems': dict(attach=dict(mode=systems)),
               prefix + '_keywords': dict(attach={'kw_' + word: True for word in ticked}),
               prefix + '_order': dict(attach=dict(mode=order)),
-              prefix + '_order_text': dict(attach=dict(order=text))}
+              prefix + '_order_text': dict(attach=dict(order=text)),
+              prefix + '_keyword_order': dict(attach=dict(order=keyword_order))}
 
     def get(name):
         if name in chosen:
             return chosen[name]
         if name.endswith('_keywords'):
             return dict(attach={})
-        if name.endswith('_order_text'):
-            return dict(attach=dict(order=''))
+        if name.endswith('_order_text') or name.endswith('_keyword_order'):
+            return dict(attach=dict(order=keyword_order if name.endswith('_keyword_order') else ''))
         return dict(attach=dict(mode='keep'))
     return get
 
 
 def test_any_number_of_systems_can_be_ticked_and_none_is_a_choice_too():
+    # Without a written order the ticked keywords keep the listed order (keyword_order.LISTED).
     assert collect_builds(nodes(systems='choose', ticked=('Tremor', 'Charge'))) == {
-        '2': dict(keywords=['Charge', 'Tremor'], order='keep')}
-    assert collect_builds(nodes(systems='choose', ticked=KEYWORDS))['2']['keywords'] == sorted(KEYWORDS)
+        '2': dict(keywords=['Tremor', 'Charge'], order='keep')}
+    from maalimbus.keyword_order import LISTED
+    assert collect_builds(nodes(systems='choose', ticked=KEYWORDS))['2']['keywords'] == list(LISTED)
     assert collect_builds(nodes(systems='choose'))['2']['keywords'] == []          # buy freely
     assert collect_builds(nodes()) == {}                                           # nothing chosen: no edit
 
@@ -141,9 +144,9 @@ def test_the_interface_matches_what_the_program_reads():
     pipeline = json.loads((ROOT / 'assets/resource/base/pipeline/mirror.json').read_text(encoding='utf-8'))
     sections = [s for s in pi['setting'] if s['name'].startswith('global_team_')]
     assert len(sections) == 40 and len(set(pi['global_option'])) == len(pi['global_option'])
-    # It was 600. Four per team for systems and order, six for the team's starlight plan:
-    # the plan, a row of ticks per level, and what may come from the stock.
-    assert len([name for name in pi['option'] if name.startswith('global_team_')]) == 400
+    # It was 600. Five per team for systems, their priority order and the deployment order,
+    # five for the team's starlight plan.
+    assert len([name for name in pi['option'] if name.startswith('global_team_')]) == 440
     assert collect_builds(pipeline.__getitem__) == {}        # the shipped defaults change nothing
     for slot in range(1, 41):
         prefix = f'global_team_{slot}'
@@ -166,4 +169,18 @@ def test_the_interface_matches_what_the_program_reads():
         option = pi['option'][name]
         assert option['default_case'] in {case['name'] for case in option['cases']}
     assert 'GlobalSettingsApply' not in pipeline   # removed 2026-11-27: the Mirror task applies them
-    assert len([name for name in pipeline if name.startswith('Global_global_team_')]) == 400
+    assert len([name for name in pipeline if name.startswith('Global_global_team_')]) == 440
+
+
+def test_the_written_keyword_order_comes_first_and_is_saved(tmp_path):
+    """2026-11-29: the checkboxes cannot keep click order, so the priority is written."""
+    built = collect_builds(nodes(systems='choose', ticked=('Burn', 'Tremor', 'Charge'), keyword_order='烧充震'))
+    assert built['2']['keywords'] == ['Burn', 'Charge', 'Tremor']
+    built = collect_builds(nodes(systems='choose', ticked=('Burn', 'Tremor', 'Charge'), keyword_order='Charge'))
+    assert built['2']['keywords'] == ['Charge', 'Burn', 'Tremor']
+    store = ProfileStore(tmp_path / 'user-team-profiles.json')
+    store.save([Team(2, frozenset({'Bleed'}), deployment=SINNERS)])
+    apply_builds(tmp_path, {'2': dict(keywords=['Burn', 'Charge', 'Tremor'], order='keep')})
+    team = store.load()[0]
+    assert team.keyword_order == ('Burn', 'Charge', 'Tremor')
+    assert team.keywords == frozenset({'Burn', 'Charge', 'Tremor'})

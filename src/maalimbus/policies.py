@@ -29,6 +29,8 @@ class Team:
     #: The most starlight a run may take from the owned stock past its allowance for
     #: this team's graces; zero keeps the stock untouched.
     grace_stock: int = 0
+    #: The team's keywords, most important first (keyword_order.py); empty = no order saved.
+    keyword_order: tuple[str, ...] = ()
 
     def __post_init__(self):
         if type(self.grace_stock) is not int or not 0<=self.grace_stock<=1000000:

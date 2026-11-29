@@ -119,11 +119,10 @@ def from_active_team(directory):
     for team in store.load():
         if getattr(team, 'slot', None) != slot:
             continue
-        # The profile stores these as frozensets, so pick by sorted order rather than
-        # by set iteration order: the same team must always yield the same keyword.
-        for field in ('formation_keywords', 'keywords'):
-            names = sorted(n.strip().lower() for n in (getattr(team, field, None) or ())
-                           if isinstance(n, str) and n.strip())
-            if names:
-                return names[0]
+        # The player's first keyword (keyword_order.priority); a team saved before the
+        # order existed falls back to sorted order, so it still yields one fixed keyword.
+        from .keyword_order import priority
+        names = priority(team)
+        if names:
+            return names[0].strip().lower()
     return None

@@ -331,7 +331,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_1_keywords"
+            "global_team_1_keywords",
+            "global_team_1_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_1_systems": {
@@ -558,7 +559,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_2_keywords"
+            "global_team_2_keywords",
+            "global_team_2_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_2_systems": {
@@ -785,7 +787,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_3_keywords"
+            "global_team_3_keywords",
+            "global_team_3_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_3_systems": {
@@ -1012,7 +1015,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_4_keywords"
+            "global_team_4_keywords",
+            "global_team_4_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_4_systems": {
@@ -1239,7 +1243,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_5_keywords"
+            "global_team_5_keywords",
+            "global_team_5_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_5_systems": {
@@ -1466,7 +1471,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_6_keywords"
+            "global_team_6_keywords",
+            "global_team_6_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_6_systems": {
@@ -1693,7 +1699,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_7_keywords"
+            "global_team_7_keywords",
+            "global_team_7_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_7_systems": {
@@ -1920,7 +1927,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_8_keywords"
+            "global_team_8_keywords",
+            "global_team_8_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_8_systems": {
@@ -2147,7 +2155,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_9_keywords"
+            "global_team_9_keywords",
+            "global_team_9_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_9_systems": {
@@ -2374,7 +2383,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_10_keywords"
+            "global_team_10_keywords",
+            "global_team_10_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_10_systems": {
@@ -2601,7 +2611,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_11_keywords"
+            "global_team_11_keywords",
+            "global_team_11_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_11_systems": {
@@ -2828,7 +2839,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_12_keywords"
+            "global_team_12_keywords",
+            "global_team_12_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_12_systems": {
@@ -3055,7 +3067,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_13_keywords"
+            "global_team_13_keywords",
+            "global_team_13_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_13_systems": {
@@ -3282,7 +3295,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_14_keywords"
+            "global_team_14_keywords",
+            "global_team_14_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_14_systems": {
@@ -3509,7 +3523,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_15_keywords"
+            "global_team_15_keywords",
+            "global_team_15_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_15_systems": {
@@ -3736,7 +3751,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_16_keywords"
+            "global_team_16_keywords",
+            "global_team_16_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_16_systems": {
@@ -3963,7 +3979,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_17_keywords"
+            "global_team_17_keywords",
+            "global_team_17_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_17_systems": {
@@ -4190,7 +4207,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_18_keywords"
+            "global_team_18_keywords",
+            "global_team_18_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_18_systems": {
@@ -4417,7 +4435,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_19_keywords"
+            "global_team_19_keywords",
+            "global_team_19_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_19_systems": {
@@ -4644,7 +4663,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_20_keywords"
+            "global_team_20_keywords",
+            "global_team_20_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_20_systems": {
@@ -35477,7 +35497,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_21_keywords"
+            "global_team_21_keywords",
+            "global_team_21_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_21_systems": {
@@ -36151,7 +36172,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_22_keywords"
+            "global_team_22_keywords",
+            "global_team_22_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_22_systems": {
@@ -36825,7 +36847,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_23_keywords"
+            "global_team_23_keywords",
+            "global_team_23_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_23_systems": {
@@ -37499,7 +37522,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_24_keywords"
+            "global_team_24_keywords",
+            "global_team_24_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_24_systems": {
@@ -38173,7 +38197,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_25_keywords"
+            "global_team_25_keywords",
+            "global_team_25_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_25_systems": {
@@ -38847,7 +38872,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_26_keywords"
+            "global_team_26_keywords",
+            "global_team_26_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_26_systems": {
@@ -39521,7 +39547,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_27_keywords"
+            "global_team_27_keywords",
+            "global_team_27_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_27_systems": {
@@ -40195,7 +40222,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_28_keywords"
+            "global_team_28_keywords",
+            "global_team_28_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_28_systems": {
@@ -40869,7 +40897,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_29_keywords"
+            "global_team_29_keywords",
+            "global_team_29_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_29_systems": {
@@ -41543,7 +41572,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_30_keywords"
+            "global_team_30_keywords",
+            "global_team_30_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_30_systems": {
@@ -42217,7 +42247,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_31_keywords"
+            "global_team_31_keywords",
+            "global_team_31_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_31_systems": {
@@ -42891,7 +42922,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_32_keywords"
+            "global_team_32_keywords",
+            "global_team_32_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_32_systems": {
@@ -43565,7 +43597,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_33_keywords"
+            "global_team_33_keywords",
+            "global_team_33_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_33_systems": {
@@ -44239,7 +44272,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_34_keywords"
+            "global_team_34_keywords",
+            "global_team_34_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_34_systems": {
@@ -44913,7 +44947,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_35_keywords"
+            "global_team_35_keywords",
+            "global_team_35_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_35_systems": {
@@ -45587,7 +45622,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_36_keywords"
+            "global_team_36_keywords",
+            "global_team_36_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_36_systems": {
@@ -46261,7 +46297,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_37_keywords"
+            "global_team_37_keywords",
+            "global_team_37_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_37_systems": {
@@ -46935,7 +46972,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_38_keywords"
+            "global_team_38_keywords",
+            "global_team_38_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_38_systems": {
@@ -47609,7 +47647,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_39_keywords"
+            "global_team_39_keywords",
+            "global_team_39_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_39_systems": {
@@ -48283,7 +48322,8 @@
           "name": "choose",
           "label": "$mirror_team_systems_choose",
           "option": [
-            "global_team_40_keywords"
+            "global_team_40_keywords",
+            "global_team_40_keyword_order"
           ],
           "pipeline_override": {
             "Global_global_team_40_systems": {
@@ -70394,6 +70434,846 @@
           }
         }
       ]
+    },
+    "global_team_1_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_1_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_2_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_2_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_3_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_3_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_4_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_4_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_5_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_5_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_6_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_6_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_7_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_7_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_8_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_8_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_9_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_9_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_10_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_10_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_11_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_11_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_12_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_12_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_13_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_13_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_14_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_14_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_15_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_15_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_16_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_16_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_17_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_17_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_18_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_18_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_19_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_19_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_20_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_20_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_21_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_21_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_22_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_22_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_23_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_23_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_24_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_24_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_25_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_25_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_26_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_26_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_27_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_27_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_28_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_28_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_29_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_29_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_30_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_30_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_31_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_31_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_32_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_32_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_33_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_33_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_34_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_34_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_35_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_35_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_36_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_36_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_37_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_37_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_38_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_38_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_39_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_39_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
+    },
+    "global_team_40_keyword_order": {
+      "type": "input",
+      "label": "$mirror_team_keyword_order",
+      "description": "$mirror_team_keyword_order_description",
+      "inputs": [
+        {
+          "name": "order",
+          "label": "$mirror_team_keyword_order",
+          "default": "",
+          "verify": "^.{0,120}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "Global_global_team_40_keyword_order": {
+          "attach": {
+            "order": "{order}"
+          }
+        }
+      }
     }
   },
   "icon": "misc/Don-Quixote.png",

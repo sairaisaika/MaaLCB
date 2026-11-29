@@ -61,6 +61,9 @@ def team_from_json(value):
         raise ValueError('Unknown gift keyword')
     formation_keywords=frozenset(value.get('formation_keywords',()))
     if not formation_keywords<=set(KEYWORDS):raise ValueError('Unknown formation keyword')
+    keyword_order = tuple(value.get('keyword_order', ()))
+    if not set(keyword_order) <= set(KEYWORDS) or len(set(keyword_order)) != len(keyword_order):
+        raise ValueError('Unknown or repeated keyword in the keyword order')
     name = value.get('name', '')
     if not isinstance(name, str) or len(name) > 80:
         raise ValueError('Team name must be at most 80 characters')
@@ -68,7 +71,7 @@ def team_from_json(value):
                 frozenset(value.get('block', ())), deployment,
                 tuple(tuple(p) for p in value.get('pack_weights', ())), formation_keywords,
                 tuple(value.get('graces',())),tuple(value.get('initial_gifts',())),value.get('auto_team',False),
-                value.get('grace_budget'),value.get('grace_stock',0))
+                value.get('grace_budget'),value.get('grace_stock',0),keyword_order)
 
 
 class ProfileStore:

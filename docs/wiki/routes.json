@@ -4627,7 +4627,10 @@
         "team_orders_written_to_settings",
         "team_orders_read_but_not_written",
         "mxu_web_service_is_off",
-        "Web 服务"
+        "Web 服务",
+        "keyword order",
+        "优先顺序",
+        "关键词顺序"
       ],
       "sources": [
         {
@@ -4673,6 +4676,10 @@
         {
           "path": "src/maalimbus/mxu_settings.py",
           "symbol": "write_orders"
+        },
+        {
+          "path": "src/maalimbus/keyword_order.py",
+          "symbol": "ordered"
         }
       ],
       "docs": [
@@ -4682,7 +4689,8 @@
       "tests": [
         "tests/test_global_settings.py",
         "tests/test_team_order_record.py",
-        "tests/test_team_page_settings.py"
+        "tests/test_team_page_settings.py",
+        "tests/test_keyword_order.py"
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_global_settings.py tests/test_team_order_record.py"
