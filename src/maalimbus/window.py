@@ -1471,6 +1471,13 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
             return _plan(page, CLICK, target=choice, expect=('UNKNOWN_DIALOG','SHOP'),
                          control_id='shop.skill_choice',
                          reason='select_proven_shop_skill_replacement')
+        asked = controls.get('shop.skill_question_confirm')
+        if asked is not None:
+            # The game's second question, "Spend N Cost to replace this Skill?", for the
+            # purchase the chooser's Confirm started (shop_transaction.reserve_skill_question_confirm).
+            return _plan(page, CLICK, target=asked, expect=('UNKNOWN_DIALOG','SHOP'),
+                         control_id='shop.skill_question_confirm',
+                         reason='select_proven_shop_skill_replacement')
         confirm = controls.get('shop.skill_confirm')
         if confirm is not None:
             # The purchase itself: the card was selected on an earlier step and a later

@@ -359,6 +359,54 @@ def read_replacement_modal(records, size=None):
     return ReplacementModal(sinner, counts, balance, tuple(quotes), cancel.box, confirm.box)
 
 
+QUESTION_PATTERN = re.compile(r'^Spend\s*(\d{1,5})\s*Cost\s*to\s*replace\s*this\s*Skill\s*\??$', re.I)
+#: The coin preview prints "2734 ▸ 2659"; OCR reads the arrow as a dash or drops it.
+BALANCE_PREVIEW_PATTERN = re.compile(r'^\s*(\d{1,5})\s*[-\u2010-\u2015\u2212>\u25b6\u25b8\u25ba\u2192~]+\s*(\d{1,5})\s*$')
+
+
+@dataclass(frozen=True)
+class ReplacementQuestion:
+    sinner: str
+    price: int
+    balance_before: int
+    balance_after: int
+    from_tier: int
+    to_tier: int
+    cancel_box: tuple[int, int, int, int]
+    confirm_box: tuple[int, int, int, int]
+
+
+def read_replacement_question(records, size=None):
+    """Read the question the game asks after the chooser's Confirm, or None.
+
+    Live pi-20261128-192843 frame-2216..2220 (the first skill replacement seen live): the
+    chooser's Confirm opens a second dialog with the same title and Cancel/Confirm,
+    "Spend 75 Cost to replace this Skill?", the two cards (SKILL 2 -> SKILL 3) and the
+    coin preview "2734 ▸ 2659". Nothing is spent until its own Confirm.
+    """
+    size = _size(size)
+    rows = _texts(records)
+
+    def unique(pattern, roi):
+        hits = find(rows, pattern, roi, size, DEFAULT_THRESHOLD)
+        return hits[0] if len(hits) == 1 else None
+
+    title = unique(REPLACE_PATTERN.pattern, (.13, .13, .46, .23))
+    sinner = replacement_sinner(title.text) if title else None
+    question = unique(QUESTION_PATTERN.pattern, (.30, .64, .70, .72))
+    cancel = unique(r'^Cancel$', (.34, .71, .48, .81))
+    confirm = unique(r'^Confirm$', (.57, .71, .71, .81))
+    preview = unique(BALANCE_PREVIEW_PATTERN.pattern, (.72, .14, .90, .24))
+    left = unique(TIER_PATTERN.pattern, (.30, .26, .50, .34))
+    right = unique(TIER_PATTERN.pattern, (.70, .26, .90, .34))
+    if not (sinner and question and cancel and confirm and preview and left and right):
+        return None
+    before, after = map(int, BALANCE_PREVIEW_PATTERN.fullmatch(preview.text).groups())
+    return ReplacementQuestion(sinner, int(QUESTION_PATTERN.fullmatch(question.text)[1]), before, after,
+                               int(TIER_PATTERN.fullmatch(left.text)[1]), int(TIER_PATTERN.fullmatch(right.text)[1]),
+                               cancel.box, confirm.box)
+
+
 def _png_hash(source):
     """The retained PNG's own SHA256 beside the frame JSON, or ``None``.
 

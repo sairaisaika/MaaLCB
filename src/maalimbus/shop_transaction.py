@@ -409,7 +409,8 @@ class ShopTransaction:
                 if (pending.get('scope') != d['scope'] or pending.get('visit') != d['current_visit']
                         or pending.get('kind') not in ('purchase', 'refresh', 'skill_service', 'skill_replacement')
                         or pending.get('stage') not in ('card_intent', 'confirm_intent',
-                                                        'overlay_intent', 'refresh_intent', 'skill_open_intent', 'skill_confirm_intent')
+                                                        'overlay_intent', 'refresh_intent', 'skill_open_intent', 'skill_confirm_intent',
+                                                        'skill_question_intent')
                         or not isinstance(pending.get('before'), dict)
                         or not isinstance(pending.get('shelf'), list)):
                     raise ValueError('Invalid persisted shop intent')
@@ -435,8 +436,11 @@ class ShopTransaction:
                     if pending['stage'] != 'skill_open_intent' or not isinstance(pending.get('skill'), dict):
                         raise ValueError('Invalid pending skill opener')
                 elif pending['kind'] == 'skill_replacement':
-                    if (pending['stage'] != 'skill_confirm_intent' or not isinstance(pending.get('question'), dict)
-                            or not isinstance(pending.get('skill'), dict)):
+                    if (pending['stage'] not in ('skill_confirm_intent', 'skill_question_intent')
+                            or not isinstance(pending.get('question'), dict)
+                            or not isinstance(pending.get('skill'), dict)
+                            or (pending['stage'] == 'skill_question_intent'
+                                and not isinstance(pending.get('confirm_question'), dict))):
                         raise ValueError('Skill replacement requires the original chooser and selected skill intent')
                 elif pending['stage'] != 'refresh_intent':
                     raise ValueError('Invalid refresh intent stage')
@@ -1001,6 +1005,40 @@ class ShopTransaction:
         self._save(data)
         return True
 
+    def _skill_question(self, pending, proposal, texts, size):
+        """The game's "Spend N Cost to replace this Skill?" for exactly this purchase, or None."""
+        from .shop_skill_vision import read_replacement_question
+        asked = read_replacement_question(texts, size)
+        if (asked is None or asked.sinner != pending['skill'].get('sinner') or asked.price != pending['price']
+                or asked.balance_before != pending['coins'] or asked.balance_after != proposal.coins_after
+                or (asked.from_tier, asked.to_tier) != (pending['skill'].get('from_tier'), 3)):
+            return None
+        return asked
+
+    def reserve_skill_question_confirm(self, scope, visit, frame_path, expected_target):
+        """Press the second dialog's Confirm once: the purchase itself.
+
+        The chooser's Confirm only asks "Spend N Cost to replace this Skill?" (live
+        pi-20261128-192843). Its own Confirm is reserved only on that question for this
+        sinner, this price and a coin preview of exactly the balance minus the price,
+        and only once; the receipt is then settled as before.
+        """
+        from .shop_skill_policy import propose_replacement
+        from .shop_skill_vision import read_replacement_modal
+        pending, record, texts, size, proof = self._pending(scope, visit, 'skill_replacement', frame_path)
+        if pending['stage'] != 'skill_confirm_intent' or record.get('scene') != 'UNKNOWN_DIALOG':
+            raise ValueError('Skill question Confirm can be sent only once, on the question')
+        _, before_texts, before_size = _verify(pending['question'])
+        before = read_replacement_modal(before_texts, before_size)
+        proposal = propose_replacement(before, pending['skill'].get('mode'), pending['skill'].get('reserve_coins')) if before else None
+        asked = self._skill_question(pending, proposal, texts, size) if proposal else None
+        if asked is None or list(asked.confirm_box) != list(expected_target):
+            raise ValueError('Skill question for this purchase not proven')
+        data = copy.deepcopy(self.data)
+        data['pending'].update(stage='skill_question_intent', confirm_question=proof, click=list(asked.confirm_box))
+        self._save(data)
+        return list(asked.confirm_box)
+
     def reconcile_skill_replacement(self, scope, visit, frame_path):
         """Settle a possibly dispatched skill Confirm against a new chooser observation."""
         from .shop_skill_policy import propose_replacement
@@ -1020,6 +1058,11 @@ class ShopTransaction:
         if (proposal is None or proposal.quote.from_tier != skill.get('from_tier')
                 or proposal.quote.price != pending['price']):
             raise ValueError('Retained skill replacement quote differs from the reserved policy')
+        if record.get('scene') == 'UNKNOWN_DIALOG' and self._skill_question(pending, proposal, texts, size):
+            if pending['stage'] == 'skill_confirm_intent':
+                # The chooser's Confirm asked; nothing is spent until the question's own Confirm.
+                return dict(question=True, confirm_box=list(self._skill_question(pending, proposal, texts, size).confirm_box))
+            raise ValueError('The question is still shown after its Confirm; preserve pending')
         data = copy.deepcopy(self.data)
         if record.get('scene') == 'SHOP':
             # What the game shows after Confirm has not been seen yet. If it is the shelf,

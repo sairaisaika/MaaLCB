@@ -5698,6 +5698,7 @@ class MirrorRunner:
         shop_tx=self.shop_transaction
         notice_ack=None
         skill_chooser=False
+        skill_question=None
         pending_skill=(shop_tx.data or {}).get('pending') if shop_tx is not None else None
         if not settings.observe_only and pending_skill and pending_skill['kind'] in ('skill_service','skill_replacement'):
             try:
@@ -5707,7 +5708,12 @@ class MirrorRunner:
                     self.note('shop_skill_service_observed',outcome=outcome,input_sent=False)
                 else:
                     receipt=shop_tx.reconcile_skill_replacement(self.run_id,pending_skill['visit'],frame_file(directory))
-                    if receipt.get('unspent'):
+                    if receipt.get('question'):
+                        # "Spend N Cost to replace this Skill?": the purchase is its Confirm.
+                        skill_question=receipt
+                        self.note('shop_skill_question_observed',sinner=pending_skill['skill'].get('sinner'),
+                                  price=pending_skill.get('price'),target=receipt['confirm_box'],input_sent=False)
+                    elif receipt.get('unspent'):
                         self.note('shop_skill_confirm_spent_nothing',settled_on=receipt['settled_on'],input_sent=False)
                         if receipt['settled_on']=='chooser':
                             # The open intent is back; the next, independent chooser frame is
@@ -5728,7 +5734,7 @@ class MirrorRunner:
                     return self._result(page,None,False,None,waiting=True)
                 stopped=self._record(page,record,frame,candidates,None,'shop_skill_receipt_successor_not_proven')
                 return self._result(page,None,False,stopped,done=True)
-        if not skill_chooser and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
+        if not skill_chooser and skill_question is None and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
             pending=shop_tx.data['pending']
             # A purchase's own ``E.G.O Gift GET!`` notice is the one successor a pending
             # purchase may be answered through, and it is answered exactly once: the
@@ -6371,10 +6377,16 @@ class MirrorRunner:
                 replacement=read_replacement_modal(texts,size)
             except ValueError:
                 replacement=None  # The chooser has only been measured at its proportional aspect ratio.
-            if skill_chooser and replacement is None:
+            if skill_question is not None:
+                # Only the question's own Confirm; never the generic dismissal (its Cancel).
+                plan_controls['shop.skill_question_confirm']=list(skill_question['confirm_box'])
+                replacement=None
+            elif skill_chooser and replacement is None:
                 stopped = self._record(page,record,frame,candidates,None,'shop_skill_chooser_controls_not_proven')
                 return self._result(page,None,False,stopped,done=True)
-            if replacement is not None:
+            if skill_question is not None:
+                box=None
+            elif replacement is not None:
                 from .shop_skill_policy import SKILL_MODES, eligible, propose_replacement
                 from .pre_battle_identity import submitted_identity
                 deployment=self.deployment_transaction.data if self.deployment_transaction else None
@@ -7072,6 +7084,11 @@ class MirrorRunner:
             target=shop_tx.reserve_skill_confirm(self.run_id,pending_skill['visit'],frame_file(directory),
                 settings.shop_skill_mode,settings.shop_reserve_coins,self.deployment_transaction.data,plan['target'])
             self.note('shop_skill_confirm_intent',sinner=shop_tx.data['pending']['skill']['sinner'],
+                      price=shop_tx.data['pending']['price'],target=target,input_sent=False)
+        if skill_question is not None and plan.get('control_id') == 'shop.skill_question_confirm':
+            target=shop_tx.reserve_skill_question_confirm(self.run_id,pending_skill['visit'],frame_file(directory),
+                                                          plan['target'])
+            self.note('shop_skill_question_confirm_intent',sinner=shop_tx.data['pending']['skill']['sinner'],
                       price=shop_tx.data['pending']['price'],target=target,input_sent=False)
         if skill_chooser and plan.get('control_id') == 'shop.skill_choice':
             selection=shop_tx.reserve_skill_selection(self.run_id,pending_skill['visit'],frame_file(directory),
