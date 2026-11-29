@@ -277,21 +277,27 @@ def _named_cards(image,records,catalog,cards,new=()):
     return candidates
 
 
-def recommend_pack(candidates,team,facts=None,*,levels=None,recipes=None,owned=()):
+def recommend_pack(candidates,team,facts=None,*,levels=None,recipes=None,owned=(),unrecorded_bonus=0):
     """The pack to take and the ranking behind it (pack_strategy.score).
 
     Without `facts` every pack scores its player weight (default 10) and the leftmost
     card wins a tie, as before 2026-11-29. `levels` maps a pack name to the "LV +N" its
-    card printed.
+    card printed. A card with the NEW mark (a pack the codex has not recorded) is left
+    out, unless `unrecorded_bonus` is set: with the Interstellar Travel grace such a
+    pack raises every identity by 3 levels, up to 9 (Huiji, 西西弗之镜), and then it
+    is offered with that bonus (the player agreed, 2026-11-29).
     """
     from .pack_strategy import score
     weights=dict(team.pack_weights)
     ranked=[]
     for c in candidates:
-        if c.name is None or c.new or weights.get(c.name,10)<=0:
+        if c.name is None or (c.new and not unrecorded_bonus) or weights.get(c.name,10)<=0:
             continue
         points,parts=score(c.name,team,facts,level=(levels or {}).get(c.name,0),recipes=recipes,owned=owned)
-        ranked.append(dict(name=c.name,weight=points,box=c.box,components=parts,
+        if c.new:
+            parts['unrecorded']=unrecorded_bonus
+            points=round(points+unrecorded_bonus,2)
+        ranked.append(dict(name=c.name,weight=points,box=c.box,components=parts,new=bool(c.new),
                            reason='team_weight' if c.name in weights else
                                   ('pack_strategy' if 'facts' in parts else 'neutral_default')))
     ranked.sort(key=lambda r:(-r['weight'],r['box'][0]))

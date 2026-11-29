@@ -65,6 +65,18 @@ class PackFacts:
         return None
 
 
+#: Grace card 3, Interstellar Travel: each unrecorded pack taken raises every identity by
+#: 3 levels, up to 9 (three packs). Worth more than any pack's keyword make-up.
+INTERSTELLAR_TRAVEL, UNRECORDED_BONUS, UNRECORDED_MAX = 3, 30, 3
+
+
+def unrecorded_bonus(graces, taken):
+    """The points an unrecorded pack earns now: only with Interstellar Travel, three times."""
+    if INTERSTELLAR_TRAVEL not in set(graces or ()) or taken >= UNRECORDED_MAX:
+        return 0
+    return UNRECORDED_BONUS
+
+
 def load(root):
     path = Path(root) / FILE
     return PackFacts(json.loads(path.read_text(encoding='utf-8')))

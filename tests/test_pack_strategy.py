@@ -51,3 +51,24 @@ def test_without_facts_the_old_behaviour_stays():
     cards = [PackCandidate('A', (400, 0, 10, 10)), PackCandidate('B', (100, 0, 10, 10))]
     chosen, ranking = recommend_pack(cards, SimpleNamespace(pack_weights=(), keyword_order=()))
     assert chosen['name'] == 'B' and {r['reason'] for r in ranking} == {'neutral_default'}
+
+
+def test_unrecorded_packs_count_only_with_interstellar_travel_and_three_times():
+    """Interstellar Travel: an unrecorded pack raises every identity by 3 levels, up to 9."""
+    assert pack_strategy.unrecorded_bonus([1, 5], 0) == 0
+    assert pack_strategy.unrecorded_bonus([3], 0) == pack_strategy.UNRECORDED_BONUS
+    assert pack_strategy.unrecorded_bonus([3], 3) == 0
+    cards = [PackCandidate('Lake World', (100, 280, 255, 495)),
+             PackCandidate('The Forgotten', (400, 280, 255, 495), new=True)]
+    assert recommend_pack(cards, TEAM, FACTS)[0]['name'] == 'Lake World'          # NEW is skipped
+    chosen, ranking = recommend_pack(cards, TEAM, FACTS, unrecorded_bonus=30)
+    assert chosen['name'] == 'The Forgotten' and chosen['new'] and chosen['components']['unrecorded'] == 30
+
+
+def test_the_theme_record_counts_unrecorded_packs(tmp_path):
+    from maalimbus.theme_transaction import ThemeTransaction
+    tx = ThemeTransaction(tmp_path / 'theme.json')
+    tx.intent('run', 1, 'The Forgotten', 'f1', unrecorded=True)
+    assert tx.unrecorded_taken('run') == 0           # not proven on the map yet
+    tx.data['selected'].append(dict(tx.data['pending'], map_proof='m1')); tx.data['pending'] = None
+    assert tx.unrecorded_taken('run') == 1 and tx.unrecorded_taken('other') == 0

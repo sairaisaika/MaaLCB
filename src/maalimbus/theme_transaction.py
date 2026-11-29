@@ -27,13 +27,21 @@ class ThemeTransaction:
         d['pending']=None
         write_json(self.path,d)
         return True
-    def intent(self,scope,floor,name,proof):
+    def intent(self,scope,floor,name,proof,*,unrecorded=False):
         d=self.data
         if d.get('pending'):raise ValueError('Theme drag remains unverified')
         if not name or not 1<=floor<=5:raise ValueError('Theme floor/name is not proven')
         if d.get('scope')!=scope:d=dict(scope=scope,pending=None,selected=[]);self.data=d
         if any(x['floor']==floor for x in d['selected']):raise ValueError('This floor theme has already been selected')
-        d['pending']=dict(floor=floor,name=name,proof=str(proof));write_json(self.path,d)
+        d['pending']=dict(floor=floor,name=name,proof=str(proof))
+        if unrecorded:d['pending']['unrecorded']=True
+        write_json(self.path,d)
+
+    def unrecorded_taken(self,scope):
+        """How many packs the run took while they carried the card's NEW mark."""
+        d=self.data
+        if not d or d.get('scope')!=scope:return 0
+        return sum(1 for x in d.get('selected') or () if x.get('unrecorded') and x.get('map_proof'))
     def observe(self,scope,header,catalog,proof):
         d=self.data;p=d.get('pending')
         if not p:return False

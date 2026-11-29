@@ -6852,9 +6852,15 @@ class MirrorRunner:
                 from .pack_strategy import load as load_pack_facts
                 from .gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
                 owned_gifts=list((self.floor_gift_transaction.data or {}).get('selected') or [])                     if getattr(self,'floor_gift_transaction',None) is not None else []
+                # Interstellar Travel (grace card 3): an unrecorded pack raises every
+                # identity by 3 levels, three times at most (Huiji, 西西弗之镜).
+                from .pack_strategy import unrecorded_bonus
+                grace=(getattr(self,'grace_transaction',None) and self.grace_transaction.data) or {}
+                bonus=unrecorded_bonus(grace.get('selected') if grace.get('scope')==self.run_id else (),
+                                       self.theme_transaction.unrecorded_taken(self.run_id))
                 theme_choice,ranking=recommend_pack(choices,profile,load_pack_facts(ROOT/'assets/resource/base'),
                     recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
-                    owned=owned_gifts) if profile else (None,[])
+                    owned=owned_gifts,unrecorded_bonus=bonus) if profile else (None,[])
                 if not theme_choice or len(headers)!=1:
                     stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
                     return self._result(page,None,False,stopped,done=True)
@@ -7064,7 +7070,8 @@ class MirrorRunner:
             # attempt for this same floor is history, not a reason to stop the launch.
             if self.theme_transaction.rebase_visible(self.run_id):
                 self.note('theme_selection_rebased',floor=theme_choice['floor'])
-            self.theme_transaction.intent(self.run_id,theme_choice['floor'],theme_choice['name'],frame_file(directory))
+            self.theme_transaction.intent(self.run_id,theme_choice['floor'],theme_choice['name'],frame_file(directory),
+                                          unrecorded=bool(theme_choice.get('new')))
         if page=='PRE_BATTLE_TEAM' and plan.get('reason') in ('clear_inherited_participant_order_before_saved_deployment','team_card_joins_the_next_unpicked_identity'):
             kind='clear' if plan['reason'].startswith('clear_inherited') else 'card'
             if kind=='clear' and team.get('reset_reopen_required'):
