@@ -22,8 +22,8 @@ def trial(text, level=1):
     return parse_trial(level, [Text(text, (100, 100, 300, 24), .99)])
 
 
-def offer(title, text, owned=False):
-    return Offer(title, title, frozenset(), (0, 0, 10, 10), trial(text), owned)
+def offer(title, text, owned=False, level=1):
+    return Offer(title, title, frozenset(), (0, 0, 10, 10), trial(text, level), owned)
 
 
 def test_final_power_is_read_and_costs_what_base_power_costs():
@@ -54,4 +54,16 @@ def test_the_live_page_now_takes_the_clash_only_trial():
               offer('Phlebotomy Pack', 'Base Power +1, Max HP +2.5%')]
     assert [row['title'] for row in rank(offers, TEAM, set())] == [
         'Grey Coat', 'Perversion', 'Phlebotomy Pack', 'Golden Urn']
-    assert Trial(1, 'final_power', 1).penalty == 280
+    from maalimbus.floor_gifts import LEVEL_WEIGHT
+    assert Trial(1, 'final_power', 1).penalty == LEVEL_WEIGHT + 250
+
+
+def test_the_players_trial_rules_come_first():
+    """2026-11-29: Max HP alone is taken without weighing; +1 enemy level beats +2."""
+    offers = [offer('Oscillating Bracelet', 'Damage Taken -5%', level=2),
+              offer('Frozen Cries', 'Max HP +5%', level=2),
+              offer('Bell of Truth', 'Defense Level +1, Max HP +2.5%', level=2),
+              offer('Eclipse of Scarlet Moths', 'Defense Level +2', level=1)]
+    titles = [row['title'] for row in rank(offers, TEAM, set())]
+    assert titles[0] == 'Frozen Cries'                 # only enemy Max HP
+    assert titles[1] == 'Eclipse of Scarlet Moths'     # the one +1 trial

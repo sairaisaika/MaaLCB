@@ -6184,8 +6184,13 @@ class MirrorRunner:
                               if p.slot==self.store.team_slot),None)
                 if profile is None:raise ValueError('floor_gift_saved_team_missing')
                 from .gift_facts import GiftFacts
+                from .gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
+                # A gift a wanted recipe still needs counts for more (the player's rule,
+                # 2026-11-29); what the run owns is what its gift ledger booked.
                 ranking=floor_gifts.rank(floor_offers,profile,d['selected'],
-                                         GiftFacts(ROOT/'assets/resource/base'))
+                                         GiftFacts(ROOT/'assets/resource/base'),
+                                         recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
+                                         owned=[o.canonical for o in floor_offers if o.owned])
                 for offer in floor_offers:
                     if offer.unpriced:
                         from .unknown_exploration import queue_trial

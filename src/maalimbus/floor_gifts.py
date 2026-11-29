@@ -12,6 +12,12 @@ from .reward_vision import gift_cards, counter_state, GIFT_COUNTER_BAND, button_
 from .vision import find
 
 
+#: Penalty per enemy level a trial adds; see Trial.penalty.
+LEVEL_WEIGHT = 300
+#: A trial of only enemy Max HP goes first (the player's rule, 2026-11-29).
+HP_ONLY_BONUS = 10000
+
+
 @dataclass(frozen=True)
 class Trial:
     level: int
@@ -34,7 +40,16 @@ class Trial:
         weights = {'offense': 90, 'defense': 10, 'damage_reduction': 3, 'hp': 1, 'none': 0, 'damage_dealt': 20,
                    'base_power': 250, 'final_power': 250, 'clash_power': 240}
         effects=self.components or ((self.kind,self.amount),)
-        return self.level * 30 + sum(amount*weights[kind] for kind,amount in effects)
+        # The player's rule (2026-11-29): "Enemy Level Up +1" is taken over "+2" whatever
+        # the effects, so a level costs more than any effect pair the grammar prices
+        # (the dearest seen is Clash Power +1 = 240; a synergy bonus is at most 60).
+        return self.level * LEVEL_WEIGHT + sum(amount*weights[kind] for kind,amount in effects)
+
+    @property
+    def hp_only(self):
+        """A trial that only adds enemy Max HP: the player takes it without weighing."""
+        effects=self.components or ((self.kind,self.amount),)
+        return self.level>0 and all(kind=='hp' for kind,_ in effects)
 
 
 @dataclass(frozen=True)
@@ -466,9 +481,40 @@ def observe_three_free(records,size,catalog,boxes,image,select_box):
     return offers,dict(chosen=chosen,required=1)
 
 
-def rank(offers, team, selected, facts=None):
-    """Order the offers, cheapest first. `facts` (gift_facts.GiftFacts) adds the gift's own worth."""
+def synergy(keywords, team):
+    """The bonus for a gift of the team's keywords: more for a higher priority.
+
+    40 for any of the team's keywords, plus 10 for each place above the last one in the
+    player's priority order (keyword_order.priority): with three keywords the first
+    earns 60, the second 50 and the third 40.
+    """
+    from .keyword_order import priority
+    order = list(priority(team))
+    places = [order.index(k) for k in keywords or () if k in order]
+    if not places:
+        return 0
+    return 40 + 10 * (len(order) - 1 - min(places))
+
+
+#: The bonus for a gift a wanted recipe still needs: more when the recipe is closer.
+RECIPE_BONUS = {1: 50, 2: 35}
+RECIPE_BONUS_FAR = 15
+
+
+def rank(offers, team, selected, facts=None, *, recipes=None, owned=()):
+    """Order the offers, cheapest first. `facts` (gift_facts.GiftFacts) adds the gift's own worth.
+
+    The player's rules (2026-11-29), in this order: a trial that only adds enemy Max HP
+    is taken first; then the fewest enemy levels; then the trial's effects against the
+    gift's worth, where a gift of a higher-priority keyword and a gift a wanted fusion
+    recipe still needs (`recipes`, given what the run `owned`) count for more.
+    """
     selected = {normalized(n) for n in selected}
+    needed = {}
+    if recipes is not None:
+        from .keyword_order import priority
+        for row in recipes.shopping(list(owned) + list(selected), priority(team)):
+            needed[normalized(row['name'])] = row
     ranking = []
     for offer in offers:
         if normalized(offer.title) in selected or offer.canonical in team.block:
@@ -480,11 +526,18 @@ def rank(offers, team, selected, facts=None):
         preferred = offer.canonical in team.allow or bool(offer.keywords & team.keywords)
         # Preference offsets a modest trial, but never unconditionally beats a
         # large clash penalty. Non-synergy gifts have no invented roster benefit.
-        score = offer.trial.penalty - (40 if preferred else 0) + (60 if offer.owned else 0) - offer.visible_benefit
+        bonus = (synergy(offer.keywords, team) or 40) if preferred else 0
+        recipe = needed.get(normalized(offer.canonical or offer.title))
+        recipe_bonus = 0 if recipe is None or offer.owned else RECIPE_BONUS.get(recipe['missing'], RECIPE_BONUS_FAR)
+        hp_first = HP_ONLY_BONUS if offer.trial.hp_only else 0
+        score = (offer.trial.penalty - bonus - recipe_bonus - hp_first
+                 + (60 if offer.owned else 0) - offer.visible_benefit)
         ranking.append(dict(title=offer.title, canonical=offer.canonical,
                             score=score, trial=asdict(offer.trial),
                             preferred=preferred, owned=offer.owned,visible_benefit=offer.visible_benefit,
-                            score_components=dict(trial=offer.trial.penalty,synergy=-40 if preferred else 0,
+                            recipe=recipe and dict(result=recipe['result'],missing=recipe['missing']),
+                            score_components=dict(trial=offer.trial.penalty,synergy=-bonus,
+                                recipe=-recipe_bonus,hp_only=-hp_first,
                                 already_owned=60 if offer.owned else 0,visible_benefit=-offer.visible_benefit),
                             score_source='rule',score_direction='lower_is_better',learned_applied=False))
         if facts is not None:
