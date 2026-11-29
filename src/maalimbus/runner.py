@@ -6635,6 +6635,12 @@ class MirrorRunner:
         if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):
             previous_scope=self.run_id
             reconcile(self.store,page=page,proof=frame_file(directory))
+            if not (self.store.data or {}).get('active'):
+                # A new run is about to start: the team settings held for the run that
+                # just ended (kept_for_the_run) are applied first (the Agent binds this).
+                hook=getattr(self,'on_new_run',None)
+                if hook is not None:
+                    hook()
             self.run_id=self.store.start()
             team['wanted']=self.store.team_slot
             self.result['run_ledger']=dict(path=str(self.store.path),run=self.run_id,

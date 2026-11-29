@@ -1558,6 +1558,15 @@ class MirrorLoopAction(CustomAction):
             # pass drops (D25); the loop needs the framework's own OCR entry to read the
             # enlarged crop when that happens.
             loop.run_recognition_direct=getattr(context,'run_recognition_direct',None)
+            # A team edit held for the run in progress ("kept_for_the_run") is applied when
+            # that run is over and the loop enters the next one, inside the same task: live
+            # 2026-11-29 the next run of team 2 still played its old keywords.
+            def _apply_settings_for_the_next_run():
+                try:
+                    GlobalSettingsAction(self.recognition).apply(context)
+                except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
+                    journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
+            loop.on_new_run=_apply_settings_for_the_next_run
             loop.configure(deadline=deadline)
             # The player counts complete runs, not steps: the loop already stops on its own
             # completed-run condition (`runner.py:2846`), so a named run count turns the step
