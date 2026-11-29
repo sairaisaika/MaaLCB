@@ -168,6 +168,22 @@
     "next": [],
     "attach": {}
   },
+  "Global_software_auto_update": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "enabled": true
+    },
+    "next": []
+  },
+  "Global_software_update_channel": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "channel": "stable"
+    },
+    "next": []
+  },
   "Global_global_task_failure": {
     "recognition": "DirectHit",
     "action": "DoNothing",

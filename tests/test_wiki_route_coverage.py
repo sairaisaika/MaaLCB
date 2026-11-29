@@ -24,11 +24,11 @@ UNROUTED = frozenset((
     'identity_catalog', 'initial_transaction', 'input_helpers', 'lix_profiles', 'lux_task',
     'map_progress', 'mirror_assessment', 'mirror_learning_policy', 'mirror_preferences',
     'mxu_distribution', 'overlay_dismissal', 'overlay_vision', 'owned_inventory', 'page_carry',
-    'policies', 'reason_kinds', 'reason_provenance', 'releases', 'reward_claim_transaction',
+    'policies', 'reason_kinds', 'reason_provenance', 'reward_claim_transaction',
     'reward_vision', 'route_plan', 'run_record',
     'run_summary', 'runtime_paths', 'screen_state', 'shop_learning',
     'shop_native', 'shop_priority', 'shop_revive', 'shop_settings', 'shop_skill_policy',
-    'shop_skill_vision', 'sinner_collection', 'sinner_detection', 'startup_update', 'stillness',
+    'shop_skill_vision', 'sinner_collection', 'sinner_detection', 'stillness',
     'team_gift_keyword', 'team_navigation', 'update_stage', 'windows_controller',
     'windows_preflight',
 ))

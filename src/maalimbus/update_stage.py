@@ -18,14 +18,18 @@ class StageError(ValueError):
     pass
 
 
-def select_assets(release, repo):
+def select_assets(release, repo, channel='stable'):
+    from . import versions
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo):
         raise StageError('Invalid repository')
-    if not isinstance(release, dict) or release.get('draft') or release.get('prerelease'):
-        raise StageError('A stable published release is required')
+    if not isinstance(release, dict) or release.get('draft'):
+        raise StageError('A published release is required')
     tag = release.get('tag_name', '')
-    if not isinstance(tag, str) or not re.fullmatch(r'v?\d+\.\d+\.\d+', tag):
+    if not isinstance(tag, str) or not versions.valid(tag):
         raise StageError('Unsupported release tag')
+    if not versions.eligible(release, channel):
+        # Stable takes only full releases; beta also takes pre-releases whose tag says so.
+        raise StageError('A published release of the chosen update channel is required')
     assets = release.get('assets')
     if not isinstance(assets, list):
         raise StageError('Missing release assets')
@@ -147,7 +151,7 @@ def verify_package(app):
 
 def stage_release(release, root, repo='sairaisaika/MaaLCB', *, proxy=None,
                   transport=download, timeout=120, cache=None, reserve=None,
-                  discard_archive=False):
+                  discard_archive=False, channel='stable'):
     if not 1 <= timeout <= 300:
         raise StageError('Update timeout must be 1..300 seconds')
     if proxy and not re.fullmatch(r'https?://[^\s]+', proxy):
@@ -156,7 +160,7 @@ def stage_release(release, root, repo='sairaisaika/MaaLCB', *, proxy=None,
         state = GitHubState.load(Path(cache))
         if state.status in ('rate_limited', 'network_error', 'access_denied') and not state.due(time.time()):
             return {'status':'deferred', 'retry_at':state.retry_time(), 'installed':False}
-    tag, package, sums = select_assets(release, repo)
+    tag, package, sums = select_assets(release, repo, channel)
     if reserve is None:
         from .workspace import reserve_output
         reserve = lambda count: reserve_output(root, count)

@@ -2,6 +2,8 @@
 import json
 import os
 import re
+
+from . import versions
 from pathlib import Path
 import shutil
 import subprocess
@@ -35,7 +37,7 @@ def metadata(app, version=None):
         raise StageError('Invalid application metadata')
     info = json.loads(path.read_text(encoding='utf-8'))
     if (info.get('name') != 'MaaLimbus' or info.get('interface_version') != 2 or
-            not re.fullmatch(r'v?\d+\.\d+\.\d+', str(info.get('version', ''))) or
+            not versions.valid(info.get('version')) or
             info.get('github', '').rstrip('/') != 'https://github.com/sairaisaika/MaaLCB' or
             (version is not None and info.get('version') != version)):
         raise StageError('Application identity/version mismatch')
@@ -112,15 +114,14 @@ def validate_install(stage, install, controller_lock):
     record = json.loads((stage/'stage-result.json').read_text(encoding='utf-8'))
     package = stage/'package'
     if (record.get('status') != 'staged' or record.get('installed') is not False or
-            not re.fullmatch(r'v?\d+\.\d+\.\d+', str(record.get('version', ''))) or
+            not versions.valid(record.get('version')) or
             Path(record.get('package', '')).resolve() != package.resolve()):
         raise StageError('Not a validated update stage')
     verify_package(package)
     new = metadata(package, record.get('version'))
     old = metadata(install)
-    version = lambda item: tuple(map(int, item['version'].lstrip('v').split('.')))
-    if version(new) < version(old):
-        raise StageError('Stable update downgrade rejected')
+    if versions.key(new['version']) < versions.key(old['version']):
+        raise StageError('Update downgrade rejected')
     for journal in install.parent.glob('.maalimbus-update-*/install-result.json'):
         plain_path(journal)
         prior = json.loads(journal.read_text(encoding='utf-8'))

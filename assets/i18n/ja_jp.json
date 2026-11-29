@@ -239,5 +239,15 @@
   "global_task_failure": "タスク失敗後",
   "global_task_failure_description": "リスト中のタスクが失敗した（ミラーダンジョンが途中で止まったなど）あと、残りを実行するかどうか。「続ける」：いつもどおり残りを実行します（無人運用向け。失敗後もゲームとエミュレーターを閉じる等）。「止める」：残りの本プログラムのタスクはゲームを操作せずにスキップし、画面は止まった所のままです。クライアントの特殊タスク（「タスク追加 → 特殊タスク」のプロセス終了・PC 操作など）はこの設定の影響を受けず実行されます。",
   "global_task_failure_continue": "残りを続ける",
-  "global_task_failure_stop": "止める（残りはスキップ）"
+  "global_task_failure_stop": "止める（残りはスキップ）",
+  "software_update": "ソフトウェア更新",
+  "software_update_description": "MaaLCB 自体の更新（GitHub のリリースから取得）。",
+  "software_auto_update": "自動更新",
+  "software_auto_update_description": "タスクリストを開始するたびに新しいバージョンを一度確認し、結果をログに書きます。オンの場合、新しいバージョンは MaaLCB の終了後にダウンロード・検証・インストールされ、MaaLCB が再び開きます。実行中にファイルを置き換えることはなく、インストールに失敗した場合は元のバージョンに戻します。オフの場合は確認のみです。",
+  "software_auto_update_enabled": "オン",
+  "software_auto_update_disabled": "オフ（確認のみ）",
+  "software_update_channel": "更新チャンネル",
+  "software_update_channel_description": "正式版：正式リリースのみ。ベータ版：ベータ版（-beta または -rc 付きのバージョン）も受け取ります。新機能が早く届く一方、問題が多い可能性があります。正式版が出るとそちらに移ります。",
+  "software_update_channel_stable": "正式版",
+  "software_update_channel_beta": "ベータ版"
 }

@@ -1652,6 +1652,12 @@ class MainTaskAction(CustomAction):
     def run(self,context,argv):
         ok=False
         try:
+            # Settings -> Software update: one check per task list, off the task's path.
+            from maalimbus.software_update import once_per_list
+            once_per_list(ROOT)
+        except Exception:
+            pass
+        try:
             ok=self._run(context,argv)
             return ok
         finally:

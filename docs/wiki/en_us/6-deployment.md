@@ -967,6 +967,19 @@ flowchart LR
 
 Reports: `build/resume-20261117-source-reference-subset-verification.json` and `build/resume-20261117-source-subset-importer-real-verification.json`;12 source-cache tests passed. Actual project size after the subset was1,886,505,594bytes; later captures/tests can change that number. Existing Maa/MXU corresponding-source/native-license gates are unchanged. This frees capacity; it does not prove long-run storage sufficiency, GUI Start or Mirror completion.
 
+<a id="software-update-channel"></a>
+
+### 6.4.7 Update channel and the check while a list runs
+
+On 2026-11-29 the user asked for a stable/beta choice like MaaEnd's. MaaEnd's choice is MXU's built-in "update channel": MirrorChyan decides the version and GitHub only serves the file. MaaLCB has no MirrorChyan resource and its version is below 1.0, so MXU shows no update section; the user chose this project's own updater.
+
+- **Tags** (`src/maalimbus/versions.py`): `vX.Y.Z` is stable; `vX.Y.Z-beta.N` and `vX.Y.Z-rc.N` are beta, published as GitHub pre-releases. Order is semantic-version order, `v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`, so beta users move to the stable release when it ships. `alpha`, `ci` and tags like `v0.1` are never installed. A release whose tag and pre-release flag disagree is taken by neither channel.
+- **Settings**: the global "Software update" section has `software_auto_update` (On / Off (check only), default On) and `software_update_channel` (Stable / Beta, default Stable), read from `globalOptionValues` in `config/mxu-MaaLimbus.json` (`startup_update.update_enabled` / `update_channel`). The 2026-11-23 audit removed the switch because the updater ran only from a launcher nobody starts; this section makes it run, so the switch is back.
+- **Check**: `releases.ReleaseClient(channel=)`. Stable reads `/releases/latest`; beta reads `/releases?per_page=30` and picks the newest release the channel may take (`versions.best`). Each channel has its own cache (`config/user-update-state.json`, `user-update-state-beta.json`). `update_stage.select_assets(..., channel)` checks the channel again.
+- **When it checks**: the installed Agent checks once per task list (`software_update.once_per_list`, at the start of `MainTaskAction.run`, on its own thread so the task is not delayed; source runs and tests never go online). The result goes to `build/software-update-check.json`, and a new version adds one line to the task log.
+- **When it installs**: with automatic updates on and a new version found, the Agent starts `launcher/MaaLimbusLauncher.exe --after-exit`. It copies itself outside the installation, waits until every process of the installation has exited (the user closed it, or the list's "end its own process" task ran), then runs the existing download, verification, install and rollback (6.4.5), and opens MaaLCB again; without an install it does not open it. Nothing is replaced while it runs. A local development build (`packaged_app: false` in `build-info.json`) is only told, never replaced.
+- **Not verified**: tests only (`tests/test_update_channels.py`). No `vX.Y.Z` or `-beta.N` release exists yet to walk through live, and whether the client ends processes its Agent started when it closes (a job object) is untested; the code first asks to break away from the job, then starts it normally.
+
 ## 6.5 Unverified / To Confirm
 
 | Item | Current state | Action needed |

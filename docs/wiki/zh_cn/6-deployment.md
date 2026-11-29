@@ -889,6 +889,19 @@ flowchart LR
 
 Reports: `build/resume-20261117-source-reference-subset-verification.json` and `build/resume-20261117-source-subset-importer-real-verification.json`;12 source-cache tests passed. Actual project size after the subset was1,886,505,594bytes; later captures/tests can change that number. Existing Maa/MXU corresponding-source/native-license gates are unchanged. This frees capacity; it does not prove long-run storage sufficiency, GUI Start or Mirror completion.
 
+<a id="software-update-channel"></a>
+
+### 6.4.7 更新频道与运行中检查
+
+用户 2026-11-29 要求像 MaaEnd 一样能选正式版或公测版。MaaEnd 的选择是 MXU 自带的「更新频道」，版本由 Mirror酱决定，GitHub 只做下载源；MaaLCB 没有 Mirror酱资源、版本又低于 1.0，MXU 的更新区不显示，所以用户选了用本项目自己的更新器。
+
+- **标签**（`src/maalimbus/versions.py`）：`vX.Y.Z` 是正式版；`vX.Y.Z-beta.N`、`vX.Y.Z-rc.N` 是公测版，并在 GitHub 上标为预发布。顺序按语义版本：`v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`，所以正式版发布后公测用户会自动换过去。`alpha`、`ci` 和 `v0.1` 这种标签不安装。标签与预发布标记不一致的发布两个频道都不接收。
+- **设置**：总设置「软件更新」两项，`software_auto_update`（开启 / 关闭（只检查），默认开启）与 `software_update_channel`（正式版 / 公测版，默认正式版），从 `config/mxu-MaaLimbus.json` 的 `globalOptionValues` 读（`startup_update.update_enabled` / `update_channel`）。2026-11-23 的审计把开关拿掉，是因为更新器只在没人启动的 launcher 里跑；本节让它真的会跑，开关才回来。
+- **检查**：`releases.ReleaseClient(channel=)`：正式版读 `/releases/latest`，公测版读 `/releases?per_page=30` 再挑该频道可装的最新一项（`versions.best`）；两个频道各用一份缓存（`config/user-update-state.json`、`user-update-state-beta.json`）。`update_stage.select_assets(..., channel)` 再按频道核一次。
+- **何时检查**：安装版 Agent 每个任务列表检查一次（`software_update.once_per_list`，在 `MainTaskAction.run` 开头，另起线程，不拖慢任务；源码运行与测试不联网）。结果写 `build/software-update-check.json`，有新版本时运行日志写一行。
+- **何时安装**：自动更新开启且发现新版本时，Agent 启动 `launcher/MaaLimbusLauncher.exe --after-exit`：它把自己复制到安装目录外，等到本安装的所有进程都退出（用户关掉或列表末尾的「结束自身」），再走原有的下载、校验、安装与回滚（6.4.5），装好后重新打开 MaaLCB；没装成就不打开。运行中不替换任何文件。本地开发版（`build-info.json` 的 `packaged_app: false`）只提示不安装。
+- **没验证的**：只有测试（`tests/test_update_channels.py`）。还没有任何 `vX.Y.Z` 或 `-beta.N` 的发布可供实机走一遍；客户端在关闭时会不会连带结束 Agent 启动的进程（作业对象）未实测，代码先尝试脱离作业、不行再普通启动。
+
 ## 6.5 未验收 / 待核实清单
 
 | 事项 | 现状 | 需要的动作 |

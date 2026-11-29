@@ -1888,6 +1888,54 @@
       "boundary": "Installed launcher and actual frozen-helper recovery of three synthetic fixture files verified; latest source project cap3GB; installed components need rebuild and one stable external sibling session cap 1GB. Full production candidate/public download/GUI and desktop-shortcut interruption recovery remain unverified."
     },
     {
+      "id": "software-update-channel",
+      "title": "更新频道（正式版／公测版）与运行中检查 / update channel and the in-run check",
+      "aliases": [
+        "update channel",
+        "beta channel",
+        "prerelease",
+        "更新频道",
+        "公测版",
+        "正式版",
+        "software_update_channel",
+        "software_auto_update",
+        "after-exit"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/versions.py",
+          "symbol": "best"
+        },
+        {
+          "path": "src/maalimbus/software_update.py",
+          "symbol": "check_and_arm"
+        },
+        {
+          "path": "src/maalimbus/startup_update.py",
+          "symbol": "update_channel"
+        },
+        {
+          "path": "src/maalimbus/releases.py",
+          "symbol": "ReleaseClient"
+        },
+        {
+          "path": "tools/launch_app.py",
+          "symbol": "wait_until_closed"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/6-deployment.md#software-update-channel",
+        "docs/wiki/en_us/6-deployment.md#software-update-channel"
+      ],
+      "tests": [
+        "tests/test_update_channels.py",
+        "tests/test_startup_update.py"
+      ],
+      "checks": [
+        "python tools/run_tests.py -q tests/test_update_channels.py tests/test_startup_update.py"
+      ]
+    },
+    {
       "id": "map-party-target-scales",
       "title": "地图位置标记被过滤、目标尺寸与一步边界 / map anchor and target scales",
       "aliases": [

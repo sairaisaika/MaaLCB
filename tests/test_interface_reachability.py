@@ -90,14 +90,18 @@ def test_the_interface_does_not_offer_what_the_program_cannot_do():
     shop's "learned" mode (no model, no samples: the manual rules under another name).
     They left the interface; this keeps them out until there is something behind them.
     The skill replacement came back on 2026-11-27 with its Confirm and receipt
-    (shop_transaction.reserve_skill_confirm, reconcile_skill_replacement).
+    (shop_transaction.reserve_skill_confirm, reconcile_skill_replacement). The update
+    switch came back on 2026-11-29 with a channel choice, because the installed Agent now
+    runs the check itself once per task list and arms the launcher's install-after-exit
+    (software_update.once_per_list, launch_app --after-exit).
     """
     data = interface()
-    for option in ('software_auto_update', 'mirror_gift_search'):
+    for option in ('mirror_gift_search',):
         assert option not in data['option'] and option not in data['global_option']
     assert 'stamina' not in [task['name'] for task in data['task']]
     assert [case['name'] for case in data['option']['mirror_shop_policy']['cases']] == ['saved', 'manual']
-    assert not [section for section in data['setting'] if section['name'] == 'software_update']
+    update = [section for section in data['setting'] if section['name'] == 'software_update']
+    assert update and update[0]['option'] == ['software_auto_update', 'software_update_channel']
     # What stays but is not finished says so in its own label.
     labels = json.loads((ROOT / 'assets/i18n/zh_cn.json').read_text(encoding='utf-8'))
     for key in ('main_experience', 'main_thread'):

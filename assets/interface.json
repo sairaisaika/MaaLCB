@@ -70334,12 +70334,74 @@
           }
         }
       ]
+    },
+    "software_auto_update": {
+      "type": "select",
+      "label": "$software_auto_update",
+      "description": "$software_auto_update_description",
+      "default_case": "enabled",
+      "cases": [
+        {
+          "name": "enabled",
+          "label": "$software_auto_update_enabled",
+          "pipeline_override": {
+            "Global_software_auto_update": {
+              "attach": {
+                "enabled": true
+              }
+            }
+          }
+        },
+        {
+          "name": "disabled",
+          "label": "$software_auto_update_disabled",
+          "pipeline_override": {
+            "Global_software_auto_update": {
+              "attach": {
+                "enabled": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "software_update_channel": {
+      "type": "select",
+      "label": "$software_update_channel",
+      "description": "$software_update_channel_description",
+      "default_case": "stable",
+      "cases": [
+        {
+          "name": "stable",
+          "label": "$software_update_channel_stable",
+          "pipeline_override": {
+            "Global_software_update_channel": {
+              "attach": {
+                "channel": "stable"
+              }
+            }
+          }
+        },
+        {
+          "name": "beta",
+          "label": "$software_update_channel_beta",
+          "pipeline_override": {
+            "Global_software_update_channel": {
+              "attach": {
+                "channel": "beta"
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "icon": "misc/Don-Quixote.png",
   "welcome": "../README.md",
   "global_option": [
     "global_task_failure",
+    "software_auto_update",
+    "software_update_channel",
     "global_team_1_systems",
     "global_team_1_order",
     "global_team_1_stars",
@@ -70470,6 +70532,15 @@
         "global_task_failure"
       ],
       "default_expand": true
+    },
+    {
+      "name": "software_update",
+      "label": "$software_update",
+      "description": "$software_update_description",
+      "option": [
+        "software_auto_update",
+        "software_update_channel"
+      ]
     },
     {
       "name": "global_team_1",

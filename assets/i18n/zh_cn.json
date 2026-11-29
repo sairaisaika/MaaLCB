@@ -239,5 +239,15 @@
   "global_task_failure": "任务失败后",
   "global_task_failure_description": "列表里某个任务失败（比如镜牢中途停下）之后，后面的任务还做不做。「继续」：照常往下做，适合无人值守，例如失败后照样关游戏、关模拟器。「停止」：后面的本程序任务都跳过、不操作游戏，画面停在失败的地方，方便查看；「添加任务 → 特殊任务」里的任务（如结束进程、电脑操作）不受这个设置影响，仍会执行。",
   "global_task_failure_continue": "继续做后面的任务",
-  "global_task_failure_stop": "停止，后面的任务都跳过"
+  "global_task_failure_stop": "停止，后面的任务都跳过",
+  "software_update": "软件更新",
+  "software_update_description": "MaaLCB 自己的更新，从 GitHub 发布页获取。",
+  "software_auto_update": "自动更新",
+  "software_auto_update_description": "每次开始任务列表时检查一次新版本，结果写在运行日志里。开启时，发现新版本后会在 MaaLCB 关闭之后自动下载、校验并安装，再重新打开；运行中不会替换任何文件，安装失败会恢复原来的版本。关闭时只检查、不安装。",
+  "software_auto_update_enabled": "开启",
+  "software_auto_update_disabled": "关闭（只检查）",
+  "software_update_channel": "更新频道",
+  "software_update_channel_description": "正式版：只接收正式发布。公测版：也接收公测版（版本号带 -beta 或 -rc），新功能更早、问题也可能更多；正式版发布后会自动换到正式版。",
+  "software_update_channel_stable": "正式版",
+  "software_update_channel_beta": "公测版"
 }

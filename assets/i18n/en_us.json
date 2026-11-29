@@ -239,5 +239,15 @@
   "global_task_failure": "After a task fails",
   "global_task_failure_description": "Whether the rest of the list still runs after one of its tasks fails (a Mirror run that stops half-way, say). \"Continue\": the rest runs as usual, suited to running unattended; the game and the emulator are still closed after a failure, for example. \"Stop\": the rest of this program's tasks are skipped without touching the game, which stays where it stopped. The client's special tasks (\"Add task -> Special tasks\", such as ending a process or a power action) are not affected and still run.",
   "global_task_failure_continue": "Continue with the rest",
-  "global_task_failure_stop": "Stop: skip the rest"
+  "global_task_failure_stop": "Stop: skip the rest",
+  "software_update": "Software update",
+  "software_update_description": "MaaLCB's own updates, from its GitHub releases.",
+  "software_auto_update": "Automatic update",
+  "software_auto_update_description": "A new version is checked for once each time a task list starts, and the result is written to the log. When on, a new version is downloaded, verified and installed after MaaLCB closes, and MaaLCB opens again; nothing is replaced while it runs, and a failed install restores the old version. When off, it only checks.",
+  "software_auto_update_enabled": "On",
+  "software_auto_update_disabled": "Off (check only)",
+  "software_update_channel": "Update channel",
+  "software_update_channel_description": "Stable: full releases only. Beta: beta releases too (versions with -beta or -rc), with new features sooner and possibly more problems; when the stable release ships, beta users move to it.",
+  "software_update_channel_stable": "Stable",
+  "software_update_channel_beta": "Beta"
 }

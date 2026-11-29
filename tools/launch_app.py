@@ -14,11 +14,31 @@ from maalimbus.update_install import closed_app, install_staged, plain_path, pla
 from maalimbus.update_session import UpdateSession
 
 
+def wait_until_closed(app, *, check=None, sleep=None, limit=7*24*3600, interval=10):
+    """Return once no process of `app` runs; give up after `limit` seconds."""
+    import time
+    from maalimbus.update_stage import StageError
+    check = check or (lambda target: closed_app(target, external_launcher_pid=os.getpid()))
+    sleep = sleep or time.sleep
+    waited = 0
+    while True:
+        try:
+            check(app)
+            return waited
+        except StageError:
+            if waited >= limit:
+                raise
+        sleep(interval)
+        waited += interval
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--app', type=Path)
     parser.add_argument('--parent', type=int)
     parser.add_argument('--check-only', action='store_true')
+    parser.add_argument('--after-exit', action='store_true',
+        help='Wait until every MaaLCB process has exited, update, and reopen only if installed')
     actions = parser.add_mutually_exclusive_group()
     actions.add_argument('--rotation-status', action='store_true')
     actions.add_argument('--skip-team', metavar='REQUEST_ID')
@@ -37,6 +57,8 @@ def main():
         parser.error('Prepare-only requires the installed frozen launcher without other actions')
     if args.update_only and (args.app is None or args.parent or args.check_only):
         parser.error('Update-only requires an explicit closed --app target')
+    if args.after_exit and (args.check_only or args.update_only or args.prepare_only):
+        parser.error('After-exit cannot be combined with another update action')
     executable = plain_path(sys.executable)
     if args.resource_diagnostics:
         # Read-only and independent: this path never opens the controller lease,
@@ -98,7 +120,8 @@ def main():
             print(json.dumps(dict(prepared=True,directory=str(copied),gui_launched=False,
                                   update_requested=False,game_input=False)))
             return
-        subprocess.Popen([str(copied/executable.name), '--app', str(app), '--parent', str(os.getpid())],
+        subprocess.Popen([str(copied/executable.name), '--app', str(app), '--parent', str(os.getpid())]
+                         + (['--after-exit'] if args.after_exit else []),
                          cwd=copied, creationflags=0x08000000)
         return
     app = plain_path(args.app)
@@ -118,6 +141,10 @@ def main():
                     raise ValueError('Bootstrap still active')
             finally:
                 kernel.CloseHandle(handle)
+    if args.after_exit:
+        # Armed by the Agent while a task list ran (software_update.py): nothing is
+        # replaced until the client and every Agent of this installation are gone.
+        wait_until_closed(app)
     work = app.parent/'.maalimbus-startup'
     lease = ControllerLease(work/'launcher.lock')
     try:
@@ -130,6 +157,9 @@ def main():
         process_check(app)
         if args.update_only:
             print(json.dumps(update_result))
+            return
+        if args.after_exit and not update_result.get('installed'):
+            # The user closed the app; it is opened again only for a new version.
             return
         # Official unmodified MXU owns any standard Windows UAC prompt.
         startup = subprocess.STARTUPINFO()

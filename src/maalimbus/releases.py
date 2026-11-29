@@ -25,7 +25,12 @@ def request_release(url, headers, proxy=None):
 
 
 class ReleaseClient:
-    def __init__(self,cache:Path,repo='sairaisaika/MaaLCB',*,proxy=None,transport=request_release):
+    def __init__(self,cache:Path,repo='sairaisaika/MaaLCB',*,proxy=None,transport=request_release,
+                 channel='stable'):
+        from .versions import CHANNELS
+        if channel not in CHANNELS:
+            raise ValueError('Unknown update channel')
+        self.channel=channel
         if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+',repo):
             raise ValueError('Invalid GitHub repository')
         if proxy and not re.fullmatch(r'https?://[^\s]+',proxy):
@@ -43,8 +48,21 @@ class ReleaseClient:
         if state.etag and state.payload:
             headers['If-None-Match']=state.etag
         try:
-            code,response_headers,body=self.transport(
-                f'https://api.github.com/repos/{self.repo}/releases/latest',headers,self.proxy)
+            if self.channel=='beta':
+                # The beta channel reads the release list: /releases/latest never names a
+                # pre-release. The newest release the channel may take is the payload.
+                code,response_headers,body=self.transport(
+                    f'https://api.github.com/repos/{self.repo}/releases?per_page=30',headers,self.proxy)
+                if code==200:
+                    if not isinstance(body,list):
+                        raise ValueError('GitHub returned an invalid release list')
+                    from .versions import best
+                    body=best(body,'beta')
+                    if body is None:
+                        code=404
+            else:
+                code,response_headers,body=self.transport(
+                    f'https://api.github.com/repos/{self.repo}/releases/latest',headers,self.proxy)
             if code==200 and (not isinstance(body,dict) or not isinstance(body.get('tag_name'),str)
                               or not isinstance(body.get('assets'),list)):
                 raise ValueError('GitHub returned an invalid release')
