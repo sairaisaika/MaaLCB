@@ -24,7 +24,10 @@ import re
 COUNTER = re.compile(r'(\d{1,2})\s*/\s*(\d{1,2})')
 
 #: the plate every offered floor gift card hangs at its own top-right corner.
-PLATE = re.compile(r'^Acq\S{2,4}re E\.?G\.?O G[il]ft?$', re.IGNORECASE)
+#: OCR misreads the small plate: live pi-20261129-090027 frame-0687 read the third of four
+#: as "Acquire E.G.D GIf", the card was not found, and the trial bands of its neighbours
+#: took its rows (floor_gift_enemy_trial_not_unique). O may read as D or 0, i/l as I or 1.
+PLATE = re.compile(r'^Acq\S{2,4}re\s*E\.?G\.?[OD0]\.?\s*G[il1]f?t?$', re.IGNORECASE)
 
 #: how far the plate's centre sits to the right of the card's own content, in pixels.
 #: Measured at 1920 wide on both live floor-gift layouts: the four-card round
