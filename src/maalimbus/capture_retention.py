@@ -1102,7 +1102,10 @@ def _reserve(directory,additional_bytes,*,application_root,prefer_extra=0):
 SETTLE_HEADROOM=400_000_000
 #: The longest the moving phase of one end-of-task reclaim may take. What it did not
 #: reach keeps its intent in the trail and is the first thing the next task moves.
-SETTLE_SECONDS=180.0
+#: 60 s since 2026-11-28: a 180 s bound let the tidy after a Mirror task hold the task
+#: list for 4 min 13 s (pi-20261128-184048: 1,401 frames, 1.85 GB) after the program had
+#: already printed that the task stopped. What is left moves at the next task's end.
+SETTLE_SECONDS=60.0
 #: What the last full plan saw, so the next task can tell whether another one can help.
 #: Kept in memory: the agent lives for the client's whole session, and a file inside the
 #: project would itself change the size the plan measures. A new session plans afresh.

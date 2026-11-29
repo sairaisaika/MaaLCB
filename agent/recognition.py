@@ -1231,7 +1231,7 @@ def settle_evidence(directory):
         return dict(kind='capture_settle',skipped='the_task_wrote_no_frames',moved=0,moved_bytes=0,
                     over_line=False,archive_notice=False)
     try:
-        print('MaaLimbus 任务已结束，正在整理诊断截图（通常要一到两分钟），整理完才交还任务列表。',flush=True)
+        print('MaaLimbus 任务已结束，正在整理诊断截图（最多约两分钟，没有新东西可移时几秒），整理完才交还任务列表。',flush=True)
     except (OSError,UnicodeError):
         pass
     started=clock.monotonic()

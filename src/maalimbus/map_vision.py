@@ -55,7 +55,10 @@ HEADER_FLOOR_PATTERN = r'^Floor\s*([1-5])?$'
 #: the map read 'Exploring Floor.1' and 'Exploring Floor,1' (live pi-20261126-181001
 #: frame-0044 and frame-0055), the page stayed unnamed, and the sixth run ended on
 #: `page_unreadable_after_waiting` two minutes after it was resumed.
-HEADER_SEPARATORS = '\u00b7\u2022\u22c5\u0387\u30fb|.,'
+#: Hyphens and dashes joined on 2026-11-28: the floor-5 map read 'Exploring Floor-5' (live
+#: pi-20261128-184048 frame-0524..0529) and the run stopped on `page_unreadable_after_waiting`
+#: right after an encounter reward, one floor from the end.
+HEADER_SEPARATORS = '\u00b7\u2022\u22c5\u0387\u30fb|.,-_\u2010\u2011\u2012\u2013\u2014\u2212'
 
 
 def normalise_header_text(text):

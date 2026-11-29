@@ -23,6 +23,17 @@ def test_the_live_captions_name_the_map_and_its_floor(caption, box, pack, pack_b
     assert header is not None and header.floor == 1 and header.pack == pack
 
 
+def test_a_hyphen_in_place_of_the_space_is_still_the_floor_5_map():
+    # Live pi-20261128-184048 frame-0529, retyped: the run stopped one floor from the end.
+    rows = [Text('Exploring Floor-5', (56, 127, 346, 53), .97),
+            Text('Murder on the WARP Express', (60, 188, 276, 26), .99)]
+    header = map_header(rows, SIZE)
+    assert header is not None and header.floor == 5 and header.pack == 'Murder on the WARP Express'
+    for dash in ('\u2013', '\u2014', '_'):
+        rows[0] = Text('Exploring Floor%s5' % dash, (56, 127, 346, 53), .97)
+        assert map_header(rows, SIZE).floor == 5
+
+
 def test_a_separator_does_not_turn_other_text_into_a_map_caption():
     other = [Text('Explorers, Floor 1 and 2', (58, 129, 334, 47), .97), Text('To be Pierced', (62, 186, 132, 28), .99)]
     assert map_header(other, SIZE) is None

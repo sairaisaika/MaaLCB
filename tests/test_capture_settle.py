@@ -205,3 +205,8 @@ def test_a_reclaim_that_runs_says_so_before_it_starts(tmp_path, monkeypatch, cap
     monkeypatch.setattr(retention, 'settle', lambda *a, **k: (said.append(capsys.readouterr().out), real(*a, **k))[1])
     recognition.settle_evidence(folder)
     assert '正在整理诊断截图' in said[0]
+
+
+def test_the_moving_phase_is_bounded_at_a_minute_by_default():
+    # live pi-20261128-184048: a 180 s bound held the task list for 4 min 13 s after the stop.
+    assert retention.SETTLE_SECONDS == 60.0
