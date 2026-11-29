@@ -277,10 +277,22 @@ def _named_cards(image,records,catalog,cards,new=()):
     return candidates
 
 
-def recommend_pack(candidates,team):
+def recommend_pack(candidates,team,facts=None,*,levels=None,recipes=None,owned=()):
+    """The pack to take and the ranking behind it (pack_strategy.score).
+
+    Without `facts` every pack scores its player weight (default 10) and the leftmost
+    card wins a tie, as before 2026-11-29. `levels` maps a pack name to the "LV +N" its
+    card printed.
+    """
+    from .pack_strategy import score
     weights=dict(team.pack_weights)
-    ranked=[dict(name=c.name,weight=weights.get(c.name,10),box=c.box,
-                 reason='team_weight' if c.name in weights else 'neutral_default')
-            for c in candidates if c.name is not None and not c.new and weights.get(c.name,10)>0]
+    ranked=[]
+    for c in candidates:
+        if c.name is None or c.new or weights.get(c.name,10)<=0:
+            continue
+        points,parts=score(c.name,team,facts,level=(levels or {}).get(c.name,0),recipes=recipes,owned=owned)
+        ranked.append(dict(name=c.name,weight=points,box=c.box,components=parts,
+                           reason='team_weight' if c.name in weights else
+                                  ('pack_strategy' if 'facts' in parts else 'neutral_default')))
     ranked.sort(key=lambda r:(-r['weight'],r['box'][0]))
     return ranked[0] if ranked else None,ranked

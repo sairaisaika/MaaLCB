@@ -6845,7 +6845,12 @@ class MirrorRunner:
                 cat=ThemeCatalog(ROOT/'assets/resource/base')
                 choices=pack_candidates(image,texts,cat)
                 headers=find(texts,r'^SELECT\s*FLOOR\s*[1-5]\s*THEME\s*PACK$',(.38,.13,.63,.20),(image.shape[1],image.shape[0]),.85)
-                theme_choice,ranking=recommend_pack(choices,profile) if profile else (None,[])
+                from .pack_strategy import load as load_pack_facts
+                from .gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
+                owned_gifts=list((self.floor_gift_transaction.data or {}).get('selected') or [])                     if getattr(self,'floor_gift_transaction',None) is not None else []
+                theme_choice,ranking=recommend_pack(choices,profile,load_pack_facts(ROOT/'assets/resource/base'),
+                    recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
+                    owned=owned_gifts) if profile else (None,[])
                 if not theme_choice or len(headers)!=1:
                     stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
                     return self._result(page,None,False,stopped,done=True)

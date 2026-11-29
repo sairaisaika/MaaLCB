@@ -1,0 +1,53 @@
+"""Theme pack choice by the team's keywords and the game's own difficulty flags.
+
+Until 2026-11-29 every pack scored a neutral 10 and the leftmost card won (live
+pi-20261129-035351: all seven choices `neutral_default`). These are that run's real
+offers, scored for team 2 written as 烧充震 (Burn > Charge > Tremor).
+"""
+from pathlib import Path
+from types import SimpleNamespace
+
+from maalimbus import pack_strategy
+from maalimbus.theme_vision import PackCandidate, recommend_pack
+
+ROOT = Path(__file__).resolve().parents[1]
+FACTS = pack_strategy.load(ROOT / 'assets/resource/base')
+TEAM = SimpleNamespace(pack_weights=(), keyword_order=('Burn', 'Charge', 'Tremor'))
+
+
+def best(names, team=TEAM, **kw):
+    cards = [PackCandidate(name, (100 + 300 * i, 280, 255, 495)) for i, name in enumerate(names)]
+    return recommend_pack(cards, team, FACTS, **kw)[0]['name']
+
+
+def test_the_leftmost_card_no_longer_wins_by_default():
+    assert best(['Tearful Things', 'Abnormal Seismi Zone', 'Murder on the WARP Express']) == 'Murder on the WARP Express'
+    assert best(['The Wedge in the Wake of Dawnbreak', 'Nocturnal Sweeping', 'Tangling Lust',
+                 'The Heartbreaking']) != 'The Wedge in the Wake of Dawnbreak'
+
+
+def test_railway_and_difficult_packs_cost_points():
+    points, parts = pack_strategy.score('Line 4 Section#3', TEAM, FACTS)
+    assert parts['difficult'] < 0 and parts['railway'] < 0
+    assert best(['Line 4 Section#3', 'The Dusk of Amber']) == 'The Dusk of Amber'
+
+
+def test_a_pack_of_the_first_keyword_beats_one_of_the_third():
+    burn_first = SimpleNamespace(pack_weights=(), keyword_order=('Charge', 'Tremor'))
+    tremor_first = SimpleNamespace(pack_weights=(), keyword_order=('Tremor', 'Charge'))
+    charge, tremor = 'Thunder and Lightning', 'Abnormal Seismi Zone'
+    assert best([tremor, charge], burn_first) == charge
+    assert best([charge, tremor], tremor_first) == tremor
+
+
+def test_an_enemy_level_on_the_card_costs_points_and_player_weights_still_rule():
+    plain = pack_strategy.score('Lake World', TEAM, FACTS)[0]
+    assert abs(pack_strategy.score('Lake World', TEAM, FACTS, level=2)[0] - (plain - 2 * pack_strategy.PER_LEVEL)) < 1e-6
+    named = SimpleNamespace(pack_weights=(('Lake World', 0),), keyword_order=('Burn',))
+    assert best(['Lake World', 'The Forgotten'], named) == 'The Forgotten'
+
+
+def test_without_facts_the_old_behaviour_stays():
+    cards = [PackCandidate('A', (400, 0, 10, 10)), PackCandidate('B', (100, 0, 10, 10))]
+    chosen, ranking = recommend_pack(cards, SimpleNamespace(pack_weights=(), keyword_order=()))
+    assert chosen['name'] == 'B' and {r['reason'] for r in ranking} == {'neutral_default'}

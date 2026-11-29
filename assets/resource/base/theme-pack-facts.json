@@ -1,0 +1,4191 @@
+{
+ "version": 1,
+ "source": {
+  "pages": [
+   "https://limbuscompany.huijiwiki.com/wiki/镜像迷宫-敌方数据",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor-t2.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor-t3.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor-t4.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor-t5.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Mirrordungeon-theme-floor-t6.json",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Enemy.tabx",
+   "https://limbuscompany.huijiwiki.com/wiki/Data:Abnormality.tabx",
+   "https://limbuscompany.huijiwiki.com/wiki/西西弗之镜"
+  ],
+  "retrieved_utc": "2026-11-29",
+  "sha256": "e5edbd9fc2f4c32b114ec42110973f0ac47456e69a6921a4f6b4e67bfbe9448a",
+  "license": "Creative Commons Attribution-ShareAlike 4.0 License",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "scope": "pack names (English and Chinese), kind, the game data DIFFICULT and warning flags, Hard floors, the keyword make-up of each pack gift pool, and the names, tiers and keywords of its exclusive gifts; no artwork and no effect text"
+ },
+ "event_packs": [
+  "The Wedge in the Wake of Dawnbreak"
+ ],
+ "packs": {
+  "The Forgotten": {
+   "name_zh": "被遗忘者们",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 19,
+    "Burn": 7,
+    "Bleed": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 3
+  },
+  "The Outcast": {
+   "name_zh": "无归属者",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 19,
+    "Rupture": 8,
+    "Bleed": 8,
+    "Burn": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Ebony Brooch",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Contained Maggots",
+     "tier": 3,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 3
+  },
+  "Flat-broke Gamblers": {
+   "name_zh": "身无分文的赌徒",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 19,
+    "Burn": 7,
+    "Bleed": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 3
+  },
+  "Automated Factory": {
+   "name_zh": "自动工厂",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1,
+    2
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 19,
+    "Tremor": 8,
+    "Sinking": 8,
+    "Burn": 7,
+    "Bleed": 7,
+    "Rupture": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Made-to-Order",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Haunted Shoes",
+     "tier": 2,
+     "keyword": "Sinking"
+    }
+   ],
+   "max_tier": 3
+  },
+  "The Unloving": {
+   "name_zh": "无法去爱",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    1,
+    2
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 20,
+    "Sinking": 8,
+    "Burn": 7,
+    "Bleed": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Frozen Cries",
+     "tier": 2,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "The Measure of Frost",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 3
+  },
+  "Nagel und Hammer": {
+   "name_zh": "钉与锤",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 19,
+    "Burn": 7,
+    "Bleed": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 3
+  },
+  "Faith & Erosion": {
+   "name_zh": "信仰与侵蚀",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 20,
+    "Bleed": 8,
+    "Burn": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Nagel und Hammer Scriptures (MD)",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Blood-red Mane",
+     "tier": 2,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 3
+  },
+  "The Unconfronting": {
+   "name_zh": "未曾面对",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    2,
+    3
+   ],
+   "pool_size": 74,
+   "pool": {
+    "Keywordless": 19,
+    "Bleed": 8,
+    "Burn": 7,
+    "Rupture": 7,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Squalidity",
+     "tier": 2,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 3
+  },
+  "Nest, Workshop, and Technology": {
+   "name_zh": "巢、工坊、技术",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 71,
+   "pool": {
+    "Keywordless": 11,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Falling Flowers": {
+   "name_zh": "落花",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2,
+    3
+   ],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 13,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Spicebush Branch",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Kaleidoscope",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Tearful Things": {
+   "name_zh": "落泪者们",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 71,
+   "pool": {
+    "Keywordless": 11,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "The Unchanging": {
+   "name_zh": "无改变者",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 72,
+   "pool": {
+    "Keywordless": 12,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Broken Glasses",
+     "tier": 2,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Lake World": {
+   "name_zh": "湖的世界",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 13,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Crawling Abyss": {
+   "name_zh": "伏行深渊",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 14,
+    "Poise": 9,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Town-protecting Harpoon",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Cetacean Heart",
+     "tier": 4,
+     "keyword": "Poise"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The Evil Defining": {
+   "name_zh": "定义为恶",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 74,
+   "pool": {
+    "Keywordless": 13,
+    "Poise": 9,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Harpoon Prosthetic Leg",
+     "tier": 2,
+     "keyword": "Poise"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Dregs of the Manor": {
+   "name_zh": "宅邸的副产物",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1
+   ],
+   "pool_size": 110,
+   "pool": {
+    "Sinking": 13,
+    "Burn": 12,
+    "Bleed": 12,
+    "Rupture": 12,
+    "Tremor": 12,
+    "Charge": 12,
+    "Poise": 12,
+    "Blunt": 8,
+    "Pierce": 7,
+    "Slash": 7,
+    "Keywordless": 3
+   },
+   "exclusive": [
+    {
+     "name": "Broken Violin",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Manor-shaped Music Box",
+     "tier": 3,
+     "keyword": "Sinking"
+    }
+   ],
+   "max_tier": 4
+  },
+  "A Certain World": {
+   "name_zh": "某个世界",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 110,
+   "pool": {
+    "Sinking": 13,
+    "Burn": 12,
+    "Bleed": 12,
+    "Rupture": 12,
+    "Tremor": 12,
+    "Charge": 12,
+    "Poise": 12,
+    "Blunt": 8,
+    "Pierce": 7,
+    "Slash": 7,
+    "Keywordless": 3
+   },
+   "exclusive": [
+    {
+     "name": "Chief Butler's Secret Arts",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "The Heartbreaking": {
+   "name_zh": "心意相悖",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 43,
+   "pool": {
+    "Keywordless": 8,
+    "Sinking": 7,
+    "Bleed": 5,
+    "Tremor": 5,
+    "Rupture": 5,
+    "Poise": 5,
+    "Burn": 4,
+    "Charge": 4
+   },
+   "exclusive": [
+    {
+     "name": "Butler Style Binding Arts",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Refraction Glass Pod",
+     "tier": 4,
+     "keyword": "Sinking"
+    }
+   ],
+   "max_tier": 4
+  },
+  "La Manchaland Re-opening": {
+   "name_zh": "重新开园的拉·曼却领",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 48,
+   "pool": {
+    "Bleed": 12,
+    "Keywordless": 8,
+    "Tremor": 5,
+    "Rupture": 5,
+    "Sinking": 5,
+    "Poise": 5,
+    "Burn": 4,
+    "Charge": 4
+   },
+   "exclusive": [
+    {
+     "name": "La Manchaland All-day Pass",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Token of Victory",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Devouring Cube",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Mask of the Parade",
+     "tier": 4,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "A Drop",
+     "tier": 4,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 4
+  },
+  "The Infinite Procession": {
+   "name_zh": "无尽的游行",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 48,
+   "pool": {
+    "Bleed": 12,
+    "Keywordless": 8,
+    "Tremor": 5,
+    "Rupture": 5,
+    "Sinking": 5,
+    "Poise": 5,
+    "Burn": 4,
+    "Charge": 4
+   },
+   "exclusive": [
+    {
+     "name": "La Manchaland All-day Pass",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Token of Victory",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Devouring Cube",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Mask of the Parade",
+     "tier": 4,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "A Drop",
+     "tier": 4,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 4
+  },
+  "The Dream Ending": {
+   "name_zh": "梦之终焉",
+   "kind": "STORY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 48,
+   "pool": {
+    "Bleed": 12,
+    "Keywordless": 8,
+    "Tremor": 5,
+    "Rupture": 5,
+    "Sinking": 5,
+    "Poise": 5,
+    "Burn": 4,
+    "Charge": 4
+   },
+   "exclusive": [
+    {
+     "name": "La Manchaland All-day Pass",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Token of Victory",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Devouring Cube",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Mask of the Parade",
+     "tier": 4,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "A Drop",
+     "tier": 4,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Four Houses and Greed": {
+   "name_zh": "四大家族与欲念",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 110,
+   "pool": {
+    "Charge": 13,
+    "Burn": 12,
+    "Bleed": 12,
+    "Rupture": 12,
+    "Tremor": 12,
+    "Sinking": 12,
+    "Poise": 12,
+    "Blunt": 8,
+    "Pierce": 7,
+    "Slash": 7,
+    "Keywordless": 3
+   },
+   "exclusive": [
+    {
+     "name": "Tenacity Bolus",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Lightning Axe",
+     "tier": 2,
+     "keyword": "Charge"
+    }
+   ],
+   "max_tier": 4
+  },
+  "The Surrendered Witnessing": {
+   "name_zh": "不思观望",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 110,
+   "pool": {
+    "Rupture": 13,
+    "Poise": 13,
+    "Burn": 12,
+    "Bleed": 12,
+    "Tremor": 12,
+    "Sinking": 12,
+    "Charge": 12,
+    "Blunt": 8,
+    "Pierce": 7,
+    "Slash": 7,
+    "Keywordless": 2
+   },
+   "exclusive": [
+    {
+     "name": "Flower in the Mirror",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Moon in the Water",
+     "tier": 3,
+     "keyword": "Poise"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Charm, Wander, Doubt": {
+   "name_zh": "魅惑、彷徨、猜疑",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 76,
+   "pool": {
+    "Keywordless": 14,
+    "Bleed": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 3,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Stolen Fixer Magazine",
+     "tier": 3,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "热丝武器",
+     "tier": 3,
+     "keyword": null
+    },
+    {
+     "name": "Spiderweb Entangled in Red",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Textbook": {
+   "name_zh": "教材",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 77,
+   "pool": {
+    "Keywordless": 14,
+    "Tremor": 9,
+    "Burn": 9,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Searing Hammer",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Red Necktie",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Spiderweb Entangled in Red",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Tributary Cigar",
+     "tier": 4,
+     "keyword": "Tremor"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Blade and Artwork": {
+   "name_zh": "刀与作品",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 78,
+   "pool": {
+    "Keywordless": 15,
+    "Bleed": 10,
+    "Poise": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Pure-white Canvas",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Average Artwork",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "The Spider's Thread",
+     "tier": 1,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Someone's Azure Blade",
+     "tier": 2,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Spiderweb Entangled in Red",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The Unsevering": {
+   "name_zh": "无割舍者",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 77,
+   "pool": {
+    "Keywordless": 15,
+    "Sinking": 9,
+    "Poise": 9,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Someone's Device",
+     "tier": 3,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Providence of the Prescript",
+     "tier": 3,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Omni-tool",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Spiderweb Entangled in Red",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The B.E.": {
+   "name_zh": "凤·皇",
+   "kind": "无法观测",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 4,
+   "pool": {
+    "Keywordless": 4
+   },
+   "exclusive": [
+    {
+     "name": "Bongy Plush",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Storefront Campout": {
+   "name_zh": "开店抢购",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": true,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 13,
+    "Charge": 10,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Blanket",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Blossom Scissors",
+     "tier": 2,
+     "keyword": "Charge"
+    }
+   ],
+   "max_tier": 5
+  },
+  "An Anarchy of Colors": {
+   "name_zh": "纷繁的色彩",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": true,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 13,
+    "Charge": 10,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Straight Pin of the King of Needleworks",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Cartilage",
+     "tier": 3,
+     "keyword": "Charge"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Creed of Preservation": {
+   "name_zh": "保存的信念",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": true,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 13,
+    "Charge": 9,
+    "Tremor": 8,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Maison du Noir Slacks",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Le Noir Mary Janes",
+     "tier": 3,
+     "keyword": "Charge"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Readvent of Gluttony": {
+   "name_zh": "暴食重临",
+   "kind": "STORY",
+   "difficult": false,
+   "warning": true,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 75,
+   "pool": {
+    "Keywordless": 15,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Out-of-style Rouge Clothing",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Soda Pop",
+     "tier": 2,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Hell's Chicken": {
+   "name_zh": "地狱鸡",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 78,
+   "pool": {
+    "Keywordless": 21,
+    "Burn": 8,
+    "Rupture": 8,
+    "Bleed": 8,
+    "Tremor": 7,
+    "Sinking": 7,
+    "Charge": 7,
+    "Poise": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Hot ‘n Juicy Drumstick",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Dry-to-the-Bone Breast",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Tango Marinade",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Contaminated Needle & Thread",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Sharp Needle & Thread",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 3
+  },
+  "S.E.A.": {
+   "name_zh": "去·海·边",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2,
+    3
+   ],
+   "pool_size": 74,
+   "pool": {
+    "Keywordless": 12,
+    "Rupture": 9,
+    "Tremor": 8,
+    "Burn": 8,
+    "Bleed": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Oil-gunked Spanner",
+     "tier": 1,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Twinkling Scrap",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Trash Crab Brain Wine",
+     "tier": 3,
+     "keyword": "Rupture"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Miracle in District 20": {
+   "name_zh": "20区的奇迹",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 76,
+   "pool": {
+    "Keywordless": 14,
+    "Poise": 10,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Pom-pom Hat",
+     "tier": 1,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Huge Gift Sack",
+     "tier": 2,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Sad Plushie",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Yield My Flesh to Claim Their Bones": {
+   "name_zh": "肉斩骨断",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 81,
+   "pool": {
+    "Keywordless": 14,
+    "Poise": 10,
+    "Bleed": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Slash": 5,
+    "Blunt": 2,
+    "Pierce": 2
+   },
+   "exclusive": [
+    {
+     "name": "Black Ledger",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Rusted Hilt",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Fractured Blade",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Broken Blade",
+     "tier": 3,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Red Tassel",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Ragged Bamboo Hat",
+     "tier": 4,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Old Dopo Robe",
+     "tier": 4,
+     "keyword": "Slash"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Timekilling Time": {
+   "name_zh": "时间杀人时间",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 15,
+    "Tremor": 12,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Silver Watch Case",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Faded Watch Case",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Warning Notice",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Etched Clock Hands",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Rusted Clock Hands",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Chalice of Trickle-down",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Prepaid Time Receipt",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Murder on the WARP Express": {
+   "name_zh": "WARP快车谋杀案",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 81,
+   "pool": {
+    "Keywordless": 15,
+    "Charge": 13,
+    "Bleed": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Economy Class Discount Voucher",
+     "tier": 1,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Canned Ice Cream",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "E-Type Dimensional Dagger",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Portable Barrier Battery",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Biogenerative Battery",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Cardiovascular Reactive Module",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Prosthetic Joint Servos",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Crystallized Blood",
+     "tier": 2,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The Noon of Violet": {
+   "name_zh": "紫罗兰的正午",
+   "kind": "瓦尔普吉斯之夜",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 15,
+    "Sinking": 11,
+    "Bleed": 9,
+    "Charge": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Filial Love",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Misaligned Transistor",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Mental Corruption Boosting Gas",
+     "tier": 2,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Leaked Enkephalin",
+     "tier": 2,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Hardship",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Crown of Thorns",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Rest",
+     "tier": 3,
+     "keyword": "Sinking"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Line 1": {
+   "name_zh": "1号线",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 18,
+   "pool": {
+    "Tremor": 3,
+    "Sinking": 3,
+    "Keywordless": 2,
+    "Burn": 2,
+    "Bleed": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Charge": 2
+   },
+   "exclusive": [
+    {
+     "name": "Snake Slough",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "False Halo",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Line 2": {
+   "name_zh": "2号线",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 18,
+   "pool": {
+    "Tremor": 3,
+    "Sinking": 3,
+    "Keywordless": 2,
+    "Burn": 2,
+    "Bleed": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Charge": 2
+   },
+   "exclusive": [
+    {
+     "name": "Metronome",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Bridle",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Line 3": {
+   "name_zh": "3号线",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 18,
+   "pool": {
+    "Burn": 3,
+    "Tremor": 3,
+    "Sinking": 3,
+    "Bleed": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Charge": 2,
+    "Keywordless": 1
+   },
+   "exclusive": [
+    {
+     "name": "Contempt of the Gaze of Contempt",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Unhatched Embers",
+     "tier": 4,
+     "keyword": "Burn"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Line 4 - Section 3": {
+   "name_zh": "4号线 - 第3区段",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 18,
+   "pool": {
+    "Tremor": 3,
+    "Sinking": 3,
+    "Keywordless": 2,
+    "Burn": 2,
+    "Bleed": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Charge": 2
+   },
+   "exclusive": [
+    {
+     "name": "Anti-Ovine Grounding Plug",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Vestiges of the King",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Line 4 - Section 4": {
+   "name_zh": "4号线 - 第4区段",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 18,
+   "pool": {
+    "Tremor": 3,
+    "Sinking": 3,
+    "Keywordless": 2,
+    "Burn": 2,
+    "Bleed": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Charge": 2
+   },
+   "exclusive": [
+    {
+     "name": "Anti-Ovine Grounding Plug",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Vestiges of the King",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Miracle in District 20 BokGak": {
+   "name_zh": "20区的奇迹 复刻",
+   "kind": "间章",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 17,
+    "Poise": 10,
+    "Tremor": 8,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Pom-pom Hat",
+     "tier": 1,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Huge Gift Sack",
+     "tier": 2,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Sad Plushie",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Snuffed Lantern",
+     "tier": 1,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Snuffed Candlestick",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Packaging Box",
+     "tier": 1,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Packaging Ribbon",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Full-Stopped by a Bullet": {
+   "name_zh": "由子弹画下的句点",
+   "kind": "瓦尔普吉斯之夜",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 79,
+   "pool": {
+    "Keywordless": 15,
+    "Poise": 10,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Pierce": 4,
+    "Blunt": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Implicit Contract Renewal",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Darkflame Smoking Pipe",
+     "tier": 3,
+     "keyword": "Pierce"
+    },
+    {
+     "name": "Equalizer",
+     "tier": 3,
+     "keyword": "Pierce"
+    },
+    {
+     "name": "Swift Command",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Gear Shrapnel",
+     "tier": 2,
+     "keyword": "Poise"
+    },
+    {
+     "name": "CQC Manual",
+     "tier": 3,
+     "keyword": "Poise"
+    }
+   ],
+   "max_tier": 5
+  },
+  "LCB Regular Check-up": {
+   "name_zh": "LCB定期体检",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 38,
+   "pool": {
+    "Burn": 18,
+    "Rupture": 18,
+    "Keywordless": 2
+   },
+   "exclusive": [
+    {
+     "name": "Combustion Gloves",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Spiked Combat Boots",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Re-ignition Plug",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Enhancer Mk.4",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Embers",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Twigs",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Regular Operational Gear",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Operation Authorization Card",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Yield My Flesh to Claim Their Bones BokGak": {
+   "name_zh": "肉斩骨断 复刻",
+   "kind": "间章",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 84,
+   "pool": {
+    "Keywordless": 15,
+    "Poise": 10,
+    "Bleed": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Slash": 7,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2
+   },
+   "exclusive": [
+    {
+     "name": "Black Ledger",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Rusted Hilt",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Fractured Blade",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Broken Blade",
+     "tier": 3,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Red Tassel",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Ragged Bamboo Hat",
+     "tier": 4,
+     "keyword": "Poise"
+    },
+    {
+     "name": "Old Dopo Robe",
+     "tier": 4,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Hardwood Liquor Cup",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Worn Hilt",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Swarmcloud",
+     "tier": 4,
+     "keyword": "Slash"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Nocturnal Sweeping": {
+   "name_zh": "深夜清扫",
+   "kind": "间章",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 24,
+   "pool": {
+    "Rupture": 18,
+    "Blunt": 3,
+    "Keywordless": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Enh. Tattoos - The Middle",
+     "tier": 2,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Strange Glyph Talisman",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Harestride",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Chains of Loyalty",
+     "tier": 3,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Strange Glyph Inscriptions",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Shadow Bamboo Hat",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Swishing Fuel Tank",
+     "tier": 3,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Line 5": {
+   "name_zh": "5号线",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 19,
+   "pool": {
+    "Poise": 3,
+    "Bleed": 3,
+    "Tremor": 3,
+    "Sinking": 3,
+    "Burn": 2,
+    "Rupture": 2,
+    "Charge": 2,
+    "Keywordless": 1
+   },
+   "exclusive": [
+    {
+     "name": "憋闷的吐息",
+     "tier": 4,
+     "keyword": null
+    },
+    {
+     "name": "Shatterbound Cannon",
+     "tier": 4,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Coveting Thorn",
+     "tier": 4,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Hatred and Despair": {
+   "name_zh": "憎恶与绝望",
+   "kind": "瓦尔普吉斯之夜",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 16,
+    "Sinking": 10,
+    "Charge": 10,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Ashen Constellation's Blessing",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "The Unchosen",
+     "tier": 2,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Sword Sharpened with Tears",
+     "tier": 3,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Magical Girl's Lovely Gift",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Spent Use, Forming Hate",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Trauma Shield",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Value Disposal",
+     "tier": 2,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Timekilling Time BokGak": {
+   "name_zh": "时间杀人时间 复刻",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 84,
+   "pool": {
+    "Keywordless": 16,
+    "Tremor": 15,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Silver Watch Case",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Faded Watch Case",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Warning Notice",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Etched Clock Hands",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Rusted Clock Hands",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Chalice of Trickle-down",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Prepaid Time Receipt",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Interlinked Time",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Emergency Investigator Badge",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Entanglement Override Sequencer",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Microprecision Time Accelerator",
+     "tier": 4,
+     "keyword": "Tremor"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Spring Cultivation": {
+   "name_zh": "切磋琢春",
+   "kind": "间章",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 14,
+    "Rupture": 11,
+    "Burn": 9,
+    "Bleed": 8,
+    "Tremor": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 2
+   },
+   "exclusive": [
+    {
+     "name": "Bloodflame Sword",
+     "tier": 2,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Blackiron Barding",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Red Cloth that Closes the Heart",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Virtue - Zhi ('''智''')",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Virtue - Yong ('''勇''')",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Virtue - Ren ('''仁''')",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Shaoxing Wine",
+     "tier": 2,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Pilgrimage of Compassion": {
+   "name_zh": "善意的巡礼",
+   "kind": "无法观测",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 73,
+   "pool": {
+    "Keywordless": 13,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Murder on the WARP Express BokGak": {
+   "name_zh": "WARP快车谋杀案 复刻",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 87,
+   "pool": {
+    "Keywordless": 15,
+    "Charge": 15,
+    "Bleed": 12,
+    "Sinking": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Economy Class Discount Voucher",
+     "tier": 1,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Canned Ice Cream",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "E-Type Dimensional Dagger",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Portable Barrier Battery",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Biogenerative Battery",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Cardiovascular Reactive Module",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Prosthetic Joint Servos",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Crystallized Blood",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "W Corp. Standard Issue Cap",
+     "tier": 2,
+     "keyword": "Charge"
+    },
+    {
+     "name": "由血而成之肉，由肉而成之血",
+     "tier": 3,
+     "keyword": null
+    },
+    {
+     "name": "硬血长柄刀",
+     "tier": 3,
+     "keyword": null
+    },
+    {
+     "name": "Discarded Dimensional Gauntlet",
+     "tier": 3,
+     "keyword": "Charge"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The Dusk of Amber": {
+   "name_zh": "琥珀色的黄昏",
+   "kind": "瓦尔普吉斯之夜",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 79,
+   "pool": {
+    "Keywordless": 13,
+    "Bleed": 11,
+    "Sinking": 10,
+    "Burn": 9,
+    "Rupture": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 2,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Staticky Two-way Radio",
+     "tier": 3,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Beak-shaped Necklace",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Harmonics",
+     "tier": 3,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Walking Bass",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Pink Petals",
+     "tier": 3,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Royal Jelly Perfume",
+     "tier": 3,
+     "keyword": "Burn"
+    }
+   ],
+   "max_tier": 5
+  },
+  "LCB Regular Check-up BokGak": {
+   "name_zh": "LCB定期体检 复刻",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 42,
+   "pool": {
+    "Burn": 19,
+    "Rupture": 19,
+    "Keywordless": 3,
+    "Charge": 1
+   },
+   "exclusive": [
+    {
+     "name": "Combustion Gloves",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Spiked Combat Boots",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Re-ignition Plug",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Enhancer Mk.4",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Embers",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Twigs",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Regular Operational Gear",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Operation Authorization Card",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Trial Extraction : A.B.S",
+     "tier": 3,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Trial Extraction : Lantern",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Modified Extraction : AEDD",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Someone's Dropped Employee Card",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Twining Threads": {
+   "name_zh": "绞丝结线",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 79,
+   "pool": {
+    "Keywordless": 14,
+    "Bleed": 10,
+    "Charge": 9,
+    "Sinking": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Poise": 8,
+    "Tremor": 7,
+    "Blunt": 3,
+    "Pierce": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Artwork: Pulsation",
+     "tier": 3,
+     "keyword": "Charge"
+    },
+    {
+     "name": "Artwork: Ferity",
+     "tier": 3,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Universal Skeleton",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "The Middle Styled Knuckle-dusters",
+     "tier": 3,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Unoccupied Birdcage",
+     "tier": 2,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Universal Instinct",
+     "tier": 2,
+     "keyword": "Bleed"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Nocturnal Sweeping BokGak": {
+   "name_zh": "深夜清扫 复刻",
+   "kind": "间章",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 26,
+   "pool": {
+    "Rupture": 19,
+    "Blunt": 4,
+    "Keywordless": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Enh. Tattoos - The Middle",
+     "tier": 2,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Strange Glyph Talisman",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Harestride",
+     "tier": 2,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Chains of Loyalty",
+     "tier": 3,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Strange Glyph Inscriptions",
+     "tier": 3,
+     "keyword": "Rupture"
+    },
+    {
+     "name": "Shadow Bamboo Hat",
+     "tier": 3,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Swishing Fuel Tank",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Boombox of Dramatic Entrances",
+     "tier": 2,
+     "keyword": "Blunt"
+    },
+    {
+     "name": "Heishou Bolus - Mao",
+     "tier": 2,
+     "keyword": "Rupture"
+    }
+   ],
+   "max_tier": 4
+  },
+  "Mnestic Experience": {
+   "name_zh": "经验记忆",
+   "kind": "间章",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 14,
+    "Poise": 9,
+    "Bleed": 9,
+    "Burn": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Tremor": 7,
+    "Slash": 5,
+    "Blunt": 2,
+    "Pierce": 2
+   },
+   "exclusive": [
+    {
+     "name": "Ohra Bond",
+     "tier": 3,
+     "keyword": "Poise"
+    },
+    {
+     "name": "WB Flask",
+     "tier": 2,
+     "keyword": "Bleed"
+    },
+    {
+     "name": "Baekja Water Dropper",
+     "tier": 3,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Flagroot Cane Sword",
+     "tier": 2,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Crushed Wooden Manacle",
+     "tier": 2,
+     "keyword": "Slash"
+    },
+    {
+     "name": "Unadorned Sword-guard",
+     "tier": 1,
+     "keyword": "Slash"
+    }
+   ],
+   "max_tier": 5
+  },
+  "The Wedge in the Wake of Dawnbreak": {
+   "name_zh": "黎明后贯穿而来之楔",
+   "kind": "瓦尔普吉斯之夜",
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 80,
+   "pool": {
+    "Keywordless": 14,
+    "Tremor": 9,
+    "Burn": 8,
+    "Bleed": 8,
+    "Rupture": 8,
+    "Sinking": 8,
+    "Charge": 8,
+    "Poise": 8,
+    "Pierce": 5,
+    "Slash": 2,
+    "Blunt": 2
+   },
+   "exclusive": [
+    {
+     "name": "榜样",
+     "tier": 3,
+     "keyword": null
+    },
+    {
+     "name": "Carefully-selected Medicinal Herbs",
+     "tier": 3,
+     "keyword": "Pierce"
+    },
+    {
+     "name": "White Cravat",
+     "tier": 3,
+     "keyword": "Pierce"
+    },
+    {
+     "name": "Black Tricorne",
+     "tier": 2,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Backup Body Adaptation Device",
+     "tier": 3,
+     "keyword": "Tremor"
+    },
+    {
+     "name": "Broken Spearhead",
+     "tier": 2,
+     "keyword": "Pierce"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Slicers & Dicers": {
+   "name_zh": "斩切者们",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4
+   ],
+   "pool_size": 54,
+   "pool": {
+    "Keywordless": 41,
+    "Slash": 11,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "To be Cleaved": {
+   "name_zh": "当斩之物",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1,
+    2
+   ],
+   "pool_size": 54,
+   "pool": {
+    "Keywordless": 41,
+    "Slash": 11,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Piercers & Penetrators": {
+   "name_zh": "穿刺者们",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4
+   ],
+   "pool_size": 54,
+   "pool": {
+    "Keywordless": 41,
+    "Pierce": 11,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "To be Pierced": {
+   "name_zh": "当贯之物",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1,
+    2
+   ],
+   "pool_size": 54,
+   "pool": {
+    "Keywordless": 41,
+    "Pierce": 11,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Crushers & Breakers": {
+   "name_zh": "粉碎者们",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    4
+   ],
+   "pool_size": 55,
+   "pool": {
+    "Keywordless": 41,
+    "Blunt": 12,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "To be Crushed": {
+   "name_zh": "当碎之物",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    1,
+    2
+   ],
+   "pool_size": 55,
+   "pool": {
+    "Keywordless": 41,
+    "Blunt": 12,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Repressed Wrath": {
+   "name_zh": "压抑的愤怒",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 63,
+   "pool": {
+    "Keywordless": 41,
+    "Charge": 4,
+    "Bleed": 4,
+    "Burn": 3,
+    "Poise": 2,
+    "Blunt": 2,
+    "Sinking": 2,
+    "Tremor": 2,
+    "Slash": 1,
+    "Rupture": 1,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Unbound Wrath": {
+   "name_zh": "解放的暴怒",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 66,
+   "pool": {
+    "Keywordless": 42,
+    "Burn": 5,
+    "Charge": 4,
+    "Bleed": 4,
+    "Poise": 2,
+    "Blunt": 2,
+    "Sinking": 2,
+    "Tremor": 2,
+    "Slash": 1,
+    "Rupture": 1,
+    "Pierce": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    },
+    {
+     "name": "Searing Brass",
+     "tier": 4,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Wing-shaped Waxen Candle",
+     "tier": 3,
+     "keyword": "Burn"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Repression": {
+   "name_zh": "受情感压迫者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 63,
+   "pool": {
+    "Keywordless": 41,
+    "Charge": 4,
+    "Bleed": 4,
+    "Burn": 3,
+    "Poise": 2,
+    "Blunt": 2,
+    "Sinking": 2,
+    "Tremor": 2,
+    "Slash": 1,
+    "Rupture": 1,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Addicting Lust": {
+   "name_zh": "沉迷的色欲",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 61,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 4,
+    "Burn": 4,
+    "Poise": 3,
+    "Sinking": 2,
+    "Slash": 2,
+    "Pierce": 2,
+    "Blunt": 1,
+    "Rupture": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Tangling Lust": {
+   "name_zh": "捆缚的色欲",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 62,
+   "pool": {
+    "Keywordless": 42,
+    "Bleed": 4,
+    "Burn": 4,
+    "Poise": 3,
+    "Sinking": 2,
+    "Slash": 2,
+    "Pierce": 2,
+    "Blunt": 1,
+    "Rupture": 1,
+    "Tremor": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Seduction": {
+   "name_zh": "因情感困惑者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 61,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 4,
+    "Burn": 4,
+    "Poise": 3,
+    "Sinking": 2,
+    "Slash": 2,
+    "Pierce": 2,
+    "Blunt": 1,
+    "Rupture": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Treadwheel Sloth": {
+   "name_zh": "空转的怠惰",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 63,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 3,
+    "Tremor": 3,
+    "Charge": 3,
+    "Burn": 2,
+    "Bleed": 2,
+    "Pierce": 2,
+    "Blunt": 2,
+    "Poise": 2,
+    "Sinking": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Inert Sloth": {
+   "name_zh": "停滞的怠惰",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 64,
+   "pool": {
+    "Keywordless": 42,
+    "Rupture": 3,
+    "Tremor": 3,
+    "Charge": 3,
+    "Burn": 2,
+    "Bleed": 2,
+    "Pierce": 2,
+    "Blunt": 2,
+    "Poise": 2,
+    "Sinking": 2,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Indolence": {
+   "name_zh": "待情感懒惰者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 63,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 3,
+    "Tremor": 3,
+    "Charge": 3,
+    "Burn": 2,
+    "Bleed": 2,
+    "Pierce": 2,
+    "Blunt": 2,
+    "Poise": 2,
+    "Sinking": 2,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Devoured Gluttony": {
+   "name_zh": "吞噬的暴食",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 61,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 4,
+    "Tremor": 3,
+    "Pierce": 2,
+    "Sinking": 2,
+    "Charge": 2,
+    "Bleed": 2,
+    "Slash": 2,
+    "Burn": 1,
+    "Blunt": 1,
+    "Poise": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Excessive Gluttony": {
+   "name_zh": "漫溢的暴食",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 62,
+   "pool": {
+    "Keywordless": 42,
+    "Rupture": 4,
+    "Tremor": 3,
+    "Pierce": 2,
+    "Sinking": 2,
+    "Charge": 2,
+    "Bleed": 2,
+    "Slash": 2,
+    "Burn": 1,
+    "Blunt": 1,
+    "Poise": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Craving": {
+   "name_zh": "对情感饥渴者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 61,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 4,
+    "Tremor": 3,
+    "Pierce": 2,
+    "Sinking": 2,
+    "Charge": 2,
+    "Bleed": 2,
+    "Slash": 2,
+    "Burn": 1,
+    "Blunt": 1,
+    "Poise": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Degraded Gloom": {
+   "name_zh": "堕落的忧郁",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 65,
+   "pool": {
+    "Keywordless": 41,
+    "Sinking": 5,
+    "Tremor": 4,
+    "Bleed": 3,
+    "Charge": 2,
+    "Poise": 2,
+    "Rupture": 2,
+    "Slash": 2,
+    "Blunt": 2,
+    "Burn": 1,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Sunk Gloom": {
+   "name_zh": "沉溺的忧郁",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 67,
+   "pool": {
+    "Keywordless": 42,
+    "Sinking": 6,
+    "Tremor": 4,
+    "Bleed": 3,
+    "Charge": 2,
+    "Poise": 2,
+    "Rupture": 2,
+    "Slash": 2,
+    "Blunt": 2,
+    "Burn": 1,
+    "Pierce": 1
+   },
+   "exclusive": [
+    {
+     "name": "Raincloud",
+     "tier": 4,
+     "keyword": "Sinking"
+    },
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Flood": {
+   "name_zh": "于情感沉溺者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 65,
+   "pool": {
+    "Keywordless": 41,
+    "Sinking": 5,
+    "Tremor": 4,
+    "Bleed": 3,
+    "Charge": 2,
+    "Poise": 2,
+    "Rupture": 2,
+    "Slash": 2,
+    "Blunt": 2,
+    "Burn": 1,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Vain Pride": {
+   "name_zh": "虚张声势的傲慢",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 64,
+   "pool": {
+    "Keywordless": 42,
+    "Tremor": 6,
+    "Bleed": 3,
+    "Poise": 3,
+    "Charge": 2,
+    "Pierce": 2,
+    "Rupture": 2,
+    "Blunt": 1,
+    "Sinking": 1,
+    "Burn": 1,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "For You Who Love the City",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Tyrannical Pride": {
+   "name_zh": "自以为是的傲慢",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 64,
+   "pool": {
+    "Keywordless": 42,
+    "Tremor": 6,
+    "Bleed": 3,
+    "Poise": 3,
+    "Charge": 2,
+    "Pierce": 2,
+    "Rupture": 2,
+    "Blunt": 1,
+    "Sinking": 1,
+    "Burn": 1,
+    "Slash": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Subservience": {
+   "name_zh": "向情感屈从者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 63,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 6,
+    "Bleed": 3,
+    "Poise": 3,
+    "Charge": 2,
+    "Pierce": 2,
+    "Rupture": 2,
+    "Blunt": 1,
+    "Sinking": 1,
+    "Burn": 1,
+    "Slash": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Insignificant Envy": {
+   "name_zh": "寒微的嫉妒",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3,
+    4
+   ],
+   "pool_size": 66,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 4,
+    "Bleed": 4,
+    "Blunt": 3,
+    "Charge": 3,
+    "Sinking": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Slash": 2,
+    "Burn": 2,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Pitiful Envy": {
+   "name_zh": "凄惨的嫉妒",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    5
+   ],
+   "pool_size": 67,
+   "pool": {
+    "Keywordless": 42,
+    "Tremor": 4,
+    "Bleed": 4,
+    "Blunt": 3,
+    "Charge": 3,
+    "Sinking": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Slash": 2,
+    "Burn": 2,
+    "Pierce": 1
+   },
+   "exclusive": [
+    {
+     "name": "Entangled Fate",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Emotional Judgment": {
+   "name_zh": "被情感评判者",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    2
+   ],
+   "pool_size": 66,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 4,
+    "Bleed": 4,
+    "Blunt": 3,
+    "Charge": 3,
+    "Sinking": 2,
+    "Rupture": 2,
+    "Poise": 2,
+    "Slash": 2,
+    "Burn": 2,
+    "Pierce": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Burning Haze": {
+   "name_zh": "燃烧的摇曳",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Burn": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Season of the Flame": {
+   "name_zh": "盛火时节",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 60,
+   "pool": {
+    "Keywordless": 41,
+    "Burn": 17,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [
+    {
+     "name": "Searing Brass",
+     "tier": 4,
+     "keyword": "Burn"
+    },
+    {
+     "name": "Wing-shaped Waxen Candle",
+     "tier": 3,
+     "keyword": "Burn"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Trickled Sanguine Blood": {
+   "name_zh": "渗出的赤血",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 59,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Mountain of Corpses, Sea of Blood": {
+   "name_zh": "尸山血海",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 59,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Dizzying Waves": {
+   "name_zh": "缭乱的波动",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 59,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 17,
+    "Bleed": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Abnormal Seismic Zone": {
+   "name_zh": "异常地震带",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 59,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 17,
+    "Bleed": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Crushing External Force": {
+   "name_zh": "破坏性外力",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Unrelenting Might": {
+   "name_zh": "破竹之势",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Rupture": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Sinking Pang": {
+   "name_zh": "沉于苦痛",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 60,
+   "pool": {
+    "Keywordless": 41,
+    "Sinking": 17,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Sinking Deluge": {
+   "name_zh": "沉沦泛滥",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 61,
+   "pool": {
+    "Keywordless": 41,
+    "Sinking": 18,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [
+    {
+     "name": "Raincloud",
+     "tier": 4,
+     "keyword": "Sinking"
+    }
+   ],
+   "max_tier": 5
+  },
+  "Deep Sigh": {
+   "name_zh": "深沉叹息",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Poise": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Poised Breathing": {
+   "name_zh": "循环呼吸",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Poise": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Rising Power Supply": {
+   "name_zh": "动力渐盈",
+   "kind": null,
+   "difficult": false,
+   "warning": false,
+   "hard_floors": [
+    3
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Charge": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Thunder and Lightning": {
+   "name_zh": "电闪雷鸣",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [
+    4,
+    5
+   ],
+   "pool_size": 58,
+   "pool": {
+    "Keywordless": 41,
+    "Charge": 15,
+    "Bleed": 1,
+    "Tremor": 1
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "N Corp. New League of Nine Littérateurs": {
+   "name_zh": "N公司 新九人会",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Efflorescing Greenery": {
+   "name_zh": "绽放的绿林",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Line 3 - Terminus": {
+   "name_zh": "3号线 - 终点站",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Bridle of Infinity": {
+   "name_zh": "永劫之枷锁",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 187,
+   "pool": {
+    "Keywordless": 42,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [
+    {
+     "name": "For You Who Love the City",
+     "tier": 4,
+     "keyword": "Keywordless"
+    }
+   ],
+   "max_tier": 5
+  },
+  "S.E.A. C.R": {
+   "name_zh": "去·海·边·激·蟹",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Impenetrable Path": {
+   "name_zh": "无尽的死路",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Who Couldn't Be Bloodfiends": {
+   "name_zh": "无法成为血魔之人们",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 188,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 19,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "A Beautiful Voice": {
+   "name_zh": "美妙的嗓音",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 184,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 17,
+    "Bleed": 16,
+    "Sinking": 16,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "The Dawn of Green": {
+   "name_zh": "绿色的黎明",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 184,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 17,
+    "Bleed": 16,
+    "Sinking": 16,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Into a Certain Library's Book": {
+   "name_zh": "进入图书馆的某本藏书",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 184,
+   "pool": {
+    "Keywordless": 41,
+    "Tremor": 17,
+    "Bleed": 16,
+    "Sinking": 16,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Code Purple": {
+   "name_zh": "紫色编码",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Bearers of Weight": {
+   "name_zh": "身负重担的人们",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Line 1 : MADNESS": {
+   "name_zh": "1号线 : 疯狂",
+   "kind": "RAILWAY",
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Blessed Carnival": {
+   "name_zh": "充满祝福的嘉年华",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 188,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 19,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Fairy Tale": {
+   "name_zh": "精灵童话",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Bloodtinged Ichthyic Odor": {
+   "name_zh": "血腥味",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Complete & Total Extermination": {
+   "name_zh": "即刻处刑时间",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "The Master of La Manchaland": {
+   "name_zh": "拉·曼却领之主",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 188,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 19,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "Chachihu": {
+   "name_zh": "插翅虎",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  },
+  "A Midspring Night's Dream 2": {
+   "name_zh": "仲春夜之梦2",
+   "kind": null,
+   "difficult": true,
+   "warning": false,
+   "hard_floors": [],
+   "pool_size": 186,
+   "pool": {
+    "Keywordless": 41,
+    "Bleed": 17,
+    "Tremor": 17,
+    "Sinking": 17,
+    "Burn": 15,
+    "Rupture": 15,
+    "Poise": 15,
+    "Charge": 15,
+    "Blunt": 12,
+    "Slash": 11,
+    "Pierce": 11
+   },
+   "exclusive": [],
+   "max_tier": 5
+  }
+ }
+}
