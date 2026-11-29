@@ -251,5 +251,6 @@
   "software_update_channel_stable": "正式版",
   "software_update_channel_beta": "公测版",
   "mirror_team_keyword_order": "优先顺序",
-  "mirror_team_keyword_order_description": "上面勾的关键词谁最重要，按先后写，第一个最优先，例如「烧伤 充能 震颤」，也可以简写成「烧充震」，或写英文 Burn Charge Tremor。勾选框记不住点击顺序，所以顺序写在这里；没写到的按上面的排列放在后面，留空就按上面的排列。藏品选择、商店、饰品搜索、合成方向、初始饰品和主题包都按这个顺序。"
+  "mirror_team_keyword_order_description": "上面勾的关键词谁最重要，按先后写，第一个最优先，例如「烧伤 充能 震颤」，也可以简写成「烧充震」，或写英文 Burn Charge Tremor。勾选框记不住点击顺序，所以顺序写在这里；没写到的按上面的排列放在后面，留空就按上面的排列。藏品选择、商店、饰品搜索、合成方向、初始饰品和主题包都按这个顺序。",
+  "mirror_shop_fusion_keyword": "合成配方，并按队伍关键词合成（试验中）"
 }

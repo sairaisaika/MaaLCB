@@ -251,5 +251,6 @@
   "software_update_channel_stable": "正式版",
   "software_update_channel_beta": "ベータ版",
   "mirror_team_keyword_order": "優先順位",
-  "mirror_team_keyword_order_description": "チェックしたキーワードの重要な順に書きます（最初が最優先）。例：「Burn Charge Tremor」（中国語名や一文字の略記も可）。チェックボックスはクリック順を覚えないため、順番はここに書きます。書いていないものは上の並び順で後ろに続き、空欄なら上の並び順のままです。ギフト選択、ショップ、ギフト検索、合成、初期ギフト、テーマパックはこの順に従います。"
+  "mirror_team_keyword_order_description": "チェックしたキーワードの重要な順に書きます（最初が最優先）。例：「Burn Charge Tremor」（中国語名や一文字の略記も可）。チェックボックスはクリック順を覚えないため、順番はここに書きます。書いていないものは上の並び順で後ろに続き、空欄なら上の並び順のままです。ギフト選択、ショップ、ギフト検索、合成、初期ギフト、テーマパックはこの順に従います。",
+  "mirror_shop_fusion_keyword": "レシピを合成し、チームのキーワードでも合成（試験中）"
 }

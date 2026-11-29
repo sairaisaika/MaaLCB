@@ -15976,6 +15976,17 @@
           }
         },
         {
+          "name": "keyword",
+          "label": "$mirror_shop_fusion_keyword",
+          "pipeline_override": {
+            "MirrorShopFusion": {
+              "attach": {
+                "mode": "keyword"
+              }
+            }
+          }
+        },
+        {
           "name": "off",
           "label": "$mirror_shop_fusion_off",
           "pipeline_override": {

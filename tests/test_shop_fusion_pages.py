@@ -377,7 +377,7 @@ def test_the_switch_reaches_the_runner_and_defaults_to_recipes():
         collect(dict(pipeline, MirrorShopFusion=dict(attach=dict(mode='everything'))).__getitem__)
     interface = json.loads((ROOT / 'assets/interface.json').read_bytes())
     option = interface['option']['mirror_shop_fusion']
-    assert option['default_case'] == 'recipes' and [case['name'] for case in option['cases']] == ['recipes', 'off']
+    assert option['default_case'] == 'recipes' and [case['name'] for case in option['cases']] == ['recipes', 'keyword', 'off']
     for case in option['cases']:
         assert case['pipeline_override'] == {'MirrorShopFusion': {'attach': {'mode': case['name']}}}
     mirror = next(task for task in interface['task'] if task['name'] == 'mirror_loop')
@@ -414,3 +414,13 @@ def test_an_empty_list_closes_the_panel_without_choosing_a_keyword():
     # With something listed the keyword is still asked for first.
     listed = fv.read_panel(records('needs_keyword'), SIZE, panel_picture())
     assert fv.next_input('FUSION', listed, {}, ['CHARGE'])['target'] == [510, 477, 80, 80]
+
+
+def test_keyword_mode_chooses_the_keyword_when_no_recipe_is_listed():
+    """2026-11-29: the first step of keyword fusion looks under the team keyword."""
+    from maalimbus.fusion_vision import next_input
+    reading = dict(keyword_needed=True, available=None, forecast=None, close=[10, 10, 5, 5],
+                   centre=[500, 500, 10, 10], fuse=None, wish_empty=True)
+    assert next_input('FUSION', reading, {}, ['CHARGE'])['reason'] == 'nothing_is_listed_as_available_so_no_keyword_is_chosen'
+    answer = next_input('FUSION', reading, {'keyword_fusion': True}, ['CHARGE'])
+    assert answer['reason'] == 'the_panel_asks_for_a_keyword_first' and answer['target'] == [500, 500, 10, 10]

@@ -241,7 +241,10 @@ def _defaults():
         'shop_policy': 'manual', 'shop_reserve_coins': 500,
         'shop_skill_mode': 'off',
         # 'recipes': before leaving a shop, fuse what the game lists as an available
-        # recipe (fusion_vision). 'off': never open Fuse Gifts.
+        # recipe (fusion_vision). 'keyword': also look under the team's first keyword
+        # when no recipe is listed (keyword fusion, being built 2026-11-29: so far it
+        # only chooses the keyword, records the lit gift list and closes). 'off': never
+        # open Fuse Gifts.
         'shop_fusion': 'recipes',
         'shop_carry_cap_coins': CARRY_CAP_COINS,
         'battle_assignment':'win_rate', 'loop_guard': 3, 'claim_tries': 6,
@@ -274,7 +277,7 @@ class Settings:
         from .shop_skill_policy import SKILL_MODES
         if (self._values['shop_policy'] not in ('manual','learned') or
                 self._values['shop_skill_mode'] not in SKILL_MODES or
-                self._values['shop_fusion'] not in ('recipes','off') or
+                self._values['shop_fusion'] not in ('recipes','keyword','off') or
                 type(self._values['shop_refreshes']) is not int or not 0<=self._values['shop_refreshes']<=5 or
                 type(self._values['shop_reserve_coins']) is not int or not 0<=self._values['shop_reserve_coins']<=500 or
                 type(self._values['shop_carry_cap_coins']) is not int or not 0<=self._values['shop_carry_cap_coins']<=3000):
@@ -6290,7 +6293,8 @@ class MirrorRunner:
             page,record,shop,state.setdefault('fusion',{}),
             visit=(shop_tx.data or {}).get('current_visit') if shop_tx is not None else None,
             systems=state.get('shop_keywords') or (),
-            enabled=settings.shop_fusion=='recipes' and not settings.observe_only,
+            enabled=settings.shop_fusion in ('recipes','keyword') and not settings.observe_only,
+            keyword_fusion=settings.shop_fusion=='keyword',
             load_image=lambda:cv2.imread(str(frame_file(directory).with_suffix('.png'))))
         if _fusion_note is not None:
             self.note('shop_fusion',input_sent=False,**_fusion_note)

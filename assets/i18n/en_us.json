@@ -251,5 +251,6 @@
   "software_update_channel_stable": "Stable",
   "software_update_channel_beta": "Beta",
   "mirror_team_keyword_order": "Priority order",
-  "mirror_team_keyword_order_description": "Which ticked keyword matters most, first to last, e.g. \"Burn Charge Tremor\" (Chinese names and one-character abbreviations also work). The checkboxes cannot remember the order they were clicked in, so the order is written here; keywords left out follow in the order listed above, and an empty box keeps that order. Gift picks, the shop, gift search, fusion, the starting gift and theme packs all follow it."
+  "mirror_team_keyword_order_description": "Which ticked keyword matters most, first to last, e.g. \"Burn Charge Tremor\" (Chinese names and one-character abbreviations also work). The checkboxes cannot remember the order they were clicked in, so the order is written here; keywords left out follow in the order listed above, and an empty box keeps that order. Gift picks, the shop, gift search, fusion, the starting gift and theme packs all follow it.",
+  "mirror_shop_fusion_keyword": "Fuse recipes, and fuse toward the team keyword (experimental)"
 }

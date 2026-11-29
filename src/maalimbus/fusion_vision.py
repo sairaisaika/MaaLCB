@@ -238,7 +238,7 @@ def next_input(name, reading, memory, keywords):
     if memory.get('done') or memory.get('fused', 0) >= MAX_FUSIONS:
         return leave('the_fusion_visit_is_finished')
     if reading['keyword_needed']:
-        if reading['available'] is None:
+        if reading['available'] is None and not memory.get('keyword_fusion'):
             # The list is drawn, dimmed, before any keyword is chosen, and what it holds
             # does not depend on the keyword. With no "Fusion Available" heading there is
             # nothing to fuse, so no keyword is chosen for nothing: on the first empty
@@ -289,7 +289,8 @@ def _records(record):
             for item in record.get('ocr') or []]
 
 
-def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, load_image=None):
+def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, load_image=None,
+         keyword_fusion=False):
     """What one frame binds for fusion: ``(box or None, note or None)``.
 
     On the shop, when the visit has nothing left to buy or refresh and has not looked
@@ -322,6 +323,8 @@ def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, lo
     if not enabled:
         memory['done'] = True
     look = [str(system).upper() for system in systems if str(system).upper() in KEYWORDS][:1] or [DEFAULT_KEYWORD]
+    if keyword_fusion:
+        memory['keyword_fusion'] = True
     records = _records(record)
     if name == 'FUSION':
         reading = read_panel(records, size, load_image() if load_image else None)

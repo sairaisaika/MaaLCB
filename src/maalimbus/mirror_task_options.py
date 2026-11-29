@@ -37,7 +37,7 @@ def collect(get_node):
     except KeyError:
         fusion = None  # A pipeline packaged before the fusion switch carries no node.
     if fusion is not None:
-        if fusion not in ('recipes', 'off'):
+        if fusion not in ('recipes', 'keyword', 'off'):
             raise ValueError('Unknown shop fusion mode')
         result['shop_fusion'] = fusion
     try:
