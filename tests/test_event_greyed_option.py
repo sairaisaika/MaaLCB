@@ -33,3 +33,16 @@ def test_without_a_picture_two_presses_move_on():
     presses = {}
     picks = [choose_live_option(OPTIONS, 0, None, presses)[0] for _ in range(5)]
     assert picks == [0, 0, 1, 1, 2]
+
+
+def test_a_cut_off_live_card_below_greyed_rows_is_tapped():
+    """pi-20261129-134121 frame-0060: both read cards greyed, the live one cut off below."""
+    options = list(OPTIONS[:2])
+    image = np.zeros((1080, 1920, 3), np.uint8)
+    for box, _text in options:
+        x, y, w, h = box
+        image[y - 20:y + h + 20, 1040:1745] = (24, 24, 24)
+    image[712:762, 1040:1745] = (17, 17, 60)          # the tinted top of the third card
+    index, why = choose_live_option(options, 0, image, {})
+    assert index == 2 and why == 'every_read_row_is_greyed_so_the_card_below_is_taken'
+    assert 712 <= options[2][0][1] <= 762

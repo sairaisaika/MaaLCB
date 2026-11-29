@@ -5202,6 +5202,7 @@ class MirrorRunner:
             from .event_vision import choose_live_option
             image=cv2.imread(str(frame_file(directory).with_suffix('.png'))) if directory else None
             picked,why=choose_live_option(options,choice_index,image,state.setdefault('event_choice_presses',{}))
+            candidates=[box for box,_text in options]   # a live card below the read rows may be added
             if picked!=choice_index:
                 self.note('event_choice_moved',was=choice_index,now=picked,reason=why,
                           answer=options[picked][1],input_sent=False)

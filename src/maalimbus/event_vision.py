@@ -366,7 +366,13 @@ def choose_live_option(options, preferred, image, presses):
         return preferred, None
     texts = tuple(text for _box, text in options)
     order = [preferred] + [i for i in range(len(options)) if i != preferred]
-    live = [i for i in order if not option_greyed(image, options[i][0])] or order
+    live = [i for i in order if not option_greyed(image, options[i][0])]
+    if not live and image is not None:
+        hidden = hidden_live_card(image, options)
+        if hidden is not None:
+            options.append((hidden, '(a live answer below the rows the list shows)'))
+            return len(options) - 1, 'every_read_row_is_greyed_so_the_card_below_is_taken'
+    live = live or order
     for index in live:
         if presses.get(repr((texts, index)), 0) < PRESSES_BEFORE_MOVING_ON:
             break
@@ -378,3 +384,29 @@ def choose_live_option(options, preferred, image, presses):
         why = ('the_preferred_row_is_greyed_out' if option_greyed(image, options[preferred][0])
                else 'the_preferred_row_was_pressed_twice_without_leaving_the_page')
     return index, why
+
+
+def hidden_live_card(image, options):
+    """A live (tinted) card the list shows only in part below its read rows, or None.
+
+    Live pi-20261129-134121 frame-0060: the Hohenheim dialogue's second round greyed the
+    two cards the OCR could read, and the one live answer was a card cut off at the
+    bottom of the list (only its border and the top of its text, at y~710-765), so no
+    row named it. A run of tinted rows across the card column below the last read row
+    is that card; its middle is the tap.
+    """
+    if image is None or not options:
+        return None
+    import cv2
+    h, w = image.shape[:2]
+    s = w / 1920
+    bottom = max(box[1] + box[3] for box, _text in options)
+    x0, x1 = int(1060 * s), int(1700 * s)
+    hsv = cv2.cvtColor(image[:, x0:x1], cv2.COLOR_BGR2HSV)
+    tinted = [y for y in range(int(bottom + 40 * s), min(h, int(800 * s)))
+              if float(hsv[y, :, 1].mean()) > 100 and float(hsv[y, :, 2].mean()) > 25]
+    if len(tinted) < int(20 * s):
+        return None
+    top, low = tinted[0], tinted[-1]
+    cy = (top + low) // 2
+    return [int(1100 * s), int(cy - 10 * s), int(560 * s), int(20 * s)]
