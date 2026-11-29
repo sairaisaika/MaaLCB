@@ -1202,8 +1202,18 @@ class MaaDevice:
         if self.binding_lost is None:
             self.binding_lost = str(reason)
 
-    def _refuse_binding_lost(self, what):
-        if self.binding_lost is not None:
+    def _refuse_binding_lost(self, what, *, direct=False):
+        """Refuse an input that would go through the released controller handle.
+
+        A device with a Tasker sends every click and swipe as a one-node task
+        (`_send` -> `send_through_a_task`, D87), never through the controller handle a
+        torn-down task released, so for it the binding being gone changes nothing.
+        Live pi-20261129-015312: `MirrorDrive` failed after the screen had moved, the
+        page reached the entry, and the next click was refused and ended the run. A
+        device without a Tasker, and any input that is always direct (a key), still
+        refuses.
+        """
+        if self.binding_lost is not None and (direct or getattr(self, 'tasker', None) is None):
             raise RuntimeError('%s; refusing to post a %s'
                                % (self.binding_lost, what))
 
@@ -1333,7 +1343,7 @@ class MaaDevice:
 
     def key(self, code):
         self._refuse_if_ended('key')
-        self._refuse_binding_lost('key')
+        self._refuse_binding_lost('key', direct=True)
         self._refuse_empty_binding('key')
         post = getattr(self.controller, 'post_key', None)
         if post is None:

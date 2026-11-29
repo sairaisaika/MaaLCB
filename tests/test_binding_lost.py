@@ -133,3 +133,34 @@ def test_a_torn_task_closes_input_and_keeps_reading(tmp_path):
     assert loop.device.binding_lost == runner.BINDING_GONE_AFTER_A_TORN_TASK
     names = [name for name, _ in loop.notes]
     assert names[-2:] == ['node_action_unconfirmed', 'the_task_ended_but_the_page_moved']
+
+
+def test_a_device_with_a_tasker_keeps_clicking_through_a_task_after_the_binding_is_gone():
+    # Live pi-20261129-015312: MirrorDrive failed after the screen had already moved, the
+    # entry was reached, and the next click was refused; every click of that device went
+    # through a one-node task anyway, never through the released handle.
+    class _Tasker:
+        def __init__(self):
+            self.posted = []
+
+        def post_task(self, entry, override=None):
+            self.posted.append(entry)
+            class _Job:
+                done = True
+                succeeded = True
+            return _Job()
+
+    tasker = _Tasker()
+    device = runner.MaaDevice(_Controller(), tasker=tasker)
+    device.note_binding_lost(runner.BINDING_GONE_AFTER_A_TORN_TASK)
+    original = runner.wait_task
+    runner.wait_task = lambda tasker, job, deadline=None: {'task_succeeded': True}
+    try:
+        device.click(10, 20)
+        device.swipe(1, 2, 3, 4, 100)
+    finally:
+        runner.wait_task = original
+    assert tasker.posted == ['MirrorPointClick', 'MirrorPointSwipe']
+    assert device.controller.posted == []          # the released handle was never used
+    with pytest.raises(RuntimeError):
+        device.key(4)                              # a key is always direct
