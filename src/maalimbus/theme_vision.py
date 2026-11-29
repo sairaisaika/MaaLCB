@@ -291,7 +291,10 @@ def recommend_pack(candidates,team,facts=None,*,levels=None,recipes=None,owned=(
     weights=dict(team.pack_weights)
     ranked=[]
     for c in candidates:
-        if c.name is None or (c.new and not unrecorded_bonus) or weights.get(c.name,10)<=0:
+        level=(levels or {}).get(c.name,0)
+        # A NEW card is offered when its levels are printed (LV +N) or Interstellar
+        # Travel pays for it; otherwise it stays out, as before.
+        if c.name is None or (c.new and not unrecorded_bonus and not level) or weights.get(c.name,10)<=0:
             continue
         points,parts=score(c.name,team,facts,level=(levels or {}).get(c.name,0),recipes=recipes,owned=owned)
         if c.new:

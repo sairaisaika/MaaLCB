@@ -446,6 +446,16 @@ class LimbusRecognition(CustomRecognition):
         from maalimbus.drive_menu_native import repair as repair_drive_menu
         records,map_local=repair_drive_menu(roi_direct,image,records,self.locale)
         scene = classify(records, self.locale, size)
+        if scene=='THEME_PACKS':
+            # The cards' "LV +N" (levels for our identities) is too small for the
+            # full-frame read; read their bottom band enlarged (pack_levels).
+            try:
+                from maalimbus import pack_levels
+                level_tokens,level_proof=pack_levels.read(roi_direct,image)
+                records=list(records)+list(level_tokens)
+                map_local.append(dict(purpose='theme_pack_levels_magnified',slices=level_proof))
+            except Exception as error:   # a missed badge costs a bonus, never the page
+                map_local.append(dict(purpose='theme_pack_levels_magnified',error=type(error).__name__))
         if scene in ('MAP','UNKNOWN'):
             header=map_header(records,size)
             labels=find(records,r'^Exploring$',(.02,.10,.14,.17),size,.9)

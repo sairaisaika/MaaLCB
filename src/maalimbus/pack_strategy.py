@@ -14,7 +14,8 @@ from the Huiji wiki's copy of the game's pack data (`theme-pack-facts.json`):
   and the event pack takes the last floor during its event: each costs points;
 * a pack whose exclusive gifts complete a fusion recipe the run has started counts for
   more (the player's rule, 2026-11-29);
-* "LV +N" printed on a card is the enemy level the pack adds; each level costs points.
+* "LV +N" printed at a card's bottom-right raises our identities' level (usually +3,
+  the player, 2026-11-29); each level earns points.
 
 The player's own pack weights (Team.pack_weights) still come first: a named pack keeps
 its weight as the base, and a weight of 0 still removes it.
@@ -129,6 +130,6 @@ def score(name, team, facts, *, level=0, recipes=None, owned=()):
         if fold(canonical) in facts.event:
             parts['event'] = -EVENT
     if level:
-        parts['enemy_level'] = -PER_LEVEL * level
+        parts['identity_levels'] = PER_LEVEL * level
     points = sum(v for k, v in parts.items() if k != 'facts')
     return round(points, 2), parts

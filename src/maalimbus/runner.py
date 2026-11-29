@@ -6881,9 +6881,11 @@ class MirrorRunner:
                 grace=(getattr(self,'grace_transaction',None) and self.grace_transaction.data) or {}
                 bonus=unrecorded_bonus(grace.get('selected') if grace.get('scope')==self.run_id else (),
                                        self.theme_transaction.unrecorded_taken(self.run_id))
+                from .pack_levels import assign as assign_pack_levels
+                levels=assign_pack_levels(choices,texts)
                 theme_choice,ranking=recommend_pack(choices,profile,load_pack_facts(ROOT/'assets/resource/base'),
                     recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
-                    owned=owned_gifts,unrecorded_bonus=bonus) if profile else (None,[])
+                    owned=owned_gifts,unrecorded_bonus=bonus,levels=levels) if profile else (None,[])
                 if not theme_choice or len(headers)!=1:
                     stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
                     return self._result(page,None,False,stopped,done=True)

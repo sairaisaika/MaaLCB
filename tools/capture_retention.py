@@ -45,8 +45,9 @@ def main():
         # The report is written even over the line: a reclaim tool that cannot say
         # what it would move because the folder is full is no relief (2026-11-29:
         # 'Workspace budget exceeded' with 8.45 GB used, before anything was planned).
-        write_json(args.report,result)
-        print(json.dumps({k:v for k,v in result.items() if k!='files'},ensure_ascii=False))
+        print(json.dumps({k:v for k,v in result.items() if k!='files'},ensure_ascii=False),flush=True)
+        with workspace.live_writes():   # checked against free disk space, as the in-app tidy's record is
+            write_json(args.report,result)
         print('selected_files='+str(len(result['files'])))
         return 0 if result['sufficient'] else 1
     finally:lease.close()

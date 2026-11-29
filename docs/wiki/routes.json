@@ -2790,7 +2790,9 @@
         "Fresh refresh currency delta and complete changed shelf not proven",
         "pack strategy",
         "选包",
-        "主题包策略"
+        "主题包策略",
+        "LV +N",
+        "卡包等级"
       ],
       "sources": [
         {
@@ -2848,6 +2850,10 @@
         {
           "path": "src/maalimbus/pack_strategy.py",
           "symbol": "score"
+        },
+        {
+          "path": "src/maalimbus/pack_levels.py",
+          "symbol": "assign"
         }
       ],
       "docs": [

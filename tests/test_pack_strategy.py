@@ -40,9 +40,9 @@ def test_a_pack_of_the_first_keyword_beats_one_of_the_third():
     assert best([charge, tremor], tremor_first) == tremor
 
 
-def test_an_enemy_level_on_the_card_costs_points_and_player_weights_still_rule():
+def test_the_cards_lv_bonus_earns_points_and_player_weights_still_rule():
     plain = pack_strategy.score('Lake World', TEAM, FACTS)[0]
-    assert abs(pack_strategy.score('Lake World', TEAM, FACTS, level=2)[0] - (plain - 2 * pack_strategy.PER_LEVEL)) < 1e-6
+    assert abs(pack_strategy.score('Lake World', TEAM, FACTS, level=3)[0] - (plain + 3 * pack_strategy.PER_LEVEL)) < 1e-6
     named = SimpleNamespace(pack_weights=(('Lake World', 0),), keyword_order=('Burn',))
     assert best(['Lake World', 'The Forgotten'], named) == 'The Forgotten'
 
@@ -72,3 +72,13 @@ def test_the_theme_record_counts_unrecorded_packs(tmp_path):
     assert tx.unrecorded_taken('run') == 0           # not proven on the map yet
     tx.data['selected'].append(dict(tx.data['pending'], map_proof='m1')); tx.data['pending'] = None
     assert tx.unrecorded_taken('run') == 1 and tx.unrecorded_taken('other') == 0
+
+
+def test_a_printed_lv_bonus_is_read_off_the_card_it_sits_on():
+    from maalimbus.pack_levels import assign
+    from maalimbus.vision import Text
+    cards = [PackCandidate('Lake World', (674, 283, 255, 495)), PackCandidate('The Outcast', (1306, 284, 255, 495), new=True)]
+    levels = assign(cards, [Text('+3', (1520, 750, 30, 26), .9), Text('LV', (1000, 300, 20, 20), .9)])
+    assert levels == {'The Outcast': 3}
+    chosen, _ = recommend_pack(cards, TEAM, FACTS, levels=levels)
+    assert chosen['name'] == 'The Outcast' and chosen['components']['identity_levels'] == 3 * pack_strategy.PER_LEVEL
