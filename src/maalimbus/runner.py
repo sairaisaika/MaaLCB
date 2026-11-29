@@ -5701,6 +5701,19 @@ class MirrorRunner:
         skill_question=None
         pending_skill=(shop_tx.data or {}).get('pending') if shop_tx is not None else None
         if not settings.observe_only and pending_skill and pending_skill['kind'] in ('skill_service','skill_replacement'):
+            # The game left the shop before anything could be bought (an opened chooser, or
+            # the chooser's Confirm whose question was never answered): nothing was spent.
+            # The transaction decides from the frame's own page; elsewhere it answers None.
+            try:
+                retired=shop_tx.retire_unanswered_skill_away(self.run_id,pending_skill['visit'],frame_file(directory))
+            except (ValueError,OSError) as error:
+                retired=None
+                self.note('shop_skill_retire_refused',page=page,error=str(error),input_sent=False)
+            if retired is not None:
+                self.note('shop_skill_retired_unspent',page=page,sinner=pending_skill['skill'].get('sinner'),
+                          stage=pending_skill.get('stage'),settled_on=retired['settled_on'],input_sent=False)
+                pending_skill=None
+        if not settings.observe_only and pending_skill and pending_skill['kind'] in ('skill_service','skill_replacement'):
             try:
                 if pending_skill['kind']=='skill_service':
                     outcome=shop_tx.reconcile_skill_service(self.run_id,pending_skill['visit'],frame_file(directory))

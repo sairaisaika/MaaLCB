@@ -108,3 +108,32 @@ def test_a_question_for_another_price_or_preview_is_not_this_purchase(confirmed)
     wrong = [[text.replace('2734-2659', '2734-2600'), box, score] for text, box, score in QUESTION]
     with pytest.raises(ValueError):
         tx.reserve_skill_question_confirm('scope', '1', capture(5, wrong), [1158, 794, 124, 35])
+
+
+def test_a_chooser_confirm_whose_question_was_never_answered_is_retired_away_from_the_shop(confirmed):
+    # Live pi-20261128-230555: the game was closed on the question; the next session
+    # logged in on HOME and the pending action stopped the run.
+    tx, capture = confirmed
+    with pytest.raises(ValueError, match='away from the shop'):
+        tx.retire_unanswered_skill('scope', '1', capture(4, [['Loading', [900, 500, 120, 30], .99]], 'LOADING'))
+    retired = tx.retire_unanswered_skill('scope', '1', capture(5, [['Drive', [1438, 968, 68, 28], .99]], 'HOME'))
+    assert retired == dict(unspent=True, settled_on='HOME') and tx.data['pending'] is None
+    row = tx.data['visits']['1']['unspent_skill_services'][-1]
+    assert row['stage'] == 'skill_confirm_intent' and row['retired_on'] == 'HOME'
+
+
+def test_a_pressed_question_confirm_is_never_retired(confirmed):
+    tx, capture = confirmed
+    question = capture(4, QUESTION)
+    tx.reserve_skill_question_confirm('scope', '1', question, [1158, 794, 124, 35])
+    with pytest.raises(ValueError, match='cannot have spent'):
+        tx.retire_unanswered_skill('scope', '1', capture(5, [['Drive', [1438, 968, 68, 28], .99]], 'HOME'))
+    assert tx.data['pending']['stage'] == 'skill_question_intent'
+
+
+def test_the_runner_asks_the_transaction_and_a_shop_page_is_left_alone(confirmed):
+    tx, capture = confirmed
+    assert tx.retire_unanswered_skill_away('scope', '1', capture(4, QUESTION)) is None
+    assert tx.data['pending']['stage'] == 'skill_confirm_intent'
+    assert tx.retire_unanswered_skill_away('scope', '1', capture(5, [['Exploring Floor 4', [56, 127, 346, 53], .99]], 'MAP'))
+    assert tx.data['pending'] is None

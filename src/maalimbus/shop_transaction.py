@@ -569,6 +569,53 @@ class ShopTransaction:
         self._save(data)
         return match['box']
 
+    #: Pages that are certainly not the shop, its chooser or its question. An unread or
+    #: loading frame, a dialog or a notice is not one of them.
+    AWAY_FROM_SHOP = frozenset(('HOME', 'MAP', 'DRIVE', 'MIRROR_ENTRY', 'RESUME_DIALOG', 'TITLE',
+                                'NODE_PANEL', 'PRE_BATTLE_TEAM', 'BATTLE_HUD', 'DUNGEON_PROGRESS'))
+
+    def retire_unanswered_skill(self, scope, visit, frame_path):
+        """Retire a skill action that cannot have spent anything once the game left the shop.
+
+        An opened chooser (`skill_service`) spends nothing, and neither does the chooser's
+        Confirm (`skill_confirm_intent`): the game then asks "Spend N Cost to replace this
+        Skill?" and only that question's Confirm buys (live pi-20261128-192843). Live
+        pi-20261128-230555: the game had been closed on that question, the next session
+        logged in on HOME, and the pending action stopped the run with
+        `shop_skill_receipt_successor_not_proven`. A press of the question's own Confirm
+        (`skill_question_intent`) may have bought, and is never retired here.
+        """
+        self._bound(scope, visit)
+        pending = self.data['pending']
+        if (not pending or pending.get('kind') not in ('skill_service', 'skill_replacement')
+                or (pending['kind'] == 'skill_replacement' and pending.get('stage') != 'skill_confirm_intent')):
+            raise ValueError('Only a skill action that cannot have spent may be retired')
+        record, texts, size, proof = _frame(frame_path)
+        if record.get('scene') not in self.AWAY_FROM_SHOP:
+            raise ValueError('A page certainly away from the shop is required')
+        previous = pending.get('question') or pending['before']
+        if proof['png_sha256'] == previous['png_sha256']:
+            raise ValueError('Shop successor is a stale original frame')
+        data = copy.deepcopy(self.data)
+        data['visits'][visit].setdefault('unspent_skill_services', []).append(
+            dict(before=pending['before'], successor=proof, sinner=pending['skill']['sinner'],
+                 retired_on=record.get('scene'), stage=pending.get('stage'),
+                 reason='the_game_left_the_shop_before_the_purchase_question_was_answered'))
+        data['pending'] = None
+        self._save(data)
+        return dict(unspent=True, settled_on=record.get('scene'))
+
+    def retire_unanswered_skill_away(self, scope, visit, frame_path):
+        """`retire_unanswered_skill` when the frame is certainly away from the shop and the
+        pending action cannot have spent; None otherwise (the caller keeps settling)."""
+        pending = (self.data or {}).get('pending') or {}
+        if pending.get('kind') == 'skill_replacement' and pending.get('stage') != 'skill_confirm_intent':
+            return None
+        record, _, _, _ = _frame(frame_path)
+        if record.get('scene') not in self.AWAY_FROM_SHOP:
+            return None
+        return self.retire_unanswered_skill(scope, visit, frame_path)
+
     def reconcile_skill_service(self, scope, visit, frame_path):
         """Verify an opened chooser or return to an independently unchanged balance."""
         pending, record, texts, size, proof = self._pending(scope, visit, 'skill_service', frame_path)
