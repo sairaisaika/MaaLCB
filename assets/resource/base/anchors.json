@@ -580,6 +580,65 @@
       ]
     },
     {
+      "id": "defeat_summary",
+      "title": "失败结算页（Defeat / 一句台词 / Confirm；不会自己消失）",
+      "why": "团灭并接受结果后，游戏显示这一局的失败结算：右上面板写 Defeat，中间三条提示，左边一句台词，右下只有一个 Confirm。2026-11-29 实机（pi-20261129-005035）把它当作 DEFEAT 等待动画，读了 16 帧后以 page_unreadable_after_waiting 停下。",
+      "evidence": [
+        "evidence/runtime/pi-20261129-005035/frame-0856.json"
+      ],
+      "identity": [
+        {
+          "id": "defeat_summary.title",
+          "kind": "ocr",
+          "pattern": "^DEFEAT$",
+          "roi": [
+            0.75,
+            0.15,
+            0.95,
+            0.3
+          ],
+          "threshold": 0.85,
+          "note": "实机 OCR 'Defeat' [1514,208,248,77]；按词典大小写不敏感匹配"
+        },
+        {
+          "id": "defeat_summary.confirm",
+          "kind": "ocr",
+          "pattern": "^Confirm$",
+          "roi": [
+            0.78,
+            0.7,
+            0.96,
+            0.86
+          ],
+          "threshold": 0.85,
+          "note": "实机 OCR 'Confirm' [1636,827,166,54]，右下唯一控件"
+        }
+      ],
+      "controls": [
+        {
+          "id": "defeat_summary.confirm_button",
+          "kind": "geometry",
+          "box": [
+            1636,
+            827,
+            166,
+            54
+          ],
+          "verified_on": {
+            "frame": "evidence/runtime/pi-20261129-005035/frame-0856.json",
+            "box": [
+              1636,
+              827,
+              166,
+              54
+            ],
+            "source": "实机 OCR 'Confirm' 的框；右下的唯一前进控件"
+          },
+          "note": "只点这一个 Confirm"
+        }
+      ]
+    },
+    {
       "id": "battle_defeat",
       "title": "团灭后的关卡对话框（Retry Stage / Return to Stage Select / Accept results）",
       "why": "全员阵亡时游戏不结束这一局，而是问这一局怎么继续：Return to Stage Select（可先改部署顺序）、Retry Stage（从本关第一波重来）、Accept results and return to Stage select（接受 sinner 死亡并回关卡选择），三者都要再按 Confirm。2026-10-07 实机在镜牢 5 层 boss 团灭后，驱动把这一页读成 UNKNOWN 并停机（build/window-after-defeat-*.png），所以它必须有自己的页名。",
@@ -727,7 +786,7 @@
           "kind": "ocr",
           "pattern": "^Exploration$",
           "roi": [
-            0.10,
+            0.1,
             0.11,
             0.28,
             0.2
@@ -931,9 +990,9 @@
           "kind": "ocr",
           "pattern": "^Claim the rewards\\?$",
           "roi": [
-            0.40,
+            0.4,
             0.43,
-            0.60,
+            0.6,
             0.53
           ],
           "threshold": 0.85,
@@ -1588,7 +1647,7 @@
           "pattern": "^The weekly record has been reset\\.?$",
           "roi": [
             0.36,
-            0.40,
+            0.4,
             0.64,
             0.47
           ],
@@ -1601,7 +1660,7 @@
           "roi": [
             0.39,
             0.44,
-            0.60,
+            0.6,
             0.49
           ],
           "threshold": 0.85
@@ -3214,7 +3273,7 @@
             0.35,
             0.43,
             0.65,
-            0.50
+            0.5
           ],
           "threshold": 0.85
         },

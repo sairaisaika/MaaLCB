@@ -350,6 +350,13 @@ def classify(records, locale, size):
     # tooltip is what the frame is showing.
     if find(records, locale.get('skill_effects', r'(?!)'), (.19, .06, .35, .13), size, .85):
         return 'BATTLE_TIP'
+    # After a wipe is accepted the game shows the run's own summary: live
+    # pi-20261129-005035 frame-0841..0856 reads 'Defeat' [1514,208,248,77] in the panel at
+    # the top right, three tips, a quote, and 'Confirm' [1636,827,166,54] as the only
+    # control. It does not clear itself; waited out as an animation it stopped the run.
+    if (find(records, locale['defeat'], (.75, .15, .95, .30), size, .85)
+            and len(find(records, locale.get('gift_confirm', r'(?!)'), (.78, .70, .96, .86), size, .85)) == 1):
+        return 'DEFEAT_SUMMARY'
     if find(records, locale['defeat'], (.15, .05, .9, .7), size):
         return 'DEFEAT'
     if (find(records,locale.get('gift_get',r'(?!)'),(.40,.21,.62,.29),size,.85)

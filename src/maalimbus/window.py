@@ -422,6 +422,15 @@ STEP_ROWS = {
         'refusal': 'battle_victory_confirm_not_anchored',
         'advance': True,
         },
+    # The run's Defeat summary after a wipe was accepted: 'Defeat' in the top-right panel
+    # and one 'Confirm' [1636,827,166,54] in the corner (live pi-20261129-005035
+    # frame-0856). It does not clear itself; its Confirm is the rest of accepting the wipe.
+    'DEFEAT_SUMMARY': {'control': 'defeat_summary.confirm_button',
+        'expect': (ANY,),
+        'reason': 'the_wiped_run_is_accepted_and_the_stage_select_comes_back',
+        'refusal': 'defeat_summary_confirm_not_anchored',
+        'advance': True,
+        },
     # Spending a weekly bonus levels the battle pass and the notice it raises sits on
     # top of Before Entry (live evidence/runtime/window-20261007-171928/frame-0007.json):
     # run-continue-12 pressed the menu's Enter under it and nothing moved. Its own

@@ -24,7 +24,7 @@ NAMES = {
     'THEME_PACKS': '主题包选择（下一层）', 'MAP': '地图', 'NODE_PANEL': '节点详情', 'NODE_PREVIEW': '节点预览',
     'DUNGEON_PROGRESS': '镜牢进度面板', 'LEVEL_WARNING': '等级提示',
     'BATTLE_HUD': '战斗中', 'BATTLE_PLANNING': '战斗配卡', 'BATTLE_TIP': '战斗提示', 'BATTLE_RESULT': '战斗结算',
-    'BATTLE_VICTORY': '战斗胜利', 'BATTLE_DEFEAT': '战斗失败', 'DEFEAT': '镜牢失败',
+    'BATTLE_VICTORY': '战斗胜利', 'BATTLE_DEFEAT': '战斗失败', 'DEFEAT': '镜牢失败', 'DEFEAT_SUMMARY': '失败结算',
     'REWARD_CARD': '战后奖励卡选择', 'REWARD_SETTLE': '战后奖励结算', 'EGO_GIFT_POPUP': '获得藏品的弹窗',
     'FLOOR_GIFTS': '楼层藏品选择', 'GIFT_PICK': '藏品选择', 'GIFT_GET': '藏品到账',
     'EVENT_DIALOG': '事件对话', 'EVENT_CHOICE': '事件选项', 'EVENT_CHECK': '事件判定',
