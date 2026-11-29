@@ -1209,8 +1209,12 @@ def write_loop_result(directory, result):
     return path
 
 
-def settle_evidence(directory):
+def settle_evidence(directory, *, between_runs=False):
     """After a task: the program reclaims its own old diagnostic frames (moved, not deleted).
+
+    Also between two runs of one Mirror task (`between_runs`): a task that plays run
+    after run for hours never ends, and on 2026-11-29 one such task's folder alone grew
+    to 4.5 GB (3,500 frames) with the project at 10 GB over a 3 GB line.
 
     Called while the task still holds the controller lease, after its result is written.
     Whatever happens here is reported and never changes the task's own outcome.
@@ -1231,7 +1235,9 @@ def settle_evidence(directory):
         return dict(kind='capture_settle',skipped='the_task_wrote_no_frames',moved=0,moved_bytes=0,
                     over_line=False,archive_notice=False)
     try:
-        print('MaaLimbus 任务已结束，正在整理诊断截图（最多约两分钟，没有新东西可移时几秒），整理完才交还任务列表。',flush=True)
+        print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
+              '正在整理诊断截图（最多约两分钟，没有新东西可移时几秒）'+
+              ('。' if between_runs else '，整理完才交还任务列表。'),flush=True)
     except (OSError,UnicodeError):
         pass
     started=clock.monotonic()
@@ -1451,9 +1457,13 @@ class GlobalSettingsAction(CustomAction):
         directory = data_directory(ROOT)
         edits = collect_builds(context.get_node_data)
         if running_team is not None:
-            # The running team takes only its deployment order now (the next team page
-            # deploys it); its systems and starlight wait for the run to end.
-            edits = {slot: (edit if slot != str(running_team) else dict(keywords='keep', order=edit['order']))
+            # The running team takes its systems and deployment order now: they only steer
+            # the program's own choices (gifts, shop, fusion, packs) and the next team page.
+            # Its starlight waits for the run to end, because the run bought it already.
+            # Until 2026-11-29 the systems waited too, and a long task carried the old ones
+            # run after run (team 2's written 烧充震 never reached a decision).
+            edits = {slot: (edit if slot != str(running_team) else
+                            dict(keywords=edit['keywords'], order=edit['order']))
                      for slot, edit in edits.items()}
             changed = apply_builds(directory, edits)
             self.recognition.journal.record('global_build_settings_applied', slots=changed,
@@ -1566,6 +1576,11 @@ class MirrorLoopAction(CustomAction):
                     GlobalSettingsAction(self.recognition).apply(context)
                 except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
                     journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
+                # The same bounded tidy a task gets at its end, between its runs.
+                summary=settle_evidence(directory,between_runs=True)
+                if summary is not None:
+                    journal.record('capture_settle_between_runs',device_input=False,
+                                   **{k:v for k,v in summary.items() if k in ('moved','moved_bytes','left','skipped','after_bytes','over_line')})
             loop.on_new_run=_apply_settings_for_the_next_run
             loop.configure(deadline=deadline)
             # The player counts complete runs, not steps: the loop already stops on its own
@@ -1810,8 +1825,8 @@ class MainTaskAction(CustomAction):
                             # queue waits for the next entry; the other teams take their
                             # settings now, since the rotation may start one of them.
                             GlobalSettingsAction(self.recognition).apply(context,running_team=active.get('team'))
-                            print('MaaLimbus 当前阶段：旧局仍在进行；队伍 %s 只更新出战顺序（下一场战斗起生效），'
-                                  '体系和星光等这一局结束后再用；其他队伍的设置已应用。' % active.get('team'),flush=True)
+                            print('MaaLimbus 当前阶段：旧局仍在进行；队伍 %s 的体系和出战顺序已更新（出战顺序下一场战斗起生效），'
+                                  '星光等这一局结束后再用；其他队伍的设置已应用。' % active.get('team'),flush=True)
                             journal.record('mirror_entry_preparation',retired=False,
                                 reason='a_run_is_still_in_progress',game_input=False)
                     except (ValueError,KeyError,OSError,RuntimeError,TimeoutError,TypeError) as error:

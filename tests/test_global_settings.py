@@ -133,7 +133,10 @@ def test_an_invalid_second_edit_never_partially_replaces_the_first(tmp_path, fau
     if fault == 'unknown_system': bad['keywords'] = ['unknown']
     if fault == 'shape': bad['edit'] = True
     if fault == 'slot': key = '41'
-    if fault == 'active': write_json(tmp_path / 'user-run-ledger.json', {'active': {'team': 2}})
+    if fault == 'active':
+        # Systems and order may change during a run (2026-11-29); starlight may not.
+        write_json(tmp_path / 'user-run-ledger.json', {'active': {'team': 2}})
+        bad['stars'] = dict(levels={'1': 0}, stock=0)
     with pytest.raises(ValueError):
         apply_builds(tmp_path, {'1': good, key: bad})
     assert store.path.read_bytes() == before

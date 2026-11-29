@@ -168,11 +168,15 @@ def apply_builds(directory, edits):
             fields['grace_stock'] = stars['stock']
         new = replace(old or Team(slot, frozenset()), **fields)
         if active and active.get('team') == slot and old != new:
-            # The deployment order alone may change during a run: the next team page picks
-            # the new order (the deployment transaction re-points an order nothing has been
-            # picked for yet). Systems and starlight steer the run's gifts and its entry,
-            # so they wait for the next run.
-            if old is None or replace(new, deployment=old.deployment) != old:
+            # The deployment order may change during a run (the next team page picks it),
+            # and since 2026-11-29 so may the systems and their priority order: they only
+            # steer the program's own later choices, and the player expects a task's
+            # keyword choice to hold for the run it plays (team 2's 烧充震 waited a whole
+            # task). Starlight was bought when the run began, so it waits for the next run.
+            unchanged = dict(deployment=old.deployment, keywords=old.keywords,
+                             formation_keywords=old.formation_keywords,
+                             keyword_order=old.keyword_order) if old is not None else None
+            if old is None or replace(new, **unchanged) != old:
                 raise ValueError('Finish the active run before editing its team')
         if old != new:
             if old is None:

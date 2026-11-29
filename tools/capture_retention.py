@@ -17,6 +17,9 @@ def main():
     parser.add_argument('--reserve-bytes',type=int,default=64_000_000)
     parser.add_argument('--apply-plan',type=Path)
     parser.add_argument('--report',type=Path,default=ROOT/'build/capture-retention-plan.json')
+    parser.add_argument('--settle',action='store_true',
+        help='Run the end-of-task reclaim now, offline (the app closed), moving frames to the archive')
+    parser.add_argument('--seconds',type=float,default=1800.0,help='Time bound of --settle')
     args=parser.parse_args()
     if not 0<=args.reserve_bytes<=workspace.BUDGET_BYTES:
         parser.error('Reservation must fit the project cap')
@@ -24,7 +27,14 @@ def main():
     # offline compaction plan is being applied. This tool creates no controller.
     lease=ControllerLease.acquire(ROOT/'build/controller.lock')
     try:
-        if args.apply_plan:
+        if args.settle:
+            # The end-of-task reclaim, offline and without its 60 s bound: the folder
+            # taken as 'this task' is the newest run folder of the installation.
+            runtime=capture_retention.roots(ROOT)[1][-1]
+            newest=max((p for p in runtime.iterdir() if p.is_dir()),key=lambda p:p.stat().st_mtime)
+            result=dict(capture_retention.settle(ROOT,newest,seconds=args.seconds),kind='capture_settle_offline',
+                        directory=str(newest),files=[],sufficient=True,game_inputs=0)
+        elif args.apply_plan:
             expected=json.loads(args.apply_plan.read_text(encoding='utf8'))
             if expected.get('kind')!='capture_retention_plan':raise ValueError('Native retention plan required')
             result=capture_retention.apply(ROOT,Path(expected['directory']),expected)
@@ -32,8 +42,9 @@ def main():
                     'after_bytes':workspace.size(ROOT),'game_inputs':0}
         else:
             result=capture_retention.plan(ROOT,args.directory,args.reserve_bytes)
-        body=json.dumps(result,ensure_ascii=False,indent=2).encode('utf8')
-        workspace.require_space(ROOT,len(body)+8192)
+        # The report is written even over the line: a reclaim tool that cannot say
+        # what it would move because the folder is full is no relief (2026-11-29:
+        # 'Workspace budget exceeded' with 8.45 GB used, before anything was planned).
         write_json(args.report,result)
         print(json.dumps({k:v for k,v in result.items() if k!='files'},ensure_ascii=False))
         print('selected_files='+str(len(result['files'])))
