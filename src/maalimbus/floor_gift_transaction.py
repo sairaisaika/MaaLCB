@@ -618,6 +618,29 @@ def refusal_map_floor(page, settled, themes, scope, catalog):
     return themes.held_floor(scope, settled.get('pack'), catalog()), 'pack'
 
 
+#: Settle rounds after the refusal's Confirm: the gift page fades out under the closing
+#: question before the reward card or the map is drawn.
+REFUSAL_FADE_ROUNDS = 6
+
+
+def refusal_fade_rounds(reason):
+    """Settle rounds the refusal's Confirm needs (0: the ordinary budget applies)."""
+    return REFUSAL_FADE_ROUNDS if reason == 'confirm_proven_owned_gift_refusal' else 0
+
+
+def refusal_page_still_fading(reason, settled_page):
+    """Whether a read after the refusal's Confirm is the old gift page on its way out.
+
+    Live pi-20261129-030319 frame-0713 (2026-11-29): one second after Confirm on
+    "Continue without choosing an E.G.O Gift?" the read was the same Wrist Guards offer,
+    darkened, and the run stopped on `floor_gift_refusal_successor_not_proven`; the next
+    screenshot was "Select Encounter Reward Card". The gift page is the page under the
+    question, not a successor: the settle keeps reading it within `REFUSAL_FADE_ROUNDS`,
+    and a gift page that is still there after them stops as before.
+    """
+    return reason == 'confirm_proven_owned_gift_refusal' and settled_page == 'GIFT_PICK'
+
+
 def refusal_confirm_target(record):
     """Exact current question and both controls, independent of background gift."""
     from .vision import Text,find

@@ -7470,6 +7470,8 @@ class MirrorRunner:
         # frame; the plan's own bound is a ceiling on the page budget, never a raise
         # (live `packaged-mirror-20261024-082246`, D108).
         settle_budget = min(settle_budget, max(1, int(plan.get('settle_rounds') or settle_budget)))
+        from .floor_gift_transaction import refusal_fade_rounds, refusal_page_still_fading
+        settle_budget = max(settle_budget, refusal_fade_rounds(plan.get('reason')))
         map_successor_reads=0
         unreadable_rounds=0      # consecutive failed reads: what the small budget counts
         reads_failed=0           # how many this step lost, for the step record
@@ -7528,6 +7530,10 @@ class MirrorRunner:
                     self.note('theme_successor_read_retry',attempt=index+1,input_sent=False,
                               expected=self.theme_transaction.data['pending'])
                     continue
+            if refusal_page_still_fading(plan.get('reason'), settled_page):
+                self.note('floor_gift_refusal_page_fading', round=index + 1, frame=settled.get('frame'),
+                          input_sent=False)
+                continue
             if settled_page not in (page, 'UNKNOWN'):
                 break
             # A tutorial card keeps the same page label but changes the pixels, so a
