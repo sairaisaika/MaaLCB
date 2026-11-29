@@ -8334,10 +8334,13 @@ class MirrorRunner:
                 from .page_names import step_line
                 memory = self.__dict__.setdefault('_narration', {})
                 memory['seen'] = memory.get('seen', 0) + 1
+                themes = getattr(self, 'theme_transaction', None)
                 narration = step_line(memory, memory['seen'], result.get('page'),
                                       input_sent=bool(result.get('input_sent')),
                                       waiting=bool(result.get('waiting')),
-                                      stopped=result.get('stopped'))
+                                      stopped=result.get('stopped'),
+                                      floor=themes.current_floor(getattr(self, 'run_id', None))
+                                      if themes is not None else None)
                 if narration:
                     try:
                         print('MaaLimbus ' + narration, flush=True)

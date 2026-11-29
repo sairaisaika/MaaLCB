@@ -41,6 +41,18 @@ class ThemeTransaction:
             raise ValueError('Selected theme successor map floor/name is not proven')
         d['selected'].append(dict(**p,map_proof=str(proof)));d['pending']=None;write_json(self.path,d);return True
 
+    def current_floor(self,scope):
+        """The floor this run is on, as far as its proven pack choices say, or None.
+
+        The highest floor whose pack this run took with a map proof. Read for the task log
+        only: before the first pack, outside a run, or for another run it is None.
+        """
+        d=self.data
+        if not d or scope is None or d.get('scope')!=scope:
+            return None
+        floors=[x['floor'] for x in d.get('selected') or [] if x.get('map_proof')]
+        return max(floors) if floors else None
+
     def held_floor(self,scope,pack,catalog):
         """The floor this run took the pack the map prints for, or None.
 

@@ -56,7 +56,7 @@ CLEANUP_PREFIXES = ('prepare', 'begin', 'reset', 'seal', 'adopt', 'rebase', 'ret
 CLEANUP_NAMES = ('retire_pending', 'close_visit', 'retire', 'extend', 'prune')
 QUERY_PREFIXES = ('matches', 'bought', 'refreshes', 'signature', 'validate', 'retained',
                   'held', 'revived', 'cards', 'budget', 'limit', 'is_', 'frame', 'data',
-                  'path', 'offers', 'count', 'notice', 'preview_')
+                  'path', 'offers', 'count', 'notice', 'preview_', 'current_')
 
 
 def family(method):

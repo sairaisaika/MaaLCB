@@ -202,3 +202,29 @@ def test_the_loop_and_the_payout_both_write_what_they_recognised():
     assert 'reward_task.entry_return(config, self.run_id, record)' in runner
     payout = (root / 'src/maalimbus/reward_task.py').read_text(encoding='utf-8')
     assert "record.get('scene')=='HOME' or entry_return(config,scope,record)" in payout
+
+
+def test_a_mirror_step_line_names_the_floor_and_the_step_within_it(tmp_path):
+    memory, lines = {}, []
+    steps = [('MIRROR_ENTRY', None, dict(input_sent=True)),
+             ('MAP', 1, dict(input_sent=True)), ('BATTLE_HUD', 1, dict(input_sent=True)),
+             ('THEME_PACKS', 1, dict(input_sent=True)), ('MAP', 2, dict(input_sent=True))]
+    for number, (page, floor, flags) in enumerate(steps, 1):
+        line = page_names.step_line(memory, number, page, floor=floor, **flags)
+        if line:
+            lines.append(line)
+    assert lines == ['第 1 步 · 画面：镜牢入口（MIRROR_ENTRY） · 已操作',
+                     '第 1 层第 1 步（本任务第 2 步） · 画面：%s · 已操作' % page_names.name('MAP'),
+                     '第 1 层第 2 步（本任务第 3 步） · 画面：战斗中（BATTLE_HUD） · 已操作',
+                     '第 1 层第 3 步（本任务第 4 步） · 画面：%s · 已操作' % page_names.name('THEME_PACKS'),
+                     '第 2 层第 1 步（本任务第 5 步） · 画面：%s · 已操作' % page_names.name('MAP')]
+
+
+def test_the_floor_is_the_highest_proven_pack_of_this_run(tmp_path):
+    from maalimbus.theme_transaction import ThemeTransaction
+    tx = ThemeTransaction(tmp_path / 'theme.json')
+    assert tx.current_floor('run') is None
+    tx.data = dict(scope='run', pending=dict(floor=3, name='C', proof='f3'),
+                   selected=[dict(floor=1, name='A', map_proof='m1'), dict(floor=2, name='B', map_proof='m2')])
+    assert tx.current_floor('run') == 2          # the floor-3 pack is not proven yet
+    assert tx.current_floor('another run') is None and tx.current_floor(None) is None
