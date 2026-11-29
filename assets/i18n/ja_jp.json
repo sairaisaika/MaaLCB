@@ -233,5 +233,11 @@
   "mirror_shop_skill_keep": "各人格が最低残す",
   "mirror_shop_skill_keep_description": "チェックした段階のスキルは各人格が最低 1 枚残し、すべて替えることはありません。両方外すと自由に替えます。既定は 2 段階を 1 枚残します。",
   "mirror_shop_skill_keep_s2": "2 段階スキル 1 枚",
-  "mirror_shop_skill_keep_s1": "1 段階スキル 1 枚"
+  "mirror_shop_skill_keep_s1": "1 段階スキル 1 枚",
+  "global_task_list": "タスクリスト",
+  "global_task_list_description": "タスクリスト全体の動き方。",
+  "global_task_failure": "タスク失敗後",
+  "global_task_failure_description": "リスト中のタスクが失敗した（ミラーダンジョンが途中で止まったなど）あと、残りを実行するかどうか。「続ける」：いつもどおり残りを実行します（無人運用向け。失敗後もゲームとエミュレーターを閉じる等）。「止める」：残りの本プログラムのタスクはゲームを操作せずにスキップし、画面は止まった所のままです。クライアントの特殊タスク（「タスク追加 → 特殊タスク」のプロセス終了・PC 操作など）はこの設定の影響を受けず実行されます。",
+  "global_task_failure_continue": "残りを続ける",
+  "global_task_failure_stop": "止める（残りはスキップ）"
 }

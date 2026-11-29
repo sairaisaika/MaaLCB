@@ -1625,6 +1625,22 @@ def _mirror_preflight_stop_detail(config, active):
     return detail
 
 
+#: One task list per agent process: MXU starts the agent for a list and stops it at the
+#: end. The first task of this list that failed, if any.
+_TASK_LIST = {'failed': None}
+
+
+def task_failure_policy(get_node):
+    """`continue` (the rest of the list still runs) or `stop` (later tasks are skipped)."""
+    try:
+        mode = get_node('Global_global_task_failure').get('attach', {}).get('mode', 'continue')
+    except (KeyError, TypeError, AttributeError):
+        return 'continue'   # a pipeline built before the setting existed
+    if mode not in ('continue', 'stop'):
+        raise ValueError('Unknown task failure policy')
+    return mode
+
+
 class MainTaskAction(CustomAction):
     """Six task entries, one controller owner and explicit task evidence."""
     def __init__(self, recognition):
@@ -1634,6 +1650,18 @@ class MainTaskAction(CustomAction):
     @guarded_callback(False)
     @workspace.live_writes()
     def run(self,context,argv):
+        ok=False
+        try:
+            ok=self._run(context,argv)
+            return ok
+        finally:
+            if ok is not True and _TASK_LIST['failed'] is None:
+                try:
+                    _TASK_LIST['failed']=json.loads(argv.custom_action_param or '{}').get('task')
+                except (ValueError,AttributeError):
+                    _TASK_LIST['failed']='unknown'
+
+    def _run(self,context,argv):
         params=json.loads(argv.custom_action_param or '{}')
         task=params['task']
         from maalimbus.task_preferences import TASKS
@@ -1642,6 +1670,18 @@ class MainTaskAction(CustomAction):
         directory=loop_directory(params)
         journal=Journal(directory)
         self.recognition.journal=journal
+        failed=_TASK_LIST['failed']
+        if failed and task_failure_policy(getattr(context,'get_node_data',lambda name:{}))=='stop':
+            # The user's setting "after a task fails: stop": nothing later in this list
+            # touches the game, so a failed run is left on screen as it stopped.
+            result=dict(passed=False,reason='an_earlier_task_in_the_list_failed',task=task,
+                        failed_task=failed,input_sent=False,clicks_sent=0,verified_clear=False)
+            try:print('MaaLimbus 前面的任务（%s）失败了，按设置「任务失败后：停止」跳过本任务，不操作游戏。'%failed,flush=True)
+            except (OSError,UnicodeError):pass
+            journal.record('main_task_stopped',**result)
+            write_loop_result(directory,result)
+            write_run_log(directory,result)
+            return False
         def reject(reason, error=None, stop_detail=None):
             result=dict(passed=False,reason=reason,task=task,input_sent=False,clicks_sent=0,verified_clear=False)
             if error is not None:result['error']=str(error)

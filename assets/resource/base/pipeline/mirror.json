@@ -168,6 +168,14 @@
     "next": [],
     "attach": {}
   },
+  "Global_global_task_failure": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "mode": "continue"
+    },
+    "next": []
+  },
   "Global_global_team_1_order": {
     "recognition": "DirectHit",
     "action": "DoNothing",

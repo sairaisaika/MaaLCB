@@ -233,5 +233,11 @@
   "mirror_shop_skill_keep": "Each keeps at least",
   "mirror_shop_skill_keep_description": "For each ticked tier every Identity keeps at least one copy; it is never replaced away. Tick neither to replace freely. By default one tier-2 skill is kept.",
   "mirror_shop_skill_keep_s2": "one tier-2 skill",
-  "mirror_shop_skill_keep_s1": "one tier-1 skill"
+  "mirror_shop_skill_keep_s1": "one tier-1 skill",
+  "global_task_list": "Task list",
+  "global_task_list_description": "How the whole task list runs.",
+  "global_task_failure": "After a task fails",
+  "global_task_failure_description": "Whether the rest of the list still runs after one of its tasks fails (a Mirror run that stops half-way, say). \"Continue\": the rest runs as usual, suited to running unattended; the game and the emulator are still closed after a failure, for example. \"Stop\": the rest of this program's tasks are skipped without touching the game, which stays where it stopped. The client's special tasks (\"Add task -> Special tasks\", such as ending a process or a power action) are not affected and still run.",
+  "global_task_failure_continue": "Continue with the rest",
+  "global_task_failure_stop": "Stop: skip the rest"
 }

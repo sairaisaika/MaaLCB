@@ -70304,11 +70304,42 @@
           }
         }
       ]
+    },
+    "global_task_failure": {
+      "type": "select",
+      "label": "$global_task_failure",
+      "description": "$global_task_failure_description",
+      "default_case": "continue",
+      "cases": [
+        {
+          "name": "continue",
+          "label": "$global_task_failure_continue",
+          "pipeline_override": {
+            "Global_global_task_failure": {
+              "attach": {
+                "mode": "continue"
+              }
+            }
+          }
+        },
+        {
+          "name": "stop",
+          "label": "$global_task_failure_stop",
+          "pipeline_override": {
+            "Global_global_task_failure": {
+              "attach": {
+                "mode": "stop"
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "icon": "misc/Don-Quixote.png",
   "welcome": "../README.md",
   "global_option": [
+    "global_task_failure",
     "global_team_1_systems",
     "global_team_1_order",
     "global_team_1_stars",
@@ -70431,6 +70462,15 @@
     "global_team_40_stars"
   ],
   "setting": [
+    {
+      "name": "global_task_list",
+      "label": "$global_task_list",
+      "description": "$global_task_list_description",
+      "option": [
+        "global_task_failure"
+      ],
+      "default_expand": true
+    },
     {
       "name": "global_team_1",
       "label": "$mirror_team_1",

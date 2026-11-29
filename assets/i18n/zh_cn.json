@@ -233,5 +233,11 @@
   "mirror_shop_skill_keep": "每人至少留",
   "mirror_shop_skill_keep_description": "勾上的那一阶技能，每个人格至少留一张，不会被换光；两个都不勾就是随便换。默认只留一张 2 阶。",
   "mirror_shop_skill_keep_s2": "一张 2 阶技能",
-  "mirror_shop_skill_keep_s1": "一张 1 阶技能"
+  "mirror_shop_skill_keep_s1": "一张 1 阶技能",
+  "global_task_list": "任务列表",
+  "global_task_list_description": "整个任务列表怎么跑。",
+  "global_task_failure": "任务失败后",
+  "global_task_failure_description": "列表里某个任务失败（比如镜牢中途停下）之后，后面的任务还做不做。「继续」：照常往下做，适合无人值守，例如失败后照样关游戏、关模拟器。「停止」：后面的本程序任务都跳过、不操作游戏，画面停在失败的地方，方便查看；「添加任务 → 特殊任务」里的任务（如结束进程、电脑操作）不受这个设置影响，仍会执行。",
+  "global_task_failure_continue": "继续做后面的任务",
+  "global_task_failure_stop": "停止，后面的任务都跳过"
 }
