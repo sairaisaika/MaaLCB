@@ -168,6 +168,24 @@ stateDiagram-v2
 - `config/user-reward-claim-transaction.json`：`scope="d7c1499436f647208adc50860692a5c2"`、`maximum_modules=6`、`reserved_modules=6`、`pass_level=81`、`receipt_visible_amount=250`、`reward_received=true`、`module_balance_delta_verified=false`。
 </details>
 
+<a id="session-resume"></a>
+
+### 5.2.1 会话开始对账（重启后统一处理在途记录）
+
+每个事务的在途记录都会跨过重启保留，以前只在它自己的页面回来时才结算。游戏在做到一半时被关掉（停止后关游戏、退出软件、崩溃），下一次会话就接着一堆没有页面会回答的记录，由各模块各自发现、各自停下：2026-11-26 到 11-29 的 16 次停止里有 6 次是这一类。现在 `src/maalimbus/session_resume.py` 在每个运行器开始时武装一次（`arm`，读出上一次同一局会话最后看到的页面），在进入副本前的页面和进入后的第一个稳定页面上按一张表统一处理（`reconcile`），之后不再出现：
+
+| 记录与阶段 | 可能已花费？ | 重启后 |
+|---|---|---|
+| 商店：选了卡、打开了选择框、按了选择框的 Confirm | 否 | 在不是商店的确定页面上作废（`ShopTransaction.retire_after_restart`，`spent=False`） |
+| 商店：购买/刷新的 Confirm、到账通知、技能确认框的 Confirm | 可能 | 副本外（主页、Drive……）先挂起、不停；副本内非商店页：记为结果未知并忘掉已证实的金币，下次货架重新读（买到的东西会从货架消失，不会重复买）；商店页：照旧按金币差结算 |
+| 编队：没提交的选人 | 否 | 不在编队页时清零，原选择记入 `dropped_sequences` |
+| 星光购买 | 可能 | 副本内、不在星光页：记为结果未知，余额作废 |
+| 开局饰品 | 否 | 副本内、不在它的页面：作废 |
+| 主题包选择 | 否 | 主题包页再次出现时作废，重新选 |
+| 上次会话停在战斗里 | — | 第一张地图先点一次队伍所在的节点（欠着的战斗） |
+
+楼层饰品、入场记录和领奖本来就会等自己的页面而不停，不在表里。对账从不发送输入。测试：`tests/test_session_resume.py`。
+
 ## 5.3 轮换账本状态机
 
 `config/user-run-ledger.json` 是唯一记录「跑到哪一局、下一局用哪支队」的文件，实现在 `src/maalimbus/storage.py:126` 的 `RunStore`。它的核心规则是：**只有五个楼层、最终胜利、奖励到账、回到入口这四件事全部按顺序被证据证明过，轮换才前进一格。**

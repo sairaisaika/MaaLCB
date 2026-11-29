@@ -6116,6 +6116,59 @@
         "python tools/run_tests.py -q tests/test_gift_relation.py tests/test_gift_facts.py"
       ],
       "boundary": "Filing and tier only: a term says a description mentions a kind of effect, not its condition or amount, so terms do not enter the score. Restricted is read from the opening of a description. No badge is recognised; the name decides. Tests only outside the Charge/Tremor team."
+    },
+    {
+      "id": "session-resume",
+      "title": "会话开始对账：重启后统一处理上一次会话留下的在途记录 / session-start reconciliation of records a restart left open",
+      "aliases": [
+        "会话开始对账",
+        "重启后",
+        "断点续跑",
+        "session resume",
+        "session_resume_armed",
+        "session_resume_settled",
+        "session_resume_refused",
+        "retire_after_restart",
+        "battle_may_be_owed",
+        "the_previous_session_ended_in_a_battle",
+        "retired_after_restart",
+        "unknown_after_restart",
+        "shop_receipt_successor_not_proven",
+        "Unverified deployment input remains pending"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/session_resume.py",
+          "symbol": "reconcile"
+        },
+        {
+          "path": "src/maalimbus/session_resume.py",
+          "symbol": "arm"
+        },
+        {
+          "path": "src/maalimbus/session_resume.py",
+          "symbol": "previous_page"
+        },
+        {
+          "path": "src/maalimbus/shop_transaction.py",
+          "symbol": "ShopTransaction.retire_after_restart"
+        },
+        {
+          "path": "src/maalimbus/deployment_transaction.py",
+          "symbol": "DeploymentTransaction.retire_after_restart"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/5-state-and-data.md#session-resume",
+        "docs/wiki/en_us/5-state-and-data.md#session-resume"
+      ],
+      "tests": [
+        "tests/test_session_resume.py"
+      ],
+      "checks": [
+        "python -m pytest -q tests/test_session_resume.py"
+      ],
+      "boundary": "只处理同一局、上一次会话留下的记录；不发送输入；可能已花费的只在副本内非对应页上记为结果未知，不重买。"
     }
   ]
 }

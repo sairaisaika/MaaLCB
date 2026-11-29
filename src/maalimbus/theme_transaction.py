@@ -18,6 +18,15 @@ class ThemeTransaction:
         d['selected']=[]
         write_json(self.path,d)
         return True
+    def retire_after_restart(self,scope,page):
+        """A pack choice the game asks for again after a restart: nothing was paid."""
+        d=self.data
+        if not d or d.get('scope')!=scope or not d.get('pending'):
+            raise ValueError('No pending theme choice of this run to retire')
+        d.setdefault('retired_after_restart',[]).append(dict(d['pending'],page=page))
+        d['pending']=None
+        write_json(self.path,d)
+        return True
     def intent(self,scope,floor,name,proof):
         d=self.data
         if d.get('pending'):raise ValueError('Theme drag remains unverified')

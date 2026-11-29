@@ -168,6 +168,24 @@ Three shape differences read off the real data that must not be assumed away:
 - `config/user-reward-claim-transaction.json`: `scope="d7c1499436f647208adc50860692a5c2"`, `maximum_modules=6`, `reserved_modules=6`, `pass_level=81`, `receipt_visible_amount=250`, `reward_received=true`, `module_balance_delta_verified=false`.
 </details>
 
+<a id="session-resume"></a>
+
+### 5.2.1 Session-start reconciliation (records left open by a restart)
+
+Every transaction's in-flight record survives a restart, and each used to be settled only when its own page came back. A game closed half-way through something (a stop that closed it, the app quit, a crash) left the next session with records no page would answer, and each module found that out on its own and stopped: six of the sixteen stops from 2026-11-26 to 11-29. Now `src/maalimbus/session_resume.py` is armed once per runner (`arm`, which reads the last page the previous session of the same run saw) and applies one table (`reconcile`) on the pages before the dungeon and on the first stable page inside it, and not after:
+
+| Record and stage | Could it have spent? | After a restart |
+|---|---|---|
+| Shop: card picked, chooser opened, chooser's Confirm | no | retired on any decisive page that is not a shop page (`ShopTransaction.retire_after_restart`, `spent=False`) |
+| Shop: purchase or refresh Confirm, gift notice, the skill question's Confirm | maybe | outside the dungeon (home, Drive, ...): held, no stop; inside it on a non-shop page: booked as outcome unknown and the proven coin count forgotten, so the next shelf is read afresh (a bought item leaves the shelf, so nothing is bought twice); on the shop: settled from the coin change as before |
+| Team picks not submitted | no | reset away from the team page, the picks kept in `dropped_sequences` |
+| Starlight purchase | maybe | inside the dungeon, not on the starlight page: outcome unknown, the balance forgotten |
+| Initial gift | no | inside the dungeon, not on its page: retired |
+| Theme pack choice | no | retired when the pack page is shown again, and chosen anew |
+| Previous session ended in a battle | -- | the first map presses the node under the party once (the owed battle) |
+
+Floor gifts, the entry record and the reward claim already wait for their own pages without stopping and are not in the table. Reconciliation never sends input. Tests: `tests/test_session_resume.py`.
+
 ## 5.3 The rotation ledger state machine
 
 `config/user-run-ledger.json` is the only file that records how many runs have been completed and which team the next run uses; it is implemented by `RunStore` at `src/maalimbus/storage.py:126`. Its central rule: **the rotation advances only after four things have been proven with evidence, in order — all five floors, the final victory, the reward payout, and the return to the entrance.**

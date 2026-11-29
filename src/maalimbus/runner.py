@@ -4914,6 +4914,15 @@ class MirrorRunner:
                 self.note('map_candidates_too_far', dropped=len(candidates) - len(_kept),
                           left=len(_kept), side=_side_hint)
                 candidates = _kept
+        if self.state.get('battle_may_be_owed') and record.get('map_party') and candidates is not None:
+            # The previous session ended in a battle: the game takes it back by a press
+            # on the node under the party (session_resume), offered once.
+            self.state.pop('battle_may_be_owed', None)
+            from .run_wiring import own_node_box
+            _owed = own_node_box(record['map_party'], _side_hint)
+            self.note('map_own_node_offered', box=_owed, party=list(record['map_party']),
+                      after='the_previous_session_ended_in_a_battle', input_sent=False)
+            candidates = [_owed]
         if candidates is not None:
             # Nothing ahead, twice: the party may be standing on a battle it still owes.
             from .run_wiring import own_node_offer
@@ -5521,6 +5530,15 @@ class MirrorRunner:
             return self._result(page, None, False, None, waiting=True)
         state['unknown_seen'] = 0
         state['unknown_since'] = None
+        resume_hold = False
+        if state.get('session_resume') and not settings.observe_only:
+            from .session_resume import reconcile as resume_reconcile
+            try:
+                for action in resume_reconcile(self, page, frame_file(directory)):
+                    self.note('session_resume_settled', input_sent=False, **action)
+            except (ValueError, OSError) as error:
+                self.note('session_resume_refused', page=page, error=str(error)[:200], input_sent=False)
+            resume_hold = bool((state.get('session_resume') or {}).get('hold'))
         if not settings.observe_only and page == 'TUTORIAL' and sha in state['tutorial_cards']:
             stopped = self._record(page, record, frame, candidates, None,
                                    'tutorial_card_repeated')
@@ -5757,7 +5775,7 @@ class MirrorRunner:
                     return self._result(page,None,False,None,waiting=True)
                 stopped=self._record(page,record,frame,candidates,None,'shop_skill_receipt_successor_not_proven')
                 return self._result(page,None,False,stopped,done=True)
-        if not skill_chooser and skill_question is None and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
+        if not skill_chooser and skill_question is None and not resume_hold and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
             pending=shop_tx.data['pending']
             # A purchase's own ``E.G.O Gift GET!`` notice is the one successor a pending
             # purchase may be answered through, and it is answered exactly once: the
@@ -8223,6 +8241,17 @@ class MirrorRunner:
         if deadline is not None:
             self.deadline = deadline
         self._retire_foreign_pending()
+        if not getattr(self, '_session_resume_armed', False):
+            # Once per runner: what the previous session of this run left open is
+            # settled on the first pages of this one (session_resume).
+            self._session_resume_armed = True
+            if not settings.observe_only and getattr(self, 'directory', None) is not None:
+                from .session_resume import arm as arm_session_resume
+                armed = arm_session_resume(self)
+                if armed is not None:
+                    self.state['session_resume'] = armed
+                    self.note('session_resume_armed', previous_page=armed['previous_page'],
+                              battle_may_be_owed=armed['battle_may_be_owed'], input_sent=False)
         # Explicit task settings bind a new reward budget. Resuming the loop
         # must not turn a historical cap into authorization for another scope.
         self._start_stall_watch()

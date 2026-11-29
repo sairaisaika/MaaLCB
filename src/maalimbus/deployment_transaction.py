@@ -78,6 +78,21 @@ class DeploymentTransaction:
                     order_verified=(d['sequence']==list(order)[:count[1]] and count[0]==count[1]) or inherited,
                     inherited_order=inherited,assignment=numbers,order_uncertain=uncertain,
                     order=list(order),unavailable=unavailable)
+    def retire_after_restart(self,scope,page):
+        """Forget unsubmitted picks a restart dropped (the game empties an unsubmitted team).
+
+        Nothing on this record spends; the picks start over on the next team page and the
+        dropped ones are kept for the record (`session_resume`).
+        """
+        d=self.data
+        if not d or d.get('scope')!=scope or d.get('submitted'):
+            raise ValueError('No unsubmitted deployment of this run to retire')
+        d.setdefault('dropped_sequences',[]).append(list(d.get('sequence') or []))
+        d.setdefault('retired_after_restart',[]).append(dict(page=page,pending=d.get('pending'),
+            submit_pending=bool(d.get('submit_pending')),sequence=list(d.get('sequence') or [])))
+        d.update(sequence=[],pending=None,submit_pending=False)
+        write_json(self.path,d)
+        return True
     def reserve_clear_reopen(self,scope,count,numbers,proof):
         """Reopen only an unconfirmed reset on a freshly proven unchanged full board.
 

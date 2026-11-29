@@ -39,6 +39,15 @@ class InitialTransaction:
         d['selected']=[]
         write_json(self.path,d)
         return True
+    def retire_after_restart(self,scope,page):
+        """An initial gift pick whose page is gone: nothing was paid; it is dropped."""
+        d=self.data
+        if not d or d.get('scope')!=scope or not d.get('pending'):
+            raise ValueError('No pending initial gift of this run to retire')
+        d.setdefault('retired_after_restart',[]).append(dict(d['pending'],page=page))
+        d['pending']=None
+        write_json(self.path,d)
+        return True
     def intent(self,row,title,count,proof):
         d=self.data
         if d['pending'] or any(x['title']==title for x in d['selected']):

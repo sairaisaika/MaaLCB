@@ -14,6 +14,21 @@ class GraceTransaction:
                        spent=0,available=None,pending=None,proofs=[str(proof)])
         write_json(self.path,self.data)
 
+    def retire_after_restart(self,scope,page):
+        """A purchase whose page is gone for good: its outcome is unknown, never retried.
+
+        The run is past the starlight page (`session_resume`), so the card's price was
+        either paid or not and cannot be read any more. The balance is forgotten too.
+        """
+        d=self.data
+        if not d or d.get('scope')!=scope or not d.get('pending'):
+            raise ValueError('No pending grace purchase of this run to retire')
+        d.setdefault('unknown_after_restart',[]).append(dict(d['pending'],page=page))
+        d['pending']=None
+        d['available']=None
+        write_json(self.path,d)
+        return True
+
     def reset_baseline(self,reason):
         """Forget the balance number an earlier session recorded; keep what was bought.
 

@@ -605,6 +605,29 @@ class ShopTransaction:
         self._save(data)
         return dict(unspent=True, settled_on=record.get('scene'))
 
+    def retire_after_restart(self, scope, visit, frame_path, spent):
+        """Close this run's pending shop action once a restart left it unanswerable.
+
+        `spent` is False for a stage before anything could be paid and None when the
+        outcome cannot be known any more (`session_resume`). An unknown outcome also
+        forgets the proven coin count, so the next shelf is read afresh. Never input.
+        """
+        self._bound(scope, visit)
+        pending = self.data['pending']
+        if not pending:
+            raise ValueError('No pending shop action to retire')
+        record, texts, size, proof = _frame(frame_path)
+        data = copy.deepcopy(self.data)
+        data['visits'][visit].setdefault('retired_after_restart', []).append(dict(
+            kind=pending.get('kind'), stage=pending.get('stage'), name=pending.get('name'),
+            price=pending.get('price'), coins=pending.get('coins'), page=record.get('scene'),
+            successor=proof, spent=spent))
+        data['pending'] = None
+        if spent is None:
+            data.pop('coins_proven', None)
+        self._save(data)
+        return True
+
     def retire_unanswered_skill_away(self, scope, visit, frame_path):
         """`retire_unanswered_skill` when the frame is certainly away from the shop and the
         pending action cannot have spent; None otherwise (the caller keeps settling)."""
