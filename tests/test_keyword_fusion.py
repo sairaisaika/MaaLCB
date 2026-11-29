@@ -60,3 +60,9 @@ def test_a_tap_that_does_not_load_stops_trying():
     memory = dict(keyword_fusion=True, team_keywords=TEAM)
     answers = [next_input('FUSION', reading(grid, ring=0), memory, ['BURN'])['reason'] for _ in range(6)]
     assert answers[-1] == 'a_gift_tapped_for_the_keyword_fusion_did_not_load'
+
+
+def test_the_tan_damage_badge_is_spare_only_without_damage_keywords():
+    cells = [cell(0, 2, 'Damage'), cell(1, 2, 'Bleed'), cell(2, 2, 'Sinking')]
+    assert fusion_grid.plan(cells, TEAM)['result_tier'] == 3
+    assert fusion_grid.plan(cells, TEAM + ['Slash']) is None

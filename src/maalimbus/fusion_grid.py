@@ -68,6 +68,10 @@ def badge_of(image, x, y, size):
         return 'Rupture'
     if share(14, 22) > .6 and float(np.median(sat[strong])) > 160:
         return 'Tremor'
+    if share(10, 18) > .6 and float(np.median(sat[strong])) < 160:
+        # The tan badge shared by Slash, Pierce and Blunt (hue 13-15, saturation ~140;
+        # Tremor's orange is ~195): a damage type, not told apart here.
+        return 'Damage'
     red = float(((h <= 7) | (h >= 165)).mean())
     orange = share(8, 30)
     if red > .45 and orange > .15:
@@ -120,6 +124,8 @@ def result_tier(tiers):
 def plan(cells, team_keywords, *, slots=3):
     """The cells to fuse, or None: an upgrade made only of other keywords' gifts."""
     team = {str(k).casefold() for k in team_keywords or ()}
+    if team & {'slash', 'pierce', 'blunt'}:
+        team.add('damage')      # one tan badge stands for all three damage types
     spare = [c for c in cells if c.get('tier') and c.get('keyword') not in (None, 'none')
              and str(c['keyword']).casefold() not in team]
     best = None

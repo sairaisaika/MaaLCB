@@ -5193,6 +5193,19 @@ class MirrorRunner:
                     self.note('refusal_choice',answer=options[decline][1],
                               source='the page prints exactly one declining control of two',
                               strategy='bounded refusal; nothing is inferred from the event')
+            # A dialogue that asks several rounds greys out the answers already given,
+            # and a greyed row does nothing when pressed. Live pi-20261129-115300: the
+            # LCB Checkup boss's Hohenheim questions, the first row greyed, pressed every
+            # six seconds for over an hour (the event's timer kept the frame changing, so
+            # no repeat guard fired). event_vision.choose_live_option skips greyed rows and
+            # moves on after two presses of the same row on the same set of rows.
+            from .event_vision import choose_live_option
+            image=cv2.imread(str(frame_file(directory).with_suffix('.png'))) if directory else None
+            picked,why=choose_live_option(options,choice_index,image,state.setdefault('event_choice_presses',{}))
+            if picked!=choice_index:
+                self.note('event_choice_moved',was=choice_index,now=picked,reason=why,
+                          answer=options[picked][1],input_sent=False)
+            choice_index=picked
         if map_dispatch.is_map(page):
             if self.theme_transaction is not None and self.theme_transaction.data.get('pending'):
                 from .theme_vision import ThemeCatalog

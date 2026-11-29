@@ -333,3 +333,48 @@ def check_stage(tokens):
         if str(text or '').strip() == COMMENCE_TEXT:
             return 'commence'
     return None
+
+
+#: A row already answered is drawn grey: no tint at all (saturation ~1 against ~145 for a
+#: live row, pi-20261129-115300 frame-1724).
+GREYED_SATURATION = 25
+PRESSES_BEFORE_MOVING_ON = 2
+
+
+def option_greyed(image, box):
+    """Whether the card under an option's first text row is drawn grey (already used)."""
+    if image is None or not box:
+        return False
+    import cv2
+    h, w = image.shape[:2]
+    s = w / 1920
+    x, y, bw, bh = box
+    cy = int(y + bh / 2)
+    patch = image[max(0, cy - int(8 * s)):cy + int(8 * s), max(0, int(x - 41 * s)):max(1, int(x - 11 * s))]
+    if patch.size == 0:
+        return False
+    hsv = cv2.cvtColor(patch, cv2.COLOR_BGR2HSV)
+    return float(hsv[..., 1].mean()) < GREYED_SATURATION and float(hsv[..., 2].mean()) < 90
+
+
+def choose_live_option(options, preferred, image, presses):
+    """`(index, why)`: the preferred row unless it is greyed or already pressed twice here.
+
+    `presses` counts presses per (set of row texts, row), kept by the caller for the run.
+    """
+    if not options:
+        return preferred, None
+    texts = tuple(text for _box, text in options)
+    order = [preferred] + [i for i in range(len(options)) if i != preferred]
+    live = [i for i in order if not option_greyed(image, options[i][0])] or order
+    for index in live:
+        if presses.get(repr((texts, index)), 0) < PRESSES_BEFORE_MOVING_ON:
+            break
+    else:
+        index = min(live, key=lambda i: presses.get(repr((texts, i)), 0))
+    presses[repr((texts, index))] = presses.get(repr((texts, index)), 0) + 1
+    why = None
+    if index != preferred:
+        why = ('the_preferred_row_is_greyed_out' if option_greyed(image, options[preferred][0])
+               else 'the_preferred_row_was_pressed_twice_without_leaving_the_page')
+    return index, why
