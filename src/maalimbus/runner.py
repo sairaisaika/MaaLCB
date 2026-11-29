@@ -5863,7 +5863,10 @@ class MirrorRunner:
                 explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',catalog)
                 names=shop_wanted(profile,catalog,explicit_priorities,fusion_recipes,gift_facts)
                 keywords=sorted(profile.keywords)
-                state['shop_keywords']=list(keywords)
+                # Most important first (keyword_order.priority): fusion looks under the
+                # first one, and every keyword here is kept out of a keyword fusion.
+                from .keyword_order import priority as keyword_priority
+                state['shop_keywords']=list(keyword_priority(profile)) or list(keywords)
                 self.note('shop_saved_team_plan',team=profile.slot,
                           slot_source='screen' if state.get('team_seen') is not None else 'rotation',
                           keywords=keywords,

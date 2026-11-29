@@ -255,7 +255,10 @@ def single_free_page_is_priced(records, size, catalog):
     known = len(titles)==1 and catalog is not None and catalog.text_identity(titles[0].text) is not None
     def own_effect_text(record):
         cx=(record.box[0]+record.box[2]/2)/size[0];cy=(record.box[1]+record.box[3]/2)/size[1]
-        return known and .42<=cx<=.60 and .40<=cy<=.56
+        # The block runs as long as the gift's text: White Gossypium's eleven lines reach
+        # y~.72, and its "Offense Level Down" on the eighth line (cy .560) stopped a run
+        # (pi-20261129-111303 frame-0446) when the block ended at .56.
+        return known and .42<=cx<=.60 and .40<=cy<=.74
     # The words a trial is built from are never a gift's own: its heading and the enemy
     # level sit right under the card, where an effect sentence could otherwise hide them.
     return any(SINGLE_FREE_PRICED.search(r.text) or SINGLE_FREE_STRUCTURE.search(r.text)

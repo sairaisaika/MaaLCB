@@ -34,6 +34,13 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # Keyword fusion (fusion_grid / fusion_vision._keyword_fusion, 2026-11-29). Each one
+    # closes the panel through Close and spends nothing.
+    'no_gifts_of_other_keywords_make_an_upgrade': 'no_candidate',
+    'a_gift_tapped_for_the_keyword_fusion_did_not_load': 'attempts_exhausted',
+    'the_ring_holds_more_gifts_than_the_plan': 'bad_saved_state',
+    # A plan step, not a failure: the word "loading" reads as a loader state.
+    'loading_a_gift_of_another_keyword_into_the_fusion': 'refused_by_policy',
     # FloorGiftTransaction.prepare observed a nonzero selection without either
     # matching scoped picks or an independent Owned baseline. Reconcile its
     # attribution; this is not permission to select again or invent a receipt.

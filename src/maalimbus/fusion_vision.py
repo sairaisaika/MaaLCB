@@ -102,7 +102,12 @@ def read_panel(records, size, image=None):
         entry = [int(x + dx), int(y + dy), w, h]
     fuse = find(records, FUSE, (.58, .76, .68, .86), size, .85)
     close = find(records, r'Close$', (.33, .76, .45, .86), size, .8)
+    grid = ring = None
+    if image is not None:
+        from . import fusion_grid
+        grid, ring = fusion_grid.read(image, size), fusion_grid.ring_loaded(image, size)
     return dict(
+        grid=grid, ring=ring,
         keyword_needed=bool(find(records, r'^Select a Keyword\.?$', (.55, .48, .80, .59), size, .8)),
         available=entry, forecast=forecast, wish_empty=wish_empty(image, size),
         centre=_scale(CENTRE, size),
@@ -216,8 +221,13 @@ def next_input(name, reading, memory, keywords):
             if reading['confirm'] is None:
                 return dict(action='refuse', reason='fusion_confirm_not_read')
             memory['fused'] = memory.get('fused', 0) + 1
+            keyword_fusion = bool(memory.get('keyword_plan'))
+            if keyword_fusion:
+                memory['done'] = True   # one keyword fusion per shop visit
             return dict(action='click', target=reading['confirm'],
-                        reason='confirming_the_recipe_fusion_whose_forecast_read_100_percent',
+                        reason=('confirming_the_keyword_fusion_whose_forecast_read_90_percent_or_more'
+                                if keyword_fusion else
+                                'confirming_the_recipe_fusion_whose_forecast_read_100_percent'),
                         expect=('GIFT_GET', 'FUSION', 'UNKNOWN'), selected=reading.get('selected'))
         # A question nobody here armed: answer with its own Cancel.
         if reading['cancel'] is None:
@@ -248,6 +258,9 @@ def next_input(name, reading, memory, keywords):
             return leave('no_keyword_left_to_look_under')
         return dict(action='click', target=reading['centre'], reason='the_panel_asks_for_a_keyword_first',
                     expect=('FUSION_KEYWORD', 'FUSION'))
+    keyword_step = _keyword_fusion(reading, memory, leave)
+    if keyword_step is not None:
+        return keyword_step
     if reading['forecast'] is not None:
         if reading['forecast'] != 100.0:
             # Gifts are loaded that no recipe guarantees. Not ours to spend.
@@ -273,6 +286,64 @@ def next_input(name, reading, memory, keywords):
         return dict(action='click', target=reading['centre'], reason='nothing_available_under_this_keyword_so_the_next_is_tried',
                     expect=('FUSION_KEYWORD', 'FUSION'))
     return leave('no_recipe_is_available_under_any_keyword_looked_at')
+
+
+#: A keyword fusion of three gifts names the chosen keyword at 90% (Huiji, 西西弗之镜).
+KEYWORD_FORECAST = 90.0
+
+
+def _keyword_fusion(reading, memory, leave):
+    """One input of a keyword fusion, or None when this is not one (fusion_grid.plan).
+
+    Only after a keyword was chosen, with no recipe listed and a picture of the grid:
+    the plan is made once on an empty ring, its gifts are loaded one tap at a time
+    (each tap must add one to the ring), and Fuse is pressed only on a forecast of at
+    least 90% with Wishmaking empty. Anything else leaves the panel through Close.
+    """
+    if (not memory.get('keyword_fusion') or reading.get('keyword_needed')
+            or reading.get('available') is not None or reading.get('grid') is None):
+        return None
+    from . import fusion_grid
+    target = memory.get('keyword_plan')
+    ring = reading.get('ring') or 0
+    if target is None:
+        if ring or reading.get('forecast') is not None:
+            return leave('the_ring_was_not_empty_before_a_keyword_fusion_was_planned')
+        made = fusion_grid.plan(reading['grid'], memory.get('team_keywords') or ())
+        if made is None:
+            return leave('no_gifts_of_other_keywords_make_an_upgrade')
+        target = memory['keyword_plan'] = dict(
+            wanted=[[c['tier'], c['keyword']] for c in made['cells']], loaded=[], last_ring=0,
+            result_tier=made['result_tier'], points=made['points'], taps=0)
+    if ring > target['last_ring'] and target.get('pending'):
+        target['loaded'].append(target.pop('pending'))
+    target['last_ring'] = ring
+    remaining = list(target['wanted'])
+    for sig in target['loaded']:
+        if sig in remaining:
+            remaining.remove(sig)
+    if ring < len(target['wanted']):
+        if target['taps'] >= len(target['wanted']) + 2:
+            return leave('a_gift_tapped_for_the_keyword_fusion_did_not_load')
+        cell = next((c for c in reading['grid'] if [c.get('tier'), c.get('keyword')] in remaining), None)
+        if cell is None:
+            return leave('a_planned_fusion_gift_is_no_longer_in_the_list')
+        target['taps'] += 1
+        target['pending'] = [cell['tier'], cell['keyword']]
+        return dict(action='click', target=cell['box'], expect=('FUSION',),
+                    reason='loading_a_gift_of_another_keyword_into_the_fusion',
+                    keyword=cell['keyword'])
+    if ring != len(target['wanted']):
+        return leave('the_ring_holds_more_gifts_than_the_plan')
+    if reading.get('forecast') is None or reading['forecast'] < KEYWORD_FORECAST:
+        return leave('the_keyword_forecast_did_not_read_90_percent_or_more')
+    if not reading.get('wish_empty'):
+        return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
+    if reading.get('fuse') is None:
+        return dict(action='refuse', reason='fusion_fuse_button_not_read')
+    memory['armed'] = True
+    return dict(action='click', target=reading['fuse'], expect=('FUSION_CONFIRM', 'FUSION'),
+                reason='the_keyword_fusion_is_loaded_and_its_forecast_reads_90_percent_or_more')
 
 
 PAGES = ('FUSION', 'FUSION_KEYWORD', 'FUSION_CONFIRM')
@@ -325,6 +396,7 @@ def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, lo
     look = [str(system).upper() for system in systems if str(system).upper() in KEYWORDS][:1] or [DEFAULT_KEYWORD]
     if keyword_fusion:
         memory['keyword_fusion'] = True
+        memory['team_keywords'] = [str(system) for system in systems or ()]
     records = _records(record)
     if name == 'FUSION':
         reading = read_panel(records, size, load_image() if load_image else None)
