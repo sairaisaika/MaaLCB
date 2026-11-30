@@ -1193,7 +1193,7 @@ def trim_archive(archive,days,max_bytes,*,now=None):
     gone=[]
     for run in doomed:
         if not run['path'].is_relative_to(archive):continue
-        shutil.rmtree(run['path'],onexc=writable)
+        _remove_tree(run['path'])
         gone.append(dict(path=run['path'].relative_to(archive).as_posix(),files=run['files'],
                          bytes=run['bytes'],age_days=round(run['age']/86400,1)))
     if gone:
@@ -1277,3 +1277,14 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
                    archive=str(archive),archive_bytes=archive_bytes,
                    archive_notice=policy is None and archive_bytes>ARCHIVE_NOTICE_BYTES)
     return summary
+
+
+def _remove_tree(path):
+    """shutil.rmtree that clears read-only files, on Python 3.11 (onerror) and 3.12+ (onexc)."""
+    import os,shutil,stat,sys
+    def writable(function,target,_error):
+        os.chmod(target,stat.S_IWRITE);function(target)
+    if sys.version_info>=(3,12):
+        shutil.rmtree(path,onexc=writable)
+    else:
+        shutil.rmtree(path,onerror=writable)

@@ -281,15 +281,28 @@ def tidy_after_build(out,work_dirs):
     backups=sorted((p for p in rollback.iterdir() if p.is_dir() and pattern.match(p.name) and '.backup-' in p.name),
                    key=lambda p:p.stat().st_mtime)
     for path in backups[:-KEEP_BACKUPS] if KEEP_BACKUPS else backups:
-        shutil.rmtree(path,onexc=writable);removed['backups'].append(path.name)
+        _remove_tree(path);removed['backups'].append(path.name)
     for path in siblings:
         if '.backup-' not in path.name and path.exists():
-            shutil.rmtree(path,onexc=writable);removed['leftovers'].append(path.name)
+            _remove_tree(path);removed['leftovers'].append(path.name)
     for path in work_dirs:
         if path.exists() and path.parent==ROOT/'build':
-            shutil.rmtree(path,onexc=writable);removed['work'].append(path.name)
+            _remove_tree(path);removed['work'].append(path.name)
     return removed
+
+
+
+def _remove_tree(path):
+    """shutil.rmtree that clears read-only files, on Python 3.11 (onerror) and 3.12+ (onexc)."""
+    import os,shutil,stat,sys
+    def writable(function,target,_error):
+        os.chmod(target,stat.S_IWRITE);function(target)
+    if sys.version_info>=(3,12):
+        shutil.rmtree(path,onexc=writable)
+    else:
+        shutil.rmtree(path,onerror=writable)
 
 
 if __name__ == '__main__':
     main()
+
