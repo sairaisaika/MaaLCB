@@ -243,6 +243,59 @@ def pack_candidates(image,records,catalog):
     return _named_cards(image,records,catalog,cards,new)
 
 
+#: The cards' title band, read again enlarged (read_titles): shares of the frame.
+TITLE_BAND = (.15, .58, .85, .68)
+TITLE_PATTERN = r'[A-Za-z]{2,}'
+
+
+def read_titles(run_recognition, image):
+    """`(tokens, proof)`: the cards' titles read again, enlarged four times.
+
+    The full-frame read misses titles printed small or over artwork (live
+    pi-20261129-214443 frame-0208, floor 4: "Miracle in District 20 BokGak" was not read
+    at all and "Mountain of Corpses, Sea of Blood" came back as "Mountain of" / "Sea" /
+    "Blooc" / "Cori", so two of four cards had no name and were never offered; the
+    burn pack with LV +3 was among them). Enlarged, both read whole. The slices overlap
+    by half, so a title narrower than half a slice is whole in one of them; the pieces a
+    slice edge cut are dropped by _distinct.
+    """
+    from .drive_menu_native import magnified
+    h, w = image.shape[:2]
+    left, top, right, bottom = TITLE_BAND
+    wide = w // 4 - 8
+    found, proof = [], []
+    x = int(w * left)
+    while x < int(w * right):
+        roi = (x, int(h * top), min(wide, int(w * right) - x), int(h * (bottom - top)))
+        hits = magnified(run_recognition, image, roi, TITLE_PATTERN, .8, TITLE_BAND)
+        found.extend(token for token, _row in hits)
+        proof.append(dict(roi=list(roi), results=[row for _token, row in hits]))
+        if x + wide >= int(w * right):
+            break
+        x += wide // 2
+    return found, proof
+
+
+def _distinct(texts):
+    """One reading per place: of two that overlap, the longer text stays.
+
+    The full-frame read and the enlarged title read (read_titles) both cover the title
+    band, and the enlarged slices overlap each other; joined as they are, one title
+    would be read twice or in pieces. A reading whose box lies mostly (60%) inside a
+    longer one's is the same words, or a piece of them.
+    """
+    def inside(a, b):
+        ix = max(0, min(a.box[0]+a.box[2], b.box[0]+b.box[2]) - max(a.box[0], b.box[0]))
+        iy = max(0, min(a.box[1]+a.box[3], b.box[1]+b.box[3]) - max(a.box[1], b.box[1]))
+        return ix * iy >= .6 * max(1, a.box[2] * a.box[3])
+    order = sorted(texts, key=lambda t: (-len(t.text.strip()), -t.score, t.box))
+    kept = []
+    for text in order:
+        if not any(inside(text, other) for other in kept):
+            kept.append(text)
+    return kept
+
+
 def _named_cards(image,records,catalog,cards,new=()):
     h,w=image.shape[:2];scale=w/1280
     candidates=[]
@@ -250,9 +303,9 @@ def _named_cards(image,records,catalog,cards,new=()):
         # Maa's detector expands short labels by a few pixels. Permit that padding
         # while retaining a card-local center and refusing adjacent/spilled names.
         padding=8*scale
-        texts=[t for t in records if t.score>=.8 and x-padding<=t.box[0] and t.box[0]+t.box[2]<=x+bw+padding
+        texts=_distinct([t for t in records if t.score>=.8 and x-padding<=t.box[0] and t.box[0]+t.box[2]<=x+bw+padding
                and x<=t.box[0]+t.box[2]/2<=x+bw
-               and y+235*scale<=t.box[1]+t.box[3]/2<=y+300*scale]
+               and y+235*scale<=t.box[1]+t.box[3]/2<=y+300*scale])
         texts.sort(key=lambda t:t.box[1]+t.box[3]/2)
         lines=[]
         for text in texts:

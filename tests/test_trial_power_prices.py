@@ -33,7 +33,7 @@ def test_final_power_is_read_and_costs_what_base_power_costs():
     assert trial('Final Power +2').penalty - trial('Final Power +1').penalty == 250
 
 
-@pytest.mark.parametrize('text', ['Defense Skill Final Power +1', 'Plus Coin Power +1, Minus Coin Power -1',
+@pytest.mark.parametrize('text', ['Defense Skill Final Power +1',
                                   'Final Power', 'Final Power +1 for Defense Skills'])
 def test_narrower_or_incomplete_power_effects_stay_unpriced(text):
     with pytest.raises(UnpricedTrial):
@@ -67,3 +67,12 @@ def test_the_players_trial_rules_come_first():
     titles = [row['title'] for row in rank(offers, TEAM, set())]
     assert titles[0] == 'Frozen Cries'                 # only enemy Max HP
     assert titles[1] == 'Eclipse of Scarlet Moths'     # the one +1 trial
+
+
+def test_the_coin_power_pair_costs_what_clash_power_does_and_stays_under_a_level():
+    # Until 2026-11-29 it was unpriced, so a +1 card of it was never offered and the
+    # pick fell on a +2 (live pi-20261129-214443 frame-0840, "Carpenter's Nail").
+    pair = trial('Plus Coin Power +1, Minus Coin Power -1')
+    assert dict(pair.components) == {'plus_coin_power': 1, 'minus_coin_power': 1}
+    assert pair.penalty == trial('Clash Power +1').penalty
+    assert pair.penalty < trial('Max HP +5%', level=2).penalty

@@ -101,6 +101,42 @@ def repair_purchase_balances(native,image,records):
     return result,proof
 
 
+#: Tight crops of the refresh cost that leave the coin mark out (1920x1080 frame).
+FREE_REFRESH_CROPS=((1494,215,32,42),(1498,214,26,44),(1499,219,22,34))
+FREE_REFRESH_WIDE=(1489,214,39,46)
+
+
+def _free_refresh(native,image,sx,sy):
+    """`(score, proof)` when the refresh prints a cost of 0, else `(None, proof)`.
+
+    The "0" is a thin upright glyph: the wide crop reads it at .67 and a slightly
+    different crop reads the coin beside it as "090" or "90" (live pi-20261129-214443
+    frame-0649, a free refresh on a 2,727-coin visit: the cost was never read, so the
+    shop never refreshed and the carry cap spent the coins on a shelf of other
+    keywords). Each tight crop must read exactly "0" at .75 or better, and the wide
+    crop, which holds a whole two- or three-digit cost, must read "0" or nothing: a
+    "10" cut down to its "0" is read whole there.
+    """
+    proof=[];scores=[]
+    def read(source,threshold):
+        roi=tuple(round(v*(sx if i%2==0 else sy)) for i,v in enumerate(source))
+        d=native(JRecognitionType.OCR,JOCR(roi=roi,only_rec=True,threshold=threshold),image)
+        rows=[r for r in (d.all_results if d is not None else []) if hasattr(r,'text')]
+        proof.append(dict(purpose='shop_refresh_cost_free',roi=list(roi),threshold=threshold,
+                          results=[dict(text=r.text,score=r.score) for r in rows]))
+        return rows
+    wide=[r.text.strip() for r in read(FREE_REFRESH_WIDE,.3) if r.text.strip()]
+    if any(text!='0' for text in wide):
+        return None,proof
+    for source in FREE_REFRESH_CROPS:
+        rows=read(source,.75)
+        if len(rows)!=1 or rows[0].text.strip()!='0' or rows[0].score<.75:
+            return None,proof
+        scores.append(rows[0].score)
+    # The shop reads its records at .9; the best of three agreeing tight crops must reach it.
+    return (max(scores) if max(scores)>=.9 else None),proof
+
+
 def repair_refresh_cost(native,image,records):
     size=(image.shape[1],image.shape[0]);sx,sy=size[0]/1920,size[1]/1080
     label=find(records,r'^Refresh$',(.75,.13,.84,.19),size,.9)
@@ -114,8 +150,12 @@ def repair_refresh_cost(native,image,records):
         readings.append(found);proof.append(dict(purpose='shop_refresh_cost',roi=list(roi),threshold=.9,
             results=[dict(text=r.text,score=r.score) for r in found]))
     if not all(len(r)==1 and r[0].score>=.9 and re.fullmatch(r'\d{1,4}',r[0].text.strip()) for r in readings):
-        return records,proof
-    if not 0<int(readings[0][0].text)<=9999 or int(readings[0][0].text)!=int(readings[1][0].text):
+        cost,zero_proof=_free_refresh(native,image,sx,sy)
+        proof.extend(zero_proof)
+        if cost is None:
+            return records,proof
+        readings=[[Text('0',(),cost)]]*2
+    if not 0<=int(readings[0][0].text)<=9999 or int(readings[0][0].text)!=int(readings[1][0].text):
         return records,proof
     result=[r for r in records if not (.755<=(r.box[0]+r.box[2]/2)/size[0]<=.80
                                      and .195<=(r.box[1]+r.box[3]/2)/size[1]<=.245)]

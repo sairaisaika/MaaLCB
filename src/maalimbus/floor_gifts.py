@@ -38,7 +38,13 @@ class Trial:
         # this table already gives an Offense Level: three levels are one point of clash
         # (80 each) and the remaining 10 of its 90 is damage.
         weights = {'offense': 90, 'defense': 10, 'damage_reduction': 3, 'hp': 1, 'none': 0, 'damage_dealt': 20,
-                   'base_power': 250, 'final_power': 250, 'clash_power': 240}
+                   'base_power': 250, 'final_power': 250, 'clash_power': 240,
+                   # Coin Power moves one kind of coin only (Plus coins up, Minus coins
+                   # down), so each half is priced at half of Clash Power: the pair the
+                   # game prints together ("Plus Coin Power +1, Minus Coin Power -1",
+                   # live pi-20261129-214443 frame-0840) costs what Clash Power +1 does and
+                   # stays under a level, so a +1 trial of it still beats any +2.
+                   'plus_coin_power': 120, 'minus_coin_power': 120}
         effects=self.components or ((self.kind,self.amount),)
         # The player's rule (2026-11-29): "Enemy Level Up +1" is taken over "+2" whatever
         # the effects, so a level costs more than any effect pair the grammar prices
@@ -88,6 +94,8 @@ GRAMMAR = ((r'Defense Level\s*\+\s*(\d+)', 'defense'),
            (r'Offense Level\s*\+\s*(\d+)', 'offense'),
            (r'Base Power\s*\+\s*(\d+)', 'base_power'),
            (r'Clash Power\s*\+\s*(\d+)', 'clash_power'),
+           (r'Plus Coin Power\s*\+\s*(\d+)', 'plus_coin_power'),
+           (r'Minus Coin Power\s*[-−]\s*(\d+)', 'minus_coin_power'),
            # Only a trial that *starts* an effect with these words: "Defense Skill Final
            # Power" is a different, narrower effect and stays unpriced.
            (r'Final Power\s*\+\s*(\d+)', 'final_power'),
@@ -149,6 +157,10 @@ def keywords_of(catalog, canonical):
     return frozenset(entry.get('keywords') or ())
 
 
+#: The most OCR pieces one card's title may come back in (two wrapped rows, each split).
+TITLE_PIECES = 6
+
+
 def observe(records, size, catalog, *, image=None, select_box=None):
     """Require complete one-to-one title/card/trial correspondence and a counter."""
     state = counter_state({'ocr': [dict(text=r.text, box=r.box, score=r.score)
@@ -168,7 +180,10 @@ def observe(records, size, catalog, *, image=None, select_box=None):
     for index, box in enumerate(boxes):
         left, right = bounds[index]/size[0], bounds[index+1]/size[0]
         titles = find(records, r'.+', (left,.245,right,.30), size,.9)
-        if not 1 <= len(titles) <= 3 or len({r.box for r in titles})!=len(titles):
+        # A wrapped two-row title can come back in four pieces (live pi-20261129-214443
+        # frame-0842: "Material Interfer" / "rence" / "Force" / "Field"; three was the
+        # limit and the run stopped on a page whose two picks were already made).
+        if not 1 <= len(titles) <= TITLE_PIECES or len({r.box for r in titles})!=len(titles):
             raise ValueError('floor_gift_title_not_unique')
         # A long title can wrap into separate OCR rows. Full joined text must
         # still uniquely match the catalog; never discard an unknown suffix.
@@ -221,7 +236,7 @@ def observe_acquire_all(records, size, catalog, boxes, state):
     for index, box in enumerate(boxes):
         left, right = bounds[index]/size[0], bounds[index+1]/size[0]
         titles = find(records, r'.+', (left,.245,right,.30), size,.9)
-        if not 1 <= len(titles) <= 3 or len({r.box for r in titles}) != len(titles):
+        if not 1 <= len(titles) <= TITLE_PIECES or len({r.box for r in titles}) != len(titles):
             raise ValueError('floor_gift_title_not_unique')
         title = ' '.join(r.text for r in sorted(titles, key=lambda r: (r.box[1]+r.box[3]/2, r.box[0])))
         canonical = identity_of(catalog, title)

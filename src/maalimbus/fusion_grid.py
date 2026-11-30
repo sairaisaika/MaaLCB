@@ -38,7 +38,10 @@ def tier_of(image, x, y, size):
         return None
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
     yellow = (hsv[..., 0] >= 15) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 120) & (hsv[..., 2] > 120)
-    cols = yellow.any(axis=0).astype(int)
+    # A bar is a column that is yellow most of its height; one yellow pixel of the
+    # gift's own art beside the bars is not a bar (live pi-20261129-214443 frame-0677:
+    # a tier II gift with a tan speck read as III).
+    cols = (yellow.mean(axis=0) >= .3).astype(int)
     bars = int(cols[0]) + int(((cols[1:] - cols[:-1]) == 1).sum())
     return bars if 1 <= bars <= 3 else None
 

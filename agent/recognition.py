@@ -456,6 +456,15 @@ class LimbusRecognition(CustomRecognition):
                 map_local.append(dict(purpose='theme_pack_levels_magnified',slices=level_proof))
             except Exception as error:   # a missed badge costs a bonus, never the page
                 map_local.append(dict(purpose='theme_pack_levels_magnified',error=type(error).__name__))
+            # Titles printed small or over artwork are missed by the full-frame read
+            # too, and a card without a name is never offered (theme_vision.read_titles).
+            try:
+                from maalimbus.theme_vision import read_titles
+                title_tokens,title_proof=read_titles(roi_direct,image)
+                records=list(records)+list(title_tokens)
+                map_local.append(dict(purpose='theme_pack_titles_magnified',slices=title_proof))
+            except Exception as error:   # the full-frame titles still stand
+                map_local.append(dict(purpose='theme_pack_titles_magnified',error=type(error).__name__))
         if scene in ('MAP','UNKNOWN'):
             header=map_header(records,size)
             labels=find(records,r'^Exploring$',(.02,.10,.14,.17),size,.9)
