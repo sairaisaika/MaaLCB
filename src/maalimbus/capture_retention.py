@@ -1134,8 +1134,73 @@ def _aged_runs(runtimes,directory):
     return found
 #: How long one full read of the references is trusted while frames are being moved.
 SETTLE_RECHECK_SECONDS=15.0
-#: The program never trims the archive. Past this size it says how large the archive is.
+#: Past this size the tidy says how large the archive is (with trimming switched off).
 ARCHIVE_NOTICE_BYTES=8_000_000_000
+#: How long archived frames stay, and the most the archive may hold, per setting
+#: (Settings -> Storage -> evidence_archive_keep). Until 2026-11-29 the archive was never
+#: trimmed: frames left the installation and piled up beside it, 44 GB after a week of
+#: play, which every user would meet. The newest ARCHIVE_KEEP_RUNS runs always stay.
+ARCHIVE_POLICIES={'3d':(3,5_000_000_000),'7d':(7,15_000_000_000),'keep':None}
+ARCHIVE_DEFAULT='3d'
+ARCHIVE_KEEP_RUNS=2
+
+
+def archive_policy(application_root):
+    """`(days, max_bytes)` from the player's setting, or None when the archive is kept whole."""
+    path=Path(application_root)/'config/mxu-MaaLimbus.json'
+    choice=ARCHIVE_DEFAULT
+    try:
+        if path.is_file() and path.stat().st_size<=2*1024*1024:
+            value=json.loads(path.read_text(encoding='utf-8')).get('globalOptionValues',{}).get('evidence_archive_keep')
+            if isinstance(value,dict) and value.get('caseName') in ARCHIVE_POLICIES:
+                choice=value['caseName']
+    except (OSError,ValueError):
+        pass
+    return ARCHIVE_POLICIES[choice]
+
+
+def trim_archive(archive,days,max_bytes,*,now=None):
+    """Delete archived run folders older than `days`, then the oldest past `max_bytes`.
+
+    Only folders that hold archived frames are touched, whole; manifests, move and
+    deletion records and anything else in the archive stay. A run's age is its newest
+    frame's time (frames keep their capture time when they are moved). The newest
+    `ARCHIVE_KEEP_RUNS` runs always stay. Every deletion is appended to
+    `deletions.jsonl` in the archive. Returns `(folders, bytes)` deleted.
+    """
+    import os,shutil,stat,time
+    archive=Path(archive)
+    if not archive.is_dir() or workspace._linked(archive):return 0,0
+    now=time.time() if now is None else now
+    runs=[]
+    for folder in archive.rglob('*'):
+        if not folder.is_dir() or workspace._linked(folder):continue
+        frames=[f for f in folder.iterdir() if f.is_file() and FRAME.match(f.stem)]
+        if not frames:continue
+        files=[f for f in folder.rglob('*') if f.is_file()]
+        runs.append(dict(path=folder,age=now-max(f.stat().st_mtime for f in frames),
+                         files=len(files),bytes=sum(f.stat().st_size for f in files)))
+    runs.sort(key=lambda r:r['age'],reverse=True)          # oldest first
+    protected=runs[-ARCHIVE_KEEP_RUNS:] if ARCHIVE_KEEP_RUNS else []
+    total=sum(r['bytes'] for r in runs)
+    doomed=[]
+    for run in runs:
+        if run in protected:continue
+        if run['age']>days*86400 or total>max_bytes:
+            doomed.append(run);total-=run['bytes']
+    def writable(function,path,_error):
+        os.chmod(path,stat.S_IWRITE);function(path)
+    gone=[]
+    for run in doomed:
+        if not run['path'].is_relative_to(archive):continue
+        shutil.rmtree(run['path'],onexc=writable)
+        gone.append(dict(path=run['path'].relative_to(archive).as_posix(),files=run['files'],
+                         bytes=run['bytes'],age_days=round(run['age']/86400,1)))
+    if gone:
+        with (archive/'deletions.jsonl').open('a',encoding='utf-8') as handle:
+            handle.write(json.dumps(dict(utc=time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime(now)),
+                days=days,max_bytes=max_bytes,deleted=gone),ensure_ascii=False)+'\n')
+    return len(gone),sum(g['bytes'] for g in gone)
 
 
 def settle(application_root,directory,*,headroom=None,recent=8,budget=None,seconds=None):
@@ -1202,8 +1267,13 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
         _SETTLE_STATE[str(root)]=dict(aged=sorted(_aged_runs(runtimes,Path(directory).resolve())),
                                       used_bytes=used,fruitless=not files)
     archive=root.parent/(root.name+ARCHIVE_SUFFIX)
+    policy=archive_policy(application_root)
+    if policy is not None:
+        trimmed,trimmed_bytes=trim_archive(archive,*policy)
+        summary.update(archive_trimmed=trimmed,archive_trimmed_bytes=trimmed_bytes,
+                       archive_days=policy[0],archive_max_bytes=policy[1])
     archive_bytes=workspace.size(archive)
     summary.update(after_bytes=used,reached=used<=target,over_line=used>line,
                    archive=str(archive),archive_bytes=archive_bytes,
-                   archive_notice=archive_bytes>ARCHIVE_NOTICE_BYTES)
+                   archive_notice=policy is None and archive_bytes>ARCHIVE_NOTICE_BYTES)
     return summary

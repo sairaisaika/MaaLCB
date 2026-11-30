@@ -1272,6 +1272,10 @@ def settle_evidence(directory, *, between_runs=False):
         elif summary['over_line']:
             print('MaaLimbus 证据维护提醒：整理后项目仍占 %.2f GB，高于 %.0f GB 的提醒线；其余截图仍被引用，未移动。' % (
                 summary['after_bytes']/1e9,summary['line_bytes']/1e9),flush=True)
+        if summary.get('archive_trimmed'):
+            print('MaaLimbus 已清理旧的诊断截图归档：删除 %d 局（%.2f GB），按设置保留最近 %d 天、最多 %.0f GB。' % (
+                summary['archive_trimmed'],summary['archive_trimmed_bytes']/1e9,summary['archive_days'],
+                summary['archive_max_bytes']/1e9),flush=True)
         if summary['archive_notice']:
             print('MaaLimbus 归档提醒：诊断截图归档已有 %.1f GB，位于 %s。程序不会删除它；不再需要排查问题时可自行移走或删除。' % (
                 summary['archive_bytes']/1e9,summary['archive']),flush=True)

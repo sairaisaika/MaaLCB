@@ -244,9 +244,51 @@ def main():
             raise RuntimeError('Packaged Agent resolved the wrong resource directory')
     (staged/'build-info.json').write_text(json.dumps(info, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     installed=replace_local_app(staged,out)
+    work_dirs=[launcher_work]+([work] if keep_agent is None else [])
+    tidied=tidy_after_build(out,work_dirs)
     print(json.dumps({'app': str(out), 'exe': str(out/'MaaLimbus.exe'),
                       'self_test': info.get('self_test', {}).get('passed'),
-                      'installation':installed}, indent=2))
+                      'installation':installed,'tidied':tidied}, indent=2))
+
+
+#: Rollback copies kept beside the app after a successful rebuild (the user's rule,
+#: 2026-11-28: keep the two newest, delete the rest without asking). Until 2026-11-29 this
+#: and the work folders below were cleaned by hand after every rebuild.
+KEEP_BACKUPS=2
+
+
+def tidy_after_build(out,work_dirs):
+    """Delete this build's own work folders, failed swaps and all but the newest backups.
+
+    Only names this tool creates are touched: `<app>.backup-<hex>` beside the app (the
+    newest `KEEP_BACKUPS` stay), `<app>.staging-<hex>` and `<app>.failed-<hex>` left by
+    an interrupted build, and the freeze work folders of this run.
+    """
+    import os,re,stat
+    def writable(function,path,_error):
+        os.chmod(path,stat.S_IWRITE);function(path)
+    removed=dict(backups=[],leftovers=[],work=[],moved=[])
+    pattern=re.compile(r'^'+re.escape(out.name)+r'\.(backup|staging|failed)-[0-9a-f]{32}$')
+    siblings=[p for p in out.parent.iterdir() if p.is_dir() and pattern.match(p.name)]
+    # Backups of the project's own app live beside the project, so they do not count
+    # against its folder: <project>-rollback, as they were kept by hand before.
+    rollback=ROOT.parent/(ROOT.name+'-rollback') if out.parent==ROOT/'dist' else out.parent
+    rollback.mkdir(exist_ok=True)
+    for path in siblings:
+        if '.backup-' in path.name and rollback!=out.parent:
+            path.rename(rollback/path.name);removed['moved'].append(path.name)
+    siblings=[p for p in siblings if p.exists()]
+    backups=sorted((p for p in rollback.iterdir() if p.is_dir() and pattern.match(p.name) and '.backup-' in p.name),
+                   key=lambda p:p.stat().st_mtime)
+    for path in backups[:-KEEP_BACKUPS] if KEEP_BACKUPS else backups:
+        shutil.rmtree(path,onexc=writable);removed['backups'].append(path.name)
+    for path in siblings:
+        if '.backup-' not in path.name and path.exists():
+            shutil.rmtree(path,onexc=writable);removed['leftovers'].append(path.name)
+    for path in work_dirs:
+        if path.exists() and path.parent==ROOT/'build':
+            shutil.rmtree(path,onexc=writable);removed['work'].append(path.name)
+    return removed
 
 
 if __name__ == '__main__':

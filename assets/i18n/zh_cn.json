@@ -252,5 +252,12 @@
   "software_update_channel_beta": "公测版",
   "mirror_team_keyword_order": "优先顺序",
   "mirror_team_keyword_order_description": "上面勾的关键词谁最重要，按先后写，第一个最优先，例如「烧伤 充能 震颤」，也可以简写成「烧充震」，或写英文 Burn Charge Tremor。勾选框记不住点击顺序，所以顺序写在这里；没写到的按上面的排列放在后面，留空就按上面的排列。藏品选择、商店、饰品搜索、合成方向、初始饰品和主题包都按这个顺序。",
-  "mirror_shop_fusion_keyword": "合成配方，并按队伍关键词合成（试验中）"
+  "mirror_shop_fusion_keyword": "合成配方，并按队伍关键词合成（试验中）",
+  "storage": "存储",
+  "storage_description": "程序运行时自己产生的文件。",
+  "evidence_archive_keep": "诊断截图归档保留",
+  "evidence_archive_keep_description": "每局运行都会保存诊断截图（一局约 0.5～1 GB）。任务结束时，没有被任何记录引用的截图移到软件旁边的归档文件夹，归档再按这里的设置自动删除旧的：超过天数的整局删除，总量超过上限时从最旧的删起，最近两局始终保留，删除记录写在归档里的 deletions.jsonl。选「全部保留」则不删，只在超过 8 GB 时提醒。",
+  "evidence_archive_keep_3d": "保留 3 天，最多 5 GB",
+  "evidence_archive_keep_7d": "保留 7 天，最多 15 GB",
+  "evidence_archive_keep_keep": "全部保留（不自动删除）"
 }

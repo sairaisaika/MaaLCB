@@ -71285,6 +71285,47 @@
           }
         }
       }
+    },
+    "evidence_archive_keep": {
+      "type": "select",
+      "label": "$evidence_archive_keep",
+      "description": "$evidence_archive_keep_description",
+      "default_case": "3d",
+      "cases": [
+        {
+          "name": "3d",
+          "label": "$evidence_archive_keep_3d",
+          "pipeline_override": {
+            "Global_evidence_archive_keep": {
+              "attach": {
+                "keep": "3d"
+              }
+            }
+          }
+        },
+        {
+          "name": "7d",
+          "label": "$evidence_archive_keep_7d",
+          "pipeline_override": {
+            "Global_evidence_archive_keep": {
+              "attach": {
+                "keep": "7d"
+              }
+            }
+          }
+        },
+        {
+          "name": "keep",
+          "label": "$evidence_archive_keep_keep",
+          "pipeline_override": {
+            "Global_evidence_archive_keep": {
+              "attach": {
+                "keep": "keep"
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "icon": "misc/Don-Quixote.png",
@@ -71412,7 +71453,8 @@
     "global_team_39_stars",
     "global_team_40_systems",
     "global_team_40_order",
-    "global_team_40_stars"
+    "global_team_40_stars",
+    "evidence_archive_keep"
   ],
   "setting": [
     {
@@ -71431,6 +71473,14 @@
       "option": [
         "software_auto_update",
         "software_update_channel"
+      ]
+    },
+    {
+      "name": "storage",
+      "label": "$storage",
+      "description": "$storage_description",
+      "option": [
+        "evidence_archive_keep"
       ]
     },
     {

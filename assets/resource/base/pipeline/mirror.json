@@ -176,6 +176,14 @@
       "order": ""
     }
   },
+  "Global_evidence_archive_keep": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "keep": "3d"
+    },
+    "next": []
+  },
   "Global_software_auto_update": {
     "recognition": "DirectHit",
     "action": "DoNothing",

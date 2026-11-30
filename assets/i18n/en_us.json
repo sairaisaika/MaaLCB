@@ -252,5 +252,12 @@
   "software_update_channel_beta": "Beta",
   "mirror_team_keyword_order": "Priority order",
   "mirror_team_keyword_order_description": "Which ticked keyword matters most, first to last, e.g. \"Burn Charge Tremor\" (Chinese names and one-character abbreviations also work). The checkboxes cannot remember the order they were clicked in, so the order is written here; keywords left out follow in the order listed above, and an empty box keeps that order. Gift picks, the shop, gift search, fusion, the starting gift and theme packs all follow it.",
-  "mirror_shop_fusion_keyword": "Fuse recipes, and fuse toward the team keyword (experimental)"
+  "mirror_shop_fusion_keyword": "Fuse recipes, and fuse toward the team keyword (experimental)",
+  "storage": "Storage",
+  "storage_description": "Files the program writes while it runs.",
+  "evidence_archive_keep": "Keep archived diagnostic screenshots",
+  "evidence_archive_keep_description": "Every run saves diagnostic screenshots (about 0.5-1 GB a run). When a task ends, screenshots no record refers to move to the archive folder beside the app, and the archive then deletes old ones by this setting: whole runs older than the days are deleted, then the oldest while the total is over the limit; the two newest runs always stay, and each deletion is recorded in deletions.jsonl in the archive. \"Keep all\" deletes nothing and only warns past 8 GB.",
+  "evidence_archive_keep_3d": "3 days, at most 5 GB",
+  "evidence_archive_keep_7d": "7 days, at most 15 GB",
+  "evidence_archive_keep_keep": "Keep all (no automatic deletion)"
 }
