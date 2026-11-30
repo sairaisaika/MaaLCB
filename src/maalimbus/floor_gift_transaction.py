@@ -273,7 +273,13 @@ class FloorGiftTransaction:
         # The count may carry a third key naming which evidence it used (`evidence:
         # owned_caption`, D133); this check is about the two numbers, so it compares
         # those and not the whole dict.
-        if (self.signature(old_offers)!=d['offer']
+        # The retained original is proven unchanged above, but the reader may be newer
+        # than the one that reserved the pick: a trial it can now price changes that
+        # card's identity, not the shelf (live pi-20261129-224127: "Carpenter's Nail",
+        # unpriced when the pick was reserved, priced after the coin power grammar, and
+        # the resumed run stopped at step 1). The picked card must still match exactly
+        # (_pick_offer_matches, as the receipt itself is checked).
+        if (not self._pick_offer_matches(old_offers,pending)
                 or old_count.get('required')!=d['required']
                 or pending['title'] not in [o.title for o in old_offers if not o.unpriced]):
             raise ValueError('floor_gift_original_pick_offer_not_proven')
@@ -322,8 +328,10 @@ class FloorGiftTransaction:
         d=self.data
         if self.signature(offers)==d['offer']:
             return True
-        original=d.get('offer_snapshot') or []
-        fresh=[o.identity() for o in offers]
+        original=json.loads(json.dumps(d.get('offer_snapshot') or []))
+        # The snapshot was read back from JSON (lists); a fresh identity holds tuples, and
+        # the picked card would never compare equal to itself.
+        fresh=json.loads(json.dumps([o.identity() for o in offers]))
         if not original or len(original)!=len(fresh):return False
         if sum(o.get('title')==pending['title'] for o in original)!=1:return False
         for old,new in zip(original,fresh):
