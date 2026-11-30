@@ -179,7 +179,8 @@ def test_the_panel_reader_reports_keyword_list_forecast_and_buttons():
     assert needs['available'] == [974, 395, 90, 90]
     loaded = fv.read_panel(records('recipe_loaded'), SIZE, blank)
     assert loaded == dict(keyword_needed=False, available=[972, 395, 90, 90], forecast=100.0, wish_empty=True,
-                          centre=[510, 477, 80, 80], fuse=[1166, 857, 80, 40], close=[674, 855, 132, 42], grid=[], ring=0)
+                          centre=[510, 477, 80, 80], fuse=[1166, 857, 80, 40], close=[674, 855, 132, 42], grid=[], ring=0,
+                          tooltip=False, title=[784, 131, 352, 53], scroll=[[1265, 640, 80, 40], [1265, 433, 80, 40]])
     empty = fv.read_panel(records('nothing_available'), SIZE, blank)
     assert empty['available'] is None and empty['forecast'] is None and not empty['keyword_needed']
     assert fv.read_panel(records('three_random'), SIZE, blank)['forecast'] == 90.0

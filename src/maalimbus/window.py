@@ -307,6 +307,8 @@ def dispatch_facts(source=None):
                     row[field.value] = item
             verb = row.get('action')
             actions = {getattr(verb, 'id', '<expr>')} if verb is not None else {'CLICK'}
+            if row.get('drag') is not None:
+                actions.add('SWIPE')
             expects = set()
             expect = row.get('expect')
             if isinstance(expect, ast.Tuple):
@@ -334,6 +336,14 @@ def _row_step(page, row, *, controls, nodes):
     a second control), and they stay code.
     """
     source = nodes if row.get('source') == 'nodes' else controls
+    if row.get('drag'):
+        # A row may also be answered by a drag between two bound boxes; when both
+        # are bound on this frame the drag is the input, else the row's own control.
+        start, stop = (controls.get(name) for name in row['drag'])
+        if start is not None and stop is not None:
+            x, y, width, height = (int(value) for value in stop)
+            return _plan(page, SWIPE, target=start, to=(x + width // 2, y + height // 2),
+                         duration=1500, expect=row['expect'], reason=row['drag_reason'])
     box = source.get(row['control'])
     for name in row.get('also', ()):
         if box is None:
@@ -562,6 +572,10 @@ STEP_ROWS = {
         'expect': ('FUSION', 'FUSION_KEYWORD', 'FUSION_CONFIRM', 'SHOP', 'UNKNOWN'),
         'reason': 'the_one_input_the_fusion_panel_reader_chose',
         'refusal': 'fusion_panel_input_not_decided',
+        # When the reader asks for it instead of a click: a slow drag up the owned
+        # list, which is longer than its window (fusion_vision._keyword_fusion).
+        'drag': ('fusion.scroll_from', 'fusion.scroll_to'),
+        'drag_reason': 'the_owned_gift_list_is_dragged_up_to_show_more',
         },
     'FUSION_KEYWORD': {'control': 'fusion.next',
         'expect': ('FUSION_KEYWORD', 'FUSION', 'UNKNOWN'),

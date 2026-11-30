@@ -6317,6 +6317,9 @@ class MirrorRunner:
             self.note('shop_fusion',input_sent=False,**_fusion_note)
         if _fusion_box is not None:
             plan_controls['fusion.next']=list(_fusion_box)
+        if _fusion_note is not None and _fusion_note.get('scroll'):
+            plan_controls['fusion.scroll_from'],plan_controls['fusion.scroll_to']=(
+                list(box) for box in _fusion_note['scroll'])
         # Rejected targets can be a reader defect, not a suspended run. Resume is
         # one bounded hypothesis; HOME and a fresh Resume dialog do not prove it.
         if map_dispatch.resume_return_has_untried_path(state,record,candidates):

@@ -58,7 +58,7 @@ def test_gifts_are_loaded_one_tap_at_a_time_then_fuse_on_a_90_percent_forecast()
 def test_a_tap_that_does_not_load_stops_trying():
     grid = [cell(0, 2, 'Bleed'), cell(1, 2, 'Sinking'), cell(2, 2, 'Poise')]
     memory = dict(keyword_fusion=True, team_keywords=TEAM)
-    answers = [next_input('FUSION', reading(grid, ring=0), memory, ['BURN'])['reason'] for _ in range(6)]
+    answers = [next_input('FUSION', reading(grid, ring=0), memory, ['BURN'])['reason'] for _ in range(7)]
     assert answers[-1] == 'a_gift_tapped_for_the_keyword_fusion_did_not_load'
 
 

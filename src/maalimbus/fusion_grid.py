@@ -19,6 +19,13 @@ from itertools import combinations
 #: Cell centres at 1920x1080: five columns, three visible rows.
 COLUMNS = tuple(1015 + 145 * c for c in range(5))
 ROWS = tuple(439 + 138 * r for r in range(3))
+#: The list scrolls (live probe 2026-11-30): rows keep their 138 px pitch but sit at
+#: any height. A row is found by its tier bars, whose bottom edge is 17 px above the
+#: cell's centre; a cell is used only while its centre is inside the list's window.
+ROW_PITCH = 138
+BAR_BOTTOM_TO_CENTRE = 17
+#: Lower than 690 the window cuts the keyword badge off (the third row before a scroll).
+WINDOW = (345, 690)
 #: Regular shop ring: top, left and right slots.
 RING = ((550, 322), (343, 530), (757, 530))
 POINTS = {1: 3, 2: 6, 3: 10, 4: 15}
@@ -84,14 +91,75 @@ def badge_of(image, x, y, size):
     return None
 
 
+def row_centres(image, size=(1920, 1080)):
+    """The y of each row of cells the list shows now, top first (1920x1080 units scaled).
+
+    Every cell prints its tier as yellow bars; a column's bars are found as tall yellow
+    runs in the strip the bars occupy, and the rows are the run bottoms that share one
+    phase of the row pitch. A gift's tooltip can cover cells and print yellow of its
+    own, so a run off that phase is ignored. Before any scroll the rows are ROWS.
+    """
+    import cv2
+    s = size[0] / 1920
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    yellow = (hsv[..., 0] >= 15) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 120) & (hsv[..., 2] > 120)
+    top, bottom = int(300 * s), int(800 * s)
+    bottoms = []
+    for x0 in COLUMNS:
+        x = round(x0 * s)
+        profile = yellow[top:bottom, int(x - 52 * s):int(x - 24 * s)].sum(axis=1) >= 4 * s
+        began = None
+        for offset, lit in enumerate(list(profile) + [False]):
+            if lit and began is None:
+                began = offset
+            elif not lit and began is not None:
+                if offset - began >= 18 * s:
+                    bottoms.append((top + offset) / s)
+                began = None
+    if not bottoms:
+        return []
+    pitch = ROW_PITCH
+    best = max(bottoms, key=lambda b: sum(1 for o in bottoms if min((o - b) % pitch, (b - o) % pitch) <= 4))
+    rows = sorted({round(o) for o in bottoms if min((o - best) % pitch, (best - o) % pitch) <= 4})
+    merged = []
+    for value in rows:
+        if merged and value - merged[-1][-1] <= 8:
+            merged[-1].append(value)
+        else:
+            merged.append([value])
+    centres = [sum(group) / len(group) + BAR_BOTTOM_TO_CENTRE for group in merged]
+    return [round(c * s) for c in centres if WINDOW[0] <= c <= WINDOW[1]]
+
+
+def selected_of(image, x, y, size):
+    """Whether the cell wears the orange outline of a gift already loaded into the ring."""
+    import cv2
+    s = size[0] / 1920
+    sides = 0
+    for x0, x1, y0, y1 in ((x - 60 * s, x - 50 * s, y - 30 * s, y + 30 * s), (x + 50 * s, x + 60 * s, y - 30 * s, y + 30 * s),
+                           (x - 30 * s, x + 30 * s, y - 60 * s, y - 50 * s), (x - 30 * s, x + 30 * s, y + 50 * s, y + 60 * s)):
+        crop = image[int(y0):int(y1), int(x0):int(x1)]
+        if crop.size == 0:
+            continue
+        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+        orange = (hsv[..., 0] >= 8) & (hsv[..., 0] <= 22) & (hsv[..., 1] > 150) & (hsv[..., 2] > 170)
+        sides += float(orange.mean()) >= .15
+    return sides >= 3
+
+
 def read(image, size=(1920, 1080)):
-    """Cells of the visible grid, in reading order: dict(box, tier, keyword)."""
+    """Cells of the visible grid, in reading order: dict(box, tier, keyword, selected).
+
+    The rows are where the list shows them now (row_centres), so the grid reads the
+    same after a scroll. `selected` marks a gift that is already in the ring: it stays
+    in the list with an orange outline, and a second tap would take it out again.
+    """
     import cv2
     cells = []
     s = size[0] / 1920
-    for y0 in ROWS:
+    for y in row_centres(image, size):
         for x0 in COLUMNS:
-            x, y = _scaled(x0, y0, size)
+            x = round(x0 * s)
             frame = image[int(y - 62 * s):int(y + 62 * s), int(x - 62 * s):int(x + 62 * s)]
             if frame.size == 0:
                 continue
@@ -100,18 +168,30 @@ def read(image, size=(1920, 1080)):
             if int(hazard.sum()) < 400 * s * s:
                 continue
             cells.append(dict(box=[int(x - 45 * s), int(y - 45 * s), int(90 * s), int(90 * s)],
-                              tier=tier_of(image, x, y, size), keyword=badge_of(image, x, y, size)))
+                              tier=tier_of(image, x, y, size), keyword=badge_of(image, x, y, size),
+                              selected=selected_of(image, x, y, size)))
     return cells
 
 
 def ring_loaded(image, size=(1920, 1080)):
-    """How many of the regular ring's three slots hold a gift."""
+    """How many of the regular ring's three slots hold a gift.
+
+    An empty slot is a black octagon (mean 0.4, no yellow). A loaded one shows the
+    gift inside its yellow hazard frame (live probe 2026-11-30: 939 and 1,367 hazard
+    pixels). Until then a dark gift on its dark slot (Stone Tomb, mean 34.7) read as
+    empty, so a loaded gift was never seen in the ring.
+    """
+    import cv2
     s = size[0] / 1920
     count = 0
     for x0, y0 in RING:
         x, y = _scaled(x0, y0, size)
-        crop = image[int(y - 35 * s):int(y + 35 * s), int(x - 35 * s):int(x + 35 * s)]
-        if crop.size and float(crop.mean()) > 35 and float(crop.std()) > 18:
+        crop = image[int(y - 62 * s):int(y + 62 * s), int(x - 62 * s):int(x + 62 * s)]
+        if crop.size == 0:
+            continue
+        hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+        hazard = (hsv[..., 0] >= 15) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 100) & (hsv[..., 2] > 90)
+        if int(hazard.sum()) >= 300 * s * s:
             count += 1
     return count
 
@@ -146,3 +226,52 @@ def plan(cells, team_keywords, *, slots=3):
     _, combo, result = best
     return dict(cells=[dict(c) for c in combo], result_tier=result,
                 points=sum(POINTS[c['tier']] for c in combo))
+
+
+#: The fusions that give a tier above every gift put in: three tier II make a III, two
+#: tier III with a II or a III make a IV (POINTS / TIER_FROM). Nothing else does.
+PATTERNS = ((2, 2, 2), (3, 3, 2), (3, 3, 3))
+
+
+def _fits(tiers):
+    """Whether these tiers can still grow into one of PATTERNS."""
+    for pattern in PATTERNS:
+        left = list(pattern)
+        for tier in tiers:
+            if tier in left:
+                left.remove(tier)
+            else:
+                break
+        else:
+            return True
+    return False
+
+
+def spare(cells, team_keywords):
+    """The cells keyword fusion may spend: another keyword's gift, not yet in the ring."""
+    team = {str(k).casefold() for k in team_keywords or ()}
+    if team & {'slash', 'pierce', 'blunt'}:
+        team.add('damage')      # one tan badge stands for all three damage types
+    return [c for c in cells if c.get('tier') and not c.get('selected')
+            and c.get('keyword') not in (None, 'none') and str(c['keyword']).casefold() not in team]
+
+
+def next_cell(cells, loaded, team_keywords):
+    """The next gift to load, given the tiers already in the ring, or None.
+
+    The list is longer than its window, so the plan is made a gift at a time and the
+    list is scrolled between them (fusion_vision). A tier III starts a fusion only
+    when a second spare tier III is in view with it; otherwise tier II gifts are
+    collected. A gift that cannot lead to one of PATTERNS is never loaded.
+    """
+    loaded = list(loaded or ())
+    choices = spare(cells, team_keywords)
+    threes = [c for c in choices if c['tier'] == 3]
+    for cell in sorted(choices, key=lambda c: -c['tier']):
+        tiers = loaded + [cell['tier']]
+        if not _fits(tiers):
+            continue
+        if not loaded and cell['tier'] == 3 and len(threes) < 2:
+            continue
+        return cell
+    return None

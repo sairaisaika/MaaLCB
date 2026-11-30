@@ -37,6 +37,16 @@ FUSE = r'^[^A-Za-z]{0,2}\s*Fuse$'
 #: The tile captions, as the page prints them.
 KEYWORDS = ('BURN', 'BLEED', 'TREMOR', 'RUPTURE', 'SINKING', 'POISE', 'CHARGE', 'SLASH', 'PIERCE', 'BLUNT')
 
+#: The header of a gift's description box, shown over the list after the gift is tapped.
+TOOLTIP = r'^E\.?G\.?O\s*GIFT$'
+#: A slow drag up the owned list by a row and a half (the list follows the finger; live
+#: probe 2026-11-30, a 1.2 s drag from a cell scrolled the list and loaded nothing).
+SCROLL_FROM = (1265, 640, 80, 40)
+SCROLL_TO = (1265, 433, 80, 40)
+MAX_SCROLLS = 6
+#: Taps on gifts in one keyword fusion: three load, the rest are for a tap that missed.
+MAX_TAPS = 6
+MAX_TOOLTIPS = 8
 #: The centre slot of the machine: the only control that opens the keyword choice.
 CENTRE = (510, 477, 80, 80)
 #: The first entry under the "Fusion Available" heading, relative to the heading's box.
@@ -106,8 +116,15 @@ def read_panel(records, size, image=None):
     if image is not None:
         from . import fusion_grid
         grid, ring = fusion_grid.read(image, size), fusion_grid.ring_loaded(image, size)
+    title = find(records, TITLE, (.38, .09, .62, .19), size, .85)
     return dict(
         grid=grid, ring=ring,
+        # A tapped gift opens its description over the list and it stays until the next
+        # touch (live probe 2026-11-30: still there seven seconds later); the panel's
+        # own title is a place to touch that does nothing else.
+        tooltip=bool(find(records, TOOLTIP, (.45, .22, .99, .80), size, .8)),
+        title=_box(title[0]) if len(title) == 1 else None,
+        scroll=[_scale(SCROLL_FROM, size), _scale(SCROLL_TO, size)],
         keyword_needed=bool(find(records, r'^Select a Keyword\.?$', (.55, .48, .80, .59), size, .8)),
         available=entry, forecast=forecast, wish_empty=wish_empty(image, size),
         centre=_scale(CENTRE, size),
@@ -293,57 +310,69 @@ KEYWORD_FORECAST = 90.0
 
 
 def _keyword_fusion(reading, memory, leave):
-    """One input of a keyword fusion, or None when this is not one (fusion_grid.plan).
+    """One input of a keyword fusion, or None when this is not one.
 
-    Only after a keyword was chosen, with no recipe listed and a picture of the grid:
-    the plan is made once on an empty ring, its gifts are loaded one tap at a time
-    (each tap must add one to the ring), and Fuse is pressed only on a forecast of at
-    least 90% with Wishmaking empty. Anything else leaves the panel through Close.
+    Only after a keyword was chosen, with no recipe listed and a picture of the grid.
+    The owned list is longer than its window, so the fusion is built a gift at a time
+    (fusion_grid.next_cell): a gift of another keyword that can still lead to a higher
+    tier is tapped, the description it opens is put away on the panel title, and when
+    nothing more in view fits the list is dragged up. A loaded gift stays in the list
+    with an orange outline and is never tapped again (a second tap takes it out). Fuse
+    is pressed only with three gifts in the ring, a forecast of at least 90% and
+    Wishmaking empty. Anything else leaves through Close, which spends nothing.
     """
     if (not memory.get('keyword_fusion') or reading.get('keyword_needed')
             or reading.get('available') is not None or reading.get('grid') is None):
         return None
     from . import fusion_grid
-    target = memory.get('keyword_plan')
+    plan = memory.setdefault('keyword_plan', dict(loaded=[], pending=None, taps=0, scrolls=0,
+                                                  tips=0, view=None, started=False))
     ring = reading.get('ring') or 0
-    if target is None:
+    if not plan['started']:
         if ring or reading.get('forecast') is not None:
             return leave('the_ring_was_not_empty_before_a_keyword_fusion_was_planned')
-        made = fusion_grid.plan(reading['grid'], memory.get('team_keywords') or ())
-        if made is None:
-            return leave('no_gifts_of_other_keywords_make_an_upgrade')
-        target = memory['keyword_plan'] = dict(
-            wanted=[[c['tier'], c['keyword']] for c in made['cells']], loaded=[], last_ring=0,
-            result_tier=made['result_tier'], points=made['points'], taps=0)
-    if ring > target['last_ring'] and target.get('pending'):
-        target['loaded'].append(target.pop('pending'))
-    target['last_ring'] = ring
-    remaining = list(target['wanted'])
-    for sig in target['loaded']:
-        if sig in remaining:
-            remaining.remove(sig)
-    if ring < len(target['wanted']):
-        if target['taps'] >= len(target['wanted']) + 2:
+        plan['started'] = True
+    if reading.get('tooltip'):
+        if reading.get('title') is None or plan['tips'] >= MAX_TOOLTIPS:
+            return leave('a_gift_description_stayed_over_the_list')
+        plan['tips'] += 1
+        return dict(action='click', target=reading['title'], expect=('FUSION',),
+                    reason='the_gift_description_is_put_away_on_the_panel_title')
+    if plan['pending'] is not None:
+        if ring == len(plan['loaded']) + 1:
+            plan['loaded'].append(plan['pending'])
+        plan['pending'] = None
+    if ring != len(plan['loaded']):
+        return leave('the_ring_does_not_hold_what_was_loaded')
+    if ring == 3:
+        if reading.get('forecast') is None or reading['forecast'] < KEYWORD_FORECAST:
+            return leave('the_keyword_forecast_did_not_read_90_percent_or_more')
+        if not reading.get('wish_empty'):
+            return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
+        if reading.get('fuse') is None:
+            return dict(action='refuse', reason='fusion_fuse_button_not_read')
+        memory['armed'] = True
+        return dict(action='click', target=reading['fuse'], expect=('FUSION_CONFIRM', 'FUSION'),
+                    reason='the_keyword_fusion_is_loaded_and_its_forecast_reads_90_percent_or_more')
+    cell = fusion_grid.next_cell(reading['grid'], plan['loaded'], memory.get('team_keywords') or ())
+    if cell is not None:
+        if plan['taps'] >= MAX_TAPS:
             return leave('a_gift_tapped_for_the_keyword_fusion_did_not_load')
-        cell = next((c for c in reading['grid'] if [c.get('tier'), c.get('keyword')] in remaining), None)
-        if cell is None:
-            return leave('a_planned_fusion_gift_is_no_longer_in_the_list')
-        target['taps'] += 1
-        target['pending'] = [cell['tier'], cell['keyword']]
+        plan['taps'] += 1
+        plan['pending'] = cell['tier']
         return dict(action='click', target=cell['box'], expect=('FUSION',),
                     reason='loading_a_gift_of_another_keyword_into_the_fusion',
                     keyword=cell['keyword'])
-    if ring != len(target['wanted']):
-        return leave('the_ring_holds_more_gifts_than_the_plan')
-    if reading.get('forecast') is None or reading['forecast'] < KEYWORD_FORECAST:
-        return leave('the_keyword_forecast_did_not_read_90_percent_or_more')
-    if not reading.get('wish_empty'):
-        return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
-    if reading.get('fuse') is None:
-        return dict(action='refuse', reason='fusion_fuse_button_not_read')
-    memory['armed'] = True
-    return dict(action='click', target=reading['fuse'], expect=('FUSION_CONFIRM', 'FUSION'),
-                reason='the_keyword_fusion_is_loaded_and_its_forecast_reads_90_percent_or_more')
+    # Nothing more in view fits. Two full rows in view mean there may be more below.
+    view = [[c.get('tier'), c.get('keyword'), c['box'][0], c['box'][1]] for c in reading['grid']]
+    if (len(view) < 10 or plan['scrolls'] >= MAX_SCROLLS or reading.get('scroll') is None
+            or (plan['scrolls'] and plan['view'] == view)):
+        return leave('no_gifts_of_other_keywords_make_an_upgrade')
+    plan['scrolls'] += 1
+    plan['view'] = view
+    start, stop = reading['scroll']
+    return dict(action='swipe', target=start, to=stop, expect=('FUSION',),
+                reason='the_owned_list_is_dragged_up_to_show_more_gifts')
 
 
 PAGES = ('FUSION', 'FUSION_KEYWORD', 'FUSION_CONFIRM')
@@ -409,4 +438,7 @@ def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, lo
                 keyword=answer.get('keyword'), forecast=reading.get('forecast'),
                 available=reading.get('available') is not None if name == 'FUSION' else None,
                 fused=memory.get('fused', 0), tried=list(memory.get('tried', [])))
+    if answer['action'] == 'swipe':
+        # A drag has two ends; the caller binds them (fusion.scroll_from / scroll_to).
+        note['scroll'] = [list(answer['target']), list(answer['to'])]
     return (answer.get('target') if answer['action'] == 'click' else None), note

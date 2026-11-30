@@ -539,7 +539,7 @@ DISPATCH_FACTS = {
     'SHOP_LEAVE': {'actions': ('CLICK',),
                    'expects': ('MAP', 'UNKNOWN'),
                    'refusals': ('shop_leave_confirm_not_anchored',)},
-    'FUSION': {'actions': ('CLICK',),
+    'FUSION': {'actions': ('CLICK', 'SWIPE'),
                'expects': ('FUSION', 'FUSION_CONFIRM', 'FUSION_KEYWORD', 'SHOP', 'UNKNOWN'),
                'refusals': ('fusion_panel_input_not_decided',)},
     'FUSION_KEYWORD': {'actions': ('CLICK',),
