@@ -6590,9 +6590,25 @@ class MirrorRunner:
             rows=[initial_gifts.row_target(records,size,i) for i in (1,2,3)]
             if chosen<required:
                 preferences=wanted_gifts(state['gift_plan'],settings.gift_keyword,fallback=())
+                # The plan's names count only when it has a list for the team's first
+                # keyword: for Burn > Charge > Tremor the plan knows Charge alone, and a
+                # tray left on the Charge column must not start a Burn team on Charge.
+                first=str(settings.gift_keyword or '').split('+')[0].strip().lower()
+                if '+' in str(settings.gift_keyword or '') and first not in {
+                        str(k).strip().lower() for k in (state['gift_plan'] or {}).get('teams',{})}:
+                    preferences=[]
                 selected={x['title'] for x in d['selected']}
                 candidates_by_name={r[1]:(i+1,r[0]) for i,r in enumerate(rows) if r is not None}
                 match=next((n for n in preferences if n in candidates_by_name and n not in selected),None)
+                if match is None and (chosen or state.get('initial_preview_requested')):
+                    # The plan names no gift this tray shows. The player's rule
+                    # (2026-11-29): take as many as the counter allows, from the team's
+                    # first keyword. A row is taken, top first, when the game's own
+                    # table files its gift under one of the team's keywords
+                    # (initial_gifts.keyword_row).
+                    from .gift_facts import load as load_gift_facts
+                    match=initial_gifts.keyword_row(rows,selected,settings.gift_keyword,
+                                                    load_gift_facts(ROOT/'assets/resource/base'))
                 if match:
                     row,box=candidates_by_name[match]
                     point=(box[0]+box[2]//2,box[1]+box[3]//2)

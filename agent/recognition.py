@@ -446,25 +446,6 @@ class LimbusRecognition(CustomRecognition):
         from maalimbus.drive_menu_native import repair as repair_drive_menu
         records,map_local=repair_drive_menu(roi_direct,image,records,self.locale)
         scene = classify(records, self.locale, size)
-        if scene=='THEME_PACKS':
-            # The cards' "LV +N" (levels for our identities) is too small for the
-            # full-frame read; read their bottom band enlarged (pack_levels).
-            try:
-                from maalimbus import pack_levels
-                level_tokens,level_proof=pack_levels.read(roi_direct,image)
-                records=list(records)+list(level_tokens)
-                map_local.append(dict(purpose='theme_pack_levels_magnified',slices=level_proof))
-            except Exception as error:   # a missed badge costs a bonus, never the page
-                map_local.append(dict(purpose='theme_pack_levels_magnified',error=type(error).__name__))
-            # Titles printed small or over artwork are missed by the full-frame read
-            # too, and a card without a name is never offered (theme_vision.read_titles).
-            try:
-                from maalimbus.theme_vision import read_titles
-                title_tokens,title_proof=read_titles(roi_direct,image)
-                records=list(records)+list(title_tokens)
-                map_local.append(dict(purpose='theme_pack_titles_magnified',slices=title_proof))
-            except Exception as error:   # the full-frame titles still stand
-                map_local.append(dict(purpose='theme_pack_titles_magnified',error=type(error).__name__))
         if scene in ('MAP','UNKNOWN'):
             header=map_header(records,size)
             labels=find(records,r'^Exploring$',(.02,.10,.14,.17),size,.9)
@@ -565,6 +546,29 @@ class LimbusRecognition(CustomRecognition):
         if scene=='UNKNOWN':
             if selection_floor(records,size) is not None:
                 scene='THEME_PACKS' # Page identity only; mode/action gates remain.
+        if scene=='THEME_PACKS':
+            # Here, after the page is known: the first classification is often UNKNOWN
+            # and the theme page is proven only by theme_page/selection_floor above (live pi-20261129-225552
+            # frame-0008: the page was THEME_PACKS, the enlarged reads never ran, and
+            # the floor 5 Burn pack with LV +3 was left out again).
+            # The cards' "LV +N" (levels for our identities) is too small for the
+            # full-frame read; read their bottom band enlarged (pack_levels).
+            try:
+                from maalimbus import pack_levels
+                level_tokens,level_proof=pack_levels.read(roi_direct,image)
+                records=list(records)+list(level_tokens)
+                local.append(dict(purpose='theme_pack_levels_magnified',slices=level_proof))
+            except Exception as error:   # a missed badge costs a bonus, never the page
+                local.append(dict(purpose='theme_pack_levels_magnified',error=type(error).__name__))
+            # Titles printed small or over artwork are missed by the full-frame read
+            # too, and a card without a name is never offered (theme_vision.read_titles).
+            try:
+                from maalimbus.theme_vision import read_titles
+                title_tokens,title_proof=read_titles(roi_direct,image)
+                records=list(records)+list(title_tokens)
+                local.append(dict(purpose='theme_pack_titles_magnified',slices=title_proof))
+            except Exception as error:   # the full-frame titles still stand
+                local.append(dict(purpose='theme_pack_titles_magnified',error=type(error).__name__))
         if scene=='UNKNOWN' and node_panel(records,size) is not None:
             # A click on the map opens this node info panel. It is judged before the
             # map on purpose: the panel leaves the floor header readable behind it, so

@@ -103,3 +103,16 @@ def test_the_team_names_every_system_it_is_built_around(tmp_path):
     """charge+tremor is one team; picking one of the two would be the old mistake."""
     directory = with_settings(tmp_path, SETTINGS)
     assert systems(directory) == ('charge', 'tremor')
+
+
+def test_the_systems_follow_the_saved_keyword_order(tmp_path):
+    # 烧充震 written the other way round: the starting gift column is the first one.
+    directory = tmp_path / 'config'
+    directory.mkdir()
+    profiles = {'version': 1, 'teams': [
+        {'slot': 2, 'name': 'burn', 'keywords': ['Burn', 'Charge', 'Tremor'],
+         'formation_keywords': ['Burn', 'Charge', 'Tremor'], 'keyword_order': ['Tremor', 'Burn', 'Charge'],
+         'deployment': list(SINNERS)}]}
+    (directory / 'user-team-profiles.json').write_text(json.dumps(profiles), encoding='utf-8')
+    (directory / 'user-run-ledger.json').write_text(json.dumps(LEDGER), encoding='utf-8')
+    assert systems(directory) == ('tremor', 'burn', 'charge')

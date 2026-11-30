@@ -94,6 +94,13 @@ def systems(directory):
     for team in store.load():
         if getattr(team, 'slot', None) != slot:
             continue
+        # The player's own priority order comes first (keyword_order.priority: 烧充震 is
+        # Burn, then Charge, then Tremor): the starting gift column is the first of these
+        # the page offers. Until 2026-11-30 the order was the alphabet.
+        from .keyword_order import priority
+        ordered = [n.strip().lower() for n in priority(team) if isinstance(n, str) and n.strip()]
+        if ordered:
+            return tuple(ordered)
         for field in ('formation_keywords', 'keywords'):
             names = sorted(n.strip().lower() for n in (getattr(team, field, None) or ())
                            if isinstance(n, str) and n.strip())

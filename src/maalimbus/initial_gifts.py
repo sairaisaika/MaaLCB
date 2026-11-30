@@ -62,6 +62,26 @@ def row_target(records,size,ordinal):
     return inset_box((x,y,right-x,bottom-y)),' '.join(t.text.strip() for t in titles)
 
 
+def keyword_row(rows,selected,keyword,facts):
+    """The title of the first tray row, top first, whose gift is filed under `keyword`.
+
+    `keyword` is one system or several joined by '+', first priority first; the systems
+    are tried in that order, so a tray of the first keyword is emptied before another.
+    Live pi-20261129-225552 (team 2, Burn > Charge > Tremor): the Burn column was opened
+    and its tray showed "Hellterfly's Dream", "Fiery Down" and "Pain of Stifled Rage",
+    all filed under Burn, but the gift plan names no Burn gift and the run stopped with
+    configured_initial_gift_not_offered. A row the table does not know, or files under
+    another keyword, is never taken.
+    """
+    taken=set(selected or ())
+    for part in [p.strip().title() for p in str(keyword or '').split('+') if p.strip()]:
+        for row in rows:
+            if row is None or row[1] in taken:continue
+            fact=facts.of(row[1])
+            if fact is not None and fact.get('keyword')==part:return row[1]
+    return None
+
+
 def selected_rows(image):
     if image.shape[:2]!=(1080,1920):return None
     gray=cv2.cvtColor(image,cv2.COLOR_BGR2GRAY)
