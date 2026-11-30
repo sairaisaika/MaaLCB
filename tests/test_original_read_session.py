@@ -120,7 +120,7 @@ def test_retention_shares_reader_without_changing_plan_eligibility(tmp_path,monk
     from maalimbus import deployment_evidence,hud_evidence,viewport_evidence
     paths,_,_=two_originals(tmp_path,monkeypatch)
     directory=tmp_path/'evidence/runtime/current';directory.mkdir()
-    monkeypatch.setattr(retention,'_reference_keep',lambda root:set())
+    monkeypatch.setattr(retention,'_reference_keep',lambda root,**kw:set())
     monkeypatch.setattr(deployment_evidence,'diagnostic_index',lambda roots:{})
     monkeypatch.setattr(viewport_evidence,'diagnostic_index',lambda roots:{})
     sessions=[]

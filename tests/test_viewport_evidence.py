@@ -80,7 +80,7 @@ def test_scope_continues_across_recorders_without_creating_a_permanent_tail(tmp_
 
 def test_business_or_review_reference_keeps_its_original_even_under_pressure(tmp_path,monkeypatch):
     base=tmp_path/'evidence/runtime';run,_=recorder(base,'views')
-    monkeypatch.setattr(retention,'_reference_keep',lambda root:{run/'frame-0001.png'})
+    monkeypatch.setattr(retention,'_reference_keep',lambda root,**kw:{run/'frame-0001.png'})
     plan=retention.plan(tmp_path,run,20_001,budget=workspace.size(tmp_path)+20_000,recent=2)
     assert not plan['files'] and not plan['sufficient']
 

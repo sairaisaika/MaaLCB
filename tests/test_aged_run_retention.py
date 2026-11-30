@@ -1,4 +1,4 @@
-"""Older finished runs leave for the archive whole; the bound data folder still pins frames.
+"""Older finished runs leave for the archive whole; program state no longer pins their images.
 
 Live 2026-11-28: 7.1 GB of frames in 134 run folders, over a 3 GB warning line, and each
 task's reclaim moved almost nothing ("still referenced, not moved"), because only a few
@@ -40,7 +40,12 @@ def test_older_finished_runs_move_whole_and_the_newest_five_keep_their_structure
                    for png, record, data in members)
 
 
-def test_a_frame_the_bound_data_folder_names_stays(tmp_path, monkeypatch):
+def test_program_state_does_not_hold_an_aged_runs_images_but_the_run_in_progress_keeps_them(tmp_path, monkeypatch):
+    """2026-11-29: ledgers and transactions pinned 1,200 of 1,224 old frames for ever.
+
+    Only the image leaves; the frame's record stays, so what the state cites is readable.
+    A folder of the run still in progress is never aged, whatever its age.
+    """
     root = tmp_path / 'project'
     folders = runs(root, 7)
     data = tmp_path / 'private'
@@ -50,9 +55,19 @@ def test_a_frame_the_bound_data_folder_names_stays(tmp_path, monkeypatch):
     pinned = folders[0] / 'frame-0005.json'
     write_json(data / 'user-shop-run.json', dict(proof=dict(path=str(pinned))))
     assert pinned in workspace.protected_evidence(root)
+    assert pinned not in workspace.protected_evidence(root, state=False)
     groups = retention.diagnostic_groups(root, run(root, 'pi-99'))
     moving = {png for members in groups for png, record, data_ in members}
-    assert folders[0] / 'frame-0004.png' in moving and folders[0] / 'frame-0005.png' not in moving
+    assert folders[0] / 'frame-0005.png' in moving and pinned.exists()
+    # The same folder written by the run in progress keeps what its state names.
+    with (folders[0] / 'events.jsonl').open('a', encoding='utf-8') as handle:
+        handle.write(json.dumps(dict(event='page_checkpoint', run_scope='a' * 32)) + chr(10))
+    stamp = time.time() - 1000
+    os.utime(folders[0] / 'events.jsonl', (stamp, stamp))
+    write_json(data / 'user-run-ledger.json', dict(active=dict(id='a' * 32, team=2)))
+    groups = retention.diagnostic_groups(root, run(root, 'pi-98'))
+    moving = {png for members in groups for png, record, data_ in members}
+    assert folders[0] / 'frame-0005.png' not in moving
     # A binding that is not one is ignored, not trusted.
     write_json(root / 'config/user-data-root.json', dict(version=2, directory=str(data)))
     assert workspace.bound_data_directories(root) == []

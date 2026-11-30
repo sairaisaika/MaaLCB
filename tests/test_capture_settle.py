@@ -171,13 +171,14 @@ def test_references_are_read_once_per_interval_while_frames_move_not_once_per_fr
     planning = len(reads)
     assert len(plan['files']) == 3
     summary = retention.settle(root, folder, headroom=10_000)
-    assert summary['moved'] == 3 and len(reads) - planning == planning + 1
+    # One read per interval is two calls since 2026-11-29: with and without program state.
+    assert summary['moved'] == 3 and len(reads) - planning == planning + 2
     # The offline path keeps reading before every frame.
     other, other_folder, other_line = project(tmp_path / 'second', monkeypatch, over=50_000)
     del reads[:]
     retention._delete_rows(other, other_folder, retention.plan(other, other_folder, 0, budget=other_line - 10_000)['files'],
                            20_480, budget=workspace.size(other))
-    assert len(reads) == planning + 3
+    assert len(reads) == planning + 6
 
 
 def test_a_task_that_wrote_no_frame_skips_the_reclaim_and_says_nothing(tmp_path, monkeypatch, capsys):

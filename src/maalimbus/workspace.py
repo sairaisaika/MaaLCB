@@ -109,8 +109,11 @@ def _remove(path, root) -> int:
     return freed
 
 
-def protected_evidence(root, *, original_byte_documents=()):
+def protected_evidence(root, *, original_byte_documents=(), state=True):
     """Keep evidence referenced by state, models and learning review records.
+
+    `state=False` leaves out the program's own state (the config folders and the bound
+    data folder: ledgers and transactions); models and learning review still pin.
 
     This reads paths only; it neither interprets game state nor clears an intent.
     A referenced JSON also protects its PNG companion (and conversely).
@@ -139,7 +142,8 @@ def protected_evidence(root, *, original_byte_documents=()):
             except (OSError,ValueError):pass
     def parse(body):
         found=set();visit(json.loads(body.decode('utf8')),found);return found
-    for base in (root/'config',root/'dist/MaaLimbus/config',root/'build/learning-review',
+    state_bases=(root/'config',root/'dist/MaaLimbus/config') if state else ()
+    for base in (*state_bases,root/'build/learning-review',
                  root/'dist/MaaLimbus/build/learning-review',
                  root/'assets/resource/base/model',root/'dist/MaaLimbus/assets/resource/base/model'):
         if not base.is_dir() or _linked(base):continue
@@ -157,7 +161,7 @@ def protected_evidence(root, *, original_byte_documents=()):
     # and they name frames of the project's runs as proof (a shop visit, a deployment
     # reset). Measured 2026-11-28: none of those were read here, which only mattered
     # once whole finished runs could leave for the archive.
-    for bound in bound_data_directories(root):
+    for bound in bound_data_directories(root) if state else ():
         for path in bound.rglob('*.json'):
             try:
                 if path in original_byte_documents or _linked(path):continue

@@ -34,7 +34,7 @@ def test_native_map_exit_closes_read_diagnostics_but_keeps_its_final_pair(tmp_pa
 def pair_plan(tmp_path,monkeypatch):
     base=tmp_path/'evidence/runtime';old,_=recorder(base,'old',0);new,_=recorder(base,'new',2)
     protected={p for run in (old,new) for p in run.glob('frame-*.*') if not (run==old and p.stem in ('frame-0002','frame-0003'))}
-    monkeypatch.setattr(retention,'_reference_keep',lambda root:protected)
+    monkeypatch.setattr(retention,'_reference_keep',lambda root,**kw:protected)
     used=workspace.size(tmp_path)
     # One PNG would satisfy the deficit. The causal pair still retires together.
     additional=(old/'frame-0002.png').stat().st_size-13_288

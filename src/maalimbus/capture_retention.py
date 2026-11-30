@@ -159,8 +159,8 @@ def _source_references(body,root,*,python=False):
     return found
 
 
-def _reference_keep(root, *, original_byte_documents=()):
-    kept=workspace.protected_evidence(root,original_byte_documents=original_byte_documents);lexical=set()
+def _reference_keep(root, *, original_byte_documents=(), state=True):
+    kept=workspace.protected_evidence(root,original_byte_documents=original_byte_documents,state=state);lexical=set()
     from .evidence_report_roles import load as report_roles,project as report_projection
     roles,roles_digest=report_roles(root)
     # Build reports are evidence too, even when a transaction no longer names
@@ -577,6 +577,26 @@ def _finished(run, rows):
         return False
 
 
+def _scopes(rows):
+    return {row.get('run_scope') for row in rows if isinstance(row.get('run_scope'),str)}
+
+
+def _active_scopes(run):
+    """The run in progress, from the ledgers this installation is bound to.
+
+    A folder written by the run still in progress (it may span several task folders,
+    each resumed) is never treated as an aged run, whatever its age.
+    """
+    root=run.parents[2] if run.parent.parent.name=='evidence' else run.parents[4]
+    found=set()
+    for base in (root/'config',root/'dist/MaaLimbus/config',*workspace.bound_data_directories(root)):
+        try:
+            active=json.loads((base/'user-run-ledger.json').read_text(encoding='utf8')).get('active') or {}
+        except (OSError,ValueError,AttributeError):continue
+        if isinstance(active,dict) and isinstance(active.get('id'),str):found.add(active['id'])
+    return found
+
+
 def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_index=None,aged=False):
     records=sorted(run.glob('frame-*.json'))
     if not records:return []
@@ -585,7 +605,7 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
     try:
         rows=[json.loads(line) for line in events.read_text(encoding='utf8').splitlines()]
         if any(not isinstance(row,dict) for row in rows):return []
-        if aged and not current and _finished(run,rows):
+        if aged and not current and _finished(run,rows) and not (_scopes(rows) & _active_scopes(run)):
             # An older finished run: every frame may leave for the archive (moved with
             # its record, never deleted). Before 2026-11-28 only a few kinds of frame of
             # a run that ended `passed` could move, almost every task ends on some stop,
@@ -778,11 +798,19 @@ def diagnostic_groups(application_root,directory=None,*,recent=8,raw_only=True):
     from .viewport_evidence import diagnostic_index as viewport_diagnostics
     viewport_index=viewport_diagnostics(runtimes)
     completed_retention_check()
-    external=set(kept)
-    for run,projection in list(selection_index.items())+list(hud_index.items()):
-        for pair in projection['causal_pairs']:
-            paths={run/(name+suffix) for name in pair for suffix in ('.json','.png')}
-            if paths & external:kept.update(paths)
+    # An aged, finished run's images are not held by the program's own state: its
+    # ledgers and transactions keep naming them forever, and on 2026-11-29 they pinned
+    # 1,200 of 1,224 old frames (shop records 664, the floor gift record 367, the run
+    # ledger 88 ...). Only the image leaves; each frame's record stays in the run folder,
+    # so what those records cite is still readable. Learning review, models, build
+    # reports and sources still pin.
+    kept_aged=_reference_keep(root,state=False)
+    for pins in (kept,kept_aged):
+        external=set(pins)
+        for run,projection in list(selection_index.items())+list(hud_index.items()):
+            for pair in projection['causal_pairs']:
+                paths={run/(name+suffix) for name in pair for suffix in ('.json','.png')}
+                if paths & external:pins.update(paths)
     runs=[]
     for runtime in runtimes:
         if not runtime.is_dir() or workspace._linked(runtime):continue
@@ -802,7 +830,8 @@ def diagnostic_groups(application_root,directory=None,*,recent=8,raw_only=True):
     for run,current,aged in runs:
         for record,data in _run_rows(run,current,recent,selection_index,hud_index,viewport_index,aged=aged):
             png=record.with_suffix('.png')
-            if png.resolve() in kept or record.resolve() in kept or (raw_only and not png.is_file()):continue
+            pins=kept_aged if data.get('_retention')=='aged_closed_run' else kept
+            if png.resolve() in pins or record.resolve() in pins or (raw_only and not png.is_file()):continue
             candidates[png]=(record,data)
     for png,pair in _unfinished_retirements(root,runtimes).items():
         if png not in kept and pair[0] not in kept:candidates.setdefault(png,pair)
@@ -971,14 +1000,15 @@ def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,r
         handle.flush()
         import os
         os.fsync(handle.fileno())
-    kept=None;read_at=0.0;moved=0
+    kept=kept_aged=None;read_at=0.0;moved=0
     for row in files:
         if deadline is not None and time.monotonic()>=deadline:break
         if guard is not None:guard()
         png=_plain(root/row['path'],root);record=_plain(root/row['record'],root)
         if kept is None or time.monotonic()-read_at>=recheck_seconds:
-            kept=_reference_keep(root);read_at=time.monotonic()
-        if png in kept or record in kept or digest(png)!=row['sha256'] or digest(record)!=row['record_sha256']:
+            kept=_reference_keep(root);kept_aged=_reference_keep(root,state=False);read_at=time.monotonic()
+        pins=kept_aged if row.get('diagnostic_role')=='aged_closed_run' else kept
+        if png in pins or record in pins or digest(png)!=row['sha256'] or digest(record)!=row['record_sha256']:
             raise ValueError('Capture evidence or references changed; preserve remaining frames')
         if guard is not None:guard()
         completed_retention_check()
