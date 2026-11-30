@@ -59,6 +59,8 @@ def test_the_build_keeps_two_rollback_copies_and_clears_its_leftovers(tmp_path, 
     project = tmp_path / 'proj'
     (project / 'dist/MaaLimbus').mkdir(parents=True)
     (project / 'build/launcher-x').mkdir(parents=True)
+    (project / 'build/local-app-20261129000000').mkdir()            # left by an earlier build
+    (project / 'build/notes').mkdir()                                # not this tool's
     monkeypatch.setattr(make_local_app, 'ROOT', project)
     for i in range(4):
         path = project / 'dist' / ('MaaLimbus.backup-%032x' % i)
@@ -69,4 +71,5 @@ def test_the_build_keeps_two_rollback_copies_and_clears_its_leftovers(tmp_path, 
     rollback = tmp_path / 'proj-rollback'
     assert sorted(p.name for p in rollback.iterdir()) == ['MaaLimbus.backup-%032x' % 2, 'MaaLimbus.backup-%032x' % 3]
     assert not (project / 'build/launcher-x').exists() and len(done['leftovers']) == 1
+    assert not (project / 'build/local-app-20261129000000').exists() and (project / 'build/notes').exists()
     assert sorted(p.name for p in (project / 'dist').iterdir()) == ['MaaLimbus']

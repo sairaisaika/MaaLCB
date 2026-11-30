@@ -285,7 +285,10 @@ def tidy_after_build(out,work_dirs):
     for path in siblings:
         if '.backup-' not in path.name and path.exists():
             _remove_tree(path);removed['leftovers'].append(path.name)
-    for path in work_dirs:
+    # This build's freeze folders, and those an earlier build left when it stopped.
+    left_behind=[p for p in (ROOT/'build').glob('*') if p.is_dir()
+                 and re.fullmatch(r'(local-app-\d{14}|launcher-[0-9a-f]{32})',p.name)]
+    for path in dict.fromkeys(list(work_dirs)+left_behind):
         if path.exists() and path.parent==ROOT/'build':
             _remove_tree(path);removed['work'].append(path.name)
     return removed
