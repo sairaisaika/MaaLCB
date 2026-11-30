@@ -163,3 +163,11 @@ def test_a_dark_gift_in_the_ring_counts_as_loaded():
     image[y + 50:y + 58, x - 58:x + 58] = YELLOW
     image[y - 30:y + 30, x - 30:x + 30] = (30, 30, 30)              # a dark gift (Stone Tomb read as empty)
     assert fusion_grid.ring_loaded(image) == 1
+
+
+def test_the_description_header_is_known_with_a_zero_for_its_o():
+    import re
+    from maalimbus.fusion_vision import TOOLTIP
+    for printed in ('E.G.O GIFT', 'E.G.0 GIFT', 'E.G.OGIFT', 'EGO GIFT'):
+        assert re.match(TOOLTIP, printed, re.I), printed
+    assert not re.match(TOOLTIP, 'E.G.O Gifts Owned', re.I)

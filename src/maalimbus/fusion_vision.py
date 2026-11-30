@@ -38,7 +38,8 @@ FUSE = r'^[^A-Za-z]{0,2}\s*Fuse$'
 KEYWORDS = ('BURN', 'BLEED', 'TREMOR', 'RUPTURE', 'SINKING', 'POISE', 'CHARGE', 'SLASH', 'PIERCE', 'BLUNT')
 
 #: The header of a gift's description box, shown over the list after the gift is tapped.
-TOOLTIP = r'^E\.?G\.?O\s*GIFT$'
+#: Read live as "E.G.0 GIFT" (pi-20261130-172905 frame-0046): the O comes back as a zero.
+TOOLTIP = r'^E\.?\s*G\.?\s*[O0D]\.?\s*G[Il1]FT$'
 #: A slow drag up the owned list by a row and a half (the list follows the finger; live
 #: probe 2026-11-30, a 1.2 s drag from a cell scrolled the list and loaded nothing).
 SCROLL_FROM = (1265, 640, 80, 40)
