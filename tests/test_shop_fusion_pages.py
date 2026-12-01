@@ -426,3 +426,33 @@ def test_keyword_mode_chooses_the_keyword_when_no_recipe_is_listed():
     assert next_input('FUSION', reading, {}, ['CHARGE'])['reason'] == 'nothing_is_listed_as_available_so_no_keyword_is_chosen'
     answer = next_input('FUSION', reading, {'keyword_fusion': True}, ['CHARGE'])
     assert answer['reason'] == 'the_panel_asks_for_a_keyword_first' and answer['target'] == [500, 500, 10, 10]
+
+
+#: live pi-20261201-033204 frame-0532: a tier III gift was tapped and its twelve-line
+#: description hangs over the list and over the Fuse button (words and boxes only).
+TALL_DESCRIPTION = [
+    ('Forecasts', (334, 690, 72, 22), 0.99), ('Wishmaking', (466, 740, 148, 32), 1.0),
+    ('× Close', (674, 855, 132, 42), 0.9), ('Fuse E.G.O Gift', (786, 131, 348, 47), 1.0),
+    ('E.G.O Gifts Owned', (954, 323, 240, 36), 1.0), ('Recipes', (958, 222, 90, 32), 1.0),
+    ('E.G.O GIFT', (1204, 379, 130, 35), 0.97), ('Manor-shaped Music Box', (1176, 434, 296, 28), 0.99),
+    ('TumnEnd: when Staggered, recover', (1158, 480, 316, 26), 0.97),
+    ('Encounter; including Backup Units)', (1156, 819, 312, 28), 0.98),
+    ('On Kil, 1 enemy that has the least', (1156, 881, 296, 28), 0.97),
+    ('Encounters, thePart)', (1156, 974, 190, 26), 0.99),
+    ('Fusion Guide', (1372, 230, 136, 22), 1.0), ('4345', (1510, 133, 98, 45), 1.0),
+    ('By Tier', (1568, 224, 80, 30), 0.98), ('Leave', (1628, 958, 142, 34), 0.99)]
+
+
+def test_a_description_that_covers_the_fuse_button_is_still_the_panel_and_is_put_away():
+    rows = [Text(*row) for row in TALL_DESCRIPTION]
+    assert fv.page(rows, SIZE) == 'FUSION' and classify(rows, LOCALE, SIZE) == 'FUSION'
+    reading = fv.read_panel(rows, SIZE, np.zeros((1080, 1920, 3), np.uint8))
+    assert reading['tooltip'] and reading['fuse'] is None and reading['title'] == [786, 131, 348, 47]
+    memory = dict(keyword_fusion=True, keyword_plan=dict(loaded=[], pending=dict(row=0, column=0), taps=1,
+                                                         scrolls=0, tips=0, view=None, started=True))
+    step = fv._keyword_fusion(reading, memory, lambda reason: dict(action='click', target=reading['close'], reason=reason))
+    assert step['action'] == 'click' and step['target'] == [786, 131, 348, 47]
+    assert step['reason'] == 'the_gift_description_is_put_away_on_the_panel_title'
+    # Without the description's header a panel that shows no Fuse button is not named.
+    bare = [Text(*row) for row in TALL_DESCRIPTION if row[0] != 'E.G.O GIFT']
+    assert fv.page(bare, SIZE) is None
