@@ -152,21 +152,52 @@ class Journal:
             samples.clear()
         if samples and name == samples[-1][1] and self.index == self._step_first_index:
             return  # Recognition reused the last observation; no new payload.
-        if self.index != self._step_first_index + 1 or name != f'frame-{self.index:04d}':
+        # A step reads the page once, or twice when the first read named no page and
+        # the loop read again at once (`reread_unknown`). Both are polls of this wait:
+        # live pi-20261130-173854 took two frames in each of 282 battle-animation
+        # steps, and a rule that knew only one-frame steps released none of them.
+        captured = [f'frame-{number:04d}' for number in range(self._step_first_index + 1, self.index + 1)]
+        if not 1 <= len(captured) <= 2 or name not in captured or not image_hash:
             samples.clear()
             return
-        path = self.directory / (name + '.json')
-        try:
-            body = path.read_bytes()
-            row = json.loads(body)
-        except (OSError, ValueError):
-            samples.clear()
-            return
-        if (not isinstance(row, dict) or row.get('scene') != scene
-                or not image_hash or row.get('image_sha256') != image_hash):
-            samples.clear()
-            return
-        samples.append((phase, name, image_hash, hashlib.sha256(body).hexdigest()))
+        read = []
+        for frame in captured:
+            path = self.directory / (frame + '.json')
+            try:
+                body = path.read_bytes()
+                row = json.loads(body)
+            except (OSError, ValueError):
+                samples.clear()
+                return
+            shot = row.get('image_sha256') if isinstance(row, dict) else None
+            if (not isinstance(row, dict) or row.get('scene') != scene or not shot
+                    or (frame == name and shot != image_hash)):
+                samples.clear()
+                return
+            read.append((phase, frame, shot, hashlib.sha256(body).hexdigest()))
+        # Only a step whose every frame is this wait's own adds to it.
+        for entry in read:
+            samples.append(entry)
+            self._release_superseded_sample(owner, scene)
+
+    #: How long one read of what the program's state pins is trusted inside one passive
+    #: wait. The read costs 0.45 s on the live installation (measured 2026-12-01) and a
+    #: battle animation releases a frame at nearly every poll; a wait sends no input and
+    #: writes no transaction, so nothing new can pin its frames while it lasts.
+    SAMPLE_PIN_SECONDS = 30.0
+
+    def _sample_pins(self, root, first):
+        from maalimbus import workspace
+        cached = getattr(self, '_diagnostic_pins', None)
+        now = time.monotonic()
+        if cached is None or cached[0] != (str(root), first) or now - cached[1] > self.SAMPLE_PIN_SECONDS:
+            cached = ((str(root), first), now, workspace.protected_evidence(root))
+            self._diagnostic_pins = cached
+        return cached[2]
+
+    def _release_superseded_sample(self, owner, scene):
+        """With three samples of one wait in hand, release the middle one."""
+        samples = self._diagnostic_samples
         if len(samples) < 3:
             return
         first, middle, last = samples
@@ -184,19 +215,27 @@ class Journal:
             if (hashlib.sha256(pixels).hexdigest() != middle[2]
                     or hashlib.sha256(old_record.read_bytes()).hexdigest() != middle[3]):
                 return
-            from maalimbus import capture_retention, workspace
+            from maalimbus import capture_retention
             root, _ = capture_retention.roots(ROOT)
+            inside = None
             if old_image.resolve().is_relative_to(root):
-                capture_retention._plain(old_image, root)
+                inside = capture_retention._plain(old_image, root)
                 capture_retention._plain(old_record, root)
-                protected = workspace.protected_evidence(root)
+                protected = self._sample_pins(root, first[1])
                 if old_image.resolve() in protected or old_record.resolve() in protected:
                     return
             self.record('diagnostic_sample_release_intent', durable=True, **details)
-            old_image.unlink()
+            archived = None
+            if inside is not None:
+                # The user's rule (2026-11-22): evidence leaves the project for the archive
+                # beside it and is never deleted here; the archive is trimmed by its own
+                # setting. Until 2026-12-01 this release unlinked the frame.
+                archived = capture_retention.retire_capture(inside, root, middle[2])
+            else:
+                old_image.unlink()      # a folder outside the installation has no archive
         except (OSError, ValueError):
             return  # A locked image stays available for later maintenance.
-        self.record('diagnostic_sample_released', bytes=len(pixels), **details)
+        self.record('diagnostic_sample_released', bytes=len(pixels), archived=archived, **details)
 
     def end_step(self):
         self._step_active = False
@@ -1375,6 +1414,22 @@ def record_history(directory, task, storage=None):
     return row
 
 
+def released_in_run(directory):
+    """`(frames, bytes)` the journal released while the task ran (`diagnostic_sample_released`)."""
+    count=size=0
+    try:
+        for line in (Path(directory)/'events.jsonl').read_text(encoding='utf-8').splitlines():
+            if '"diagnostic_sample_released"' not in line:continue
+            try:row=json.loads(line)
+            except ValueError:continue
+            if isinstance(row,dict) and row.get('event')=='diagnostic_sample_released':
+                count+=1
+                if type(row.get('bytes')) is int:size+=row['bytes']
+    except OSError:
+        pass
+    return count,size
+
+
 def finish_task(directory, task):
     """What every task does after its result is written, while it still holds the controller.
 
@@ -1383,6 +1438,16 @@ def finish_task(directory, task):
     """
     from maalimbus import capture_retention
     if Path(directory).resolve().parent not in capture_retention.roots(ROOT)[1]:return None
+    # The user asked (2026-11-30) whether screenshots are reclaimed once used and whether
+    # that is logged. Each release is a pair of rows in the run's events.jsonl; this line
+    # is the total a person sees.
+    try:
+        count,size=released_in_run(directory)
+        if count:
+            print('MaaLimbus 本任务运行中已随用随收等待画面截图 %d 张（%.0f MB），移到了归档；逐张记录在本次运行的 events.jsonl。' % (
+                count,size/1e6),flush=True)
+    except (OSError,UnicodeError):
+        pass
     if stop_requested():
         # Stop was pressed: hand the list back now. The frames are tidied at the end of
         # the next task (or between its runs); nothing is lost by waiting.

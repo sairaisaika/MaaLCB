@@ -110,3 +110,45 @@ def test_the_battle_phase_interval_is_a_bounded_setting():
         except ValueError:
             continue
         raise AssertionError(f'{bad} was accepted')
+
+
+class _FrameObserver(_Observer):
+    def record(self):
+        return dict(super().record(), frame='frame-0007')
+
+
+def _finished_step(tmp_path, monkeypatch, *, before, controls=()):
+    """One waiting step on an unreadable frame, past the transition clock; its `step_finished` row."""
+    loop = runner.MirrorRunner(runner.FakeDevice(), settings={'rounds': 1, 'interval': 0},
+                               directory=tmp_path, journal=_Journal(tmp_path))
+    loop.observer = _FrameObserver(controls=controls)
+    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    base = runner.time
+    start = base.monotonic()
+    elapsed = [0.0]
+    monkeypatch.setattr(runner, 'time', SimpleNamespace(
+        monotonic=lambda: start + elapsed[0],
+        sleep=lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds), time=base.time))
+    loop.state['last_named_page'] = before
+    loop.state['transition_since'] = start - 1000.0        # the transition clock has run out
+    loop.state['turn_wait_until'] = start + 120.0          # a submitted turn is playing
+    loop.run(steps=1, interval=0, round_limit=1)
+    rows = [json.loads(line) for line in (tmp_path / 'events.jsonl').read_text(
+        encoding='utf-8').splitlines()]
+    assert [row for row in rows if row['event'] == 'window_unknown_wait']
+    return [row for row in rows if row['event'] == 'step_finished' and row['page'] == 'UNKNOWN'][0]
+
+
+def test_an_animation_poll_past_the_transition_clock_is_declared_releasable(tmp_path, monkeypatch):
+    # live pi-20261130-173854: 298 such waits in one Mirror run, none declared, so the
+    # journal released none of their frames while the run went on.
+    row = _finished_step(tmp_path, monkeypatch, before='BATTLE_HUD')
+    assert row['waiting'] is True and row['dispatched'] is False
+    assert row['capture_role'] == 'owner_diagnostic_poll' and row['capture_owner'] == 'battle_animation'
+
+
+def test_an_unreadable_page_outside_a_battle_is_not_declared(tmp_path, monkeypatch):
+    controls = [dict(text='Cancel', box=[700, 760, 120, 34], score=.99)]
+    row = _finished_step(tmp_path, monkeypatch, before='MAP', controls=controls)
+    assert row['waiting'] is True and row['capture_role'] is None and row['capture_owner'] is None

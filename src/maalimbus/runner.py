@@ -5544,7 +5544,17 @@ class MirrorRunner:
                       after=after, battle_phase=battle_phase,
                       submitted_turn_wait=turn_waiting)
             time.sleep(interval)
-            return self._result(page, None, False, None, waiting=True)
+            result = self._result(page, None, False, None, waiting=True)
+            # A battle's own animation, polled until the board comes back: 760 of the
+            # 1,420 frames of one Mirror run (live pi-20261130-173854) were these, and
+            # none was declared, so every one stayed on disk until the tidy after the
+            # run. Declared, the journal keeps the first and the latest of each wait and
+            # releases the ones between as the wait goes on. Same guards as the
+            # transition wait above: nothing pending, no submitted turn on its clock.
+            if (battle_phase and record.get('scene') == page == 'UNKNOWN' and record.get('frame')
+                    and not state.get('unknown_blockers') and 'submit_since' not in state):
+                result['diagnostic_sample'] = ('battle_animation', page, record['frame'], sha)
+            return result
         state['unknown_seen'] = 0
         state['unknown_since'] = None
         resume_hold = False
