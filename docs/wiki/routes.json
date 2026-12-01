@@ -6336,7 +6336,12 @@
         "daily_step_bound_reached",
         "claim",
         "mail",
-        "stamina"
+        "stamina",
+        "TOUCH TO START",
+        "startup_waited",
+        "startup_intent",
+        "游戏还在启动",
+        "标题画面"
       ],
       "sources": [
         {
@@ -6370,6 +6375,14 @@
         {
           "path": "src/maalimbus/daily_pages.py",
           "symbol": "charge"
+        },
+        {
+          "path": "src/maalimbus/startup_wait.py",
+          "symbol": "wait"
+        },
+        {
+          "path": "src/maalimbus/startup_wait.py",
+          "symbol": "state"
         }
       ],
       "docs": [
@@ -6377,7 +6390,8 @@
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],
       "tests": [
-        "tests/test_daily_tasks.py"
+        "tests/test_daily_tasks.py",
+        "tests/test_startup_wait.py"
       ],
       "checks": [
         "python -m pytest -q tests/test_daily_tasks.py"

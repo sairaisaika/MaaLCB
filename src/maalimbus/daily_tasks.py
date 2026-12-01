@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from . import daily_pages as pages
-from . import lux_pages, runner
+from . import lux_pages, runner, startup_wait
 from .daily_ledger import DailyLedger
 from .lux_run import BACK as LUX_BACK, LEDGER
 from .vision import Text
@@ -64,6 +64,16 @@ class Walk:
                             input_sent=bool(self.sent), **extra)
         return dict(task=self.task, passed=passed, reason=reason, input_sent=bool(self.sent),
                     clicks_sent=self.sent, verified_clear=False, **extra)
+
+    def starting(self):
+        """Wait out a game that is still starting; True when this look showed it was."""
+        if startup_wait.state(self.texts, self.size) is None:
+            return False
+        startup_wait.wait(self.observer, self.device, self.journal, self.task)
+        # The wait was the game's, not this task's: its own clock starts over.
+        self.deadline = time.monotonic() + SECONDS
+        self.waits = 0
+        return True
 
     def lost(self, config, **extra):
         """The ending for a page this task cannot start from.
@@ -151,7 +161,7 @@ def claim_rewards(config, directory, observer, device, journal, *, now):
         if walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size):
             walk.press(pages.scaled(pages.HOME_BANNER, walk.size), 'season_pass_banner')
             continue
-        if walk.toward_main():
+        if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
             return walk.lost(config, claimed=claimed)
@@ -185,7 +195,7 @@ def collect_mail(config, directory, observer, device, journal, *, now):
         if walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size):
             walk.press(pages.scaled(pages.MAIL_ICON, walk.size), 'mail_icon')
             continue
-        if walk.toward_main():
+        if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
             return walk.lost(config)
@@ -239,7 +249,7 @@ def assemble_modules(config, directory, observer, device, journal, *, now):
             before = have
             walk.press(bar[2], 'enkephalin_bar', enkephalin=have)
             continue
-        if walk.toward_main():
+        if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
             return walk.lost(config)

@@ -16,7 +16,7 @@ import re
 import time
 from pathlib import Path
 
-from . import lux_pages, runner
+from . import lux_pages, runner, startup_wait
 from .daily_ledger import DailyLedger
 from .daily_pages import MIRROR_RUN_OPEN, mirror_run_open
 from .lux_task import target as menu_target
@@ -146,6 +146,12 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         scene = record.get('scene')
         size = tuple(record.get('size') or (1920, 1080))
         texts = _texts(record)
+        if not sent and startup_wait.state(texts, size) is not None:
+            # The game is still starting (the list began with it closed): wait it out,
+            # then give the walk its own clock back.
+            startup_wait.wait(observer, device, journal, task)
+            deadline = time.monotonic() + SECONDS
+            continue
         if scene == 'PRE_BATTLE_TEAM' and not sent and mirror_run_open(config):
             return lost('lux_unexpected_page', scene)
         if scene == 'PRE_BATTLE_TEAM':
