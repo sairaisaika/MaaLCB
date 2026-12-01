@@ -134,6 +134,20 @@ def journey_progress(data, run_id):
                 rotation=data['rotation'], remaining=remaining)
 
 
+#: Loop state that belongs to one run and starts over when the next run's scope opens.
+#: The loop keeps one state for a whole task. Live pi-20261201-112320 (three runs
+#: asked): the first run had opened its starting-gift group once, the mark stayed, and
+#: the second run's starting-gift page was read as "the configured gift is not offered"
+#: before the group was ever opened; the task stopped one run in.
+PER_RUN_STATE = {'initial_preview_requested': False, 'initial_picked': 0, 'initial_receipt': None}
+
+
+def start_run_state(state):
+    """Put the per-run entries of the loop's state back to their start."""
+    state.update(PER_RUN_STATE)
+    return state
+
+
 def entry_visit_over(page):
     """Whether reading `page` ends a visit to the team page a run is entered from.
 

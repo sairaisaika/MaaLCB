@@ -69,7 +69,8 @@ from .overlay_vision import carousel_dots, page_turn_arrows
 from .reward_vision import (GIFT_COUNTER_BAND, INITIAL_COUNTER_BAND, counter_state,
                             gift_cards, initial_gift_box, keyword_panel_point,
                             select_ready)
-from .run_wiring import earned_its_payout, entry_visit_over, expire, reconcile, settle, settle_entry_successor
+from .run_wiring import (earned_its_payout, entry_visit_over, expire, reconcile, settle, settle_entry_successor,
+                         start_run_state)
 from .shop_vision import currency as shop_currency, offers as shop_offers
 from .shop_vision import (SHELF_PRICE_FAINT_FLOOR, SHELF_PRICE_FLOOR, shelf_tokens,
                           wanted_offers)
@@ -6684,6 +6685,7 @@ class MirrorRunner:
                 self.shop_transaction=ShopTransaction(self.store.path.parent/f'user-shop-{self.run_id}.json')
                 self.exploration=Exploration(self.store.path.parent/f'user-exploration-{self.run_id}.json',
                     self.store.path.parent.parent/'build/learning-review/transitions',self.run_id)
+                start_run_state(state)
                 self.note('mirror_run_scope_changed',previous=previous_scope,current=self.run_id,
                           team=self.store.team_slot,rotation=self.store.data['rotation'],old_evidence_preserved=True)
             state['entry_reconciled']=True
