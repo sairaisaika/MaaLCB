@@ -338,8 +338,26 @@ class FloorGiftTransaction:
             if old.get('title')==pending['title']:
                 if old!=new:return False
             else:
-                if self._cards_without_trials([old])!=self._cards_without_trials([new]):return False
+                if not self._same_other_card(old,new):return False
         return True
+
+    @classmethod
+    def _same_other_card(cls, old, new):
+        """A card other than the picked one: the same gift, whatever its trial reads as.
+
+        Its printed title is OCR and may read differently on the next frame. Live
+        pi-20261201-142700 (floor 2, pick two of four): the card beside the picked one
+        read "Raleidoscope" before the pick and "Kaleidoscope" after it, the catalogue
+        named both Kaleidoscope, and the pick that had landed (1/2 on the counter, the
+        card outlined) was refused: floor_gift_selection_postcondition_not_proven.
+        Two readings the catalogue gives one name are one card; a title the catalogue
+        does not know still has to read the same.
+        """
+        a,b=cls._cards_without_trials([old])[0],cls._cards_without_trials([new])[0]
+        if a==b:return True
+        if not a.get('canonical') or a.get('canonical')!=b.get('canonical'):return False
+        a=dict(a);b=dict(b);a.pop('title',None);b.pop('title',None)
+        return a==b
 
     def observe_pick(self, offers, count, proof):
         d=self.data; p=d['pending']

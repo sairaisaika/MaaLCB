@@ -51,3 +51,32 @@ def test_a_newly_priced_trial_on_another_card_keeps_the_pick(tmp_path):
 def test_the_picked_card_itself_must_still_match(tmp_path):
     tx = reloaded(tmp_path)
     assert not tx._pick_offer_matches(shelf(True), {'title': "Carpenter's Nail"})
+
+
+def two_of_four(second_title, second_canonical='Kaleidoscope'):
+    return [
+        Offer('Oscillating Bracelet', 'Oscillating Bracelet', frozenset(), BOX,
+              Trial(2, 'compound', 0, (('defense', 2.0), ('hp', 5.0))), False),
+        Offer(second_title, second_canonical, frozenset(), BOX,
+              Trial(1, 'compound', 0, (('damage_reduction', 7.5), ('damage_dealt', 7.5))), False),
+        Offer('Ashes to Ashes', 'Ashes to Ashes', frozenset(), BOX, Trial(1, 'hp', 10.0), False),
+        Offer('Gathering Skulls', 'Gathering Skulls', frozenset(), BOX, Trial(2, 'offense', 2.0), False),
+    ]
+
+
+def test_another_cards_title_read_differently_is_still_the_same_card(tmp_path):
+    # live pi-20261201-142700: "Raleidoscope" before the pick, "Kaleidoscope" after it,
+    # the catalogue's Kaleidoscope both times; the pick of "Ashes to Ashes" had landed.
+    tx = FloorGiftTransaction(tmp_path / 'gift.json')
+    before = two_of_four('Raleidoscope')
+    tx.data = dict(offer=tx.signature(before), offer_snapshot=json.loads(json.dumps([o.identity() for o in before])))
+    assert tx._pick_offer_matches(two_of_four('Kaleidoscope'), {'title': 'Ashes to Ashes'})
+    # Another gift in that place, or a title the catalogue does not know that reads
+    # differently, is not the same shelf.
+    assert not tx._pick_offer_matches(two_of_four('Kaleidoscope', 'Phantom Pain'), {'title': 'Ashes to Ashes'})
+    unknown = two_of_four('Raleidoscope', 'Raleidoscope')
+    tx.data = dict(offer=tx.signature(unknown), offer_snapshot=json.loads(json.dumps([o.identity() for o in unknown])))
+    assert not tx._pick_offer_matches(two_of_four('Kaleidoscope', 'Kaleidoscope'), {'title': 'Ashes to Ashes'})
+    # The picked card itself is still held to its exact reading.
+    tx.data = dict(offer=tx.signature(before), offer_snapshot=json.loads(json.dumps([o.identity() for o in before])))
+    assert not tx._pick_offer_matches(two_of_four('Kaleidoscope'), {'title': 'Raleidoscope'})
