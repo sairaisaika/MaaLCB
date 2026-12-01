@@ -24,6 +24,7 @@ def prepared(tmp_path,monkeypatch):
     image=np.zeros((480,854,3),np.uint8)
     name=journal.frame(image,[],'REWARD_CARD')
     reader.cache=(hashlib.sha256(image.tobytes()).hexdigest(),[],'REWARD_CARD',name)
+    reader.cache_journal=journal
     calls=[]
     def read(*args,**kwargs):
         calls.append(1);return SimpleNamespace(all_results=[],filtered_results=[],hit=False)
@@ -107,3 +108,19 @@ def test_changed_pixels_already_follow_normal_publication_path(tmp_path,monkeypa
     _,_,new=reader.observe(context,changed)
     assert new!=name and reads
     admission=journal.before_input('plan',('click',10,20));assert not admission.get('storage_maintenance')
+
+
+def test_a_cached_read_is_not_carried_into_the_next_tasks_journal(tmp_path,monkeypatch):
+    # live pi-20261201-140541: the Mirror task's first look showed the still page the
+    # task before it had just read; the cache answered with that task's "frame-0001",
+    # the new folder had no such frame, and the task stopped before its first step.
+    journal,reader,image,old,context,reads=prepared(tmp_path,monkeypatch)
+    assert reader.observe(context,image)[2]==old and not reads
+    following=recognition.Journal(tmp_path/'evidence/runtime/next',history_maintenance=True)
+    reader.journal=following
+    name=reader.observe(context,image)[2]
+    assert reads and name=='frame-0001'
+    assert (following.directory/'frame-0001.json').is_file() and (following.directory/'frame-0001.png').is_file()
+    # Under the new journal the same picture is one read again.
+    count=len(reads)
+    assert reader.observe(context,image)[2]==name and len(reads)==count

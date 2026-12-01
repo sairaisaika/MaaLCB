@@ -439,7 +439,12 @@ class LimbusRecognition(CustomRecognition):
     def observe(self, context, image):
         digest = hashlib.sha256(image.tobytes()).hexdigest()
         refresh=getattr(self.journal,'needs_fresh_capture',None)
-        if (self.cache and self.cache[0] == digest
+        # A cached read names a frame in the journal it was read under. Each task has its
+        # own journal and folder: live pi-20261201-140541, the Mirror task's first look
+        # showed the still starting-gift page the task before it had just read, the cache
+        # answered "frame-0001" of that task's folder, and the loop found no such frame
+        # in its own and stopped before its first step.
+        if (self.cache and self.cache[0] == digest and getattr(self, 'cache_journal', None) is self.journal
                 and not (refresh and refresh(self.cache[3]))):
             # A cached read is the same frame again: it says so and claims no phase time,
             # because nothing was spent on it (D70).
@@ -826,6 +831,7 @@ class LimbusRecognition(CustomRecognition):
                 self.journal.record('semantic_frame_proposal_refused',reason=str(error),input_sent=False)
         self.last_frame, self.last_scene = image.copy(), scene
         self.cache = (digest, records, scene, name)
+        self.cache_journal = self.journal
         total = time.monotonic() - started
         self.last_timing = dict(cached=False,
             frame_seconds=round(costs["frame_seconds"], 2),
