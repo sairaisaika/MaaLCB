@@ -85,7 +85,7 @@ FORBIDDEN_CONTROLS = ('resume.halt_button', 'reward_card.cancel_button',
 #: on screen yet, and run-continue-18 stopped there ('page_is_observe_only') while the
 #: game was still drawing the stage-failure dialog that follows it - the dialog is
 #: BATTLE_DEFEAT and that page is the one with a plan and a bounded retry count.
-WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING')
+WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING', 'LUXCAVATION', 'LUX_LEVEL_SELECT')
 
 
 def resolve_overlay(page, *, overlay_hit):

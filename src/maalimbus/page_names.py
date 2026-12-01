@@ -13,7 +13,7 @@ from __future__ import annotations
 #: Page identifier -> the name a player would use. Every page in `pages.PAGES` has one
 #: (`tests/test_page_names.py`).
 NAMES = {
-    'TITLE': '标题画面', 'HOME': '大厅', 'DRIVE': '驾驶席（副本列表）', 'MIRROR_ENTRY': '镜牢入口',
+    'TITLE': '标题画面', 'HOME': '大厅', 'DRIVE': '驾驶席（副本列表）', 'LUXCAVATION': '采光（经验本／纺锤本选关）', 'LUX_LEVEL_SELECT': '采光：选择等级', 'MIRROR_ENTRY': '镜牢入口',
     'ENTRY_CONFIRM': '进入镜牢的确认', 'RESUME_DIALOG': '继续旧局的询问', 'EXPIRED_SESSION': '旧局已过期的提示',
     'WINDOW_RESET': '每周重置的提示', 'RESOURCE_DIALOG': '资源下载提示', 'TUTORIAL': '教学提示',
     'LOADING': '加载中', 'CUTSCENE': '过场剧情', 'UNKNOWN': '未识别的画面', 'UNKNOWN_DIALOG': '未识别的弹窗',

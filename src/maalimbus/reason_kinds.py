@@ -34,6 +34,9 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # Luxcavation daily (lux_run.py, 2026-12-01): the stage costs more modules than the
+    # status bar shows, so Enter is not pressed.
+    'not_enough_enkephalin_modules_for_the_stage': 'refused_by_policy',
     # Keyword fusion (fusion_grid / fusion_vision._keyword_fusion, 2026-11-29). Each one
     # closes the panel through Close and spends nothing.
     'no_gifts_of_other_keywords_make_an_upgrade': 'no_candidate',
@@ -139,6 +142,9 @@ OUTCOME_RULES = (
     # them into the settings.
     r'^team_orders_(written_to_settings|partly_read)$',
     r'^mxu_settings_written$',
+    # A Luxcavation daily ended as asked: the stage was cleared, or the day already
+    # held its clear and nothing was pressed (lux_run.py).
+    r'^lux_(stage_cleared|done_today)$',
 )
 
 _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)

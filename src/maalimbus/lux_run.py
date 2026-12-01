@@ -1,0 +1,209 @@
+"""One Luxcavation stage: reach the stage list, enter the highest stage, fight, book the day.
+
+The EXP and Thread dailies are the same walk (live by hand, 2026-12-01, EXP stage 10):
+
+    HOME -> Drive -> Luxcavation -> (tab) -> Enter -> [Thread: Level Select -> Enter]
+         -> the team page ("TEAMS #n", "To Battle!") -> the battle -> Victory, Confirm
+         -> the stage list again, with the stage's module cost taken (26 -> 23)
+
+This module owns the walk up to the team page and the bookkeeping after the fight. The
+fight itself is the Mirror loop's own battle handling, handed in as `battle`: a callable
+that plays from the team page until the stage list is seen again and returns the loop's
+result. A stage is booked in the daily ledger only when that result shows the Victory
+page was confirmed.
+"""
+import re
+import time
+from pathlib import Path
+
+from . import lux_pages, runner
+from .daily_ledger import DailyLedger
+from .lux_task import target as menu_target
+from .vision import Text, find
+
+LEDGER = 'user-daily-ledger.json'
+TASKS = ('experience', 'thread')
+#: Inputs one start may send before the fight: menu, tab, stage, level, team row, and room for a re-read.
+STEPS = 14
+SECONDS = 150.0
+#: The back arrow at the stage list's top left prints no text (1920x1080 frame).
+BACK = (100, 46, 84, 44)
+
+
+def _texts(record):
+    return [Text(x['text'], tuple(x['box']), x['score']) for x in record.get('ocr', [])]
+
+
+def owed(config, task, times, now):
+    """How many clears of `task` today still owes, by the daily ledger."""
+    row = next((r for r in DailyLedger(Path(config) / LEDGER).summary({task: int(times)}, now)['items']
+                if r['item'] == task), None)
+    return 0 if row is None else row['left']
+
+
+def shown_team(texts, size):
+    """The slot the team page's header shows ("TEAMS #2"), or None."""
+    hits = find(texts, r'^TEAMS\s*#\s*\d{1,2}$', (.15, .13, .30, .20), size, .85)
+    return int(re.search(r'\d+', hits[0].text).group()) if len(hits) == 1 else None
+
+
+def team_row(texts, size, slot):
+    """The box of a saved team's row in the list on the left, or None when not in view."""
+    hits = find(texts, r'^TEAMS\s*#\s*%d$' % slot, (.05, .38, .16, .76), size, .85)
+    return list(hits[0].box) if len(hits) == 1 else None
+
+
+def choose(texts, size, task):
+    """The one input a Luxcavation page asks for: ``dict(action, box, reason, ...)``.
+
+    EXP cards stand lowest to highest from the left, so the last card is the highest
+    stage; Thread has one open card a day. On Level Select the highest level in view
+    is taken. `action` is 'click', 'wait' (the page is not fully read yet) or 'stop'.
+    """
+    name = lux_pages.page(texts, size)
+    if name == 'LUX_LEVEL_SELECT':
+        rows = lux_pages.levels(texts, size)
+        if not rows:
+            return dict(action='wait', reason='lux_level_rows_not_read')
+        top = max(rows, key=lambda row: row['level'])
+        return dict(action='click', box=top['box'], level=top['level'], cost=top['cost'],
+                    reason='the_highest_level_in_the_list_is_entered')
+    if name != 'LUXCAVATION':
+        return None
+    if lux_pages.shown_tab(texts, size) != task:
+        box = lux_pages.tab_button(texts, size, task)
+        if box is None:
+            return dict(action='wait', reason='lux_tab_not_read')
+        return dict(action='click', box=box, reason='the_tasks_own_tab_is_opened')
+    cards = lux_pages.stages(texts, size)
+    if not cards:
+        return dict(action='wait', reason='lux_stage_cards_not_read')
+    card = cards[-1]
+    have = lux_pages.modules(texts, size)
+    if card['cost'] is not None and have is not None and have < card['cost']:
+        return dict(action='stop', reason='not_enough_enkephalin_modules_for_the_stage',
+                    modules=have, cost=card['cost'])
+    return dict(action='click', box=card['box'], level=card['level'], cost=card['cost'], modules=have,
+                reason='the_highest_open_stage_is_entered')
+
+
+def won(result):
+    """Whether the loop's result shows the Victory page was reached and the list came back."""
+    steps = (result or {}).get('steps') or []
+    return ((result or {}).get('reason') == 'stop_page_reached'
+            and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
+
+
+def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1):
+    """Play one clear of `task` if today still owes one. Returns the task's result."""
+    if task not in TASKS:
+        raise ValueError('Unknown Lux task')
+    config, directory = Path(config), Path(directory)
+    left = owed(config, task, times, now)
+    base = dict(task=task, team=build.slot, verified_clear=False)
+    if left <= 0:
+        journal.record('lux_already_done_today', task=task, times=times, input_sent=False)
+        return dict(base, passed=True, reason='lux_done_today', input_sent=False, clicks_sent=0)
+    deadline = time.monotonic() + SECONDS
+    sent = 0
+    entered = None
+
+    def stop(reason, **extra):
+        journal.record('lux_stopped', task=task, reason=reason, input_sent=bool(sent), **extra)
+        return dict(base, passed=False, reason=reason, input_sent=bool(sent), clicks_sent=sent, **extra)
+
+    def press(box, label, **note):
+        nonlocal sent
+        journal.record('lux_intent', task=task, label=label, box=list(box), **note)
+        sent += 1
+        return runner.one_shot_click(device, observer, box, label='lux_' + label, journal=journal,
+                                     deadline=deadline, rounds=3, interval=1)
+
+    waits = 0
+    for _ in range(STEPS):
+        record = runner.observe(observer, deadline)
+        scene = record.get('scene')
+        size = tuple(record.get('size') or (1920, 1080))
+        texts = _texts(record)
+        if scene == 'PRE_BATTLE_TEAM':
+            shown = shown_team(texts, size)
+            if shown != build.slot:
+                row = team_row(texts, size, build.slot)
+                if shown is None or row is None:
+                    waits += 1
+                    if waits > 3:
+                        return stop('lux_saved_team_not_reachable_on_the_team_page', shown=shown, wanted=build.slot)
+                    time.sleep(1.0)
+                    continue
+                press(row, 'team_row', slot=build.slot, shown=shown)
+                continue
+            journal.record('lux_battle_handed_to_the_loop', task=task, team=build.slot, stage=entered,
+                           input_sent=False)
+            result = battle(build.slot)
+            clicks = sent + int((result or {}).get('clicks_sent') or 0)
+            if not won(result):
+                DailyLedger(config / LEDGER).fail(task, now, (result or {}).get('reason') or 'lux_battle_not_won')
+                journal.record('lux_stopped', task=task, reason=(result or {}).get('reason'), input_sent=True)
+                return dict(base, passed=False, reason=(result or {}).get('reason') or 'lux_battle_not_won',
+                            input_sent=True, clicks_sent=clicks, stage=entered, battle=_brief(result))
+            done = DailyLedger(config / LEDGER).book(task, now, proof=directory.name)
+            journal.record('lux_clear_booked', task=task, done_today=done, stage=entered, input_sent=False)
+            # Leave the stage list for Drive: the next task may be one that only waits on
+            # this page (the Mirror loop does). The clear is booked whatever this does.
+            try:
+                left_for = press(list(BACK), 'back_to_drive')['settled'].get('scene')
+            except (ValueError, KeyError, OSError, RuntimeError, TimeoutError) as error:
+                left_for = None
+                journal.record('lux_back_not_sent', task=task, error=str(error)[:120])
+            clicks = sent + int((result or {}).get('clicks_sent') or 0)
+            return dict(base, passed=True, reason='lux_stage_cleared', verified_clear=True, input_sent=True,
+                        clicks_sent=clicks, stage=entered, done_today=done, page_after=left_for,
+                        battle=_brief(result))
+        if scene in ('LUXCAVATION', 'LUX_LEVEL_SELECT'):
+            decision = choose(texts, size, task)
+            if decision is None or decision['action'] == 'wait':
+                waits += 1
+                if waits > 3:
+                    return stop((decision or {}).get('reason') or 'lux_page_not_read')
+                time.sleep(1.0)
+                continue
+            if decision['action'] == 'stop':
+                return stop(decision['reason'], modules=decision.get('modules'), cost=decision.get('cost'))
+            if decision.get('level') is not None:
+                entered = dict(level=decision['level'], cost=decision.get('cost'), modules=decision.get('modules'))
+            press(decision['box'], decision['reason'], **{k: decision[k] for k in ('level', 'cost') if k in decision})
+            continue
+        if scene == 'DRIVE':
+            # The caption is read enlarged by the agent (drive_menu_native.repair).
+            from .drive_menu_native import LUX_BAND, LUX_CAPTION
+            captions = find(texts, LUX_CAPTION, LUX_BAND, size, .85)
+            if not captions:
+                waits += 1
+                if waits > 3:
+                    return stop('lux_menu_control_missing', page=scene)
+                time.sleep(1.0)
+                continue
+            press(list(max(captions, key=lambda t: t.score).box), 'menu_drive')
+            continue
+        if scene == 'HOME':
+            try:
+                box, _successor = menu_target(record)
+            except ValueError as error:
+                return stop('lux_menu_control_missing', error=str(error), page=scene)
+            press(box, 'menu_home')
+            continue
+        if scene in ('LOADING', 'UNKNOWN'):
+            waits += 1
+            if waits > 6:
+                return stop('lux_page_never_became_readable', page=scene)
+            time.sleep(1.5)
+            continue
+        return stop('lux_unexpected_page', page=scene)
+    return stop('lux_step_bound_reached')
+
+
+def _brief(result):
+    """The few fields of the loop's result a reader of the task's own result wants."""
+    result = result or {}
+    return dict(reason=result.get('reason'), passed=result.get('passed'),
+                steps=len(result.get('steps') or []), clicks_sent=result.get('clicks_sent'))

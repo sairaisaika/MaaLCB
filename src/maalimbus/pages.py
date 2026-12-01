@@ -33,6 +33,10 @@ PAGES = {
     # A scene loader runs no control: the page is a duration, and the loop
     # waits on it without spending the no-progress budget (D120).
     'LOADING': ('vision', 'wait'),
+    # Luxcavation's stage list and its level list: the Mirror loop only waits on them;
+    # the Luxcavation task reads and presses them itself (lux_task, lux_pages).
+    'LUXCAVATION': ('vision', 'wait'),
+    'LUX_LEVEL_SELECT': ('vision', 'wait'),
     'BATTLE_HUD': ('vision+agent', 'runner'),
     'BATTLE_PLANNING': ('agent', 'runner'),
     'BATTLE_RESULT': ('vision', 'wait'),

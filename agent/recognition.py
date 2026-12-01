@@ -1077,7 +1077,7 @@ LOOP_BUDGET_CAP_SECONDS = 43200.0
 #: one-shot window, while this node drives the whole dungeon and its run ledger.
 LOOP_DEFAULTS = {'steps': 400, 'run_store': 'config/user-run-ledger.json', 'grace_budget': 0}
 #: Node parameters that are not runner settings.
-LOOP_EXTRA_PARAMS = ('directory', 'budget')
+LOOP_EXTRA_PARAMS = ('directory', 'budget', 'battle_scope')
 
 
 def loop_flag(raw):
@@ -1618,6 +1618,16 @@ class MirrorLoopAction(CustomAction):
                 registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
                 store=store, directory=directory, journal=journal, observer=observer,
                 run_id=run_id, result=result)
+            if params.get('battle_scope'):
+                # One battle outside a Mirror run (a Luxcavation stage): no run ledger, so
+                # the loop has no deployment record of its own, and the team page stops
+                # without one. It gets its own file and scope; the Mirror run's record is
+                # never touched.
+                from maalimbus.deployment_transaction import DeploymentTransaction
+                loop.deployment_transaction=DeploymentTransaction(
+                    data_directory(ROOT)/'user-lux-deployment-transaction.json')
+                loop.run_id=str(params['battle_scope'])
+                journal.capacity_scope=loop.run_id
             startup=getattr(self.recognition,'startup_window',None)
             if (startup and startup['serial']==controller.info.get('adb_serial')):
                 loop.startup_deadline=min(deadline,startup['until'])
@@ -1981,16 +1991,45 @@ class MainTaskAction(CustomAction):
                     write_loop_result(directory,result)
                     return bool(result.get('passed'))
                 if task in ('experience','thread'):
-                    from maalimbus.lux_task import prepare, execute as execute_lux
+                    # One clear a day: the stage list, the highest stage, the fight (the
+                    # Mirror loop's own battle handling, without a run ledger), then the
+                    # day is booked in the daily ledger (lux_run).
+                    from maalimbus import lux_run
+                    from maalimbus.daily_ledger import server_day
+                    from maalimbus.storage import ProfileStore
                     try:
                         choice=context.get_node_data('Lux'+task.title()+'Team')['attach']['slot']
-                        build=prepare(data_directory(ROOT),task,choice)
-                    except (ValueError,KeyError,OSError) as error:
-                        return reject(str(error))
+                        profiles=ProfileStore(data_directory(ROOT)/'user-team-profiles.json').load()
+                        build=next(p for p in profiles if p.slot==(choice or profiles[0].slot))
+                    except (ValueError,KeyError,OSError,StopIteration,IndexError) as error:
+                        return reject('lux_saved_team_not_found',error)
+                    now=datetime.now(timezone.utc)
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
-                                               deadline=time.monotonic()+45)
-                    result=execute_lux(data_directory(ROOT),directory,observer,device,journal,task,build)
+                                               deadline=time.monotonic()+lux_run.SECONDS+30)
+                    def lux_battle(slot):
+                        loop_params=dict(run_store='',stop_page='LUXCAVATION',team=slot,budget=1500,
+                                         directory=str(directory),
+                                         battle_scope='lux-%s-%s'%(task,server_day(now)))
+                        selected=SimpleNamespace(custom_action_param=json.dumps(loop_params),node_name='MirrorLoop')
+                        MirrorLoopAction(self.recognition).run(context,selected)
+                        try:
+                            return json.loads((directory/'agent-result.json').read_text(encoding='utf-8'))
+                        except (OSError,ValueError):
+                            return {}
+                    from maalimbus import drive_menu_native
+                    drive_menu_native.LUX_WANTED['on']=True     # read Drive's Luxcavation caption
+                    try:
+                        result=lux_run.run(data_directory(ROOT),directory,observer,device,journal,task,build,
+                                           lux_battle,now=now)
+                    finally:
+                        drive_menu_native.LUX_WANTED['on']=False
                     result['saved_team']=dict(slot=build.slot,keywords=sorted(build.keywords),deployment=list(build.deployment))
+                    try:
+                        if result.get('reason')=='lux_done_today':
+                            print('MaaLimbus 今天的%s已经打过，按日程不再重复。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
+                        elif result.get('passed'):
+                            print('MaaLimbus %s已通关一次，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
+                    except (OSError,UnicodeError):pass
                 else:
                     record=runner.observe(observer,time.monotonic()+30)
                     result=dict(passed=False,reason='task_page_policy_not_implemented',task=task,

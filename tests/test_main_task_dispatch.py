@@ -59,7 +59,11 @@ def test_unimplemented_task_captures_evidence_and_returns_failure_without_input(
 
 @pytest.mark.parametrize('task',['experience','thread'])
 @pytest.mark.parametrize('choice',[None,2])
-def test_active_lux_dispatch_stops_before_preference_write_observation_or_device(tmp_path,monkeypatch,task,choice):
+def test_lux_dispatch_without_a_saved_team_stops_before_observation_or_device(tmp_path,monkeypatch,task,choice):
+    # Until 2026-12-01 an unfinished Mirror run blocked the Luxcavation tasks
+    # (active_mirror_run_blocks_lux_navigation). The game allows both, the stage is
+    # fought with its own deployment record, and a daily that waits for a Mirror run to
+    # end is a daily that is not done; the run ledger is still never written here.
     from maalimbus.storage import write_json
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
@@ -74,7 +78,7 @@ def test_active_lux_dispatch_stops_before_preference_write_observation_or_device
     args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='LuxTask')
     assert not recognition.MainTaskAction(owner).run(context,args)
     result=read_json(tmp_path/'agent-result.json')
-    assert result['reason']=='active_mirror_run_blocks_lux_navigation' and not result['input_sent']
+    assert result['reason']=='lux_saved_team_not_found' and not result['input_sent']
     assert owner.callback_failure is None and path.read_bytes()==before
     assert not (tmp_path/'user-task-settings.json').exists()
 

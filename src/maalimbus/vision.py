@@ -214,6 +214,13 @@ def classify(records, locale, size):
         return 'RESOURCE_DIALOG'
     if find(records, locale['expired'], (.15, .1, .9, .85), size):
         return 'EXPIRED_SESSION'
+    # Luxcavation's stage cards print "Enter" where the dungeon's node preview does, and
+    # until 2026-12-01 the page was named NODE_PREVIEW, a page the Mirror loop presses.
+    # It is named by its own title and tabs, and only the Luxcavation task acts on it.
+    from .lux_pages import page as _lux_page
+    _lux = _lux_page(records, size)
+    if _lux is not None:
+        return _lux
     # Victory proof: 'VICTORY' is set in huge type on the result screen; the
     # archived frames read it at [732,432,470,213] score .999 and
     # [732,434,470,209] score 1.0 (evidence/runtime/window-20261006-105647/

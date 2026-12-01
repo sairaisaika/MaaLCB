@@ -6246,6 +6246,70 @@
         "python -m pytest -q tests/test_session_resume.py"
       ],
       "boundary": "只处理同一局、上一次会话留下的记录；不发送输入；可能已花费的只在副本内非对应页上记为结果未知，不重买。"
+    },
+    {
+      "id": "luxcavation-daily",
+      "title": "经验本／纺锤本每天一次：选关、进关、打一场、记账 / one Luxcavation clear a day",
+      "aliases": [
+        "经验本",
+        "纺锤本",
+        "采光",
+        "Luxcavation",
+        "EXP Luxcavation",
+        "Thread Luxcavation",
+        "lux_stage_cleared",
+        "lux_done_today",
+        "not_enough_enkephalin_modules_for_the_stage",
+        "lux_saved_team_not_reachable_on_the_team_page",
+        "lux_unexpected_page",
+        "LUXCAVATION",
+        "LUX_LEVEL_SELECT",
+        "battle_scope",
+        "Level Select",
+        "Skip Battle"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/lux_run.py",
+          "symbol": "run"
+        },
+        {
+          "path": "src/maalimbus/lux_run.py",
+          "symbol": "choose"
+        },
+        {
+          "path": "src/maalimbus/lux_pages.py",
+          "symbol": "page"
+        },
+        {
+          "path": "src/maalimbus/lux_pages.py",
+          "symbol": "stages"
+        },
+        {
+          "path": "src/maalimbus/lux_pages.py",
+          "symbol": "levels"
+        },
+        {
+          "path": "src/maalimbus/drive_menu_native.py",
+          "symbol": "repair"
+        },
+        {
+          "path": "src/maalimbus/daily_ledger.py",
+          "symbol": "DailyLedger.book"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
+        "docs/wiki/en_us/9-execution-plan.md#public-goal"
+      ],
+      "tests": [
+        "tests/test_lux_run.py",
+        "tests/test_lux_pages.py"
+      ],
+      "checks": [
+        "python -m pytest -q tests/test_lux_run.py tests/test_lux_pages.py"
+      ],
+      "boundary": "只打一场并只在确认过胜利页后记账；战斗本身由镜牢循环的战斗处理完成（无局账本，单独的部署记录）；Skip Battle 和每天多次尚未实现；模块不够时不进关。"
     }
   ]
 }

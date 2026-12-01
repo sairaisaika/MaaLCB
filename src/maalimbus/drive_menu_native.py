@@ -53,6 +53,14 @@ def magnified(run_recognition,image,roi,pattern,threshold,band):
     return found
 
 
+#: The Drive menu's Luxcavation caption and the band its row can sit in.
+LUX_CAPTION=r'^Lu.?cavation'
+LUX_BAND=(.27,.10,.42,.46)
+#: Switched on by the Luxcavation task for its own run: the Mirror task never presses
+#: this caption, and its Drive frames should not pay for the extra enlarged read.
+LUX_WANTED={'on':False}
+
+
 def repair(run_recognition,image,records,locale):
     from maa.pipeline import JRecognitionType,JOCR
     size=(image.shape[1],image.shape[0])
@@ -91,4 +99,15 @@ def repair(run_recognition,image,records,locale):
             output.extend(token for token,_ in enlarged)
             proof.append(dict(purpose='drive_mirror_caption_magnified',roi=list(roi),only_rec=False,
                               threshold=threshold,expected=pattern,results=[row for _,row in enlarged]))
+    # Luxcavation's caption is drawn the same way and the whole-frame read misses it
+    # (live 2026-12-01: nothing at the frame's scale, "Luxcavationf" .965 enlarged). The
+    # Luxcavation task presses the caption, so it is read here, enlarged, in the menu's
+    # upper rows; the rows move with events, so the band is tall.
+    if LUX_WANTED['on'] and not find(records,LUX_CAPTION,LUX_BAND,size,.85):
+        left,top,right,bottom=LUX_BAND
+        roi=(round(left*size[0]),round(top*size[1]),round((right-left)*size[0]),round((bottom-top)*size[1]))
+        enlarged=magnified(run_recognition,image,roi,LUX_CAPTION,.85,LUX_BAND)
+        output.extend(token for token,_ in enlarged)
+        proof.append(dict(purpose='drive_lux_caption_magnified',roi=list(roi),only_rec=False,
+                          threshold=.85,expected=LUX_CAPTION,results=[row for _,row in enlarged]))
     return output,proof

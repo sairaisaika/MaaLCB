@@ -1,0 +1,117 @@
+"""One Luxcavation clear a day: what is pressed on each page, and when the day is booked.
+
+The walk was done by hand on 2026-12-01 (EXP stage 10, team 2): stage list -> Enter ->
+team page -> battle -> Victory, Confirm -> the stage list again with 3 modules taken.
+The pages below are the OCR of that day's screenshots (tests/test_lux_pages.py).
+"""
+from datetime import datetime, timezone
+from types import SimpleNamespace
+
+from maalimbus import lux_run, runner
+from maalimbus.daily_ledger import DailyLedger
+from test_lux_pages import EXP, LEVELS, SIZE, THREAD
+
+NOW = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
+BUILD = SimpleNamespace(slot=2)
+TEAM_PAGE = [('TEAMS #2', (334, 170, 118, 28), .99), ('TEAMS#1', (152, 454, 88, 22), .99),
+             ('TEAMS#2', (148, 506, 94, 28), 1.0), ('TEAMS#3', (148, 557, 92, 28), 1.0),
+             ('Clear Selection', (1632, 704, 198, 26), .99), ('Battle!', (1670, 857, 148, 48), 1.0)]
+
+
+class Journal:
+    def __init__(self):
+        self.rows = []
+
+    def record(self, event, **fields):
+        self.rows.append((event, fields))
+
+
+def record(scene, texts):
+    return dict(scene=scene, size=list(SIZE), ocr=[dict(text=t.text, box=list(t.box), score=t.score) for t in texts])
+
+
+def rows(triples):
+    from maalimbus.vision import Text
+    return [Text(*row) for row in triples]
+
+
+def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUILD):
+    """Run the task over a list of (scene, texts) pages; returns (result, pressed boxes, journal)."""
+    queue = list(pages)
+    pressed = []
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+
+    def click(device, observer, box, **kw):
+        pressed.append(list(box))
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=record(*queue[0]))
+    monkeypatch.setattr(runner, 'one_shot_click', click)
+    monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
+    journal = Journal()
+    folder = tmp_path / 'pi-test'
+    folder.mkdir(exist_ok=True)
+    result = lux_run.run(tmp_path, folder, None, None, journal, task, build,
+                         battle or (lambda slot: dict(reason='stop_page_reached', clicks_sent=9, steps=[
+                             dict(page_before='PRE_BATTLE_TEAM'), dict(page_before='BATTLE_VICTORY')])),
+                         now=NOW)
+    return result, pressed, journal
+
+
+def test_the_highest_exp_stage_is_entered_and_a_won_fight_books_the_day(monkeypatch, tmp_path):
+    result, pressed, journal = walk(monkeypatch, tmp_path, [
+        ('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
+    # Stage 10's Enter (the rightmost card), and after the win the back arrow to Drive.
+    assert pressed == [[1594, 700, 78, 36], list(lux_run.BACK)]
+    assert result['passed'] and result['reason'] == 'lux_stage_cleared' and result['done_today'] == 1
+    assert result['stage'] == dict(level=63, cost=3, modules=23) and result['clicks_sent'] == 11
+    assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 0
+    # The same day again: nothing is pressed, and that is a pass.
+    again, pressed, _ = walk(monkeypatch, tmp_path, [('LUXCAVATION', EXP)])
+    assert again['passed'] and again['reason'] == 'lux_done_today' and pressed == []
+
+
+def test_thread_opens_its_tab_then_the_days_card_then_the_highest_level(monkeypatch, tmp_path):
+    result, pressed, _ = walk(monkeypatch, tmp_path, [
+        ('LUXCAVATION', EXP), ('LUXCAVATION', THREAD), ('LUX_LEVEL_SELECT', LEVELS),
+        ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))], task='thread')
+    assert pressed == [[194, 474, 116, 42], [512, 702, 96, 36], [1178, 676, 94, 40], list(lux_run.BACK)]
+    assert result['passed'] and result['stage']['level'] == 60 and result['stage']['cost'] == 2
+
+
+def test_a_fight_that_was_not_won_books_nothing_and_counts_as_a_failure(monkeypatch, tmp_path):
+    lost = lambda slot: dict(reason='battle_progress_stalled', clicks_sent=4, steps=[dict(page_before='BATTLE_HUD')])
+    result, _, _ = walk(monkeypatch, tmp_path, [('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))], battle=lost)
+    assert not result['passed'] and result['reason'] == 'battle_progress_stalled'
+    assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 1
+    assert DailyLedger(tmp_path / lux_run.LEDGER).summary({'experience': 1}, NOW)['items'][0]['failed'] == 1
+    # The list coming back without a Victory page is not a clear either.
+    assert not lux_run.won(dict(reason='stop_page_reached', steps=[dict(page_before='BATTLE_HUD')]))
+
+
+def test_the_saved_teams_row_is_pressed_when_the_page_shows_another_team(monkeypatch, tmp_path):
+    other = [('TEAMS #1', (334, 170, 118, 28), .99)] + TEAM_PAGE[1:]
+    result, pressed, _ = walk(monkeypatch, tmp_path, [
+        ('PRE_BATTLE_TEAM', rows(other)), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
+    assert pressed == [[148, 506, 94, 28], list(lux_run.BACK)] and result['passed']
+    # A team whose row is not in view is not guessed at.
+    far, pressed, _ = walk(monkeypatch, tmp_path / 'b', [('PRE_BATTLE_TEAM', rows(TEAM_PAGE))],
+                           build=SimpleNamespace(slot=9), task='thread') if (tmp_path / 'b').mkdir() is None else None
+    assert not far['passed'] and far['reason'] == 'lux_saved_team_not_reachable_on_the_team_page' and pressed == []
+
+
+def test_too_few_modules_stops_before_enter_is_pressed(monkeypatch, tmp_path):
+    from maalimbus.vision import Text
+    poor = [t for t in EXP if t.text != '23'] + [Text('2', (450, 946, 34, 28), 1.0)]
+    result, pressed, _ = walk(monkeypatch, tmp_path, [('LUXCAVATION', poor)])
+    assert not result['passed'] and result['reason'] == 'not_enough_enkephalin_modules_for_the_stage'
+    assert pressed == [] and result['modules'] == 2 and result['cost'] == 3
+
+
+def test_drive_is_left_through_the_enlarged_caption_and_other_pages_stop(monkeypatch, tmp_path):
+    drive = rows([('Luxcavationf', (587, 167, 146, 34), .965), ('Dungeons', (604, 323, 109, 29), .999)])
+    result, pressed, _ = walk(monkeypatch, tmp_path, [
+        ('DRIVE', drive), ('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
+    assert pressed[0] == [587, 167, 146, 34] and result['passed']
+    stray, pressed, _ = walk(monkeypatch, tmp_path / 'c', [('SHOP', [])]) if (tmp_path / 'c').mkdir() is None else None
+    assert not stray['passed'] and stray['reason'] == 'lux_unexpected_page' and pressed == []

@@ -664,7 +664,8 @@ def test_the_battle_result_is_waited_out_rather_than_stopped_on():
     # next observation already showed the post-battle story and then the map.
     from maalimbus.window import WAIT_PAGES
     # D120: the scene loader is a wait page too -- it has no control to take.
-    assert WAIT_PAGES == ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING')
+    # 2026-12-01: Luxcavation's two pages are waited on too; only its own task presses them.
+    assert WAIT_PAGES == ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING', 'LUXCAVATION', 'LUX_LEVEL_SELECT')
     assert 'MAP' not in WAIT_PAGES and 'PRE_BATTLE_TEAM' not in WAIT_PAGES
 
 
