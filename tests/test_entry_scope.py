@@ -79,3 +79,21 @@ def test_handoff_cannot_clear_an_unproven_or_other_entry(tmp_path,kind):
             settle_entry_successor(store,'other' if kind=='foreign_scope' else scope,
                 page='STAR_GRACES',proof=before if kind=='same_frame' else after)
     assert store.path.read_bytes()==state
+
+
+def test_any_named_page_after_the_team_page_ends_that_visit():
+    # live pi-20261201-052024: two runs of three were played. The second run's confirm
+    # settled late, the mark "reconciled on this visit" stayed, and the third run
+    # reached the team page with the finished run's id.
+    from pathlib import Path
+    from maalimbus.run_wiring import entry_visit_over
+    for page in ('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP', 'HOME', 'RUN_CLAIM', 'LEVEL_WARNING'):
+        assert entry_visit_over(page), page
+    for page in ('DUNGEON_TEAM', 'UNKNOWN', 'LOADING', None, ''):
+        assert not entry_visit_over(page), page
+    # The loop lifts the mark before it decides whether this team page needs its
+    # reconciliation, whatever path the previous click's settle took.
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    lift = source.index("if state.get('entry_reconciled') and entry_visit_over(page):")
+    block = source.index("if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):")
+    assert lift < block and source[lift:block].count("state['entry_reconciled']=False") == 1

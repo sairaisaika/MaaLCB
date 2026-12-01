@@ -134,6 +134,22 @@ def journey_progress(data, run_id):
                 rotation=data['rotation'], remaining=remaining)
 
 
+def entry_visit_over(page):
+    """Whether reading `page` ends a visit to the team page a run is entered from.
+
+    The loop reconciles the ledger and opens the next run's scope once per visit to
+    that page. The mark for "done on this visit" was only lifted when the click's own
+    settle read saw another page. Live pi-20261201-052024: the second run's confirm
+    was still on the team page when the settle rounds ended and the next page arrived
+    on the late read, the mark stayed, and the third run reached the team page with
+    the finished run's id: `Entry confirmation already sent or scope unknown`, two
+    runs of three played. Any named page that is not the team page ends the visit; a
+    frame that is still loading or unreadable does not.
+    """
+    from . import pages
+    return bool(page) and page != 'DUNGEON_TEAM' and not pages.is_unreadable(page) and not pages.is_loading(page)
+
+
 def settle_entry_successor(store,run_id,*,page,proof):
     """Settle an already-sent entry before a handoff, without another input."""
     active=(store.data or {}).get('active') or {}

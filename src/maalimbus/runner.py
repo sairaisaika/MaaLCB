@@ -69,7 +69,7 @@ from .overlay_vision import carousel_dots, page_turn_arrows
 from .reward_vision import (GIFT_COUNTER_BAND, INITIAL_COUNTER_BAND, counter_state,
                             gift_cards, initial_gift_box, keyword_panel_point,
                             select_ready)
-from .run_wiring import earned_its_payout, expire, reconcile, settle, settle_entry_successor
+from .run_wiring import earned_its_payout, entry_visit_over, expire, reconcile, settle, settle_entry_successor
 from .shop_vision import currency as shop_currency, offers as shop_offers
 from .shop_vision import (SHELF_PRICE_FAINT_FLOOR, SHELF_PRICE_FLOOR, shelf_tokens,
                           wanted_offers)
@@ -6661,6 +6661,8 @@ class MirrorRunner:
                     stopped=self._record(page,record,frame,candidates,None,'initial_gift_receipt_not_proven_or_pending')
                     return self._result(page,None,False,stopped,done=True)
                 state['initial_receipt']=dict(title=expected,proof=str(frame_file(directory)))
+        if state.get('entry_reconciled') and entry_visit_over(page):
+            state['entry_reconciled']=False
         if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):
             previous_scope=self.run_id
             reconcile(self.store,page=page,proof=frame_file(directory))
