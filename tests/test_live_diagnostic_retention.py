@@ -158,7 +158,9 @@ def test_what_state_pins_is_read_once_per_wait_not_once_per_frame(tmp_path, monk
     for number in range(3):
         animation_step(journal, bytes([50 + number]))
     assert len(reads) == 2
-    monkeypatch.setattr(Journal, 'SAMPLE_PIN_SECONDS', 0.0)
+    # Below zero, not zero: two reads of a coarse clock can return the same instant
+    # (the public CI's Windows runner did, 2026-12-01).
+    monkeypatch.setattr(Journal, 'SAMPLE_PIN_SECONDS', -1.0)
     animation_step(journal, b'later')
     assert len(reads) == 3
 
