@@ -65,6 +65,16 @@ class Walk:
         return dict(task=self.task, passed=passed, reason=reason, input_sent=bool(self.sent),
                     clicks_sent=self.sent, verified_clear=False, **extra)
 
+    def lost(self, config, **extra):
+        """The ending for a page this task cannot start from.
+
+        With a Mirror run open the page belongs to that run: the task leaves it alone,
+        books nothing and has not failed, so the list goes on to the Mirror task.
+        """
+        if not self.sent and pages.mirror_run_open(config):
+            return self.result(True, pages.MIRROR_RUN_OPEN, page=self.scene, **extra)
+        return self.result(False, 'daily_page_not_recognised', page=self.scene, **extra)
+
     def toward_main(self):
         """Press the one control that leads back to the main screen, or return False."""
         if lux_pages.page(self.texts, self.size) is not None:
@@ -144,7 +154,7 @@ def claim_rewards(config, directory, observer, device, journal, *, now):
         if walk.toward_main():
             continue
         if walk.wait():
-            return walk.result(False, 'daily_page_not_recognised', page=walk.scene, claimed=claimed)
+            return walk.lost(config, claimed=claimed)
     return walk.result(False, 'daily_step_bound_reached', claimed=claimed)
 
 
@@ -178,7 +188,7 @@ def collect_mail(config, directory, observer, device, journal, *, now):
         if walk.toward_main():
             continue
         if walk.wait():
-            return walk.result(False, 'daily_page_not_recognised', page=walk.scene)
+            return walk.lost(config)
     return walk.result(False, 'daily_step_bound_reached')
 
 
@@ -232,7 +242,7 @@ def assemble_modules(config, directory, observer, device, journal, *, now):
         if walk.toward_main():
             continue
         if walk.wait():
-            return walk.result(False, 'daily_page_not_recognised', page=walk.scene)
+            return walk.lost(config)
     return walk.result(False, 'daily_step_bound_reached', before=before)
 
 
@@ -248,6 +258,7 @@ SAY = {
     'mail_left_after_claim_all': '点了 Claim All 之后邮箱里还有邮件，请手动看一下。',
     'modules_assembled': '脑啡肽 {before} → {after}，兑换了 {modules} 个模块。',
     'not_enough_enkephalin_to_assemble': '脑啡肽不足 20，今天这次不兑换。',
+    pages.MIRROR_RUN_OPEN: '游戏正停在一局没打完的镜牢里，这个任务这次不做，也不算失败；等「自动镜牢」把这局打完再做。',
 }
 
 

@@ -138,3 +138,18 @@ def test_a_page_that_already_prints_the_saved_order_needs_no_clear():
     assert carries_saved_order(list(reversed(numbers)), SAVED, (12, 12)) is False
     assert carries_saved_order([None] * 12, SAVED, (12, 12)) is False
     assert carries_saved_order(numbers, SAVED, None) is False
+
+
+def test_one_unread_badge_on_a_full_team_is_the_number_nobody_else_shows():
+    # live pi-20261201-042117 frame-0807: card 12 is out (no badge), the other eleven
+    # are picked 11/11 in the saved order, and card 10's "6" did not read.
+    order = [3, 2, 4, 9, 6, 10, 5, 11, 1, 7, 8]
+    numbers = [9, 2, 1, 3, 7, 5, 10, 11, 4, None, 8, None]
+    assert carries_saved_order(numbers, order, (11, 11)) is True
+    # Two unread badges could have changed places.
+    assert carries_saved_order([9, 2, 1, 3, 7, None, 10, 11, 4, None, 8, None], order, (11, 11)) is False
+    # A team that is not full yet, a readable badge that disagrees, or a number on a
+    # card outside the order: no deduction.
+    assert carries_saved_order(numbers, order + [12], (11, 12)) is False
+    assert carries_saved_order([9, 2, 1, 3, 7, 5, 10, 11, 4, None, 6, None], order, (11, 11)) is False
+    assert carries_saved_order([9, 2, 1, 3, 7, 5, 10, 11, 4, None, 8, 6], order, (11, 11)) is False

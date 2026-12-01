@@ -2115,6 +2115,9 @@ class MainTaskAction(CustomAction):
                     try:
                         if result.get('reason')=='lux_done_today':
                             print('MaaLimbus 今天的%s已经打过，按日程不再重复。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
+                        elif result.get('reason')=='left_for_the_mirror_run_in_progress':
+                            print('MaaLimbus 游戏正停在一局没打完的镜牢里，%s这次不打，也不算失败；等「自动镜牢」把这局打完再打。'%(
+                                '经验本' if task=='experience' else '纺锤本'),flush=True)
                         elif result.get('passed'):
                             print('MaaLimbus %s已通关一次，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
                     except (OSError,UnicodeError):pass

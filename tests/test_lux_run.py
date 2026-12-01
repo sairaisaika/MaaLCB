@@ -122,3 +122,28 @@ def test_drive_is_left_through_the_enlarged_caption_and_other_pages_stop(monkeyp
     assert pressed[0] == [587, 167, 146, 34] and result['passed']
     stray, pressed, _ = walk(monkeypatch, tmp_path / 'c', [('SHOP', [])]) if (tmp_path / 'c').mkdir() is None else None
     assert not stray['passed'] and stray['reason'] == 'lux_unexpected_page' and pressed == []
+
+
+def test_inside_an_unfinished_mirror_run_the_stage_is_left_alone(monkeypatch, tmp_path):
+    # live 2026-12-01: a Mirror task had stopped on floor 2 and the next start of the
+    # list ran the dailies first, with the game still inside the dungeon.
+    import json
+    fought = []
+    battle = lambda slot: fought.append(slot)
+    (tmp_path / 'user-run-ledger.json').write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+    # The team page of a Mirror battle is not this task's own: no row is pressed and
+    # the fight is not handed over as a Luxcavation clear.
+    result, pressed, journal = walk(monkeypatch, tmp_path, [('PRE_BATTLE_TEAM', rows(TEAM_PAGE))], battle=battle)
+    assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress'
+    assert pressed == [] and fought == [] and not result['input_sent'] and result['page'] == 'PRE_BATTLE_TEAM'
+    assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 1
+    for scene in ('SHOP', 'FUSION', 'MAP', 'BATTLE_HUD', 'UNKNOWN'):
+        result, pressed, _ = walk(monkeypatch, tmp_path, [(scene, [])], battle=battle)
+        assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress' and pressed == [], scene
+    # With no run open the same pages are what they were: a team page is the stage's
+    # own, and a page the task does not know is a failure.
+    (tmp_path / 'user-run-ledger.json').write_text(json.dumps(dict(active=None)), encoding='utf-8')
+    result, _, _ = walk(monkeypatch, tmp_path, [('SHOP', [])], battle=battle)
+    assert not result['passed'] and result['reason'] == 'lux_unexpected_page'
+    result, _, _ = walk(monkeypatch, tmp_path, [('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
+    assert result['passed'] and result['reason'] == 'lux_stage_cleared'

@@ -149,6 +149,8 @@ OUTCOME_RULES = (
     # assembled, or there was nothing to do.
     r'^(pass_rewards_claimed|nothing_to_claim_on_the_pass|mail_claimed|no_mail_in_storage|modules_assembled)$',
     r'^not_enough_enkephalin_to_assemble$',
+    # A daily found the game inside an unfinished Mirror run and left it alone.
+    r'^left_for_the_mirror_run_in_progress$',
 )
 
 _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)

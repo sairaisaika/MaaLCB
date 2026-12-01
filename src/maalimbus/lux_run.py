@@ -18,6 +18,7 @@ from pathlib import Path
 
 from . import lux_pages, runner
 from .daily_ledger import DailyLedger
+from .daily_pages import MIRROR_RUN_OPEN, mirror_run_open
 from .lux_task import target as menu_target
 from .vision import Text, find
 
@@ -121,6 +122,17 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         journal.record('lux_stopped', task=task, reason=reason, input_sent=bool(sent), **extra)
         return dict(base, passed=False, reason=reason, input_sent=bool(sent), clicks_sent=sent, **extra)
 
+    def lost(reason, page):
+        """A page this task did not open itself: with a Mirror run open it is that run's.
+
+        Without this the team page of a Mirror battle would be taken for the stage's
+        own and the fight handed to the loop as a Luxcavation clear.
+        """
+        if not sent and mirror_run_open(config):
+            journal.record('lux_left_for_the_mirror_run', task=task, page=page, input_sent=False)
+            return dict(base, passed=True, reason=MIRROR_RUN_OPEN, input_sent=False, clicks_sent=0, page=page)
+        return stop(reason, page=page)
+
     def press(box, label, **note):
         nonlocal sent
         journal.record('lux_intent', task=task, label=label, box=list(box), **note)
@@ -134,6 +146,8 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         scene = record.get('scene')
         size = tuple(record.get('size') or (1920, 1080))
         texts = _texts(record)
+        if scene == 'PRE_BATTLE_TEAM' and not sent and mirror_run_open(config):
+            return lost('lux_unexpected_page', scene)
         if scene == 'PRE_BATTLE_TEAM':
             shown = shown_team(texts, size)
             if shown != build.slot:
@@ -204,10 +218,10 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         if scene in ('LOADING', 'UNKNOWN'):
             waits += 1
             if waits > 6:
-                return stop('lux_page_never_became_readable', page=scene)
+                return lost('lux_page_never_became_readable', scene)
             time.sleep(1.5)
             continue
-        return stop('lux_unexpected_page', page=scene)
+        return lost('lux_unexpected_page', scene)
     return stop('lux_step_bound_reached')
 
 

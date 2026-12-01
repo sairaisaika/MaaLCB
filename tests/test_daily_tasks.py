@@ -152,3 +152,25 @@ def test_enkephalin_becomes_modules_only_when_there_is_enough(monkeypatch, tmp_p
     assert pressed[2][1] == list(pages.CHARGE_MAX)
     assert made['passed'] and made['reason'] == 'modules_assembled' and made['modules'] == 3
     assert '兑换了 3 个模块' in daily_tasks.say(made)
+
+
+def test_inside_an_unfinished_mirror_run_a_daily_does_nothing_and_has_not_failed(monkeypatch, tmp_path):
+    # live 2026-12-01 (pi-20261201-041854): the module exchange found the dungeon's
+    # fusion panel, failed with daily_page_not_recognised, and "after a task fails:
+    # stop" skipped the Mirror task that would have finished the run.
+    import json
+    shop = [('Fuse E.G.O Gift', (786, 131, 348, 47), 1.0), ('Leave', (1628, 958, 142, 34), .99)]
+    for task in ('stamina', 'claim', 'mail'):
+        failed, pressed = play(monkeypatch, tmp_path, task, [('FUSION', shop)])
+        assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised' and pressed == []
+    (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+    for task in ('stamina', 'claim', 'mail'):
+        left, pressed = play(monkeypatch, tmp_path, task, [('FUSION', shop)])
+        assert left['passed'] and left['reason'] == pages.MIRROR_RUN_OPEN and pressed == []
+        assert left['page'] == 'FUSION' and not left['input_sent']
+        assert '没打完的镜牢' in daily_tasks.say(left)
+    assert all(not item['done'] for item in DailyLedger(tmp_path / daily_tasks.LEDGER).summary(
+        dict(rewards=True, stamina=True), NOW)['items'])
+    # From the main screen the same tasks run as always, whatever the run ledger says.
+    low, pressed = play(monkeypatch, tmp_path, 'stamina', [('HOME', BAR + [('15/147', (544, 990, 80, 36), .988)])])
+    assert low['reason'] == 'not_enough_enkephalin_to_assemble'

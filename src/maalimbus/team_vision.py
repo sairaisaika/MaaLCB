@@ -161,8 +161,23 @@ def carries_saved_order(numbers, order, count):
     picked = count[0] if count else 0
     if not numbers or not order or picked <= 0 or picked > len(order):
         return False
+    unread = 0
     for position in range(1, picked + 1):
         card = order[position - 1]
-        if not 1 <= card <= len(numbers) or numbers[card - 1] != position:
+        if not 1 <= card <= len(numbers):
             return False
-    return True
+        if numbers[card - 1] is None:
+            unread += 1
+        elif numbers[card - 1] != position:
+            return False
+    if not unread:
+        return True
+    # One badge that would not read on a full team is still known. Every card of the
+    # order is picked, the game numbers them 1..picked without a repeat, and no other
+    # card carries a number, so the one number nobody shows is on the one card that
+    # was not read. Live pi-20261201-042117 frame-0807: 11/11, ten badges matching the
+    # saved order, the orange "6" of the eleventh unread on three reads in a row over
+    # a card with flames behind it, and the run stopped on floor 4. Two unread badges
+    # could have changed places and prove nothing.
+    return bool(unread == 1 and len(count) == 2 and picked == count[1] == len(order)
+                and all(value is None for card, value in enumerate(numbers, 1) if card not in order))

@@ -18,9 +18,33 @@ Seen by hand on 2026-12-01 (a 1280x720 device read at 1920x1080):
 
 Places without text are boxes in 1920x1080 units and are scaled to the frame.
 """
+import json
 import re
+from pathlib import Path
 
 from .vision import find
+
+#: The Mirror task's own ledger; `active` is the run that was entered and not finished.
+RUN_LEDGER = 'user-run-ledger.json'
+#: What a daily answers when the game stands inside that run: it does nothing this time
+#: and has not failed.
+MIRROR_RUN_OPEN = 'left_for_the_mirror_run_in_progress'
+
+
+def mirror_run_open(config):
+    """Whether the run ledger holds a Mirror run that was entered and not finished.
+
+    Live 2026-12-01: a Mirror task had stopped on floor 2, and the next start of the
+    list began with the module exchange. It stood in the dungeon's shop, knew no way to
+    the main screen, failed, and "after a task fails: stop" then skipped every task
+    after it, the Mirror task that would have finished the run included.
+    """
+    try:
+        active = json.loads((Path(config) / RUN_LEDGER).read_text(encoding='utf-8')).get('active')
+    except (OSError, ValueError, AttributeError):
+        return False
+    return isinstance(active, dict) and bool(active.get('id'))
+
 
 HOME_BANNER = (1420, 285, 400, 140)
 MAIL_ICON = (1650, 160, 56, 56)
