@@ -1257,6 +1257,14 @@ def write_loop_result(directory, result):
     return path
 
 
+#: A task that wrote fewer frames than this is a small one (a daily of a few presses writes
+#: about ten; a Mirror run about 1,400).
+SMALL_TASK_FRAMES = 300
+#: A small task's end does not start the tidy unless the project is over its line by more
+#: than this share of the line (1 GB on the 3 GB line).
+SMALL_TASK_SLACK = 1 / 3
+
+
 def settle_evidence(directory, *, between_runs=False):
     """After a task: the program reclaims its own old diagnostic frames (moved, not deleted).
 
@@ -1282,6 +1290,21 @@ def settle_evidence(directory, *, between_runs=False):
     if not wrote_frames:
         return dict(kind='capture_settle',skipped='the_task_wrote_no_frames',moved=0,moved_bytes=0,
                     over_line=False,archive_notice=False)
+    # The tidy looks at the whole installation and takes minutes. After a small task it
+    # held the task list far longer than the task itself: live 2026-12-01, a 20-second
+    # module exchange (5 presses) was followed by it while "claim rewards" and "collect
+    # mail" waited. A small task leaves its few frames for the next long task's tidy,
+    # unless the project is already well over its line.
+    if not between_runs:
+        try:
+            frames=sum(1 for _ in Path(directory).glob('frame-*.png'))
+            used=workspace.size(capture_retention.roots(ROOT)[0])
+            small=(frames<SMALL_TASK_FRAMES and used<=workspace.BUDGET_BYTES*(1+SMALL_TASK_SLACK))
+        except (OSError,ValueError):
+            small=False
+        if small:
+            return dict(kind='capture_settle',skipped='the_task_wrote_few_frames',frames=frames,moved=0,
+                        moved_bytes=0,used_bytes=used,over_line=used>workspace.BUDGET_BYTES,archive_notice=False)
     try:
         print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
               '正在整理诊断截图（通常两到四分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+

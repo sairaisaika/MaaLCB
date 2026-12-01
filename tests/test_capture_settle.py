@@ -100,14 +100,18 @@ def test_a_headroom_that_is_not_a_size_below_the_line_is_refused(tmp_path, monke
         retention.settle(root, folder, headroom=headroom)
 
 
-def agent_module():
+def agent_module(monkeypatch=None):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
     import recognition
+    if monkeypatch is not None:
+        # These fixtures hold 14 frames; the tests below are about the tidy itself, so
+        # the "small task" rule (fewer than 300 frames: no tidy) is switched off for them.
+        monkeypatch.setattr(recognition, 'SMALL_TASK_FRAMES', 0)
     return recognition
 
 
 def test_the_task_reports_what_was_moved_and_keeps_its_own_outcome(tmp_path, monkeypatch, capsys):
-    recognition = agent_module()
+    recognition = agent_module(monkeypatch)
     root, folder, line = project(tmp_path, monkeypatch, over=50_000)
     monkeypatch.setattr(recognition, 'ROOT', root)
     monkeypatch.setattr(retention, 'SETTLE_HEADROOM', 10_000)
@@ -196,8 +200,34 @@ def test_a_task_that_wrote_no_frame_skips_the_reclaim_and_says_nothing(tmp_path,
     assert capsys.readouterr().out == '' and not (empty / 'storage-settle.json').exists()
 
 
-def test_a_reclaim_that_runs_says_so_before_it_starts(tmp_path, monkeypatch, capsys):
+def test_a_small_task_does_not_start_the_tidy(tmp_path, monkeypatch, capsys):
+    # live 2026-12-01: a 20-second module exchange (16 frames) was followed by the
+    # installation-wide tidy, about a minute and a half, while "claim rewards" and
+    # "collect mail" waited in the list behind it.
     recognition = agent_module()
+    root, folder, line = project(tmp_path, monkeypatch, over=1_000)
+    monkeypatch.setattr(recognition, 'ROOT', root)
+    real = retention.settle
+    monkeypatch.setattr(retention, 'settle', lambda *a, **k: (_ for _ in ()).throw(AssertionError('ran')))
+    summary = recognition.settle_evidence(folder)
+    assert summary['skipped'] == 'the_task_wrote_few_frames' and summary['frames'] == 14
+    assert summary['moved'] == 0 and summary['over_line'] and summary['used_bytes'] == workspace.size(root)
+    assert capsys.readouterr().out == '' and not (folder / 'storage-settle.json').exists()
+    # Between two runs of one Mirror task, and when the project is far over its line
+    # (here: more than a third), the tidy runs however few frames the task wrote.
+    monkeypatch.setattr(retention, 'settle', real)
+    monkeypatch.setattr(retention, 'SETTLE_HEADROOM', 10_000)
+    assert recognition.settle_evidence(folder, between_runs=True)['moved'] == 3
+    root, folder, line = project(tmp_path / 'far', monkeypatch, over=80_000)
+    monkeypatch.setattr(recognition, 'ROOT', root)
+    assert workspace.size(root) > line * (1 + recognition.SMALL_TASK_SLACK)
+    assert recognition.settle_evidence(folder)['moved'] == 3
+    # A task as long as a Mirror run (300 frames and more) is not a small one.
+    assert recognition.SMALL_TASK_FRAMES == 300
+
+
+def test_a_reclaim_that_runs_says_so_before_it_starts(tmp_path, monkeypatch, capsys):
+    recognition = agent_module(monkeypatch)
     root, folder, line = project(tmp_path, monkeypatch, over=50_000)
     monkeypatch.setattr(recognition, 'ROOT', root)
     monkeypatch.setattr(retention, 'SETTLE_HEADROOM', 10_000)
