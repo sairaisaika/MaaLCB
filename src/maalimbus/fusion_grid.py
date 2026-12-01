@@ -260,18 +260,24 @@ def next_cell(cells, loaded, team_keywords):
     """The next gift to load, given the tiers already in the ring, or None.
 
     The list is longer than its window, so the plan is made a gift at a time and the
-    list is scrolled between them (fusion_vision). A tier III starts a fusion only
-    when a second spare tier III is in view with it; otherwise tier II gifts are
-    collected. A gift that cannot lead to one of PATTERNS is never loaded.
+    list is scrolled between them (fusion_vision). The first gift decides the fusion:
+    a tier III starts one only when a second spare tier III is in view with it (two
+    tier III and one more make a IV); otherwise tier II gifts are collected (three
+    make a III). After that only what its pattern still needs is loaded: a III after
+    a II can never finish (live pi-20261130-173854, floor 4: Poise II then Sinking III,
+    with one spare II left in view), so it is not loaded.
     """
     loaded = list(loaded or ())
     choices = spare(cells, team_keywords)
     threes = [c for c in choices if c['tier'] == 3]
-    for cell in sorted(choices, key=lambda c: -c['tier']):
-        tiers = loaded + [cell['tier']]
-        if not _fits(tiers):
-            continue
-        if not loaded and cell['tier'] == 3 and len(threes) < 2:
-            continue
-        return cell
+    twos = [c for c in choices if c['tier'] == 2]
+    if not loaded:
+        wanted = threes if len(threes) >= 2 else twos
+    elif 3 in loaded:
+        wanted = threes if loaded.count(3) < 2 else twos + threes
+    else:
+        wanted = twos
+    for cell in wanted:
+        if _fits(loaded + [cell['tier']]):
+            return cell
     return None

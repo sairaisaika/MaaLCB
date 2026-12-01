@@ -958,7 +958,8 @@ def apply(application_root,directory,expected):
     return current
 
 
-def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,recheck_seconds=0,deadline=None):
+def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,recheck_seconds=0,deadline=None,
+                 stop=None):
     """Retire `files` through the trail; return how many left the project.
 
     `recheck_seconds=0` re-reads every reference before each frame, as every caller did
@@ -968,7 +969,8 @@ def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,r
     that gained a reference inside the interval is moved to the archive, where it stays
     readable under the same path; it is not lost. `deadline` (monotonic seconds) stops
     between frames; what remains keeps its written intent and is finished by a later
-    pass, exactly like an interrupted batch.
+    pass, exactly like an interrupted batch. `stop` (a callable) does the same when it
+    answers true: the user pressed Stop.
     """
     if not files:return 0
     import time
@@ -1003,6 +1005,7 @@ def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,r
     kept=kept_aged=None;read_at=0.0;moved=0
     for row in files:
         if deadline is not None and time.monotonic()>=deadline:break
+        if stop is not None and stop():break
         if guard is not None:guard()
         png=_plain(root/row['path'],root);record=_plain(root/row['record'],root)
         if kept is None or time.monotonic()-read_at>=recheck_seconds:
@@ -1233,7 +1236,31 @@ def trim_archive(archive,days,max_bytes,*,now=None):
     return len(gone),sum(g['bytes'] for g in gone)
 
 
-def settle(application_root,directory,*,headroom=None,recent=8,budget=None,seconds=None):
+def _plan_unless_stopped(stop,*args,**kwargs):
+    """`_plan`, or None when `stop` answers true while it is still working.
+
+    Planning reads and hashes but writes nothing, and takes one to three minutes on a
+    real installation (134 s profiled 2026-11-30 for a 4.8 GB project). It runs on a
+    helper thread so a pressed Stop is answered within half a second; a plan nobody
+    waits for is simply dropped.
+    """
+    if stop is None:return _plan(*args,**kwargs)
+    import contextvars,threading
+    box={}
+    context=contextvars.copy_context()      # verified_reads() is a context variable
+    def work():
+        try:box['plan']=context.run(_plan,*args,**kwargs)
+        except BaseException as error:box['error']=error
+    thread=threading.Thread(target=work,name='capture-settle-plan',daemon=True)
+    thread.start()
+    while thread.is_alive():
+        thread.join(.5)
+        if thread.is_alive() and stop():return None
+    if 'error' in box:raise box['error']
+    return box['plan']
+
+
+def settle(application_root,directory,*,headroom=None,recent=8,budget=None,seconds=None,stop=None):
     """End-of-task reclaim: move out of the project what the retention rule already allows.
 
     `reserve` serves an offline allocation. A live task checks free disk space and
@@ -1248,6 +1275,10 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
     target is still applied, because moving some frames out is progress. "Could not
     reach the target" is reported in the summary, never raised. The moving phase is
     bounded by `seconds`; frames it did not reach are reported as `left`.
+
+    `stop` is a callable that answers true once the user pressed Stop. The plan is
+    then dropped, or the move ends after the frame in hand, and the summary says
+    `interrupted`: on 2026-11-30 a pressed Stop waited four minutes for this pass.
     """
     import time
     from .native_image_archive import verified_reads
@@ -1283,16 +1314,23 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
         return dict(summary,skipped='nothing_new_to_reclaim',after_bytes=used,reached=False,
                     over_line=used>line,archive_notice=False)
     files=None
+    if stop is not None and stop():
+        return dict(summary,skipped='stop_requested',interrupted=True,after_bytes=used,reached=False,
+                    over_line=used>line,archive_notice=False)
     if used>target:
         with verified_reads():
-            current=_plan(application_root,directory,0,recent=recent,budget=target)
+            current=_plan_unless_stopped(stop,application_root,directory,0,recent=recent,budget=target)
+            if current is None:
+                return dict(summary,skipped='stop_requested',interrupted=True,after_bytes=used,reached=False,
+                            over_line=used>line,archive_notice=False)
             files=current['files']
             if files:
                 moved=_delete_rows(root,Path(current['directory']),files,current['manifest_reservation'],
                                    budget=max(target,used),recheck_seconds=SETTLE_RECHECK_SECONDS,
-                                   deadline=time.monotonic()+seconds)
+                                   deadline=time.monotonic()+seconds,stop=stop)
                 summary.update(moved=moved,moved_bytes=sum(row['bytes'] for row in files[:moved]),
                                left=len(files)-moved)
+                if moved<len(files) and stop is not None and stop():summary['interrupted']=True
         used=workspace.size(root)
         _SETTLE_STATE[str(root)]=dict(aged=sorted(_aged_runs(runtimes,Path(directory).resolve())),
                                       used_bytes=used,fruitless=not files)

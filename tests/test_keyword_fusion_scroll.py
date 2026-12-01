@@ -106,8 +106,14 @@ def test_only_gifts_that_can_still_make_a_higher_tier_are_loaded():
     assert fusion_grid.next_cell(cells, [2, 2], TEAM)['tier'] == 2
     pair = cells + [loose(3, 'Rupture')]
     assert fusion_grid.next_cell(pair, [], TEAM)['tier'] == 3
-    assert fusion_grid.next_cell(pair, [3, 3], TEAM)['tier'] == 3
+    assert fusion_grid.next_cell(pair, [3, 3], TEAM)['tier'] == 2      # the cheaper gift completes a IV
     assert fusion_grid.next_cell([loose(2, 'Poise')], [3, 2], TEAM) is None
+    # After a tier II only tier II gifts go in (live floor 4 shop: a III was loaded after a II).
+    assert fusion_grid.next_cell([loose(3, 'Sinking'), loose(2, 'Sinking')], [2], TEAM)['tier'] == 2
+    assert fusion_grid.next_cell([loose(3, 'Sinking')], [2], TEAM) is None
+    assert fusion_grid.next_cell([loose(2, 'Sinking'), loose(3, 'Bleed')], [3], TEAM)['tier'] == 3
+    assert fusion_grid.next_cell([loose(2, 'Sinking')], [3], TEAM) is None
+    assert fusion_grid.next_cell([loose(2, 'Sinking'), loose(3, 'Bleed')], [3, 3], TEAM)['tier'] == 2
     assert fusion_grid.next_cell([loose(1, 'Bleed')], [], TEAM) is None
     assert fusion_grid.next_cell([loose(2, 'Bleed', selected=True)], [], TEAM) is None
     assert fusion_grid.next_cell([loose(2, 'Charge'), loose(2, 'none'), loose(2, None)], [], TEAM) is None
@@ -171,3 +177,27 @@ def test_the_description_header_is_known_with_a_zero_for_its_o():
     for printed in ('E.G.O GIFT', 'E.G.0 GIFT', 'E.G.OGIFT', 'EGO GIFT'):
         assert re.match(TOOLTIP, printed, re.I), printed
     assert not re.match(TOOLTIP, 'E.G.O Gifts Owned', re.I)
+
+
+def test_a_listed_recipe_is_fused_on_its_outline_and_filled_ring_without_a_percentage():
+    # Live pi-20261130-173854 frame-1026/1027 (floor 5): a tier IV recipe under "Fusion
+    # Available". One tap loaded it: two materials in the ring, the entry outlined, and
+    # the forecast read "IV Guaranteed" with a dash, no "100%". The old rule waited for
+    # the percentage, tapped again (which unloaded it) and gave up.
+    listed = dict(reading([]), available=[972, 395, 90, 90])
+    memory = dict(keyword_fusion=True, team_keywords=TEAM)
+    tap = next_input('FUSION', dict(listed, entry_selected=False), memory, ['BURN'])
+    assert tap['reason'] == 'loading_the_recipe_the_game_lists_as_available'
+    fuse = next_input('FUSION', dict(listed, entry_selected=True, ring=2), memory, ['BURN'])
+    assert fuse['reason'] == 'the_listed_recipe_is_outlined_and_its_materials_are_in_the_ring'
+    assert fuse['target'] == listed['fuse'] and memory['armed']
+    confirm = next_input('FUSION_CONFIRM', dict(confirm=[1100, 800, 100, 40], cancel=[700, 800, 100, 40]), memory, ['BURN'])
+    assert confirm['reason'] == 'confirming_the_recipe_fusion_whose_forecast_read_100_percent'
+    # An outline alone, or a filled ring alone, is not a loaded recipe.
+    for partial in (dict(entry_selected=True, ring=1), dict(entry_selected=False, ring=2)):
+        again = next_input('FUSION', dict(listed, **partial), dict(keyword_fusion=True, team_keywords=TEAM), ['BURN'])
+        assert again['reason'] == 'loading_the_recipe_the_game_lists_as_available'
+    # A ticked Wishmaking box still stops it.
+    wish = next_input('FUSION', dict(listed, entry_selected=True, ring=2, wish_empty=False),
+                      dict(keyword_fusion=True, team_keywords=TEAM), ['BURN'])
+    assert wish['reason'] == 'wishmaking_box_not_seen_empty_so_fuse_is_not_pressed'

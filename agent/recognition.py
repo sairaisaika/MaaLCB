@@ -1188,9 +1188,33 @@ def loop_store(settings, journal):
     return store, run_id
 
 
+#: The tasker of the task now running, so its ending can tell a stop the user pressed
+#: from a failure (MainTaskAction._run sets it).
+_STOP = {'tasker': None}
+
+
+def stop_requested():
+    """Whether the user pressed Stop on the running task list (Maa's own stopping flag).
+
+    A pressed Stop makes every page read come back empty, so the loop ended with
+    the_page_read_did_not_come_back_inside_its_window and the log said the task had
+    failed; then the end-of-task tidy held the list for minutes (2026-11-30: the user
+    saw a finished Mirror run "fail" and not stop). Unknown counts as not requested.
+    """
+    tasker = _STOP.get('tasker')
+    try:
+        return bool(tasker is not None and tasker.stopping)
+    except Exception:
+        return False
+
+
 def write_loop_result(directory, result):
     """Write one run's summary next to its evidence and return the path."""
     path = Path(directory) / 'agent-result.json'
+    if not result.get('passed') and stop_requested():
+        # The reason the loop recorded stays as it is; the result also says who ended it.
+        result = dict(result, stopped_on_request=True,
+                      user_message='按你的停止请求停下，不是任务失败')
     from maalimbus.evidence_capacity import EvidenceCapacity
     capacity = EvidenceCapacity(ROOT)
     try:
@@ -1221,7 +1245,8 @@ def write_loop_result(directory, result):
             counts=('已记录点击='+str(result.get('clicks_sent',0))+
                     '; 原生请求尝试='+str(result.get('native_input_attempts'))+'; 状态=未确认')
         context = event_log.stop_context(result) if not result.get('passed') else ''
-        print('MaaLimbus '+('进度已验证' if result.get('passed') else '已停止')+
+        print('MaaLimbus '+('进度已验证' if result.get('passed') else
+                            '已停下' if result.get('stopped_on_request') else '已停止')+
               ': '+str(result.get('user_message') or result.get('reason') or result.get('error') or '原因未记录')+
               ('；'+context if context else '')+
               '; '+str(result.get('error') or '')+
@@ -1259,13 +1284,15 @@ def settle_evidence(directory, *, between_runs=False):
                     over_line=False,archive_notice=False)
     try:
         print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
-              '正在整理诊断截图（最多约两分钟，没有新东西可移时几秒）'+
+              '正在整理诊断截图（通常两到四分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+
               ('。' if between_runs else '，整理完才交还任务列表。'),flush=True)
     except (OSError,UnicodeError):
         pass
     started=clock.monotonic()
     try:
-        summary=capture_retention.settle(ROOT,directory)
+        summary=capture_retention.settle(ROOT,directory,stop=stop_requested)
+        if summary.get('interrupted'):
+            print('MaaLimbus 已按停止请求中断整理；剩下的留到下次任务结束时继续。',flush=True)
         if summary.get('skipped'):return summary
         summary['seconds']=round(clock.monotonic()-started,1)
         from maalimbus.documents import write_document
@@ -1333,6 +1360,12 @@ def finish_task(directory, task):
     """
     from maalimbus import capture_retention
     if Path(directory).resolve().parent not in capture_retention.roots(ROOT)[1]:return None
+    if stop_requested():
+        # Stop was pressed: hand the list back now. The frames are tidied at the end of
+        # the next task (or between its runs); nothing is lost by waiting.
+        try:print('MaaLimbus 已按停止请求结束本任务；诊断截图留到下次任务结束时再整理。',flush=True)
+        except (OSError,UnicodeError):pass
+        return record_history(directory,task,None)
     storage=settle_evidence(directory)
     return record_history(directory,task,storage)
 
@@ -1727,6 +1760,7 @@ class MainTaskAction(CustomAction):
         directory=loop_directory(params)
         journal=Journal(directory)
         self.recognition.journal=journal
+        _STOP['tasker']=getattr(context,'tasker',None)
         failed=_TASK_LIST['failed']
         if failed and task_failure_policy(getattr(context,'get_node_data',lambda name:{}))=='stop':
             # The user's setting "after a task fails: stop": nothing later in this list

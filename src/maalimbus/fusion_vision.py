@@ -114,9 +114,12 @@ def read_panel(records, size, image=None):
     fuse = find(records, FUSE, (.58, .76, .68, .86), size, .85)
     close = find(records, r'Close$', (.33, .76, .45, .86), size, .8)
     grid = ring = None
+    entry_selected = False
     if image is not None:
         from . import fusion_grid
         grid, ring = fusion_grid.read(image, size), fusion_grid.ring_loaded(image, size)
+        if entry is not None:
+            entry_selected = fusion_grid.selected_of(image, entry[0] + entry[2] // 2, entry[1] + entry[3] // 2, size)
     title = find(records, TITLE, (.38, .09, .62, .19), size, .85)
     return dict(
         grid=grid, ring=ring,
@@ -128,6 +131,8 @@ def read_panel(records, size, image=None):
         scroll=[_scale(SCROLL_FROM, size), _scale(SCROLL_TO, size)],
         keyword_needed=bool(find(records, r'^Select a Keyword\.?$', (.55, .48, .80, .59), size, .8)),
         available=entry, forecast=forecast, wish_empty=wish_empty(image, size),
+        # The listed recipe wears the orange outline once its materials are in the ring.
+        entry_selected=entry_selected,
         centre=_scale(CENTRE, size),
         fuse=_box(fuse[0]) if len(fuse) == 1 else None,
         close=_box(close[0]) if len(close) == 1 else None)
@@ -279,6 +284,22 @@ def next_input(name, reading, memory, keywords):
     keyword_step = _keyword_fusion(reading, memory, leave)
     if keyword_step is not None:
         return keyword_step
+    if (reading['forecast'] is None and reading['available'] is not None
+            and reading.get('entry_selected') and (reading.get('ring') or 0) >= 2):
+        # A loaded recipe can print no percentage at all: "IV Guaranteed" and a dash
+        # where the keyword's chance would be (live pi-20261130-173854 frame-1027, a
+        # tier IV recipe on floor 5). Waiting for "100%" tapped the entry a second
+        # time, which took the materials out again, and the recipe was left unfused.
+        # The game's own listing, its outline and the filled ring are the proof.
+        if not reading['wish_empty']:
+            return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
+        if reading['fuse'] is None:
+            return dict(action='refuse', reason='fusion_fuse_button_not_read')
+        memory['armed'] = True
+        memory['entry_clicks'] = 0
+        return dict(action='click', target=reading['fuse'],
+                    reason='the_listed_recipe_is_outlined_and_its_materials_are_in_the_ring',
+                    expect=('FUSION_CONFIRM', 'FUSION'))
     if reading['forecast'] is not None:
         if reading['forecast'] != 100.0:
             # Gifts are loaded that no recipe guarantees. Not ours to spend.
