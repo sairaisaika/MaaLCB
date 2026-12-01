@@ -98,7 +98,8 @@ def test_the_interface_does_not_offer_what_the_program_cannot_do():
     data = interface()
     for option in ('mirror_gift_search',):
         assert option not in data['option'] and option not in data['global_option']
-    assert 'stamina' not in [task['name'] for task in data['task']]
+    # The stamina task came back on 2026-12-01 with a function (daily_tasks.assemble_modules).
+    assert 'stamina' in [task['name'] for task in data['task']]
     assert [case['name'] for case in data['option']['mirror_shop_policy']['cases']] == ['saved', 'manual']
     update = [section for section in data['setting'] if section['name'] == 'software_update']
     assert update and update[0]['option'] == ['software_auto_update', 'software_update_channel']
@@ -106,7 +107,7 @@ def test_the_interface_does_not_offer_what_the_program_cannot_do():
     labels = json.loads((ROOT / 'assets/i18n/zh_cn.json').read_text(encoding='utf-8'))
     # 2026-12-01: the two Luxcavation tasks now play a stage; until a live clear by the
     # installed build is on record they are marked as on trial, not as finished.
-    for key in ('main_experience', 'main_thread'):
+    for key in ('main_experience', 'main_thread', 'main_stamina', 'main_claim', 'main_mail'):
         assert '试验中' in labels[key]
     for key in ('windows_window', 'windows_background', 'windows_front'):
         assert '未验收' in labels[key] and '推荐' not in labels[key]

@@ -145,6 +145,10 @@ OUTCOME_RULES = (
     # A Luxcavation daily ended as asked: the stage was cleared, or the day already
     # held its clear and nothing was pressed (lux_run.py).
     r'^lux_(stage_cleared|done_today)$',
+    # The small dailies ended as asked (daily_tasks.py): something was claimed or
+    # assembled, or there was nothing to do.
+    r'^(pass_rewards_claimed|nothing_to_claim_on_the_pass|mail_claimed|no_mail_in_storage|modules_assembled)$',
+    r'^not_enough_enkephalin_to_assemble$',
 )
 
 _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)

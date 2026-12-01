@@ -2030,6 +2030,15 @@ class MainTaskAction(CustomAction):
                         elif result.get('passed'):
                             print('MaaLimbus %s已通关一次，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
                     except (OSError,UnicodeError):pass
+                elif task in ('claim','mail','stamina'):
+                    # The small dailies: season pass rewards, mail, Enkephalin into modules.
+                    from maalimbus import daily_tasks
+                    device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
+                                               deadline=time.monotonic()+daily_tasks.SECONDS+30)
+                    result=daily_tasks.RUNNERS[task](data_directory(ROOT),directory,observer,device,journal,
+                                                     now=datetime.now(timezone.utc))
+                    try:print('MaaLimbus '+daily_tasks.say(result),flush=True)
+                    except (OSError,UnicodeError):pass
                 else:
                     record=runner.observe(observer,time.monotonic()+30)
                     result=dict(passed=False,reason='task_page_policy_not_implemented',task=task,

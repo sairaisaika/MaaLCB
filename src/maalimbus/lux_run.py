@@ -88,10 +88,19 @@ def choose(texts, size, task):
 
 
 def won(result):
-    """Whether the loop's result shows the Victory page was reached and the list came back."""
+    """Whether the loop's result shows the Victory page was reached and the list came back.
+
+    The loop's last step is the handoff on the stage list (`stopped` is
+    stop_page_reached). A run whose every step passed reports the reason
+    window_steps_passed, not that step's own reason: live pi-20261201-022339 won its
+    Thread stage, came back to the list and was not booked because only the reason was
+    looked at.
+    """
     steps = (result or {}).get('steps') or []
-    return ((result or {}).get('reason') == 'stop_page_reached'
-            and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
+    last = steps[-1] if steps else {}
+    back = ((result or {}).get('reason') == 'stop_page_reached'
+            or last.get('stopped') == 'stop_page_reached' or last.get('handoff') is True)
+    return bool(back and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
 
 
 def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1):

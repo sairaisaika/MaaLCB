@@ -1,0 +1,154 @@
+"""The small dailies: what each presses on each page.
+
+The pages were walked by hand on 2026-12-01 and are retyped here from the OCR of that
+day's screenshots: the main screen, the season pass (Pass Missions with two lit rows,
+then the Battle Pass tab with "Claim All", then "Rewards Acquired"), the mailbox with
+no mail, and Charge Enkephalin with too little Enkephalin. The lit rows are drawn.
+"""
+from datetime import datetime, timezone
+
+import numpy as np
+
+from maalimbus import daily_pages as pages
+from maalimbus import daily_tasks, runner
+from maalimbus.daily_ledger import DailyLedger
+from maalimbus.vision import Text
+
+SIZE = (1920, 1080)
+NOW = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
+BAR = [('Window', (1188, 968, 92, 32), .998), ('Sinners', (1308, 968, 90, 28), .999), ('Drive', (1438, 968, 68, 28), .996),
+       ('Inventory', (910, 1004, 110, 22), .999), ('LUNACY', (800, 950, 64, 28), .99)]
+MAIN = BAR + [('23/147', (542, 990, 82, 36), .988), ('Copy', (404, 196, 76, 42), .999)]
+PASS = [('Battle Pass', (264, 63, 174, 40), 1.0), ('Pass Missions', (470, 71, 174, 26), .999),
+        ('Pass Level', (1362, 815, 100, 28), .98), ('287', (1372, 843, 86, 64), .999)]
+MISSIONS = PASS + [('Assemble 1 Enkephalin Module(', (624, 301, 366, 28), .976), ('CLEAR', (894, 305, 164, 94), .995),
+                   ('Clear EXP Luxcavation 1 time(s)', (622, 434, 364, 28), .977),
+                   ('Clear Thread Luxcavation 1 time(s)', (622, 565, 396, 28), .981),
+                   ('Defeat10 enemies', (616, 823, 226, 36), .997)]
+BATTLE_PASS = PASS + [('119', (402, 271, 66, 62), 1.0), ('120', (672, 273, 70, 58), 1.0), ('EX', (1000, 277, 46, 48), 1.0)]
+CLAIM_ALL = ('Claim All', (1194, 867, 112, 34), .999)
+ACQUIRED = PASS + [('Rewards Acquired', (800, 353, 318, 40), 1.0), ('Confirm', (910, 688, 132, 36), .999)]
+MAILBOX = MAIN + [('Mailbox', (886, 160, 148, 42), 1.0), ('History', (418, 808, 106, 33), 1.0),
+                  ('Close', (1122, 808, 84, 35), .999), ('Claim All', (1392, 810, 124, 33), .999)]
+NO_MAIL = ('No mail in storage.', (766, 498, 384, 53), .975)
+CHARGE = MAIN + [('Charge Enkephalin', (796, 152, 326, 52), 1.0), ('Modules', (704, 319, 104, 34), 1.0),
+                 ('Use Lunacy', (896, 319, 122, 32), .999), ('× Cancel', (710, 782, 144, 35), .928),
+                 ('Confirm', (1110, 784, 112, 33), 1.0)]
+INSUFFICIENT = ('Insufficient Enkephalin.', (824, 720, 268, 26), 1.0)
+
+
+def texts(rows):
+    return [Text(*row) for row in rows]
+
+
+def lit(*rows):
+    """A frame whose given mission rows (0-4) are lit: brown fill inside a bright orange frame."""
+    image = np.zeros((1080, 1920, 3), np.uint8)
+    for row in rows:
+        y = pages.ROW_CENTRES[row]
+        image[y - 57:y + 57, 518:1050] = (20, 150, 255)       # bright orange (BGR)
+        image[y - 44:y + 44, 560:1010] = (30, 60, 100)        # the brown fill
+    return image
+
+
+class Journal:
+    def __init__(self):
+        self.rows = []
+
+    def record(self, event, **fields):
+        self.rows.append((event, fields))
+
+
+def play(monkeypatch, tmp_path, task, script):
+    """Run a task over `script`: a list of (scene, rows, image) pages, advanced by each press."""
+    queue = list(script)
+    pressed = []
+
+    def page():
+        scene, rows, *rest = queue[0]
+        return dict(scene=scene, size=list(SIZE), ocr=[dict(text=t, box=list(b), score=s) for t, b, s in rows])
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: page())
+
+    def click(device, observer, box, label=None, **kw):
+        pressed.append((label.replace('daily_', ''), list(box)))
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=page())
+    monkeypatch.setattr(runner, 'one_shot_click', click)
+    monkeypatch.setattr(daily_tasks.time, 'sleep', lambda seconds: None)
+    monkeypatch.setattr(daily_tasks.Walk, 'image', lambda self: (queue[0][2] if len(queue[0]) > 2 else lit()))
+    folder = tmp_path / 'pi-test'
+    folder.mkdir(exist_ok=True)
+    result = daily_tasks.RUNNERS[task](tmp_path, folder, None, None, Journal(), now=NOW)
+    return result, pressed
+
+
+def test_the_pages_are_read_from_their_own_captions():
+    assert pages.main_bar(texts(MAIN), SIZE) and pages.enkephalin(texts(MAIN), SIZE)[:2] == (23, 147)
+    assert pages.season_pass(texts(MISSIONS), SIZE) and pages.missions_shown(texts(MISSIONS), SIZE)
+    assert not pages.missions_shown(texts(BATTLE_PASS), SIZE) and pages.claim_all(texts(BATTLE_PASS), SIZE) is None
+    assert pages.claim_all(texts(BATTLE_PASS + [CLAIM_ALL]), SIZE) == [1194, 867, 112, 34]
+    assert pages.popup(texts(ACQUIRED), SIZE) == dict(kind='rewards_acquired', confirm=[910, 688, 132, 36])
+    assert pages.mailbox(texts(MAILBOX + [NO_MAIL]), SIZE)['empty'] and not pages.mailbox(texts(MAILBOX), SIZE)['empty']
+    assert pages.charge(texts(CHARGE + [INSUFFICIENT]), SIZE)['insufficient']
+    assert pages.season_pass(texts(MAIN), SIZE) is None and pages.mailbox(texts(MAIN), SIZE) is None
+
+
+def test_only_lit_mission_rows_are_claimable():
+    assert pages.claimable_rows(lit(), SIZE) == []
+    assert pages.claimable_rows(lit(1, 2), SIZE) == [[600, 425, 380, 80], [600, 556, 380, 80]]
+    dim = np.zeros((1080, 1920, 3), np.uint8)
+    dim[465 - 57:465 + 57, 518:1050] = (10, 60, 90)            # an unfinished row's dark frame
+    assert pages.claimable_rows(dim, SIZE) == []
+
+
+def test_claiming_presses_the_lit_rows_then_claim_all_then_leaves(monkeypatch, tmp_path):
+    result, pressed = play(monkeypatch, tmp_path, 'claim', [
+        ('HOME', MAIN), ('UNKNOWN', BATTLE_PASS + [CLAIM_ALL]), ('UNKNOWN', MISSIONS, lit(1, 2)),
+        ('UNKNOWN', MISSIONS, lit(1, 2)), ('UNKNOWN', MISSIONS, lit(2)), ('UNKNOWN', MISSIONS, lit()),
+        ('UNKNOWN', MISSIONS, lit()), ('UNKNOWN', MISSIONS, lit()),
+        ('UNKNOWN', BATTLE_PASS + [CLAIM_ALL]), ('UNKNOWN', ACQUIRED), ('UNKNOWN', BATTLE_PASS), ('HOME', MAIN)])
+    labels = [label for label, _ in pressed]
+    assert labels == ['season_pass_banner', 'missions_tab', 'missions_daily', 'mission_row', 'mission_row',
+                      'missions_weekly', 'missions_seasonal', 'battle_pass_tab', 'battle_pass_claim_all',
+                      'confirm_rewards_acquired', 'pass_back']
+    assert pressed[0][1] == list(pages.HOME_BANNER) and pressed[3][1] == [600, 425, 380, 80]
+    assert result['passed'] and result['reason'] == 'pass_rewards_claimed'
+    assert result['claimed'] == dict(missions=2, battle_pass=1, confirms=1)
+    assert DailyLedger(tmp_path / daily_tasks.LEDGER).summary(dict(rewards=True), NOW)['items'][0]['done'] == 1
+    assert '任务 2 条' in daily_tasks.say(result)
+
+
+def test_nothing_to_claim_is_a_pass_and_a_row_that_stays_lit_stops(monkeypatch, tmp_path):
+    nothing, pressed = play(monkeypatch, tmp_path, 'claim', [
+        ('HOME', MAIN), ('UNKNOWN', BATTLE_PASS), ('UNKNOWN', MISSIONS), ('UNKNOWN', MISSIONS), ('UNKNOWN', MISSIONS),
+        ('UNKNOWN', MISSIONS), ('UNKNOWN', BATTLE_PASS), ('HOME', MAIN)])
+    assert nothing['passed'] and nothing['reason'] == 'nothing_to_claim_on_the_pass'
+    assert [label for label, _ in pressed][-1] == 'pass_back'
+    stuck, _ = play(monkeypatch, tmp_path, 'claim', [('UNKNOWN', MISSIONS, lit(1))] * 8)
+    assert not stuck['passed'] and stuck['reason'] == 'a_lit_mission_row_stayed_lit_after_two_presses'
+
+
+def test_mail_is_claimed_when_there_is_some_and_the_box_is_closed(monkeypatch, tmp_path):
+    empty, pressed = play(monkeypatch, tmp_path, 'mail', [('HOME', MAIN), ('HOME', MAILBOX + [NO_MAIL]), ('HOME', MAIN)])
+    assert [label for label, _ in pressed] == ['mail_icon', 'mail_close']
+    assert empty['passed'] and empty['reason'] == 'no_mail_in_storage' and pressed[0][1] == list(pages.MAIL_ICON)
+    some, pressed = play(monkeypatch, tmp_path, 'mail', [
+        ('HOME', MAIN), ('HOME', MAILBOX), ('HOME', ACQUIRED), ('HOME', MAILBOX + [NO_MAIL]), ('HOME', MAIN)])
+    assert [label for label, _ in pressed] == ['mail_icon', 'mail_claim_all', 'confirm_rewards_acquired', 'mail_close']
+    assert some['passed'] and some['reason'] == 'mail_claimed'
+
+
+def test_enkephalin_becomes_modules_only_when_there_is_enough(monkeypatch, tmp_path):
+    few = BAR + [('15/147', (544, 990, 80, 36), .988)]
+    low, pressed = play(monkeypatch, tmp_path, 'stamina', [('HOME', few)])
+    assert low['passed'] and low['reason'] == 'not_enough_enkephalin_to_assemble' and pressed == []
+    rich = BAR + [('63/147', (542, 990, 82, 36), .988)]
+    spent = BAR + [('3/147', (542, 990, 82, 36), .988)]
+    made, pressed = play(monkeypatch, tmp_path, 'stamina', [
+        ('DRIVE', rich), ('DRIVE', rich + CHARGE[len(MAIN):]), ('DRIVE', rich + CHARGE[len(MAIN):]),
+        ('DRIVE', rich + CHARGE[len(MAIN):]), ('DRIVE', spent)])
+    assert [label for label, _ in pressed] == ['enkephalin_bar', 'charge_modules_tab', 'charge_most', 'charge_confirm']
+    assert pressed[2][1] == list(pages.CHARGE_MAX)
+    assert made['passed'] and made['reason'] == 'modules_assembled' and made['modules'] == 3
+    assert '兑换了 3 个模块' in daily_tasks.say(made)

@@ -4143,5 +4143,27 @@
       "free_only": false
     },
     "next": []
+  },
+  "ClaimTask": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "limbus_main_task",
+    "custom_action_param": {
+      "task": "claim"
+    },
+    "timeout": 90000,
+    "next": [],
+    "on_error": []
+  },
+  "MailTask": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "limbus_main_task",
+    "custom_action_param": {
+      "task": "mail"
+    },
+    "timeout": 90000,
+    "next": [],
+    "on_error": []
   }
 }

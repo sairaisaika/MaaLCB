@@ -23,10 +23,13 @@ def isolate_fake_dispatch_controller_lease(tmp_path,monkeypatch):
 
 def test_the_task_list_offers_what_has_a_function_and_no_diagnostic_entry():
     # The stamina task only took one screenshot and returned "not implemented"; it left the
-    # list on 2026-11-23 and comes back when it does something. The agent still knows the name.
+    # list on 2026-11-23 and came back on 2026-12-01 when it started assembling modules.
+    # The same day "claim Mirror reward" became "claim rewards" (the season pass) and
+    # mail got its own task; the Mirror payout is claimed by the Mirror task itself, and
+    # the agent still knows the old name "rewards".
     pi=json.loads((ROOT/'assets/interface.json').read_text(encoding='utf-8'))
-    assert [t['name'] for t in pi['task']]==['open_game','mirror_loop','experience','thread','rewards','read_team_order',
-                                            'detect_emulator','close_game','close_emulator']
+    assert [t['name'] for t in pi['task']]==['open_game','mirror_loop','experience','thread','stamina','claim','mail',
+                                            'read_team_order','detect_emulator','close_game','close_emulator']
     assert all(not t['default_check'] for t in pi['task'])
     nodes=json.loads((ROOT/'assets/resource/base/pipeline/mirror.json').read_text(encoding='utf-8'))
     assert all(nodes[t['entry']]['custom_action']=='limbus_main_task' for t in pi['task'])
@@ -45,16 +48,23 @@ def test_lux_default_edits_preserve_active_mirror_scope(tmp_path):
     assert p.path.read_bytes()==before
 
 
-def test_unimplemented_task_captures_evidence_and_returns_failure_without_input(tmp_path,monkeypatch):
+@pytest.mark.parametrize('task',['stamina','claim','mail'])
+def test_the_small_dailies_are_dispatched_to_their_own_walk(tmp_path,monkeypatch,task):
+    from maalimbus import daily_tasks
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
-    monkeypatch.setattr(recognition.runner,'observe',lambda *args:dict(scene='STAR_GRACES',frame='actual-frame',input_sent=False))
+    device=object();seen=[]
+    monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:device)
+    def walk(config,directory,observer,received,journal,*,now):
+        assert received is device and now.tzinfo is not None
+        seen.append((config,directory))
+        return dict(task=task,passed=True,reason='not_enough_enkephalin_to_assemble',input_sent=False,clicks_sent=0)
+    monkeypatch.setitem(daily_tasks.RUNNERS,task,walk)
     action=recognition.MainTaskAction(SimpleNamespace(callback_failure=None,journal=None))
     context=SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace()))
-    args=SimpleNamespace(custom_action_param=json.dumps(dict(task='stamina',directory=str(tmp_path))),node_name='StaminaTask')
-    assert not action.run(context,args)
+    args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='DailyTask')
+    assert action.run(context,args) and seen==[(tmp_path,tmp_path)]
     result=read_json(tmp_path/'agent-result.json')
-    assert result['reason']=='task_page_policy_not_implemented' and not result['input_sent']
-    assert not result['verified_clear'] and result['observation']['scene']=='STAR_GRACES'
+    assert result['passed'] and not result['input_sent']
 
 
 @pytest.mark.parametrize('task',['experience','thread'])

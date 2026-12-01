@@ -85,6 +85,13 @@ def test_a_fight_that_was_not_won_books_nothing_and_counts_as_a_failure(monkeypa
     assert not result['passed'] and result['reason'] == 'battle_progress_stalled'
     assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 1
     assert DailyLedger(tmp_path / lux_run.LEDGER).summary({'experience': 1}, NOW)['items'][0]['failed'] == 1
+    # What the live loop returned for a won stage (pi-20261201-022339): every step passed,
+    # so the reason is window_steps_passed and the handoff is on the last step.
+    live = dict(reason='window_steps_passed', passed=True, steps=[
+        dict(page_before='BATTLE_HUD'), dict(page_before='BATTLE_VICTORY'),
+        dict(page_before='BATTLE_VICTORY', stopped='stop_page_reached', handoff=True, page_after='LUXCAVATION')])
+    assert lux_run.won(live)
+    assert not lux_run.won(dict(reason='window_steps_passed', passed=True, steps=[dict(page_before='BATTLE_VICTORY')]))
     # The list coming back without a Victory page is not a clear either.
     assert not lux_run.won(dict(reason='stop_page_reached', steps=[dict(page_before='BATTLE_HUD')]))
 

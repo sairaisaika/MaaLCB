@@ -6310,6 +6310,79 @@
         "python -m pytest -q tests/test_lux_run.py tests/test_lux_pages.py"
       ],
       "boundary": "只打一场并只在确认过胜利页后记账；战斗本身由镜牢循环的战斗处理完成（无局账本，单独的部署记录）；Skip Battle 和每天多次尚未实现；模块不够时不进关。"
+    },
+    {
+      "id": "small-dailies",
+      "title": "小日常：领取通行证奖励、领邮件、体力兑换模块 / season pass rewards, mail, Enkephalin into modules",
+      "aliases": [
+        "领取奖励",
+        "领取邮件",
+        "体力兑换",
+        "通行证",
+        "Battle Pass",
+        "Pass Missions",
+        "Claim All",
+        "Mailbox",
+        "Charge Enkephalin",
+        "Rewards Acquired",
+        "pass_rewards_claimed",
+        "nothing_to_claim_on_the_pass",
+        "mail_claimed",
+        "no_mail_in_storage",
+        "modules_assembled",
+        "not_enough_enkephalin_to_assemble",
+        "a_lit_mission_row_stayed_lit_after_two_presses",
+        "daily_page_not_recognised",
+        "daily_step_bound_reached",
+        "claim",
+        "mail",
+        "stamina"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "claim_rewards"
+        },
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "collect_mail"
+        },
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "assemble_modules"
+        },
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "Walk"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "claimable_rows"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "season_pass"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "mailbox"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "charge"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
+        "docs/wiki/en_us/9-execution-plan.md#public-goal"
+      ],
+      "tests": [
+        "tests/test_daily_tasks.py"
+      ],
+      "checks": [
+        "python -m pytest -q tests/test_daily_tasks.py"
+      ],
+      "boundary": "只点页面自己印出的控件和几个按位置找的入口（横幅、信封、返回箭头、最多按钮）；不花脑啡肽以外的东西；镜牢通关奖励不在这里领。任务列表多于五行需要滚动的情况尚未处理。"
     }
   ]
 }
