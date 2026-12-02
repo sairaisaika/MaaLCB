@@ -6397,6 +6397,57 @@
         "python -m pytest -q tests/test_daily_tasks.py"
       ],
       "boundary": "只点页面自己印出的控件和几个按位置找的入口（横幅、信封、返回箭头、最多按钮）；不花脑啡肽以外的东西；镜牢通关奖励不在这里领。任务列表多于五行需要滚动的情况尚未处理。"
+    },
+    {
+      "id": "storage-tidy-switches",
+      "title": "存储设置的两个勾选：更勤快地清理截图 / 运行日志；旧运行日志归档 / the two Storage switches and run-log retention",
+      "aliases": [
+        "自动清理运行日志",
+        "自动清理截图",
+        "更勤快地清理",
+        "evidence_capture_eager",
+        "evidence_logs_eager",
+        "log-moves.jsonl",
+        "log_retention",
+        "运行日志整理",
+        "已归档旧的运行日志",
+        "storage_switch",
+        ".log-tidy"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/log_retention.py",
+          "symbol": "tidy"
+        },
+        {
+          "path": "src/maalimbus/log_retention.py",
+          "symbol": "candidates"
+        },
+        {
+          "path": "src/maalimbus/capture_retention.py",
+          "symbol": "storage_switch"
+        },
+        {
+          "path": "src/maalimbus/capture_retention.py",
+          "symbol": "archive_policy"
+        },
+        {
+          "path": "agent/recognition.py",
+          "symbol": "tidy_run_logs"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
+        "docs/wiki/en_us/9-execution-plan.md#public-goal"
+      ],
+      "tests": [
+        "tests/test_log_retention.py",
+        "tests/test_storage_self_tidy.py"
+      ],
+      "checks": [
+        "python -m pytest -q tests/test_log_retention.py tests/test_storage_self_tidy.py"
+      ],
+      "boundary": "只移动、不删除：任务文件夹整个移到归档的同一路径，删除由归档自己的设置负责。有截图的文件夹、最近 5 个、未结束的任务、进行中的镜牢那一局、被学习审阅/模型/报告/源码引用的文件夹都不动。"
     }
   ]
 }

@@ -1,0 +1,130 @@
+"""Old tasks' run logs leave for the archive, by the Storage setting.
+
+Measured on the live installation on 2026-12-02: 307 task folders, 301 with no
+screenshot left, 625 MB of records and journals that nothing ever moved.
+"""
+import json
+import os
+import time
+
+from maalimbus import capture_retention as cr, log_retention as lr
+
+NOW = 2_000_000_000.0
+DAY = 86400
+
+
+def task(root, name, age_days, *, closed=True, scope=None, png=False):
+    folder = root / 'evidence/runtime' / name
+    folder.mkdir(parents=True)
+    rows = [dict(event='mirror_loop_start', run_scope=scope)] if scope else [dict(event='preflight_passed')]
+    if closed:
+        rows.append(dict(event='main_task_stopped', passed=True))
+    (folder / 'events.jsonl').write_text('\n'.join(json.dumps(r) for r in rows), encoding='utf-8')
+    (folder / 'frame-0001.json').write_text(json.dumps(dict(frame='frame-0001', scene='HOME')), encoding='utf-8')
+    (folder / 'run.log').write_text('one line', encoding='utf-8')
+    if png:
+        (folder / 'frame-0001.png').write_bytes(b'png')
+    stamp = NOW - age_days * DAY
+    for path in folder.iterdir():
+        os.utime(path, (stamp, stamp))
+    return folder
+
+
+def project(tmp_path, monkeypatch):
+    root = tmp_path / 'project'
+    (root / 'config').mkdir(parents=True)
+    monkeypatch.setattr(lr.capture_retention, '_reference_keep', lambda root, state=True: set())
+    return root
+
+
+def setting(root, **values):
+    (root / 'config/mxu-MaaLimbus.json').write_text(json.dumps({'globalOptionValues': values}), encoding='utf-8')
+
+
+def test_old_finished_folders_without_screenshots_are_moved_whole(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    old = task(root, 'pi-old', 20)
+    recent = task(root, 'pi-recent', 5)
+    pictures = task(root, 'pi-pictures', 30, png=True)
+    open_task = task(root, 'pi-open', 0.1, closed=False)
+    newest = [task(root, 'pi-new-%d' % i, 0.01 * i) for i in range(1, 6)]
+    summary = lr.tidy(root, now=NOW)
+    assert summary['days'] == 14 and summary['moved'] == 1 and summary['files'] == 3 and summary['left'] == 0
+    archive = tmp_path / 'project-evidence-archive/evidence/runtime/pi-old'
+    assert not old.exists() and sorted(p.name for p in archive.iterdir()) == ['events.jsonl', 'frame-0001.json', 'run.log']
+    assert all(p.exists() for p in (recent, pictures, open_task, *newest))
+    line = json.loads((tmp_path / 'project-evidence-archive/log-moves.jsonl').read_text(encoding='utf-8'))
+    assert line['path'] == 'evidence/runtime/pi-old' and line['files'] == 3 and line['days'] == 14
+    # Done for today: the stamp is written and the next task's end does nothing.
+    assert not lr.due(root, now=time.time())
+
+
+def test_the_switch_moves_them_after_three_days(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    setting(root, evidence_logs_eager={'type': 'switch', 'value': True})
+    five_days = task(root, 'pi-five', 5)
+    two_days = task(root, 'pi-two', 2)
+    for i in range(1, 6):
+        task(root, 'pi-new-%d' % i, 0.01 * i)
+    summary = lr.tidy(root, now=NOW)
+    assert summary['days'] == 3 and summary['moved'] == 1 and not five_days.exists() and two_days.exists()
+
+
+def test_the_run_in_progress_and_cited_folders_stay(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    (root / 'config/user-run-ledger.json').write_text(json.dumps(dict(active=dict(id='run-a'))), encoding='utf-8')
+    of_the_run = task(root, 'pi-run', 20, scope='run-a')
+    cited = task(root, 'pi-cited', 20)
+    plain = task(root, 'pi-plain', 20, scope='run-finished')
+    for i in range(1, 6):
+        task(root, 'pi-new-%d' % i, 0.01 * i)
+    monkeypatch.setattr(lr.capture_retention, '_reference_keep',
+                        lambda root, state=True: {cited / 'frame-0001.json'})
+    summary = lr.tidy(root, now=NOW)
+    assert summary['moved'] == 1 and not plain.exists() and of_the_run.exists() and cited.exists()
+
+
+def test_a_pass_out_of_time_leaves_no_stamp_and_a_stop_ends_it(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    for i in range(3):
+        task(root, 'pi-old-%d' % i, 20 + i)
+    for i in range(1, 6):
+        task(root, 'pi-new-%d' % i, 0.01 * i)
+    stopped = lr.tidy(root, now=NOW, stop=lambda: True)
+    assert stopped['moved'] == 0 and stopped['left'] == 3 and lr.due(root, now=time.time())
+    done = lr.tidy(root, now=NOW)
+    assert done['moved'] == 3 and done['left'] == 0
+
+
+def test_the_screenshot_switch_shortens_the_archive_and_keep_still_keeps(tmp_path):
+    (tmp_path / 'config').mkdir()
+    setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': True})
+    assert cr.archive_policy(tmp_path) == (1, 2_000_000_000)
+    setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': True},
+            evidence_archive_keep={'type': 'select', 'caseName': 'keep'})
+    assert cr.archive_policy(tmp_path) is None
+    setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': False})
+    assert cr.archive_policy(tmp_path) == cr.ARCHIVE_POLICIES['3d'] and not cr.storage_switch(tmp_path, 'evidence_capture_eager')
+
+
+def test_a_moved_log_folder_is_a_run_the_archive_can_trim(tmp_path):
+    archive = tmp_path / 'a'
+    old = archive / 'evidence/runtime/pi-logs-only'
+    old.mkdir(parents=True)
+    (old / 'events.jsonl').write_text('{}', encoding='utf-8')
+    stamp = time.time() - 10 * DAY
+    os.utime(old / 'events.jsonl', (stamp, stamp))
+    for name in ('pi-a', 'pi-b'):
+        (archive / 'evidence/runtime' / name).mkdir(parents=True)
+        (archive / 'evidence/runtime' / name / 'events.jsonl').write_text('{}', encoding='utf-8')
+    assert cr.trim_archive(archive, 3, 5_000_000_000)[0] == 1 and not old.exists()
+
+
+def test_both_switches_are_in_the_storage_settings():
+    from pathlib import Path
+    data = json.loads((Path(__file__).resolve().parents[1] / 'assets/interface.json').read_text(encoding='utf-8'))
+    storage = next(s for s in data['setting'] if s['name'] == 'storage')
+    assert storage['option'] == ['evidence_archive_keep', 'evidence_capture_eager', 'evidence_logs_eager']
+    for name in ('evidence_capture_eager', 'evidence_logs_eager'):
+        assert data['option'][name]['type'] == 'switch' and data['option'][name]['default_case'] == 'No'
+        assert name in data['global_option']

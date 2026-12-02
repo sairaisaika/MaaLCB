@@ -1176,6 +1176,24 @@ ARCHIVE_NOTICE_BYTES=8_000_000_000
 ARCHIVE_POLICIES={'3d':(3,5_000_000_000),'7d':(7,15_000_000_000),'keep':None}
 ARCHIVE_DEFAULT='3d'
 ARCHIVE_KEEP_RUNS=2
+#: With "tidy screenshots more often" ticked (Settings -> Storage, asked for by the user
+#: on 2026-12-02: the program reclaims either way, ticked it reclaims harder): archived
+#: screenshots stay one day and 2 GB at most, and a short task's end also starts the
+#: tidy as soon as the project is over its line. "Keep everything" still keeps.
+EAGER_SWITCH='evidence_capture_eager'
+EAGER_ARCHIVE=(1,2_000_000_000)
+
+
+def storage_switch(application_root,name):
+    """Whether a Storage switch is ticked in the client's own configuration."""
+    path=Path(application_root)/'config/mxu-MaaLimbus.json'
+    try:
+        if not path.is_file() or path.stat().st_size>2*1024*1024:return False
+        value=json.loads(path.read_text(encoding='utf-8')).get('globalOptionValues',{}).get(name)
+    except (OSError,ValueError,AttributeError):
+        return False
+    if not isinstance(value,dict):return False
+    return value.get('value') is True or value.get('caseName') in ('Yes','yes','on')
 
 
 def archive_policy(application_root):
@@ -1189,7 +1207,10 @@ def archive_policy(application_root):
                 choice=value['caseName']
     except (OSError,ValueError):
         pass
-    return ARCHIVE_POLICIES[choice]
+    policy=ARCHIVE_POLICIES[choice]
+    if policy is not None and storage_switch(application_root,EAGER_SWITCH):
+        return (min(policy[0],EAGER_ARCHIVE[0]),min(policy[1],EAGER_ARCHIVE[1]))
+    return policy
 
 
 def trim_archive(archive,days,max_bytes,*,now=None):
@@ -1208,7 +1229,9 @@ def trim_archive(archive,days,max_bytes,*,now=None):
     runs=[]
     for folder in archive.rglob('*'):
         if not folder.is_dir() or workspace._linked(folder):continue
-        frames=[f for f in folder.iterdir() if f.is_file() and FRAME.match(f.stem)]
+        # A task folder is known by its frames or, for a task that took none (and for
+        # run logs moved here by log_retention), by its journal.
+        frames=[f for f in folder.iterdir() if f.is_file() and (FRAME.match(f.stem) or f.name=='events.jsonl')]
         if not frames:continue
         files=[f for f in folder.rglob('*') if f.is_file()]
         runs.append(dict(path=folder,age=now-max(f.stat().st_mtime for f in frames),

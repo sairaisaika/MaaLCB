@@ -184,6 +184,22 @@
     },
     "next": []
   },
+  "Global_evidence_capture_eager": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "eager": false
+    },
+    "next": []
+  },
+  "Global_evidence_logs_eager": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "eager": false
+    },
+    "next": []
+  },
   "Global_software_auto_update": {
     "recognition": "DirectHit",
     "action": "DoNothing",

@@ -257,5 +257,9 @@
   "main_claim": "Claim rewards",
   "main_claim_description": "Claims the season pass rewards: opens the top banner on the right of the main screen, presses every finished row of the Daily, Weekly and Seasonal Pass Missions, then Claim All on the Battle Pass tab and its Confirm. Nothing to claim is a pass too. The Mirror Dungeon clear reward is claimed by the Mirror task itself, not here. Best placed after the Luxcavation tasks.",
   "main_mail": "Collect mail (experimental)",
-  "main_mail_description": "Opens the mailbox at the top right of the main screen, presses Claim All when there is mail, and closes it."
+  "main_mail_description": "Opens the mailbox at the top right of the main screen, presses Claim All when there is mail, and closes it.",
+  "evidence_capture_eager": "Tidy screenshots more often",
+  "evidence_capture_eager_description": "Screenshots are tidied either way: frames of waiting screens are moved out while a task runs, a Mirror run is tidied when it ends, and the archive deletes old runs by the setting above. Ticked, it works harder: the archive keeps one day and 2 GB at most, and a short task also tidies at its end as soon as the installation is over its 3 GB line (one to two minutes, during which the task list waits). \"Keep everything\" above still keeps the archive.",
+  "evidence_logs_eager": "Tidy run logs more often",
+  "evidence_logs_eager_description": "Every task leaves a folder of run records (its log and a text record per screenshot, a few MB). They are tidied either way: a task folder older than 14 days with no screenshot left is moved whole to the archive, which deletes it by its own setting. Ticked, that happens after 3 days. The newest five tasks and the records of an unfinished Mirror run always stay. At most once a day."
 }

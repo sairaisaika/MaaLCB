@@ -71285,6 +71285,62 @@
           }
         }
       ]
+    },
+    "evidence_capture_eager": {
+      "type": "switch",
+      "label": "$evidence_capture_eager",
+      "description": "$evidence_capture_eager_description",
+      "default_case": "No",
+      "cases": [
+        {
+          "name": "Yes",
+          "pipeline_override": {
+            "Global_evidence_capture_eager": {
+              "attach": {
+                "eager": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "pipeline_override": {
+            "Global_evidence_capture_eager": {
+              "attach": {
+                "eager": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "evidence_logs_eager": {
+      "type": "switch",
+      "label": "$evidence_logs_eager",
+      "description": "$evidence_logs_eager_description",
+      "default_case": "No",
+      "cases": [
+        {
+          "name": "Yes",
+          "pipeline_override": {
+            "Global_evidence_logs_eager": {
+              "attach": {
+                "eager": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "pipeline_override": {
+            "Global_evidence_logs_eager": {
+              "attach": {
+                "eager": false
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "icon": "misc/Don-Quixote.png",
@@ -71413,7 +71469,9 @@
     "global_team_40_systems",
     "global_team_40_order",
     "global_team_40_stars",
-    "evidence_archive_keep"
+    "evidence_archive_keep",
+    "evidence_logs_eager",
+    "evidence_capture_eager"
   ],
   "setting": [
     {
@@ -71439,7 +71497,9 @@
       "label": "$storage",
       "description": "$storage_description",
       "option": [
-        "evidence_archive_keep"
+        "evidence_archive_keep",
+        "evidence_capture_eager",
+        "evidence_logs_eager"
       ]
     },
     {

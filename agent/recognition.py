@@ -1344,7 +1344,10 @@ def settle_evidence(directory, *, between_runs=False):
         try:
             frames=sum(1 for _ in Path(directory).glob('frame-*.png'))
             used=workspace.size(capture_retention.roots(ROOT)[0])
-            small=(frames<SMALL_TASK_FRAMES and used<=workspace.BUDGET_BYTES*(1+SMALL_TASK_SLACK))
+            # With "tidy screenshots more often" ticked the slack is gone: any task's
+            # end tidies once the project is over its line.
+            slack=0 if capture_retention.storage_switch(ROOT,capture_retention.EAGER_SWITCH) else SMALL_TASK_SLACK
+            small=(frames<SMALL_TASK_FRAMES and used<=workspace.BUDGET_BYTES*(1+slack))
         except (OSError,ValueError):
             small=False
         if small:
@@ -1461,7 +1464,30 @@ def finish_task(directory, task):
         except (OSError,UnicodeError):pass
         return record_history(directory,task,None)
     storage=settle_evidence(directory)
+    tidy_run_logs(directory)
     return record_history(directory,task,storage)
+
+
+def tidy_run_logs(directory):
+    """After a task: old tasks' run logs leave for the archive (log_retention), about once a day.
+
+    Whatever happens here is reported and never changes the task's own outcome.
+    """
+    from maalimbus import log_retention
+    try:
+        if not log_retention.due(ROOT):return None
+        summary=log_retention.tidy(ROOT,directory,stop=stop_requested)
+    except (ValueError,OSError,KeyError,TypeError) as error:
+        print('MaaLimbus 运行日志整理未完成（任务结果不受影响）：'+str(error),flush=True)
+        return None
+    try:
+        if summary['moved']:
+            print('MaaLimbus 已归档旧的运行日志：%d 个任务（%.0f MB），按设置保留最近 %d 天%s。' % (
+                summary['moved'],summary['moved_bytes']/1e6,summary['days'],
+                '；还有 %d 个留到下次' % summary['left'] if summary['left'] else ''),flush=True)
+    except (OSError,UnicodeError):
+        pass
+    return summary
 
 
 def write_run_log(directory, result):
