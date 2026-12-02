@@ -152,3 +152,86 @@ def test_an_unreadable_page_outside_a_battle_is_not_declared(tmp_path, monkeypat
     controls = [dict(text='Cancel', box=[700, 760, 120, 34], score=.99)]
     row = _finished_step(tmp_path, monkeypatch, before='MAP', controls=controls)
     assert row['waiting'] is True and row['capture_role'] is None and row['capture_owner'] is None
+
+
+def _peeking(tmp_path, monkeypatch, looks, *, before='BATTLE_HUD'):
+    """A loop waiting on a battle animation with the unrecorded look answering from `looks`."""
+    loop = runner.MirrorRunner(runner.FakeDevice(), settings={'rounds': 1, 'interval': 0},
+                               directory=tmp_path, journal=_Journal(tmp_path))
+    loop.observer = _FrameObserver()
+    reads, sleeps, asked = [], [], []
+    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: (reads.append(1), observer.record())[1])
+    base = runner.time
+    start = base.monotonic()
+    elapsed = [0.0]
+
+    def sleep(seconds):
+        sleeps.append(round(seconds, 2))
+        elapsed[0] += seconds
+    monkeypatch.setattr(runner, 'time', SimpleNamespace(monotonic=lambda: start + elapsed[0], sleep=sleep, time=base.time))
+    queue = list(looks)
+
+    def look():
+        asked.append(1)
+        answer = queue.pop(0) if queue else 'UNKNOWN'
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    loop.peek = look
+    loop.state['last_named_page'] = before
+    loop.state['transition_since'] = start - 1000.0
+    loop.state['turn_wait_until'] = start + 120.0
+    loop.run(steps=1, interval=0, round_limit=1)
+    rows = [json.loads(line) for line in (tmp_path / 'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    return loop, rows, sleeps, reads, asked
+
+
+def test_the_wait_ends_the_moment_a_look_names_the_board(tmp_path, monkeypatch):
+    # live pi-20261201-112320: two stored reads every six seconds, and the board found
+    # up to 4.8 s late on every turn. The looks store nothing and end the wait at once.
+    loop, rows, sleeps, reads, asked = _peeking(tmp_path, monkeypatch, ['UNKNOWN', 'UNKNOWN', 'BATTLE_HUD'])
+    first = [row for row in rows if row['event'] == 'battle_wait_peeked'][0]
+    assert first['looks'] == 3 and first['named'] == 'BATTLE_HUD' and first['waited'] == 1.5
+    assert sleeps[:3] == [0.5, 0.5, 0.5] and first['input_sent'] is False
+    # One stored read a step: the immediate second read of an unreadable frame is not
+    # taken while the look is there to do its work.
+    steps = [row for row in rows if row['event'] == 'step_finished']
+    assert len(reads) == len(steps)
+
+
+def test_a_wait_nobody_names_lasts_its_six_seconds_and_then_reads(tmp_path, monkeypatch):
+    loop, rows, sleeps, reads, asked = _peeking(tmp_path, monkeypatch, [])
+    first = [row for row in rows if row['event'] == 'battle_wait_peeked'][0]
+    assert first['named'] is None and first['looks'] == 12 and first['waited'] == runner.PEEK_WAIT_SECONDS
+    assert [row for row in rows if row['event'] == 'window_unknown_wait']
+
+
+def test_a_look_that_fails_ends_looking_and_the_wait_goes_on_as_before(tmp_path, monkeypatch):
+    loop, rows, sleeps, reads, asked = _peeking(tmp_path, monkeypatch, ['UNKNOWN', RuntimeError('no picture')])
+    assert loop.peek is None and len(asked) == 2
+    assert [row['error'] for row in rows if row['event'] == 'wait_peek_unavailable'] == ['no picture']
+    first = [row for row in rows if row['event'] == 'battle_wait_peeked'][0]
+    assert first['waited'] == runner.PEEK_WAIT_SECONDS and first['named'] is None
+    # From then on an unreadable battle frame is read twice again and waited out by the clock.
+    assert len(reads) > len([row for row in rows if row['event'] == 'step_finished'])
+
+
+def test_outside_a_battle_nothing_is_looked_at(tmp_path, monkeypatch):
+    controls = [dict(text='Cancel', box=[700, 760, 120, 34], score=.99)]
+    loop = runner.MirrorRunner(runner.FakeDevice(), settings={'rounds': 1, 'interval': 0},
+                               directory=tmp_path, journal=_Journal(tmp_path))
+    loop.observer = _FrameObserver(controls=controls)
+    asked = []
+    loop.peek = lambda: asked.append(1) or 'UNKNOWN'
+    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    base = runner.time
+    start = base.monotonic()
+    elapsed = [0.0]
+    monkeypatch.setattr(runner, 'time', SimpleNamespace(
+        monotonic=lambda: start + elapsed[0],
+        sleep=lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds), time=base.time))
+    loop.state['last_named_page'] = 'MAP'
+    loop.run(steps=1, interval=0, round_limit=1)
+    assert asked == []

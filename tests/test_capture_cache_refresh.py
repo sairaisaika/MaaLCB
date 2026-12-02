@@ -124,3 +124,22 @@ def test_a_cached_read_is_not_carried_into_the_next_tasks_journal(tmp_path,monke
     # Under the new journal the same picture is one read again.
     count=len(reads)
     assert reader.observe(context,image)[2]==name and len(reads)==count
+
+
+def test_a_look_names_the_page_and_stores_nothing(tmp_path,monkeypatch):
+    # Compared with MaaEnd, M9A and the framework's own save_on_error on 2026-12-02: they
+    # recognise in milliseconds and store a picture only when something fails; our page
+    # read stored a screenshot and a record every time, about half a second of it.
+    journal,reader,image,old,context,reads=prepared(tmp_path,monkeypatch)
+    before=sorted(p.name for p in journal.directory.iterdir())
+    monkeypatch.setattr(recognition,'screencap',lambda controller,**kw:None)
+    monkeypatch.setattr(recognition,'classify',lambda *a:'BATTLE_HUD')
+    controller=SimpleNamespace(cached_image=image)
+    assert reader.peek(context,controller)=='BATTLE_HUD' and len(reads)==1
+    # The same picture again costs no second recognition.
+    assert reader.peek(context,controller)=='BATTLE_HUD' and len(reads)==1
+    other=image.copy();other[0,0]=(1,2,3)
+    assert reader.peek(context,SimpleNamespace(cached_image=other))=='BATTLE_HUD' and len(reads)==2
+    assert sorted(p.name for p in journal.directory.iterdir())==before
+    # The stored read is untouched by it: its cache still answers for its own frame.
+    assert reader.observe(context,image)[2]==old

@@ -1730,6 +1730,12 @@ class FrameObserver:
         return frame
 
 
+#: The unrecorded look during a battle's animation: how often, and how long one wait
+#: lasts before the loop takes a stored read again.
+PEEK_INTERVAL = 0.5
+PEEK_WAIT_SECONDS = 6.0
+
+
 class MaaObserver:
     """A page from Maa pipeline nodes, driven through an injected context.
 
@@ -4656,7 +4662,10 @@ class MirrorRunner:
         # 读不出名字时立刻再读一次（D360）。实测 `-150529` 的序列是“相邻两帧一好一坏”：
         # 等 6 s 再读，等于把一次误判拖成一整轮等待；多读一次的代价是 0.6 s。
         from .page_carry import unknown_needs_reread
-        if unknown_needs_reread(page, observe_only=settings.observe_only):
+        # Inside a battle with the unrecorded look available, the wait below looks again
+        # within half a second; a second stored read of the same animation adds nothing.
+        peeking = self._can_peek() and str(state.get('last_named_page') or '').startswith('BATTLE')
+        if unknown_needs_reread(page, observe_only=settings.observe_only) and not peeking:
             try:
                 again = self._observe(phase='reread_unknown')
             except Exception:
@@ -5461,6 +5470,11 @@ class MirrorRunner:
                         # battle spent 41 transition waits at 1-4 s each, WAIT_LIMIT=40
                         # ended the run at 85 s, and the fight had not finished.  The
                         # transition clock (20 s) and the run's own budget still bound it.
+                        if in_battle and self._can_peek():
+                            # The poll of this animation is the unrecorded look; the
+                            # loop's own pause would only add to it.
+                            self._peek_wait(PEEK_WAIT_SECONDS)
+                            pause = 0.01
                         result = self._result(page, None, False, None, waiting=True,
                                               pause=pause, battle=in_battle, transition=True)
                         if (cutscene and record.get('scene') == page == 'UNKNOWN'
@@ -5546,7 +5560,10 @@ class MirrorRunner:
                       interval_s=interval,
                       after=after, battle_phase=battle_phase,
                       submitted_turn_wait=turn_waiting)
-            time.sleep(interval)
+            if battle_phase and self._can_peek():
+                self._peek_wait(PEEK_WAIT_SECONDS)
+            else:
+                time.sleep(interval)
             result = self._result(page, None, False, None, waiting=True)
             # A battle's own animation, polled until the board comes back: 760 of the
             # 1,420 frames of one Mirror run (live pi-20261130-173854) were these, and
@@ -8539,6 +8556,51 @@ class MirrorRunner:
             if pause:
                 time.sleep(pause)
         return self.summary()
+
+    # -- the unrecorded look -------------------------------------------------
+    #: Set by the agent to a callable that names the page on screen without storing
+    #: anything (None when the look failed). A loop without it waits as it always did.
+    peek = None
+
+    def _can_peek(self):
+        return callable(self.peek) and not self.settings.observe_only
+
+    def _peek_wait(self, seconds):
+        """Wait up to `seconds` for a battle's animation, looking every `PEEK_INTERVAL`.
+
+        Measured 2026-12-01 (pi-20261201-112320): the loop looked at an animation twice
+        every six seconds, each look a stored page read, 1,500 of the run's 2,600
+        screenshots, and found the board back up to 4.8 s late on every turn. Here the
+        looks store nothing; the wait ends at once when one of them names a page (the
+        caller's next step reads it in full) and after `seconds` otherwise, so a stored
+        read still happens at that pace and the frozen-picture clocks keep their input.
+        A look that fails ends looking for the rest of the task.
+        """
+        started = time.monotonic()
+        looks, named = 0, None
+        while self._can_peek():
+            remaining = seconds - (time.monotonic() - started)
+            if remaining <= 0:
+                break
+            time.sleep(min(PEEK_INTERVAL, remaining))
+            try:
+                scene = self.peek()
+            except Exception as error:
+                self.note('wait_peek_unavailable', error=str(error)[:160], input_sent=False)
+                self.peek = None
+                scene = None
+            if scene is None:
+                break
+            looks += 1
+            if not page_vocabulary.is_unreadable(scene) and not page_vocabulary.is_loading(scene):
+                named = scene
+                break
+        left = seconds - (time.monotonic() - started)
+        if named is None and left > 0:
+            time.sleep(left)
+        self.note('battle_wait_peeked', looks=looks, named=named,
+                  waited=round(time.monotonic() - started, 2), input_sent=False)
+        return named
 
     # -- records -----------------------------------------------------------
     def _pending_transaction_wait(self):

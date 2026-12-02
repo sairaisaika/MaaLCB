@@ -436,6 +436,37 @@ class LimbusRecognition(CustomRecognition):
                     classify_seconds=record.get('classify_seconds'),
                     roi_reads=record.get('roi_calls'))
 
+    def peek(self, context, controller):
+        """Look at the screen and write nothing: the page's name by one full-frame read.
+
+        A page read (`observe`) stores a screenshot, a record and its bookkeeping, about
+        half a second each time, and during a battle's animation the loop only wants to
+        know whether the board is back. Other MAA projects (MaaEnd, M9A and the
+        framework's own `save_on_error`, compared on 2026-12-02) recognise in
+        milliseconds and store a picture only when something fails. This is that look:
+        one screenshot, one OCR, the classifier; no frame, no record, no journal row.
+        The name it returns decides nothing by itself: the loop follows it with a full
+        read before any input.
+        """
+        screencap(controller, timeout=5)
+        image = controller.cached_image
+        digest = hashlib.sha256(image.tobytes()).hexdigest()
+        seen = getattr(self, 'peeked', None)
+        if seen is not None and seen[0] == digest:
+            return seen[1]
+        detail = context.run_recognition_direct(JRecognitionType.OCR, JOCR(threshold=.2), image)
+        if detail is None:
+            return None
+        records = []
+        for result in detail.all_results:
+            if hasattr(result, 'text'):
+                b = result.box
+                box = (b.x, b.y, b.w, b.h) if hasattr(b, 'x') else tuple(b)
+                records.append(Text(result.text, box, result.score))
+        scene = classify(records, self.locale, (image.shape[1], image.shape[0]))
+        self.peeked = (digest, scene)
+        return scene
+
     def observe(self, context, image):
         digest = hashlib.sha256(image.tobytes()).hexdigest()
         refresh=getattr(self.journal,'needs_fresh_capture',None)
@@ -1745,6 +1776,8 @@ class MirrorLoopAction(CustomAction):
                 registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
                 store=store, directory=directory, journal=journal, observer=observer,
                 run_id=run_id, result=result)
+            # Waits inside a battle look without recording (LimbusRecognition.peek).
+            loop.peek = lambda: self.recognition.peek(context, controller)
             if params.get('battle_scope'):
                 # One battle outside a Mirror run (a Luxcavation stage): no run ledger, so
                 # the loop has no deployment record of its own, and the team page stops
