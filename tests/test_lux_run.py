@@ -147,3 +147,36 @@ def test_inside_an_unfinished_mirror_run_the_stage_is_left_alone(monkeypatch, tm
     assert not result['passed'] and result['reason'] == 'lux_unexpected_page'
     result, _, _ = walk(monkeypatch, tmp_path, [('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
     assert result['passed'] and result['reason'] == 'lux_stage_cleared'
+
+
+def test_the_back_press_after_the_fight_uses_a_fresh_device_and_its_own_clock(monkeypatch, tmp_path):
+    # live 2026-12-01: EXP and Thread were both cleared and booked, and the back arrow
+    # was not pressed either time ("access violation" from the device bound before the
+    # fight). The Mirror task after them found the stage list and stopped.
+    queue = [('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE)), ('DRIVE', [])]
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    used = []
+
+    def click(device, observer, box, deadline=None, **kw):
+        used.append((device, observer, list(box), deadline))
+        if device == 'old device' and len(used) > 1:
+            raise OSError('exception: access violation reading 0xFFFFFFFFFFFFFFFF')
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=record(*queue[0]))
+    monkeypatch.setattr(runner, 'one_shot_click', click)
+    monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
+    clock = [1000.0]
+    monkeypatch.setattr(lux_run.time, 'monotonic', lambda: clock[0])
+
+    def fight(slot):
+        clock[0] += 400.0                      # longer than the walk's own 150 s
+        return dict(reason='stop_page_reached', clicks_sent=9, steps=[dict(page_before='BATTLE_VICTORY')])
+    folder = tmp_path / 'pi-test'
+    folder.mkdir()
+    result = lux_run.run(tmp_path, folder, 'old observer', 'old device', Journal(), 'experience', BUILD, fight,
+                         now=NOW, rebind=lambda: ('new observer', 'new device'))
+    assert result['passed'] and result['page_after'] == 'DRIVE'
+    device, observer, box, deadline = used[-1]
+    assert (device, observer, box) == ('new device', 'new observer', list(lux_run.BACK))
+    assert deadline == clock[0] + 45.0

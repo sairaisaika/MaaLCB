@@ -104,8 +104,12 @@ def won(result):
     return bool(back and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
 
 
-def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1):
-    """Play one clear of `task` if today still owes one. Returns the task's result."""
+def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1, rebind=None):
+    """Play one clear of `task` if today still owes one. Returns the task's result.
+
+    `rebind`, when given, returns a fresh `(observer, device)` for the one press after
+    the fight: the pair made before it does not outlive the loop that fought.
+    """
     if task not in TASKS:
         raise ValueError('Unknown Lux task')
     config, directory = Path(config), Path(directory)
@@ -179,7 +183,15 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             journal.record('lux_clear_booked', task=task, done_today=done, stage=entered, input_sent=False)
             # Leave the stage list for Drive: the next task may be one that only waits on
             # this page (the Mirror loop does). The clear is booked whatever this does.
+            # Live 2026-12-01 (pi-20261201-190312 and -191217): both clears were booked and
+            # the back arrow was never pressed. The device bound before the fight was dead
+            # after it ("access violation reading ..."), and the walk's own clock, set
+            # before a six-minute fight, had run out. The Mirror task that followed found
+            # the stage list and stopped on page_unreadable_after_waiting.
             try:
+                if rebind is not None:
+                    observer, device = rebind()
+                deadline = time.monotonic() + 45.0
                 left_for = press(list(BACK), 'back_to_drive')['settled'].get('scene')
             except (ValueError, KeyError, OSError, RuntimeError, TimeoutError) as error:
                 left_for = None

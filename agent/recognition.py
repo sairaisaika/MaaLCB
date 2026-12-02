@@ -2113,8 +2113,13 @@ class MainTaskAction(CustomAction):
                     from maalimbus import drive_menu_native
                     drive_menu_native.LUX_WANTED['on']=True     # read Drive's Luxcavation caption
                     try:
+                        def lux_rebind():
+                            return (runner.MaaObserver(AgentTasker(context),directory,
+                                        failure_provider=lambda:self.recognition.callback_failure),
+                                    runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
+                                                        deadline=time.monotonic()+60))
                         result=lux_run.run(data_directory(ROOT),directory,observer,device,journal,task,build,
-                                           lux_battle,now=now)
+                                           lux_battle,now=now,rebind=lux_rebind)
                     finally:
                         drive_menu_native.LUX_WANTED['on']=False
                     result['saved_team']=dict(slot=build.slot,keywords=sorted(build.keywords),deployment=list(build.deployment))
