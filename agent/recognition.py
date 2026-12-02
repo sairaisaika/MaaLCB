@@ -312,7 +312,7 @@ class Journal:
             raise ValueError('Native local OCR provenance must contain plain finite JSON data') from error
         validate_capture_image(frame)
         name = f'frame-{self.index + 1:04d}'
-        ok, encoded = cv2.imencode('.png', frame, [cv2.IMWRITE_PNG_COMPRESSION, 6])
+        ok, encoded = cv2.imencode('.png', frame, [cv2.IMWRITE_PNG_COMPRESSION, FRAME_PNG_LEVEL])
         if not ok:
             raise OSError('Evidence screenshot could not be saved')
         pixels = encoded.tobytes()
@@ -1305,6 +1305,13 @@ def write_loop_result(directory, result):
 #: A task that wrote fewer frames than this is a small one (a daily of a few presses writes
 #: about ten; a Mirror run about 1,400).
 SMALL_TASK_FRAMES = 300
+#: How hard a screenshot is compressed when it is written. PNG is lossless at every
+#: level; the level only trades time for size. Measured 2026-12-02 on a 1920x1080 frame
+#: of the live run: level 6 took 277 ms and gave 1,368 KB, level 1 took 65 ms and gave
+#: 1,634 KB. The frame is written inside every page read (median 0.69 s), about 2,600
+#: times in a Mirror run: twelve minutes of a run went into squeezing out a fifth of
+#: files that are moved out within the run and deleted from the archive within days.
+FRAME_PNG_LEVEL = 1
 #: A small task's end does not start the tidy unless the project is over its line by more
 #: than this share of the line (1 GB on the 3 GB line).
 SMALL_TASK_SLACK = 1 / 3

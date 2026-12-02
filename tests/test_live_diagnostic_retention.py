@@ -182,3 +182,20 @@ def test_the_task_end_says_how_many_frames_were_released_while_it_ran(tmp_path, 
     Journal(quiet).record('main_task_stopped')
     recognition.finish_task(quiet, 'mail')
     assert '随用随收' not in capsys.readouterr().out
+
+
+def test_a_screenshot_is_written_fast_and_without_loss(tmp_path, monkeypatch):
+    # Measured 2026-12-02: PNG level 6 cost 277 ms a frame inside every page read, level 1
+    # costs 65 ms. Both are lossless: what is read back is the picture that was taken.
+    import cv2
+    import numpy as np
+    from agent import recognition
+    monkeypatch.setattr(recognition, 'ROOT', tmp_path / 'elsewhere')
+    assert recognition.FRAME_PNG_LEVEL == 1
+    journal = Journal(tmp_path / 'run')
+    picture = np.random.default_rng(7).integers(0, 256, (360, 640, 3), dtype=np.uint8)
+    name = journal.frame(picture, [], 'MAP')
+    stored = (journal.directory / (name + '.png')).read_bytes()
+    assert np.array_equal(cv2.imdecode(np.frombuffer(stored, np.uint8), cv2.IMREAD_COLOR), picture)
+    record = json.loads((journal.directory / (name + '.json')).read_text(encoding='utf-8'))
+    assert record['image_sha256'] == hashlib.sha256(stored).hexdigest()

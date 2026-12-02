@@ -294,7 +294,7 @@ def test_journal_pressure_reclaims_only_old_intermediate_pixels_offline(tmp_path
     for n in range(10):
         name=journal.frame(image,[],'MAP');journal.record('map_observed',frame=name+'.png')
     old=journal.directory/'frame-0002.json';original=old.read_bytes()
-    _,encoded=cv2.imencode('.png',image,[cv2.IMWRITE_PNG_COMPRESSION,6])
+    _,encoded=cv2.imencode('.png',image,[cv2.IMWRITE_PNG_COMPRESSION,recognition.FRAME_PNG_LEVEL])
     monkeypatch.setattr(workspace,'BUDGET_BYTES',workspace.size(tmp_path)+2_000_000+len(encoded)-10000)
     if not offline_maintenance:
         assert journal.frame(image,[],'MAP') == 'frame-0011'
