@@ -150,3 +150,39 @@ def test_starting_the_loop_never_reassigns_a_saved_module_budget(tmp_path, old_s
     loop._start_stall_watch = stop
     with pytest.raises(EndOfPreparation): loop._walk()
     assert policy.read_bytes() == raw
+
+
+def staged(tmp_path, name, pixels):
+    """The fixture's 0/2 reading as a frame of its own: the record and stand-in picture bytes."""
+    import hashlib
+    record = json.loads((FIXTURES / 'before.json').read_text(encoding='utf8'))
+    record.update(image_sha256=hashlib.sha256(pixels).hexdigest(), scene='GIFT_PICK')
+    folder = tmp_path / name
+    folder.mkdir()
+    (folder / 'frame-0001.json').write_text(json.dumps(record), encoding='utf8')
+    (folder / 'frame-0001.png').write_bytes(pixels)
+    return folder / 'frame-0001.json'
+
+
+def test_the_reserved_picture_read_again_means_the_pick_did_not_land(tmp_path):
+    # live pi-20261201-195420: the game was restarted after a pick was reserved, the
+    # gift page came back with nothing selected, pixel for pixel the reserved frame,
+    # and the resumed run stopped with floor_gift_fresh_pick_successor_not_proven.
+    # A catalogue that knows no gift: every card keeps the name the page printed, and
+    # no game picture has to be installed for this test to run.
+    catalog = SimpleNamespace(text_identity=lambda title: None, entries={})
+    proof = staged(tmp_path, 'reserved', b'the page with nothing selected')
+    record = json.loads(proof.read_text(encoding='utf8'))
+    offers, count = observe([Text(r['text'], tuple(r['box']), r['score']) for r in record['ocr']],
+                            record['size'], catalog)
+    tx = FloorGiftTransaction(tmp_path / 'gift.json')
+    tx.prepare('game', offers, count, proof)
+    tx.intent('Layered Bandages', count, proof)
+    again = staged(tmp_path, 'resumed', b'the page with nothing selected')
+    # The same picture with another count proves nothing and keeps the reservation.
+    with pytest.raises(ValueError, match='floor_gift_fresh_pick_successor_not_proven'):
+        tx.recover_pick('game', offers, dict(count, chosen=count['chosen'] + 1), again, catalog)
+    assert tx.data['pending']['title'] == 'Layered Bandages'
+    assert tx.recover_pick('game', offers, count, again, catalog) is False
+    assert tx.data['pending'] is None and tx.data['selected'] == []
+    assert tx.data['history'][-1] == {'event': 'ledger_pick_did_not_land', 'scope': 'game'}

@@ -268,8 +268,15 @@ class FloorGiftTransaction:
             raise ValueError('floor_gift_original_pick_proof_changed')
         old_offers,old_count=observe([Text(r['text'],tuple(r['box']),r['score']) for r in original['ocr']],original['size'],catalog)
         fresh=read_json(Path(proof)); fresh_hash=hashlib.sha256(Path(proof).with_suffix('.png').read_bytes()).hexdigest()
-        if fresh_hash!=fresh.get('image_sha256') or fresh_hash==old_hash or fresh.get('scene')!='GIFT_PICK':
+        if fresh_hash!=fresh.get('image_sha256') or fresh.get('scene')!='GIFT_PICK':
             raise ValueError('floor_gift_fresh_pick_successor_not_proven')
+        # The very picture the pick was reserved on, read again: the page is back where
+        # it was. Live pi-20261201-195420: the game had been restarted between the
+        # reservation and the resume, the gift page came back with nothing selected
+        # (0/2), pixel for pixel the reserved frame, and the run stopped here. With the
+        # counter also back at its old value this is "the pick did not land" (below);
+        # the same picture with any other count proves nothing.
+        same_picture=fresh_hash==old_hash
         # The count may carry a third key naming which evidence it used (`evidence:
         # owned_caption`, D133); this check is about the two numbers, so it compares
         # those and not the whole dict.
@@ -296,6 +303,8 @@ class FloorGiftTransaction:
             d.setdefault('history',[]).append({'event':'ledger_before_count_refreshed',
                                               'scope':scope,'now':pending['before']})
             write_json(self.path,d)
+        if same_picture and (count.get('chosen'),count.get('required'))!=(pending['before'],d['required']):
+            raise ValueError('floor_gift_fresh_pick_successor_not_proven')
         if (count.get('chosen'),count.get('required'))==(pending['before'],d['required']):
             # The reservation is still on the books but the screen did not move: the
             # pick never landed.  Release it and let the loop plan again -- a
