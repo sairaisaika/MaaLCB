@@ -126,46 +126,59 @@ def test_the_panel_enter_is_the_input_on_the_node_panel(tmp_path, monkeypatch):
     assert all(row['page'] == 'NODE_PANEL' for row in intents)
 
 
-def _hud_ocr(*, turn='5'):
+def _hud_ocr(*, turn='5', speed=('MAX',)):
     """The tokens the battle reader needs, at the boxes measured from live frames."""
     def token(text, x, y, w, h, score=0.95):
         return {'text': text, 'box': [x, y, w, h], 'score': score}
+    places = {1: [1648], 3: [1500, 1574, 1648]}[len(speed)]
     return [token('WAVE', 40, 10, 70, 26), token('1/1', 120, 10, 60, 26),
             token('TURN', 40, 80, 70, 26), token(turn, 120, 80, 30, 26),
-            token('MAX', 1648, 45, 60, 26),
+            *[token(word, x, 45, 60, 26) for word, x in zip(speed, places)],
             token('Win', 1704, 792, 40, 24), token('Rate', 1744, 792, 46, 24)]
 
 
 class _HudScript(_Script):
+    #: What the speed selector prints on each read; the last entry repeats.
+    speeds = (('MAX',),)
+
     def observe(self, deadline=None):
         record = super().observe(deadline)
-        record['ocr'] = _hud_ocr()
+        seen = getattr(self, '_speed_reads', 0)
+        record['ocr'] = _hud_ocr(speed=self.speeds[min(seen, len(self.speeds) - 1)])
+        self._speed_reads = seen + 1
         return record
 
 
-def _battle_loop(tmp_path, pages):
+def _battle_loop(tmp_path, pages, speeds=(('MAX',),)):
     loop = _loop(tmp_path, pages)
     loop.observer = _HudScript(tmp_path, pages)
+    loop.observer.speeds = speeds
     return loop
 
 
-def test_the_speed_toggle_is_the_battles_first_input(tmp_path):
-    loop = _battle_loop(tmp_path, ['BATTLE_HUD'])
-    loop.step()
-    intents = _events(tmp_path, 'window_intent')
-    assert [row['reason'] for row in intents] == [
-        'the_battles_speed_toggle_is_enabled_once_per_battle']
-    x, y = list(loop.device.clicks)[0][:2]
-    assert 1648 <= x <= 1708 and 45 <= y <= 71, 'the MAX caption is the control'
+SPEED_PRESS = 'the_battles_speed_toggle_is_enabled_once_per_battle'
 
 
-def test_the_speed_toggle_is_pressed_once_and_not_every_step(tmp_path):
+def test_a_battle_already_at_max_gets_no_speed_press(tmp_path):
+    # live pi-20261201-203325: the selector read "MAX" at the start of every battle and
+    # the press only opened it. The first input of the battle is its own business.
     loop = _battle_loop(tmp_path, ['BATTLE_HUD'])
     for _ in range(3):
         loop.step()
-    toggles = [row for row in _events(tmp_path, 'window_intent')
-               if row.get('reason') == 'the_battles_speed_toggle_is_enabled_once_per_battle']
-    assert len(toggles) == 1, 'D155: once per battle, not once per read'
+    assert SPEED_PRESS not in [row['reason'] for row in _events(tmp_path, 'window_intent')]
+    assert len(_events(tmp_path, 'battle_speed_already_max')) == 1
+    assert loop.state['battle_speed'] == 'on'
+
+
+def test_a_lower_speed_is_raised_with_two_presses_and_then_left_alone(tmp_path):
+    loop = _battle_loop(tmp_path, ['BATTLE_HUD'], speeds=(('MID',), ('MIN', 'MID', 'MAX')))
+    for _ in range(4):
+        loop.step()
+    presses = [row for row in _events(tmp_path, 'window_intent') if row.get('reason') == SPEED_PRESS]
+    assert len(presses) == 2, 'the caption opens the selector, then its MAX is pressed'
+    assert presses[0]['target'][0] == 1648 and presses[1]['target'][0] == 1648
+    assert [row['reason'] for row in _events(tmp_path, 'window_intent')][:2] == [SPEED_PRESS, SPEED_PRESS]
+    assert loop.state['battle_speed'] == 'on'
 
 
 def test_a_map_input_costs_one_read_after_it(tmp_path, monkeypatch):

@@ -4716,6 +4716,8 @@ class MirrorRunner:
                 # The battle's speed toggle is pressed once per fight; leaving the battle
                 # pages starts a new fight, and only then may it be pressed again.
                 state.pop('battle_speed', None)
+                state.pop('battle_speed_presses', None)
+                state.pop('battle_speed_opening', None)
                 # Progress belongs to this fight. A later encounter may show the
                 # same wave/turn numbers; neither its stall nor blind budget can
                 # inherit the previous encounter. Unknown/loading and battle
@@ -6989,10 +6991,15 @@ class MirrorRunner:
             self.note('assign_skipped_same_turn', page=page,
                       reason='this_turn_was_already_assigned')
         if page_vocabulary.is_battle_hud(page) and state.get('battle_speed') != 'on':
-            from .battle_vision import speed_toggle
-            box = speed_toggle(record.get('ocr') or [], record.get('size') or (1920, 1080))
-            if box is not None:
-                plan_controls['battle.speed'] = box
+            from .battle_vision import speed_control
+            speed = speed_control(record.get('ocr') or [], record.get('size') or (1920, 1080))
+            if speed is not None and speed['state'] == 'max':
+                # Already the fastest: nothing to press this battle.
+                state['battle_speed'] = 'on'
+                self.note('battle_speed_already_max', input_sent=False)
+            elif speed is not None and int(state.get('battle_speed_presses') or 0) < 3:
+                plan_controls['battle.speed'] = speed['box']
+                state['battle_speed_opening'] = speed['state'] == 'lower'
         preview = None
         if page == 'NODE_PREVIEW':
             # Controls belong to this incoming observation, not the preceding
@@ -7479,10 +7486,12 @@ class MirrorRunner:
             if str(plan.get('reason', '')).endswith('_is_the_proven_auto_assign_control'):
                 self.state['assign_signature'] = self.state.get('turn_signature')
             if plan.get('speed'):
-                # Measured 2026-10-24: the loop had never pressed the board's MAX caption,
-                # so every fight ran at the default speed.  Once per battle, and the page
-                # is unchanged, so nothing else in the battle bookkeeping moves.
-                state['battle_speed']='on'
+                # The press either opened the selector (its MAX is pressed on the next
+                # read) or chose MAX. At most three presses a battle: a selector that
+                # will not answer must not hold the fight up.
+                state['battle_speed_presses'] = int(state.get('battle_speed_presses') or 0) + 1
+                if not state.pop('battle_speed_opening', False) or state['battle_speed_presses'] >= 3:
+                    state['battle_speed']='on'
             if str(plan.get('reason','')).endswith('_is_the_proven_auto_assign_control'):
                 # An assign that follows a submit is the pair the board may not answer:
                 # neither the turn caption nor the frame can say whether it advanced

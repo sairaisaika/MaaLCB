@@ -540,13 +540,26 @@ def submit_dial(image):
     return None if best is None else best[1]
 
 
-def speed_toggle(records, size):
-    """The battle's own speed/auto caption, `MAX`, at the top-right of the board.
+#: The three speeds the board's selector offers, slowest first.
+SPEEDS = ('MIN', 'MID', 'MAX')
+#: Where the selector prints them: closed, the one current speed (centre x 1661-1667 of
+#: 1920 over 2,025 archived frames); open, "MIN | MID | MAX" reaching left to x 1530.
+SPEED_BAND = (.77, .03, .95, .08)
 
-    Measured over 2,025 archived battle frames: the caption is present in every one,
-    its centre within x 1661-1667 and y 55-59 on 1920x1080 -- a genuinely fixed
-    control, unlike the Win Rate toggle whose x follows the party (D114).  The loop
-    never pressed it, so every fight ran at the game's default speed.
+
+def speed_control(records, size):
+    """What the board's speed selector shows and the one press it needs, or None.
+
+    Closed, the selector prints the current speed alone; pressed, it opens into
+    "MIN | MID | MAX" and stays open. Looked at on 2026-12-02 (pi-20261201-203325, four
+    battles, before and after the loop's press): every battle began on a closed "MAX",
+    and the press the loop had sent once per battle since D108 only opened the
+    selector. The game keeps the speed between battles, so nothing was gained and each
+    battle paid one step for it (20 presses, 2 minutes of a 133-minute run).
+
+    Returns ``dict(state, box)``: ``max`` (closed on MAX: nothing to press, box None),
+    ``lower`` (closed on MIN or MID: the caption opens the selector) or ``open`` (the
+    selector is open: its MAX is the press).
     """
     import types
     rows = [r if hasattr(r, 'box')
@@ -554,8 +567,18 @@ def speed_toggle(records, size):
                                        box=list((r or {}).get('box') or []),
                                        score=(r or {}).get('score', 0.0))
             for r in (records or [])]
-    for record in find(rows, r'^MAX$', (.84, .03, .95, .08), size, .85):
-        return record.box
+    shown = {}
+    for word in SPEEDS:
+        hits = find(rows, '^%s$' % word, SPEED_BAND, size, .85)
+        if hits:
+            shown[word] = hits[0].box
+    if not shown:
+        return None
+    if len(shown) == 1:
+        word, box = next(iter(shown.items()))
+        return dict(state='max', box=None) if word == 'MAX' else dict(state='lower', box=box)
+    if 'MAX' in shown:
+        return dict(state='open', box=shown['MAX'])
     return None
 
 
