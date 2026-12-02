@@ -105,10 +105,13 @@ def test_the_interface_does_not_offer_what_the_program_cannot_do():
     assert update and update[0]['option'] == ['software_auto_update', 'software_update_channel']
     # What stays but is not finished says so in its own label.
     labels = json.loads((ROOT / 'assets/i18n/zh_cn.json').read_text(encoding='utf-8'))
-    # 2026-12-01: the two Luxcavation tasks now play a stage; until a live clear by the
-    # installed build is on record they are marked as on trial, not as finished.
-    for key in ('main_experience', 'main_thread', 'main_stamina', 'main_claim', 'main_mail'):
-        assert '试验中' in labels[key]
+    # A daily is marked as on trial until the installed build has done it live. On
+    # 2026-12-01 scheduled lists cleared the EXP and Thread stages, assembled modules and
+    # claimed lit Pass Mission rows with the Battle Pass; the mailbox was empty every
+    # time, so "collect mail" has only ever closed it and keeps the mark.
+    for key in ('main_experience', 'main_thread', 'main_stamina', 'main_claim'):
+        assert '试验中' not in labels[key]
+    assert '试验中' in labels['main_mail']
     for key in ('windows_window', 'windows_background', 'windows_front'):
         assert '未验收' in labels[key] and '推荐' not in labels[key]
     assert next(r for r in data['resource'] if r['name'] == 'jp')['label'].endswith('(experimental)')
