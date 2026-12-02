@@ -77,6 +77,12 @@ def test_another_cards_title_read_differently_is_still_the_same_card(tmp_path):
     unknown = two_of_four('Raleidoscope', 'Raleidoscope')
     tx.data = dict(offer=tx.signature(unknown), offer_snapshot=json.loads(json.dumps([o.identity() for o in unknown])))
     assert not tx._pick_offer_matches(two_of_four('Kaleidoscope', 'Kaleidoscope'), {'title': 'Ashes to Ashes'})
-    # The picked card itself is still held to its exact reading.
+    # The picked card itself (live pi-20261201-201417: the second pick was that very
+    # card, taken at 2/2 and refused): its title may read differently under one
+    # catalogue name, its gift and its trial may not.
     tx.data = dict(offer=tx.signature(before), offer_snapshot=json.loads(json.dumps([o.identity() for o in before])))
-    assert not tx._pick_offer_matches(two_of_four('Kaleidoscope'), {'title': 'Raleidoscope'})
+    assert tx._pick_offer_matches(two_of_four('Kaleidoscope'), {'title': 'Raleidoscope'})
+    assert not tx._pick_offer_matches(two_of_four('Kaleidoscope', 'Phantom Pain'), {'title': 'Raleidoscope'})
+    other_trial = two_of_four('Kaleidoscope')
+    other_trial[1] = Offer('Kaleidoscope', 'Kaleidoscope', frozenset(), BOX, Trial(2, 'offense', 2.0), False)
+    assert not tx._pick_offer_matches(other_trial, {'title': 'Raleidoscope'})

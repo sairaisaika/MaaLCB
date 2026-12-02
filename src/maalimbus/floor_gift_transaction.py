@@ -345,10 +345,22 @@ class FloorGiftTransaction:
         if sum(o.get('title')==pending['title'] for o in original)!=1:return False
         for old,new in zip(original,fresh):
             if old.get('title')==pending['title']:
-                if old!=new:return False
+                # The picked card keeps its gift and its trial exactly. Its printed
+                # title alone may read differently when the catalogue gives both
+                # readings one name: live pi-20261201-201417, the second pick was the
+                # very card that reads "Kaleidoscope" on one frame and "Raleidoscope"
+                # on the next; it was taken (2/2) and refused.
+                if old!=new and not self._same_gift_reread(old,new):return False
             else:
                 if not self._same_other_card(old,new):return False
         return True
+
+    @staticmethod
+    def _same_gift_reread(old, new):
+        """Two identities that differ only in the printed title of one catalogue gift."""
+        if not old.get('canonical') or old.get('canonical')!=new.get('canonical'):return False
+        a=dict(old);b=dict(new);a.pop('title',None);b.pop('title',None)
+        return a==b
 
     @classmethod
     def _same_other_card(cls, old, new):
