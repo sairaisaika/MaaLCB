@@ -115,7 +115,9 @@ THEME_PAGE = [('SELECT FLOOR 2 THEME PACK', (760, 160, 400, 40)), ('Refresh', (1
 
 def clip(image, index, seed=3):
     x, y, w, h = own_capture.THEME_CLIPS[index]
-    image[y:y + h, x:x + w] = np.random.default_rng(seed).integers(40, 255, (h, w, 3), dtype=np.uint8)
+    # A smooth picture, as the game's clip is: it survives being stored at 1280 and scaled back.
+    noise = np.random.default_rng(seed).integers(40, 255, (h, w, 3), dtype=np.uint8)
+    image[y:y + h, x:x + w] = cv2.GaussianBlur(noise, (0, 0), 1.2)
 
 
 def test_the_theme_clip_is_cut_only_when_the_cards_have_settled(tmp_path):
@@ -193,8 +195,9 @@ def test_back_arrows_are_cut_where_an_arrow_is_and_not_from_a_blank_corner(tmp_p
     cv2.fillPoly(turning, [np.array([(1787, 517), (1787, 561), (1826, 539)], np.int32)], (60, 170, 230))
     written = own_capture.offer(tmp_path, [], turning, scene='TUTORIAL')
     assert [row['path'] for row in written] == [own_capture.TUTORIAL_NEXT[0]]
-    x, y, w, h = written[0]['rect']
-    assert (w, h) == (51, 35) and x <= 1787 and x + w >= 1826 and y >= 517 and y + h <= 562
+    # Cut 76x52 around the triangle and stored at the registry's 1280 scale (51x35).
+    assert written[0]['rect'] == [1782, 505, 76, 52]
+    assert saved(tmp_path, own_capture.TUTORIAL_NEXT[0]).shape == (35, 51, 3)
     library = blank.copy()
     arrow(library, (100, 55, 60, 28))
     written = own_capture.offer(tmp_path, [], library, scene='TEAM_LIBRARY')
@@ -248,6 +251,23 @@ def test_the_check_before_a_task_asks_only_for_what_somebody_has_to_supply(tmp_p
     (base / 'image/reward').mkdir(parents=True)
     (base / 'image/reward/module-currency.png').write_bytes(png(10, 10))
     assert own_capture.gate(tmp_path)[0].startswith('reward: 0 of 1 missing, 1 invalid')
+
+
+def test_a_cut_that_would_not_find_itself_at_its_readers_scale_is_not_written(tmp_path):
+    image = frame()
+    rect = (300, 300, 51, 35)
+    piece_at_1920 = piece(image, rect)
+    # Used at 1920 as cut: found again.
+    assert own_capture.finds_itself('image/reward/deduction-sign.png', piece(image, (300, 300, 17, 26)),
+                                    (300, 300, 17, 26), image)
+    # The same 51x35 piece stored for a reader that scales it up from 1280 (the tutorial
+    # arrow, 2026-12-03): scaled to 76x52 it no longer fits where it came from.
+    assert not own_capture.finds_itself(own_capture.TUTORIAL_NEXT[0], piece_at_1920, rect, image)
+    # Cut at 76x52 and stored at 51x35, as the rule does now: found again.
+    big = (300, 300, 76, 52)
+    smooth = cv2.GaussianBlur(image, (0, 0), 3)
+    small = cv2.resize(piece(smooth, big), (51, 35), interpolation=cv2.INTER_AREA)
+    assert own_capture.finds_itself(own_capture.TUTORIAL_NEXT[0], small, big, smooth)
 
 
 def test_every_own_capture_of_the_real_manifest_is_cut_by_the_program_or_not_needed():

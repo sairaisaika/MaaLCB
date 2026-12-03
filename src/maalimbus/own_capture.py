@@ -53,12 +53,25 @@ TUTORIAL_BACK = ('image/navigation/tutorial-back.png', (111, 50, 64, 42))
 #: The band every back arrow is looked for in (overlay_dismissal, the agent): x, y, w, h.
 BACK_BAND = (75, 25, 135, 95)
 LIBRARY_BACK = ('image/navigation/team-library-back.png', (75, 38))
+#: The tutorial's page arrow is matched by the anchor registry, which scales its templates
+#: from 1280 wide (anchors.json reference_width), so the picture is stored at that scale:
+#: 76x52 on the 1920 frame, 5 px left of and 12 px above the triangle the window presses.
+#: Measured on the live frame of 2026-12-03 18:36, where the hand-cut picture matched
+#: there at 0.998; the first rule cut 51x35 at 1920 and was 0.537 alike.
 TUTORIAL_NEXT = ('image/navigation/tutorial_next.png', (51, 35))
+TUTORIAL_NEXT_CUT = (-5, -12, 76, 52)
 ODDS_Y, ODDS_X0, ODDS_STEP, ODDS_SIZE = 897, 69.0, 103.6, (100, 35)
 THEME_CLIP = 'image/navigation/theme-card-clip.png'
 THEME_CLIPS = tuple((475 + round(315.67 * index), 254, 23, 53) for index in range(4))
 #: The clip is stored at the 1280-wide scale the theme matcher was calibrated on.
 THEME_CLIP_SIZE = (15, 35)
+
+#: Pictures stored at the 1280-wide scale their reader scales up from (theme_vision's
+#: catalogue and the anchor registry). Every other picture is used at 1920 as cut.
+STORED_AT_1280 = frozenset([THEME_CLIP, TUTORIAL_NEXT[0]])
+#: A cut is kept only when, scaled the way its reader scales it, it finds itself again on
+#: the frame it came from at least this well (see `finds_itself`).
+SELF_MATCH = .90
 
 #: What `offer` can cut by itself; the check before a Mirror task does not ask for these.
 AUTOMATIC = frozenset(
@@ -198,6 +211,28 @@ def theme_clip(image):
     return THEME_CLIPS[0]
 
 
+def finds_itself(path, crop, rect, image, *, margin=8):
+    """Does the picture, scaled as its reader will scale it, find itself where it was cut?
+
+    A picture is written once and never replaced, so a cut at the wrong scale or place
+    would stay wrong for good. On 2026-12-03 the tutorial arrow was cut at 1920 although
+    the anchor registry scales it up from 1280: 0.537 like the hand-cut picture, and the
+    reader would never have found it. This check, made on the same frame before writing,
+    refuses such a cut.
+    """
+    import cv2
+    template = crop
+    if path in STORED_AT_1280:
+        scale = SIZE[0] / 1280.0
+        template = cv2.resize(crop, (max(1, round(crop.shape[1] * scale)), max(1, round(crop.shape[0] * scale))),
+                              interpolation=cv2.INTER_LINEAR)
+    x, y, w, h = rect
+    region = image[max(0, y - margin):y + h + margin, max(0, x - margin):x + w + margin]
+    if region.shape[0] < template.shape[0] or region.shape[1] < template.shape[1]:
+        return False
+    return float(cv2.matchTemplate(region, template, cv2.TM_CCOEFF_NORMED).max()) >= SELF_MATCH
+
+
 def wanted(root):
     """The automatic pictures this installation does not have yet (paths under the resource root)."""
     base = Path(root) / 'assets/resource/base'
@@ -222,6 +257,8 @@ def offer(root, texts, image, *, scene=None):
 
     def keep(path, crop, rect, page):
         if path not in missing or crop is None or crop.size == 0:
+            return
+        if not finds_itself(path, crop, rect, image):
             return
         target = base / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -292,8 +329,11 @@ def offer(root, texts, image, *, scene=None):
             from .overlay_vision import page_turn_arrows
             box = page_turn_arrows(image).get('next')
             if box is not None:
-                rect = _around(box, TUTORIAL_NEXT[1])
-                keep(TUTORIAL_NEXT[0], _cut(image, rect), rect, 'tutorial')
+                dx, dy, w, h = TUTORIAL_NEXT_CUT
+                rect = (box[0] + dx, box[1] + dy, w, h)
+                if rect[0] >= 0 and rect[1] >= 0 and rect[0] + w <= SIZE[0] and rect[1] + h <= SIZE[1]:
+                    crop = cv2.resize(_cut(image, rect), TUTORIAL_NEXT[1], interpolation=cv2.INTER_AREA)
+                    keep(TUTORIAL_NEXT[0], crop, rect, 'tutorial')
         if scene == 'TEAM_LIBRARY':
             box = _blob(image, BACK_BAND, level=130, width=(30, 75), height=(14, 38))
             if box is not None:
