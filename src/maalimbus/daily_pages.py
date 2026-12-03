@@ -75,6 +75,13 @@ def main_bar(records, size):
         (r'^Drive$', (.73, .86, .81, .96)), (r'^Inventory$', (.44, .90, .56, .97))))
 
 
+def drive_tab(records, size):
+    """The "Drive" tab of the bottom bar, bound only when the whole bar is read; or None."""
+    if not main_bar(records, size):
+        return None
+    return _one(records, r'^Drive$', (.73, .86, .81, .96), size)
+
+
 def window_tab(records, size):
     """The "Window" tab of the bottom bar (the way back to the main screen), or None."""
     return _one(records, r'^Window$', (.60, .86, .69, .96), size)

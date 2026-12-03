@@ -6349,6 +6349,15 @@ class MirrorRunner:
         _tip_box = self._battle_tip_control(page, state)
         if _tip_box is not None:
             plan_controls['battle_tip.dismiss_point'] = _tip_box
+        if page=='TEAM_LIBRARY':
+            # The Sinners page keeps the main screen's bar. Its "Drive" tab is bound from
+            # this frame, and only with the rest of the bar read beside it: a dungeon's
+            # team page mistaken for the library (it has happened, see map_vision) has no
+            # such bar and stays a page with nothing to press.
+            from . import daily_pages
+            _bar=daily_pages.drive_tab([Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
+                                       tuple(record.get('size') or (1920,1080)))
+            if _bar is not None:plan_controls['team_library.drive_tab']=[int(value) for value in _bar]
         # Shop fusion: which page this is and what may be pressed on it is decided in
         # fusion_vision, so this chain gains no page comparison of its own.
         from .fusion_vision import bind as bind_fusion

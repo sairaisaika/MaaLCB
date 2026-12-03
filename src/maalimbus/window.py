@@ -367,6 +367,16 @@ STEP_ROWS = {
         'reason': 'drive_nav_is_the_proven_way_back_to_the_mirror_menu',
         'refusal': 'drive_button_not_anchored',
         },
+    # The Sinners page (the saved-team library). Live 2026-12-02 22:51
+    # (pi-20261202-225059): the player had looked at the teams and left the game there,
+    # the scheduled list reached the Mirror task, and it stopped on its first look with
+    # page_is_observe_only. The page keeps the main screen's bar; its "Drive" tab, bound
+    # from the frame with the whole bar read, leads where HOME's does.
+    'TEAM_LIBRARY': {'control': 'team_library.drive_tab',
+        'expect': ('DRIVE', 'MIRROR_ENTRY', 'THEME_PACKS', 'MAP', 'UNKNOWN'),
+        'reason': 'the_drive_tab_of_the_bar_leaves_the_team_library_for_the_mirror_menu',
+        'refusal': 'team_library_drive_tab_not_read',
+        },
     # The mirror menu click opens the run: with no run in progress that is the loadout
     # picker, and with one suspended the game answers with the resume dialog.  The
     # archive saw that dialog 35 times out of 35 and the plan named it zero times (D58),
