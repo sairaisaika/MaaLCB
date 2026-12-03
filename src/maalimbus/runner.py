@@ -619,6 +619,22 @@ least half a second has passed since that click.  Measured on packaged-mirror-20
 204450: 29 steps, 190 s, 26 reads and 10 clicks, with ~116 s of the run spent in
 pauses paid by steps that sent nothing.
 """
+LANDED_INTERVAL = 1.5
+"""Spacing after an input whose settle read already named another page.
+
+The page interval (4 s from the input) keeps the loop from pressing one menu twice
+while the game has not answered yet. Once the read after the press has named a
+different page, that press has been answered: the next step reads the new page again
+before it decides anything, so what is left to wait for is that page's own entrance.
+Measured on a whole Mirror run (pi-20261201-112320, 2026-12-01): 218 presses outside
+battles were answered by a settle read that named another page, and the loop then
+slept a median 2.0 s, 6.6 minutes in all, to fill the interval. The read after that
+sleep named the same page 210 times; the other 8 were pages still changing, which
+the next step's own read meets either way. With this spacing the next press still
+comes about 4 s after the last (settle read, the step's own read, the decision and
+the press delay), which other MAA projects do in about one. A press that left the
+page's name unchanged keeps the full interval.
+"""
 BATTLE_INTERVAL = 1.5
 """Spacing between the loop's own steps while a battle is on screen (D158).
 
@@ -8344,7 +8360,19 @@ class MirrorRunner:
         page = str((getattr(self, 'state', None) or {}).get('last_named_page') or '')
         if page.startswith('BATTLE'):
             interval = min(interval, BATTLE_INTERVAL)
+        elif self._landed_on_another_page():
+            interval = min(interval, LANDED_INTERVAL)
         return max(0.0, interval - elapsed)
+
+    def _landed_on_another_page(self):
+        """Whether the last step pressed something and its settle read named another page."""
+        artifacts = getattr(self, 'artifacts', None) or {}
+        steps = artifacts.get('steps') or []
+        if not steps or not artifacts.get('last_step_sent', False):
+            return False
+        before, after = steps[-1].get('page_before'), steps[-1].get('page_after')
+        return bool(before and after and after != before
+                    and not page_vocabulary.is_unreadable(after) and not page_vocabulary.is_loading(after))
 
     def _walk(self, *, steps=300, interval=6.0, round_limit=5, deadline=None):
         """The loop itself; `run` owns the watches, this owns the walking."""
