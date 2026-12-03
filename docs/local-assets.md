@@ -29,6 +29,22 @@ python tools/check_local_assets.py
 | `event` | 4 | 事件页判定概率字样 | 同上 |
 | `map` | 1 | 楼层地图节点下方的徽记 | 同上 |
 
+## 最省事的办法：在程序里点一下
+
+任务列表里有一项「准备识别图（第一次用先跑这个）」。勾上它点开始，程序会在你自己的电脑上，
+从 Lix 仓库的固定版本把 341 张图逐张取下来：每张都核对校验和与尺寸，对不上的不写入，已经有的不重取。
+实测全部取完不到一分钟。它需要联网，不操作游戏，不上传任何东西。没有界面时也可以用命令行：
+
+```powershell
+agent\MaaLimbusAgent.exe --fetch-lix-assets
+```
+
+取完之后七组里的 `gifts`、`themes`、`battle` 三组就齐了。剩下四组一共 19 张小图要从你自己的游戏截图里裁，
+见下面第二节；在那之前镜牢不能运行。**体力兑换、领取奖励、领取邮件、体力看守不需要任何识别图**，装好就能用。
+
+这一步是程序替你去那个项目的仓库取文件，本项目仍然不分发其中任何一张。这些图能不能使用和保存，
+由你按那个项目的许可和游戏权利方的条款自行判断；不想让程序联网取，就用下面的手动办法。
+
 ## 一、来自 Lix 参考仓的 341 张
 
 这些是 [LixAssistantLimbusCompany](https://github.com/HSLix/LixAssistantLimbusCompany)
@@ -131,6 +147,26 @@ each row records the purpose, the reference bitmap's SHA-256 and its pixel size.
 | `reward` | 4 | reading the paid Claim cost on the run reward page | same |
 | `event` | 4 | skill-check odds captions on event pages | same |
 | `map` | 1 | the badge under each floor map node | same |
+
+### The easy way: one task in the program
+
+The task list has an entry "Prepare recognition pictures (run this first)". Tick it and press Start: on your own
+computer the program fetches the 341 files one by one from the Lix repository at the pinned version. Each file is
+checked against its recorded checksum and size; a file that differs is not written, and a file already in place is not
+fetched again. A full fetch took under a minute when measured. It needs the network, does not touch the game and
+uploads nothing. Without the interface, the same from a command line:
+
+```powershell
+agent\MaaLimbusAgent.exe --fetch-lix-assets
+```
+
+After it, the groups `gifts`, `themes` and `battle` are complete. The other four groups, 19 small pictures in all,
+are cut from your own screenshots (section 2 below); until then the Mirror Dungeon cannot run. **The module exchange,
+claim rewards, collect mail and the stamina watch need no pictures at all** and work as installed.
+
+In this step the program goes to that project's repository for you; this project still distributes none of the
+files. Whether they may be used and kept is yours to judge by that project's licence and the game's terms; if you
+would rather not have the program fetch them, use the manual way below.
 
 ### 1. The 341 files from the Lix reference project
 

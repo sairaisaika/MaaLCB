@@ -16,6 +16,10 @@ import struct
 from pathlib import Path
 
 MANIFEST = 'assets/resource/base/local-assets.json'
+#: Tasks that match no bitmap: they read text and press fixed places, so an installation
+#: without the game bitmaps can run them. Until 2026-12-03 the check before every task
+#: asked for all seven groups, and a fresh installation could not even convert Enkephalin.
+BITMAP_FREE_TASKS = ('stamina', 'claim', 'mail', 'stamina_watch', 'prepare_assets')
 GUIDE = 'docs/local-assets.md'
 _PNG = b'\x89PNG\r\n\x1a\n'
 

@@ -8,6 +8,8 @@ TASKS=('open_game','mirror','experience','thread','rewards','stamina',
        # The second loop (stamina_watch.py): converts Enkephalin when the bar is about
        # to be full and sets its own next time.
        'stamina_watch',
+       # Fetches the Lix-origin recognition bitmaps onto this machine (asset_fetch.py).
+       'prepare_assets',
        # Tasks on the device itself (device_tasks.py): no team, no game page.
        'detect_emulator','close_game','close_emulator',
        # Reads the team page the player has open and saves its order (team_order_task.py).

@@ -80,6 +80,8 @@
   "mirror_queue_rotation": "多队按顺序轮换",
   "mirror_single_team": "使用队伍",
   "mirror_queue_count": "轮换队伍数量",
+  "main_prepare_assets": "准备识别图（第一次用先跑这个）",
+  "main_prepare_assets_description": "镜牢要用的 360 张识别图不随程序分发。这个任务在你自己的电脑上，从另一个开源项目 LixAssistantLimbusCompany 的仓库（固定的一个版本）把其中 341 张逐张取下来：每一张都核对校验和与尺寸，对不上的不写入；已经有的不重取。需要联网，不操作游戏，不上传任何东西。剩下 19 张小图要从你自己的游戏截图里裁，任务结束时会说明还缺什么。这些图能不能使用和保存，请按那个项目的许可和游戏方的条款自行判断。体力兑换、领取奖励、领取邮件、体力看守不需要识别图。",
   "main_open_game": "打开游戏",
   "main_open_game_description": "Android 使用 Maa 启动并确认前台游戏；游戏已经打开时不重复启动；启动后游戏没有到前台时，会关闭后再启动一次。Windows 请先连接游戏窗口。",
   "main_mirror": "自动镜牢",

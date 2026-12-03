@@ -121,6 +121,13 @@
   ],
   "task": [
     {
+      "name": "prepare_assets",
+      "label": "$main_prepare_assets",
+      "entry": "PrepareAssetsTask",
+      "description": "$main_prepare_assets_description",
+      "default_check": false
+    },
+    {
       "name": "open_game",
       "label": "$main_open_game",
       "entry": "OpenGameTask",

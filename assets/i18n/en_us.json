@@ -80,6 +80,8 @@
   "mirror_queue_rotation": "Ordered team rotation",
   "mirror_single_team": "Saved team",
   "mirror_queue_count": "Rotation length",
+  "main_prepare_assets": "Prepare recognition pictures (run this first)",
+  "main_prepare_assets_description": "The 360 pictures the Mirror Dungeon is recognised with are not shipped with the program. On your own computer, this task fetches 341 of them one by one from the repository of another open-source project, LixAssistantLimbusCompany, at one pinned version: each file is checked against its recorded checksum and size and is not written when it differs; a file already in place is not fetched again. It needs the network, does not touch the game and uploads nothing. The other 19 small pictures are cut from your own screenshots; the task says what is still missing when it ends. Whether these pictures may be used and kept is yours to judge by that project's licence and the game's terms. The module exchange, claim rewards, collect mail and the stamina watch need no pictures.",
   "main_open_game": "Open game",
   "main_open_game_description": "Launch Android through Maa and verify the foreground; leave an already open game running; when the game does not come to the front, close it and start it once more. Connect the game window first on Windows.",
   "main_mirror": "Mirror Dungeon",

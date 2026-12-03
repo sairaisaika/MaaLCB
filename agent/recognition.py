@@ -1065,7 +1065,10 @@ class InputPreflight(CustomAction):
         # are absent matches nothing and the run would stall on the first page that needs
         # one, so name the missing groups before any input is sent.
         from maalimbus import local_assets
-        absent=local_assets.describe(local_assets.inventory(ROOT))
+        try:asked=json.loads(argv.custom_action_param or '{}').get('task')
+        except (ValueError,AttributeError,TypeError):asked=None
+        # A task that matches no bitmap runs without them (local_assets.BITMAP_FREE_TASKS).
+        absent=[] if asked in local_assets.BITMAP_FREE_TASKS else local_assets.describe(local_assets.inventory(ROOT))
         if absent:
             self.recognition.journal.record('preflight_failed',reason='local_game_assets_missing',
                 groups=absent,guide=local_assets.GUIDE)
@@ -1971,6 +1974,24 @@ class MainTaskAction(CustomAction):
                                                          'game_foreground_after_recovery')):
                         self.recognition.startup_window=dict(until=time.monotonic()+180,
                             serial=context.tasker.controller.info['adb_serial'])
+            elif task=='prepare_assets':
+                # Fetches the Lix-origin bitmaps onto this machine; the game is not looked at.
+                from maalimbus import asset_fetch, local_assets
+                def fetched(done,total):
+                    if done%60==0 and done<total:
+                        try:print('MaaLimbus 识别图：已处理 %d/%d'%(done,total),flush=True)
+                        except (OSError,UnicodeError):pass
+                summary=asset_fetch.fetch(ROOT,stop=stop_requested,progress=fetched)
+                groups=local_assets.inventory(ROOT)
+                for line in asset_fetch.say(summary,groups):
+                    try:print('MaaLimbus '+line,flush=True)
+                    except (OSError,UnicodeError):pass
+                result=dict(task=task,passed=bool(summary['complete']),
+                            reason='lix_bitmaps_in_place' if summary['complete'] else 'lix_bitmaps_incomplete',
+                            input_sent=False,clicks_sent=0,verified_clear=False,written=summary['written'],
+                            already=summary['already'],refused=len(summary['refused']),failed=len(summary['failed']),
+                            interrupted=summary['interrupted'],groups_missing=sorted(local_assets.incomplete(groups)))
+                journal.record('main_task_stopped',**result)
             elif task in device_tasks.TASKS:
                 # These act on the device, not on a game page, so no page identity is asked for.
                 result=device_tasks.run(task,context.tasker.controller,data_directory(ROOT),journal)

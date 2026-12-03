@@ -36,6 +36,13 @@ def main():
         from maalimbus.runtime_paths import data_directory
         raise SystemExit(emulator_launch.main(
             sys.argv[3:], remembered=lambda: emulator_registry.remembered(data_directory(ROOT))))
+    if sys.argv[1:] == ['--fetch-lix-assets']:
+        # Fetch the Lix-origin bitmaps onto this machine, verified one by one (asset_fetch.py).
+        from maalimbus import asset_fetch, local_assets
+        summary=asset_fetch.fetch(ROOT)
+        for line in asset_fetch.say(summary,local_assets.inventory(ROOT)):
+            print(line)
+        raise SystemExit(0 if summary['complete'] else 2)
     if sys.argv[1:] == ['--local-assets-check']:
         # Which game bitmaps this installation has. Reads files; exit status 2 when incomplete.
         from maalimbus import local_assets

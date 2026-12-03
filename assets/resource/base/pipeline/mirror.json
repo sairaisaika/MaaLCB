@@ -1179,6 +1179,17 @@
     "next": [],
     "on_error": []
   },
+  "PrepareAssetsTask": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "limbus_main_task",
+    "custom_action_param": {
+      "task": "prepare_assets"
+    },
+    "timeout": 90000,
+    "next": [],
+    "on_error": []
+  },
   "OpenGameTask": {
     "recognition": "DirectHit",
     "action": "Custom",

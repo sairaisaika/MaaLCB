@@ -5781,6 +5781,14 @@
       "id": "local-game-assets",
       "title": "本地游戏素材：缺什么、怎么导入 / local game assets: what is missing and how to supply it",
       "aliases": [
+        "准备识别图",
+        "一键准备",
+        "prepare_assets",
+        "--fetch-lix-assets",
+        "lix_bitmaps_in_place",
+        "lix_bitmaps_incomplete",
+        "BITMAP_FREE_TASKS",
+        "asset_fetch",
         "本地素材",
         "游戏素材",
         "缺素材",
@@ -5812,6 +5820,14 @@
         {
           "path": "src/maalimbus/local_assets.py",
           "symbol": "inventory"
+        },
+        {
+          "path": "src/maalimbus/asset_fetch.py",
+          "symbol": "fetch"
+        },
+        {
+          "path": "src/maalimbus/asset_fetch.py",
+          "symbol": "address"
         },
         {
           "path": "src/maalimbus/local_assets.py",

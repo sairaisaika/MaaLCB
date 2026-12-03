@@ -34,6 +34,9 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # "Prepare recognition pictures" (asset_fetch.py): some file could not be fetched or
+    # was not the recorded file. Nothing unverified was written.
+    'lix_bitmaps_incomplete': 'missing_control',
     # Mirror payout (reward_task.py, 2026-12-03): the game refused the Claim because the
     # modules on hand do not cover the offer. Nothing was charged; the rewards wait.
     'not_enough_enkephalin_modules_for_the_payout': 'refused_by_policy',
@@ -162,6 +165,8 @@ OUTCOME_RULES = (
     r'^stamina_watch_(left_for_the_(list_that_is_running|app_in_front)|could_not_tell_what_is_in_front)$',
     # The watch's schedule policy was moved to its next time.
     r'^watch_time_moved$',
+    # "Prepare recognition pictures" put every Lix-origin bitmap in place.
+    r'^lix_bitmaps_in_place$',
 )
 
 _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)
