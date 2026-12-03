@@ -166,12 +166,16 @@ def visit(tmp_path, client, front, exchange_result=None, close_emulator=False):
     controller = SimpleNamespace(info=dict(type='adb', adb_path='adb', adb_serial='127.0.0.1:1'))
 
     def exchange(config, directory, observer, device, journal, *, now, restart, rebind):
+        # live pi-20261203-040604: the exchange works through a pair made after the
+        # watch's own questions to the framework, never the one the task began with.
+        assert (observer, device) == ('fresh observer', 'fresh device') and rebind() == ('fresh observer', 'fresh device')
         calls.append('exchange')
         return dict(exchange_result or dict(task='stamina', passed=True, reason='modules_assembled', before=143, after=3,
                                             modules=7, limit=147, input_sent=True, clicks_sent=4))
     journal = Journal()
     result = watch.run(
-        root, tmp_path, tmp_path, controller, None, None, journal, now=NOW, exchange=exchange,
+        root, tmp_path, tmp_path, controller, 'first observer', 'first device', journal, now=NOW, exchange=exchange,
+        rebind=lambda: ('fresh observer', 'fresh device'),
         open_game=lambda controller, config, journal: calls.append('open') or dict(passed=True, reason='game_foreground_after_native_launch'),
         close_game=lambda controller, journal: calls.append('close') or dict(passed=True, reason='game_closed'),
         close_emulator=(lambda: calls.append('shutdown') or dict(passed=True, reason='emulator_closed')) if close_emulator else None,

@@ -327,6 +327,13 @@ def run(application_root, config, directory, controller, observer, device, journ
             return dict(base, passed=False, reason=opened.get('reason') or 'game_did_not_start', input_sent=True,
                         schedule=moved)
         started = True
+    if rebind is not None:
+        # The pair is made anew after everything above has asked the framework for its
+        # controller. Live 2026-12-03 04:06 (pi-20261203-040604): with the pair made at
+        # the start of the task, the first press of the exchange (the title screen's
+        # "TOUCH TO START") raised "access violation", with no restart in between; the
+        # daily exchange, which asks for nothing in between, has never done that.
+        observer, device = rebind()
     result = exchange(config, directory, observer, device, journal, now=now, restart=restart, rebind=rebind)
     moved = after_reading(application_root, config, result, now, TASK, opener=opener)
     if moved is None:
