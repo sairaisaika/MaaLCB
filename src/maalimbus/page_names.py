@@ -48,7 +48,7 @@ def name(page):
     return '%s（%s）' % (label, page) if label else str(page)
 
 
-def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=None, floor=None):
+def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=None, floor=None, hint=None):
     """The log line for one finished step, or None when it would only repeat the last one.
 
     `memory` is a dict the caller keeps for one task. A line is written when the page
@@ -58,16 +58,21 @@ def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=No
     Inside a Mirror run `floor` is the floor the run is on; the line then starts with
     the floor and the step within it, and keeps the task's step count in brackets
     (asked for on 2026-11-29: "第几层的第几步").
+
+    `hint` is what an unnamed frame shows (`page_hints`): the line then says that
+    instead of "未识别的画面", and two unnamed frames that show different things are
+    two pages for the purpose of repeating a line.
     """
+    shown = (page, hint) if hint else page
     if floor is not None and memory.get('floor') != floor:
         memory.update(floor=floor, floor_steps=0)
     if floor is not None:
         memory['floor_steps'] = memory.get('floor_steps', 0) + 1
     else:
         memory.pop('floor', None)
-    same = memory.get('page') == page
+    same = memory.get('page') == shown
     count = memory.get('count', 0) + 1 if same else 1
-    memory.update(page=page, count=count)
+    memory.update(page=shown, count=count)
     if stopped:
         what = '在此停止'
     elif input_sent:
@@ -82,7 +87,7 @@ def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=No
         where = '第 %s 层第 %s 步（本任务第 %s 步）' % (floor, memory['floor_steps'], step)
     else:
         where = '第 %s 步' % step
-    line = '%s · 画面：%s · %s' % (where, name(page), what)
+    line = '%s · 画面：%s · %s' % (where, hint if hint else name(page), what)
     if same and count > 1 and not input_sent and not stopped:
         line += '（同一画面已连续 %d 步）' % count
     return line

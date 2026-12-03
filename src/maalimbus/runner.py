@@ -8474,13 +8474,22 @@ class MirrorRunner:
                 # The log a person watches names every page the loop recognised, not only
                 # the pages an input was sent on.
                 from .page_names import step_line
+                from .page_hints import for_step as page_hint
                 memory = self.__dict__.setdefault('_narration', {})
                 memory['seen'] = memory.get('seen', 0) + 1
                 themes = getattr(self, 'theme_transaction', None)
+                try:
+                    # What an unnamed frame shows, for the log only (page_hints).
+                    declared = result.get('diagnostic_sample') or ()
+                    shown = page_hint(result.get('page'), result.get('observation'),
+                                      battle=bool(result.get('battle')) or declared[:1] == ('battle_animation',),
+                                      directory=getattr(self, 'directory', None))
+                except (ValueError, TypeError, KeyError):
+                    shown = None
                 narration = step_line(memory, memory['seen'], result.get('page'),
                                       input_sent=bool(result.get('input_sent')),
                                       waiting=bool(result.get('waiting')),
-                                      stopped=result.get('stopped'),
+                                      stopped=result.get('stopped'), hint=shown,
                                       floor=themes.current_floor(getattr(self, 'run_id', None))
                                       if themes is not None else None)
                 if narration:

@@ -4313,6 +4313,11 @@
       "id": "task-log-pages",
       "title": "任务日志逐步写出认出的画面 / the task log names every page the loop recognised",
       "aliases": [
+        "未识别的画面",
+        "识别不全",
+        "战斗动画（等游戏播完）",
+        "page_hints",
+        "转场",
         "日志不完整",
         "看不到认出了什么画面",
         "界面日志",
@@ -4331,6 +4336,14 @@
         {
           "path": "src/maalimbus/page_names.py",
           "symbol": "name"
+        },
+        {
+          "path": "src/maalimbus/page_hints.py",
+          "symbol": "hint"
+        },
+        {
+          "path": "src/maalimbus/page_hints.py",
+          "symbol": "for_step"
         },
         {
           "path": "src/maalimbus/page_names.py",
