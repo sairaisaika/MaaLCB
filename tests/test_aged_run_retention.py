@@ -126,3 +126,32 @@ def test_a_tidy_with_nothing_new_skips_the_full_plan(tmp_path, monkeypatch):
     # A newer finished run ages one more folder: the plan runs again.
     fourth = retention.settle(root, run(root, 'pi-91', closed=True))
     assert not fourth.get('skipped') and planned == [1, 1]
+
+
+def test_a_run_folder_with_no_image_left_is_not_opened_again(tmp_path, monkeypatch):
+    # Profiled on the live installation on 2026-12-02: 314 run folders, 301 of them
+    # with no image left, and every tidy still opened their 50,000 frame records (250
+    # of the plan's 400 seconds) only to drop them: a frame whose image is gone cannot
+    # be moved again.
+    root = tmp_path / 'project'
+    folders = runs(root, 8)
+    current = run(root, 'pi-99')
+    for png in list(folders[0].glob('frame-*.png')):
+        png.unlink()
+    kept = folders[1] / 'frame-0005.png'
+    for png in list(folders[1].glob('frame-*.png')):
+        if png != kept:
+            png.unlink()
+    opened = []
+    rows = retention._run_rows
+    monkeypatch.setattr(retention, '_run_rows',
+                        lambda folder, *a, **k: opened.append(folder) or rows(folder, *a, **k))
+    groups = retention.diagnostic_groups(root, current)
+    moving = {png for members in groups for png, record, data in members}
+    assert folders[0] not in opened and folders[1] in opened and folders[2] in opened
+    assert {png for png in moving if png.parent == folders[1]} == {kept}
+    assert not any(png.parent == folders[0] for png in moving)
+    assert {png for png in folders[2].glob('frame-*.png')} <= moving
+    # A caller that asks about records as well (`raw_only=False`) still gets every one.
+    cold = retention.diagnostic_groups(root, current, raw_only=False)
+    assert len({png for members in cold for png, record, data in members if png.parent == folders[0]}) == 14

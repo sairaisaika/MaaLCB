@@ -597,7 +597,8 @@ def _active_scopes(run):
     return found
 
 
-def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_index=None,aged=False):
+def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_index=None,aged=False,
+              raw_only=False):
     records=sorted(run.glob('frame-*.json'))
     if not records:return []
     events=run/'events.jsonl'
@@ -612,8 +613,10 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
             # and the live install held 7 GB of frames over a 3 GB warning line.
             # References (state, data folder, reports, sources) and causal components
             # still pin what they pin; the caller removes those.
+            # With `raw_only` the caller drops every frame whose image is gone, so its
+            # record is not opened at all (see `diagnostic_groups`).
             return [(p,dict(json.loads(p.read_text(encoding='utf8')),_retention='aged_closed_run'))
-                    for p in records]
+                    for p in records if not raw_only or p.with_suffix('.png').is_file()]
         readonly=False
         result=run/'result.json'
         if not current and run.name.startswith('map-live-') and result.is_file() and not workspace._linked(result):
@@ -828,7 +831,13 @@ def diagnostic_groups(application_root,directory=None,*,recent=8,raw_only=True):
     if directory is not None:runs.append((directory,True,False))
     candidates={}
     for run,current,aged in runs:
-        for record,data in _run_rows(run,current,recent,selection_index,hud_index,viewport_index,aged=aged):
+        # Only a frame whose image is still here can be a candidate under `raw_only`
+        # (the filter below). Profiled on the live installation on 2026-12-02: 314 run
+        # folders, 301 of them with no image left, and the pass still opened every one
+        # of their 50,000 records, 250 of the plan's 400 seconds, to throw them away.
+        if raw_only and not any(run.glob('frame-*.png')):continue
+        for record,data in _run_rows(run,current,recent,selection_index,hud_index,viewport_index,aged=aged,
+                                     raw_only=raw_only):
             png=record.with_suffix('.png')
             pins=kept_aged if data.get('_retention')=='aged_closed_run' else kept
             if png.resolve() in pins or record.resolve() in pins or (raw_only and not png.is_file()):continue
