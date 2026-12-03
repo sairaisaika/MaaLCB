@@ -51,6 +51,15 @@ def lit(*rows):
     return image
 
 
+def dot(image, *tabs):
+    """`image` with the red badge drawn on the given side tabs."""
+    image = image.copy()
+    for name in tabs:
+        x, y, w, h = pages.TAB_DOTS[name]
+        image[y + 8:y + h - 8, x + 12:x + w - 12] = (12, 10, 205)     # BGR: the badge's dark red
+    return image
+
+
 class Journal:
     def __init__(self):
         self.rows = []
@@ -59,8 +68,11 @@ class Journal:
         self.rows.append((event, fields))
 
 
-def play(monkeypatch, tmp_path, task, script):
-    """Run a task over `script`: a list of (scene, rows, image) pages, advanced by each press."""
+def play(monkeypatch, tmp_path, task, script, restart=None):
+    """Run a task over `script`: a list of (scene, rows, image) pages, advanced by each press.
+
+    `restart`, when given, is called with the page queue in place of a game restart.
+    """
     queue = list(script)
     pressed = []
 
@@ -75,11 +87,19 @@ def play(monkeypatch, tmp_path, task, script):
             queue.pop(0)
         return dict(passed=True, settled=page())
     monkeypatch.setattr(runner, 'one_shot_click', click)
+
+    def swipe(device, observer, parts, label=None, **kw):
+        pressed.append((label.replace('daily_', ''), list(parts)))
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=page())
+    monkeypatch.setattr(runner, 'one_shot_swipe', swipe)
     monkeypatch.setattr(daily_tasks.time, 'sleep', lambda seconds: None)
     monkeypatch.setattr(daily_tasks.Walk, 'image', lambda self: (queue[0][2] if len(queue[0]) > 2 else lit()))
     folder = tmp_path / 'pi-test'
     folder.mkdir(exist_ok=True)
-    result = daily_tasks.RUNNERS[task](tmp_path, folder, None, None, Journal(), now=NOW)
+    result = daily_tasks.RUNNERS[task](tmp_path, folder, None, None, Journal(), now=NOW,
+                                       restart=None if restart is None else (lambda: restart(queue)))
     return result, pressed
 
 
@@ -174,3 +194,117 @@ def test_inside_an_unfinished_mirror_run_a_daily_does_nothing_and_has_not_failed
     # From the main screen the same tasks run as always, whatever the run ledger says.
     low, pressed = play(monkeypatch, tmp_path, 'stamina', [('HOME', BAR + [('15/147', (544, 990, 80, 36), .988)])])
     assert low['reason'] == 'not_enough_enkephalin_to_assemble'
+
+
+def test_a_daily_that_cannot_start_restarts_the_game_once_and_then_does_its_work(monkeypatch, tmp_path):
+    # 2026-12-02: with the Mirror schedule on "not today" nothing finishes the open
+    # run, and every start of the list skipped the exchange, the EXP stage and the
+    # Thread stage again. The game keeps the run; a restart shows the main screen.
+    import json
+    shop = [('Fuse E.G.O Gift', (786, 131, 348, 47), 1.0), ('Leave', (1628, 958, 142, 34), .99)]
+    low = ('HOME', BAR + [('15/147', (544, 990, 80, 36), .988)])
+    calls = []
+
+    def restart(queue):
+        calls.append(len(queue))
+        queue.pop(0)
+        return True
+    (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+    done, pressed = play(monkeypatch, tmp_path, 'stamina', [('FUSION', shop), low], restart)
+    assert calls == [2] and pressed == []
+    assert done['passed'] and done['reason'] == 'not_enough_enkephalin_to_assemble'
+    # The same without a run in the ledger: an unknown page is restarted out of as well.
+    (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=None)), encoding='utf-8')
+    calls.clear()
+    done, _ = play(monkeypatch, tmp_path, 'stamina', [('FUSION', shop), low], restart)
+    assert calls == [2] and done['reason'] == 'not_enough_enkephalin_to_assemble'
+
+
+def test_the_restart_is_used_once_and_never_after_a_press(monkeypatch, tmp_path):
+    import json
+    shop = [('Fuse E.G.O Gift', (786, 131, 348, 47), 1.0), ('Leave', (1628, 958, 142, 34), .99)]
+    calls = []
+
+    def same_page(queue):
+        calls.append('restart')
+        return True
+    # The page after the restart is still not one the task knows: no second restart,
+    # and the old endings stand (a failure, or the deferral with a Mirror run open).
+    failed, pressed = play(monkeypatch, tmp_path, 'mail', [('FUSION', shop)], same_page)
+    assert calls == ['restart'] and pressed == []
+    assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised'
+    (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+    calls.clear()
+    left, _ = play(monkeypatch, tmp_path, 'mail', [('FUSION', shop)], same_page)
+    assert calls == ['restart'] and left['passed'] and left['reason'] == pages.MIRROR_RUN_OPEN
+    # A restart that did not bring the game back ends the same way.
+    calls.clear()
+    left, _ = play(monkeypatch, tmp_path, 'claim', [('FUSION', shop)], lambda queue: calls.append('no') or False)
+    assert calls == ['no'] and left['passed'] and left['reason'] == pages.MIRROR_RUN_OPEN
+    # A page the task reached by its own press is its own failure: the game is not restarted.
+    (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=None)), encoding='utf-8')
+    calls.clear()
+    failed, pressed = play(monkeypatch, tmp_path, 'mail', [('HOME', MAIN), ('FUSION', shop)], same_page)
+    assert [label for label, _ in pressed] == ['mail_icon'] and calls == []
+    assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised' and failed['input_sent']
+
+
+def test_the_tab_badge_is_read_by_its_own_red():
+    # pi-20261202-183735: 1,072 to 1,135 px of this red with rows to claim, 0 without.
+    assert not any(pages.tab_lit(lit(0, 1, 2, 3, 4), SIZE, name) for name in pages.TAB_DOTS)
+    marked = dot(lit(), 'weekly')
+    assert pages.tab_lit(marked, SIZE, 'weekly')
+    assert not pages.tab_lit(marked, SIZE, 'daily') and not pages.tab_lit(marked, SIZE, 'seasonal')
+    speck = lit()
+    speck[500:510, 400:410] = (12, 10, 205)                 # 100 px: not a badge
+    assert not pages.tab_lit(speck, SIZE, 'weekly')
+    # The lit rows' own orange is not the badge's red.
+    orange = lit()
+    x, y, w, h = pages.TAB_DOTS['daily']
+    orange[y:y + h, x:x + w] = (20, 150, 255)
+    assert not pages.tab_lit(orange, SIZE, 'daily')
+
+
+def test_a_list_longer_than_five_rows_is_dragged_up_while_its_tab_keeps_the_badge(monkeypatch, tmp_path):
+    # The Seasonal list is longer than the five rows in view; another Limbus assistant
+    # (AALC) drags it up one page of five rows and claims again.
+    more = lambda *rows: ('UNKNOWN', MISSIONS, dot(lit(*rows), 'weekly'))
+    result, pressed = play(monkeypatch, tmp_path, 'claim', [
+        ('HOME', MAIN), ('UNKNOWN', BATTLE_PASS), ('UNKNOWN', MISSIONS, lit()), ('UNKNOWN', MISSIONS, lit()),
+        more(0, 1, 2, 3, 4), more(1, 2, 3, 4), more(2, 3, 4), more(3, 4), more(4), more(),
+        more(0, 1), more(1), ('UNKNOWN', MISSIONS, lit()), ('UNKNOWN', MISSIONS, lit()),
+        ('UNKNOWN', BATTLE_PASS), ('HOME', MAIN)])
+    labels = [label for label, _ in pressed]
+    assert labels == (['season_pass_banner', 'missions_tab', 'missions_daily', 'missions_weekly'] + ['mission_row'] * 5
+                      + ['missions_scroll'] + ['mission_row'] * 2 + ['missions_seasonal', 'battle_pass_tab', 'pass_back'])
+    drag = pressed[9][1]
+    assert drag[:4] == [750, 900, 750, 248] and drag[1] - drag[3] == 652
+    assert result['passed'] and result['claimed'] == dict(missions=7, battle_pass=0, confirms=0)
+
+
+def test_a_badge_that_outlasts_the_dragging_is_reported_and_the_task_goes_on(monkeypatch, tmp_path):
+    stuck = ('UNKNOWN', MISSIONS, dot(lit(), 'seasonal'))
+    result, pressed = play(monkeypatch, tmp_path, 'claim', [
+        ('HOME', MAIN), ('UNKNOWN', BATTLE_PASS), ('UNKNOWN', MISSIONS, lit()), ('UNKNOWN', MISSIONS, lit()),
+        ('UNKNOWN', MISSIONS, lit()), stuck, stuck, stuck, stuck, ('UNKNOWN', BATTLE_PASS), ('HOME', MAIN)])
+    labels = [label for label, _ in pressed]
+    assert sum(1 for label in labels if label.startswith('missions_scroll')) == daily_tasks.MISSION_SCROLLS
+    assert labels[-2:] == ['battle_pass_tab', 'pass_back']
+    assert result['passed'] and result['claimed']['tabs_left_lit'] == ['seasonal']
+    assert '赛季' in daily_tasks.say(result) and '红点' in daily_tasks.say(result)
+
+
+def test_the_notice_after_claim_all_is_confirmed_whatever_its_title(monkeypatch, tmp_path):
+    # Not seen live yet (the mailbox was empty on every run up to 2026-12-02). The
+    # title below is a stand-in: the rule is the one Confirm with no Cancel beside it.
+    received = MAIN + [('Mail Claimed', (810, 300, 300, 40), 1.0), ('Confirm', (902, 842, 118, 36), .999)]
+    assert pages.lone_confirm(texts(received), SIZE) == [902, 842, 118, 36]
+    assert pages.lone_confirm(texts(received + [('Cancel', (702, 842, 118, 36), .999)]), SIZE) is None
+    assert pages.lone_confirm(texts(MAILBOX), SIZE) is None
+    some, pressed = play(monkeypatch, tmp_path, 'mail', [
+        ('HOME', MAIN), ('HOME', MAILBOX), ('HOME', received), ('HOME', MAILBOX + [NO_MAIL]), ('HOME', MAIN)])
+    assert [label for label, _ in pressed] == ['mail_icon', 'mail_claim_all', 'confirm_mail_claimed', 'mail_close']
+    assert some['passed'] and some['reason'] == 'mail_claimed'
+    # Before "Claim All" was pressed a Confirm on the page is not this task's to press.
+    stray, pressed = play(monkeypatch, tmp_path, 'mail', [('UNKNOWN', received)])
+    assert 'confirm_mail_claimed' not in [label for label, _ in pressed] and not stray['passed']

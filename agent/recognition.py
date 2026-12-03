@@ -1393,7 +1393,7 @@ def settle_evidence(directory, *, between_runs=False):
                         moved_bytes=0,used_bytes=used,over_line=used>workspace.BUDGET_BYTES,archive_notice=False)
     try:
         print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
-              '正在整理诊断截图（通常两到四分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+
+              '正在整理诊断截图（通常一两分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+
               ('。' if between_runs else '，整理完才交还任务列表。'),flush=True)
     except (OSError,UnicodeError):
         pass
@@ -2164,8 +2164,14 @@ class MainTaskAction(CustomAction):
                     except (ValueError,KeyError,OSError,StopIteration,IndexError) as error:
                         return reject('lux_saved_team_not_found',error)
                     now=datetime.now(timezone.utc)
+                    # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
-                                               deadline=time.monotonic()+lux_run.SECONDS+30)
+                                               deadline=time.monotonic()+lux_run.SECONDS+240)
+                    from maalimbus import game_restart
+                    def lux_restart():
+                        try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
+                        except (OSError,UnicodeError):pass
+                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
                     def lux_battle(slot):
                         loop_params=dict(run_store='',stop_page='LUXCAVATION',team=slot,budget=1500,
                                          directory=str(directory),
@@ -2185,7 +2191,7 @@ class MainTaskAction(CustomAction):
                                     runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                         deadline=time.monotonic()+60))
                         result=lux_run.run(data_directory(ROOT),directory,observer,device,journal,task,build,
-                                           lux_battle,now=now,rebind=lux_rebind)
+                                           lux_battle,now=now,rebind=lux_rebind,restart=lux_restart)
                     finally:
                         drive_menu_native.LUX_WANTED['on']=False
                     result['saved_team']=dict(slot=build.slot,keywords=sorted(build.keywords),deployment=list(build.deployment))
@@ -2201,10 +2207,16 @@ class MainTaskAction(CustomAction):
                 elif task in ('claim','mail','stamina'):
                     # The small dailies: season pass rewards, mail, Enkephalin into modules.
                     from maalimbus import daily_tasks
+                    from maalimbus import game_restart
+                    # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
-                                               deadline=time.monotonic()+daily_tasks.SECONDS+30)
+                                               deadline=time.monotonic()+daily_tasks.SECONDS+240)
+                    def daily_restart():
+                        try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
+                        except (OSError,UnicodeError):pass
+                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
                     result=daily_tasks.RUNNERS[task](data_directory(ROOT),directory,observer,device,journal,
-                                                     now=datetime.now(timezone.utc))
+                                                     now=datetime.now(timezone.utc),restart=daily_restart)
                     try:print('MaaLimbus '+daily_tasks.say(result),flush=True)
                     except (OSError,UnicodeError):pass
                 else:

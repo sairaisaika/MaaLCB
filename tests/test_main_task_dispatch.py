@@ -54,8 +54,9 @@ def test_the_small_dailies_are_dispatched_to_their_own_walk(tmp_path,monkeypatch
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
     device=object();seen=[]
     monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:device)
-    def walk(config,directory,observer,received,journal,*,now):
-        assert received is device and now.tzinfo is not None
+    def walk(config,directory,observer,received,journal,*,now,restart):
+        # The walk is handed the one restart of the game it may use (game_restart).
+        assert received is device and now.tzinfo is not None and callable(restart)
         seen.append((config,directory))
         return dict(task=task,passed=True,reason='not_enough_enkephalin_to_assemble',input_sent=False,clicks_sent=0)
     monkeypatch.setitem(daily_tasks.RUNNERS,task,walk)

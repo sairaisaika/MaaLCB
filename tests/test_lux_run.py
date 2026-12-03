@@ -35,8 +35,11 @@ def rows(triples):
     return [Text(*row) for row in triples]
 
 
-def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUILD):
-    """Run the task over a list of (scene, texts) pages; returns (result, pressed boxes, journal)."""
+def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUILD, restart=None):
+    """Run the task over a list of (scene, texts) pages; returns (result, pressed boxes, journal).
+
+    `restart`, when given, is called with the page queue in place of a game restart.
+    """
     queue = list(pages)
     pressed = []
     monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
@@ -54,7 +57,7 @@ def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUI
     result = lux_run.run(tmp_path, folder, None, None, journal, task, build,
                          battle or (lambda slot: dict(reason='stop_page_reached', clicks_sent=9, steps=[
                              dict(page_before='PRE_BATTLE_TEAM'), dict(page_before='BATTLE_VICTORY')])),
-                         now=NOW)
+                         now=NOW, restart=None if restart is None else (lambda: restart(queue)))
     return result, pressed, journal
 
 
@@ -180,3 +183,37 @@ def test_the_back_press_after_the_fight_uses_a_fresh_device_and_its_own_clock(mo
     device, observer, box, deadline = used[-1]
     assert (device, observer, box) == ('new device', 'new observer', list(lux_run.BACK))
     assert deadline == clock[0] + 45.0
+
+
+def test_a_stage_that_cannot_start_restarts_the_game_once(monkeypatch, tmp_path):
+    # With the Mirror schedule on "not today" nothing finishes the open run; the stage
+    # is owed every day until something leaves the dungeon. The game keeps the run.
+    import json
+    drive = rows([('Luxcavationf', (587, 167, 146, 34), .965), ('Dungeons', (604, 323, 109, 29), .999)])
+    after = [('DRIVE', drive), ('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))]
+    calls = []
+
+    def restart(queue):
+        calls.append(queue[0][0])
+        queue.pop(0)
+        return True
+    (tmp_path / 'user-run-ledger.json').write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+    for scene in ('PRE_BATTLE_TEAM', 'SHOP', 'UNKNOWN'):
+        calls.clear()
+        folder = tmp_path / scene
+        folder.mkdir()
+        (folder / 'user-run-ledger.json').write_text(json.dumps(dict(active=dict(id='run', team=2))), encoding='utf-8')
+        first = (scene, rows(TEAM_PAGE) if scene == 'PRE_BATTLE_TEAM' else [])
+        result, pressed, journal = walk(monkeypatch, folder, [first] + after, restart=restart)
+        assert calls == [scene], scene
+        assert result['passed'] and result['reason'] == 'lux_stage_cleared', (scene, result)
+        assert pressed[0] == [587, 167, 146, 34]
+        assert [fields['page'] for event, fields in journal.rows if event == 'lux_restart_intent'] == [scene]
+    # Once: a page still unknown after the restart ends as it did before.
+    calls.clear()
+    result, pressed, _ = walk(monkeypatch, tmp_path, [('SHOP', [])], restart=lambda queue: calls.append(1) or True)
+    assert calls == [1] and pressed == []
+    assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress'
+    # A restart that did not bring the game back: the same.
+    result, _, _ = walk(monkeypatch, tmp_path, [('SHOP', [])], restart=lambda queue: False)
+    assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress'

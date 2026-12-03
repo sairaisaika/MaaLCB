@@ -104,11 +104,14 @@ def won(result):
     return bool(back and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
 
 
-def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1, rebind=None):
+def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1, rebind=None,
+        restart=None):
     """Play one clear of `task` if today still owes one. Returns the task's result.
 
     `rebind`, when given, returns a fresh `(observer, device)` for the one press after
     the fight: the pair made before it does not outlive the loop that fought.
+    `restart`, when given, stops the game and starts it again (`game_restart.restart`);
+    it is used once, before anything was pressed, for a page the task cannot start from.
     """
     if task not in TASKS:
         raise ValueError('Unknown Lux task')
@@ -137,6 +140,22 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             return dict(base, passed=True, reason=MIRROR_RUN_OPEN, input_sent=False, clicks_sent=0, page=page)
         return stop(reason, page=page)
 
+    restarted = False
+
+    def start_over(page):
+        """Restart the game for a page this task cannot start from; True when it did."""
+        nonlocal restarted, deadline, waits
+        if sent or restarted or restart is None:
+            return False
+        restarted = True
+        journal.record('lux_restart_intent', task=task, page=page, input_sent=False)
+        if not restart():
+            return False
+        startup_wait.wait(observer, device, journal, task)
+        deadline = time.monotonic() + SECONDS
+        waits = 0
+        return True
+
     def press(box, label, **note):
         nonlocal sent
         journal.record('lux_intent', task=task, label=label, box=list(box), **note)
@@ -157,6 +176,8 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             deadline = time.monotonic() + SECONDS
             continue
         if scene == 'PRE_BATTLE_TEAM' and not sent and mirror_run_open(config):
+            if start_over(scene):
+                continue
             return lost('lux_unexpected_page', scene)
         if scene == 'PRE_BATTLE_TEAM':
             shown = shown_team(texts, size)
@@ -236,8 +257,12 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         if scene in ('LOADING', 'UNKNOWN'):
             waits += 1
             if waits > 6:
+                if start_over(scene):
+                    continue
                 return lost('lux_page_never_became_readable', scene)
             time.sleep(1.5)
+            continue
+        if start_over(scene):
             continue
         return lost('lux_unexpected_page', scene)
     return stop('lux_step_bound_reached')

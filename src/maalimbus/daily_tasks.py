@@ -21,13 +21,18 @@ from .vision import Text
 STEPS = 45
 SECONDS = 180.0
 MISSION_LISTS = ('daily', 'weekly', 'seasonal')
+#: How many pages one mission list is dragged up while its tab still carries the badge.
+MISSION_SCROLLS = 3
 
 
 class Walk:
     """One task's bounded look-and-press loop."""
 
-    def __init__(self, directory, observer, device, journal, task):
+    def __init__(self, directory, observer, device, journal, task, restart=None):
         self.directory, self.observer, self.device, self.journal, self.task = Path(directory), observer, device, journal, task
+        #: A callable that stops the game and starts it again (`game_restart.restart`),
+        #: or None; used at most once, see `start_over`.
+        self.restart, self.restarted = restart, False
         self.deadline = time.monotonic() + SECONDS
         self.sent = 0
         self.waits = 0
@@ -50,6 +55,14 @@ class Walk:
         self.waits = 0
         return runner.one_shot_click(self.device, self.observer, box, label='daily_' + label, journal=self.journal,
                                      deadline=self.deadline, rounds=3, interval=1)
+
+    def scroll(self, parts, label, **note):
+        """One drag `(x1, y1, x2, y2, duration_ms)`, recorded like a press."""
+        self.journal.record('daily_intent', task=self.task, label=label, swipe=list(parts), **note)
+        self.sent += 1
+        self.waits = 0
+        return runner.one_shot_swipe(self.device, self.observer, parts, label='daily_' + label, journal=self.journal,
+                                     deadline=self.deadline, rounds=2, interval=1)
 
     def wait(self, limit=5, seconds=1.5):
         """Count one unread page; True when the page has been unread too often."""
@@ -75,8 +88,26 @@ class Walk:
         self.waits = 0
         return True
 
+    def start_over(self):
+        """Restart the game for a page this task cannot start from; True when it did.
+
+        Once per task, and only before the task has pressed anything: a page it reached
+        by its own presses is its own failure, not somewhere the game was left.
+        """
+        if self.sent or self.restarted or self.restart is None:
+            return False
+        self.restarted = True
+        self.journal.record('daily_restart_intent', task=self.task, page=self.scene, input_sent=False)
+        if not self.restart():
+            return False
+        # The first frames after a start are black, then the logo: the wait takes both.
+        startup_wait.wait(self.observer, self.device, self.journal, self.task)
+        self.deadline = time.monotonic() + SECONDS
+        self.waits = 0
+        return True
+
     def lost(self, config, **extra):
-        """The ending for a page this task cannot start from.
+        """The ending for a page this task cannot start from, after `start_over`.
 
         With a Mirror run open the page belongs to that run: the task leaves it alone,
         books nothing and has not failed, so the list goes on to the Mirror task.
@@ -100,11 +131,11 @@ class Walk:
         return False
 
 
-def claim_rewards(config, directory, observer, device, journal, *, now):
+def claim_rewards(config, directory, observer, device, journal, *, now, restart=None):
     """Claim every lit Pass Mission row (Daily, Weekly, Seasonal), then the Battle Pass rewards."""
-    walk = Walk(directory, observer, device, journal, 'claim')
+    walk = Walk(directory, observer, device, journal, 'claim', restart)
     stages = list(MISSION_LISTS) + ['battle_pass']
-    index, tab_opened, last, repeats, claim_presses = 0, False, None, 0, 0
+    index, tab_opened, last, repeats, claim_presses, scrolls = 0, False, None, 0, 0, 0
     claimed = dict(missions=0, battle_pass=0, confirms=0)
     for _ in range(STEPS):
         walk.look()
@@ -145,7 +176,8 @@ def claim_rewards(config, directory, observer, device, journal, *, now):
                 tab_opened = True
                 walk.press(pages.scaled(pages.SIDE_TABS[stage], walk.size), 'missions_' + stage)
                 continue
-            rows = pages.claimable_rows(walk.image(), walk.size)
+            image = walk.image()
+            rows = pages.claimable_rows(image, walk.size)
             if rows:
                 key = (stage, rows[0][1])
                 repeats = repeats + 1 if key == last else 1
@@ -156,7 +188,17 @@ def claim_rewards(config, directory, observer, device, journal, *, now):
                 last = key
                 walk.press(rows[0], 'mission_row', list=stage)
                 continue
-            index, tab_opened = index + 1, False
+            if pages.tab_lit(image, walk.size, stage):
+                # No lit row among the five in view, and the tab still carries its badge:
+                # the rest are further down (the Seasonal list is longer than a page).
+                if scrolls < MISSION_SCROLLS:
+                    scrolls += 1
+                    last = None
+                    walk.scroll([round(value * walk.size[0] / 1920) for value in pages.MISSION_SCROLL[:4]]
+                                + [pages.MISSION_SCROLL[4]], 'missions_scroll', list=stage, page=scrolls)
+                    continue
+                claimed.setdefault('tabs_left_lit', []).append(stage)
+            index, tab_opened, scrolls = index + 1, False, 0
             continue
         if walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size):
             walk.press(pages.scaled(pages.HOME_BANNER, walk.size), 'season_pass_banner')
@@ -164,19 +206,27 @@ def claim_rewards(config, directory, observer, device, journal, *, now):
         if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
+            if walk.start_over():
+                continue
             return walk.lost(config, claimed=claimed)
     return walk.result(False, 'daily_step_bound_reached', claimed=claimed)
 
 
-def collect_mail(config, directory, observer, device, journal, *, now):
+def collect_mail(config, directory, observer, device, journal, *, now, restart=None):
     """Open the mailbox, press Claim All when there is mail, close it."""
-    walk = Walk(directory, observer, device, journal, 'mail')
-    claim_presses, outcome = 0, None
+    walk = Walk(directory, observer, device, journal, 'mail', restart)
+    claim_presses, outcome, confirms = 0, None, 0
     for _ in range(STEPS):
         walk.look()
         notice = pages.popup(walk.texts, walk.size)
         if notice is not None and notice['confirm'] is not None:
             walk.press(notice['confirm'], 'confirm_' + notice['kind'])
+            continue
+        confirm = pages.lone_confirm(walk.texts, walk.size) if claim_presses else None
+        if confirm is not None and confirms < 3:
+            # What "Claim All" answered with, whatever its title.
+            confirms += 1
+            walk.press(confirm, 'confirm_mail_claimed')
             continue
         box = pages.mailbox(walk.texts, walk.size)
         if box is not None:
@@ -198,13 +248,15 @@ def collect_mail(config, directory, observer, device, journal, *, now):
         if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
+            if walk.start_over():
+                continue
             return walk.lost(config)
     return walk.result(False, 'daily_step_bound_reached')
 
 
-def assemble_modules(config, directory, observer, device, journal, *, now):
+def assemble_modules(config, directory, observer, device, journal, *, now, restart=None):
     """Turn the Enkephalin on hand into modules (20 each): open the dialog, take the most, confirm."""
-    walk = Walk(directory, observer, device, journal, 'stamina')
+    walk = Walk(directory, observer, device, journal, 'stamina', restart)
     before = after = None
     tab_pressed = maxed = confirmed = False
     for _ in range(STEPS):
@@ -252,6 +304,8 @@ def assemble_modules(config, directory, observer, device, journal, *, now):
         if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
+            if walk.start_over():
+                continue
             return walk.lost(config)
     return walk.result(False, 'daily_step_bound_reached', before=before)
 
@@ -279,6 +333,12 @@ def say(result):
     if text is None:
         return '%s：%s' % ('已完成' if result.get('passed') else '已停止', result.get('reason'))
     try:
-        return text.format(**values)
+        text = text.format(**values)
     except (KeyError, IndexError):
-        return text
+        pass
+    left = (result.get('claimed') or {}).get('tabs_left_lit')
+    if left:
+        names = dict(daily='每日', weekly='每周', seasonal='赛季')
+        text += '「%s」任务标签上还亮着红点，翻了 %d 页也没找到可领的行，请手动看一下。' % (
+            '、'.join(names.get(name, name) for name in left), MISSION_SCROLLS)
+    return text

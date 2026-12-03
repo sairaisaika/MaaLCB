@@ -6341,7 +6341,21 @@
         "startup_waited",
         "startup_intent",
         "游戏还在启动",
-        "标题画面"
+        "标题画面",
+        "game_restart_intent",
+        "game_restarted",
+        "daily_restart_intent",
+        "lux_restart_intent",
+        "重启游戏",
+        "今天不打镜牢",
+        "left_for_the_mirror_run_in_progress",
+        "tab_lit",
+        "missions_scroll",
+        "tabs_left_lit",
+        "红点",
+        "翻页",
+        "lone_confirm",
+        "confirm_mail_claimed"
       ],
       "sources": [
         {
@@ -6383,6 +6397,22 @@
         {
           "path": "src/maalimbus/startup_wait.py",
           "symbol": "state"
+        },
+        {
+          "path": "src/maalimbus/game_restart.py",
+          "symbol": "restart"
+        },
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "Walk.start_over"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "tab_lit"
+        },
+        {
+          "path": "src/maalimbus/daily_pages.py",
+          "symbol": "lone_confirm"
         }
       ],
       "docs": [
@@ -6391,12 +6421,13 @@
       ],
       "tests": [
         "tests/test_daily_tasks.py",
-        "tests/test_startup_wait.py"
+        "tests/test_startup_wait.py",
+        "tests/test_game_restart.py"
       ],
       "checks": [
         "python -m pytest -q tests/test_daily_tasks.py"
       ],
-      "boundary": "只点页面自己印出的控件和几个按位置找的入口（横幅、信封、返回箭头、最多按钮）；不花脑啡肽以外的东西；镜牢通关奖励不在这里领。任务列表多于五行需要滚动的情况尚未处理。"
+      "boundary": "只点页面自己印出的控件和几个按位置找的入口（横幅、信封、返回箭头、最多按钮）；不花脑啡肽以外的东西；镜牢通关奖励不在这里领。任务列表多于五行时，侧边标签的红点还亮着就把列表向上拖一页再领（最多 3 页）。邮箱 Claim All 之后的提示框按它唯一的 Confirm。任务还没按过键时遇到无法开始的页面（例如游戏停在一局镜牢里），重启一次游戏回到主界面再做；重启只用一次，重启后仍不认识才按原来的规则顺延或失败。"
     },
     {
       "id": "storage-tidy-switches",

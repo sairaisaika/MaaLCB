@@ -130,6 +130,30 @@ def claimable_rows(image, size):
     return rows
 
 
+#: The red badge on a side tab (Daily, Weekly, Seasonal) while its list holds a row that
+#: can be claimed, in view or below the five rows in view. Measured on the frames of the
+#: 2026-12-02 claim (pi-20261202-183735): 1,072 to 1,135 px of the colour rule below
+#: while one to five rows were lit, 0 px on the frame after the last one was claimed
+#: and on the other two tabs throughout. Region and colour rule are the ones another
+#: Limbus assistant (AALC, `tasks/daily/get_prize.py`) uses at 2560x1440, scaled.
+TAB_DOTS = {'daily': (390, 274, 71, 56), 'weekly': (390, 488, 71, 63), 'seasonal': (390, 701, 71, 64)}
+TAB_DOT_PIXELS = 280
+#: One page of a mission list, dragged up: five rows of 131 px (`ROW_CENTRES`).
+MISSION_SCROLL = (750, 900, 750, 248, 900)
+
+
+def tab_lit(image, size, name):
+    """Whether the side tab `name` carries its red badge."""
+    import numpy as np
+    x, y, w, h = scaled(TAB_DOTS[name], size)
+    crop = image[y:y + h, x:x + w].astype(np.int16)
+    if crop.size == 0:
+        return False
+    blue, green, red = crop[..., 0], crop[..., 1], crop[..., 2]
+    mask = (red >= 110) & (red - np.maximum(green, blue) >= 100) & (green <= 30) & (blue <= 30)
+    return int(mask.sum()) >= TAB_DOT_PIXELS * (size[0] / 1920) ** 2
+
+
 def popup(records, size):
     """A notice with one Confirm on top of the page: ``dict(kind, confirm)`` or None."""
     for kind, pattern, roi in (('rewards_acquired', r'^Rewards\s*Acquired$', (.38, .28, .62, .40)),
@@ -147,6 +171,19 @@ def mailbox(records, size):
     return dict(empty=bool(find(records, r'^No mail in storage', (.30, .40, .70, .56), size, .8)),
                 claim_all=_one(records, r'^Claim\s*All$', (.69, .72, .82, .80), size),
                 close=_one(records, r'^Close$', (.55, .72, .66, .80), size))
+
+
+def lone_confirm(records, size):
+    """The one Confirm of a notice with nothing to decide (no Cancel beside it), or None.
+
+    For the notice after the mailbox's "Claim All". It has not been seen on this rig
+    (the mailbox was empty on every run up to 2026-12-02); another Limbus assistant
+    (AALC) presses a confirm there before closing the box. Whatever the notice prints,
+    its one Confirm is the only thing to press.
+    """
+    if find(records, r'Cancel$', (.20, .40, .80, .95), size, .8):
+        return None
+    return _one(records, r'^[^A-Za-z]{0,2}\s*Confirm$', (.30, .40, .70, .95), size)
 
 
 def charge(records, size):
