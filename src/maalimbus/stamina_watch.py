@@ -261,8 +261,11 @@ def other_list_running(application_root, *, opener=urllib.request.urlopen):
 def home_package(adb, serial, *, run=subprocess.run):
     """The package of the launcher (the HOME activity), or None."""
     try:
+        # Without the action the emulator answers "No activity found" (live 2026-12-03,
+        # MuMu, Android 15); with it: "app.lawnchair/.LawnchairLauncher".
         result = run([str(adb), '-s', serial, 'shell', 'cmd', 'package', 'resolve-activity', '--brief',
-                      '-c', 'android.intent.category.HOME'], capture_output=True, text=True, timeout=8, check=True)
+                      '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME'],
+                     capture_output=True, text=True, timeout=8, check=True)
     except (OSError, subprocess.SubprocessError):
         return None
     lines = [line.strip() for line in result.stdout.splitlines() if '/' in line]
@@ -299,7 +302,8 @@ def after_reading(application_root, config, result, now, source, *, opener=urlli
 
 
 def run(application_root, config, directory, controller, observer, device, journal, *, now, exchange, open_game,
-        close_game, close_emulator=None, restart=None, foreground=None, home=None, opener=urllib.request.urlopen):
+        close_game, close_emulator=None, restart=None, rebind=None, foreground=None, home=None,
+        opener=urllib.request.urlopen):
     """One visit of the watch. `exchange`, `open_game`, `close_game` are the tasks' own functions."""
     info = controller.info
     busy = other_list_running(application_root, opener=opener)
@@ -323,7 +327,7 @@ def run(application_root, config, directory, controller, observer, device, journ
             return dict(base, passed=False, reason=opened.get('reason') or 'game_did_not_start', input_sent=True,
                         schedule=moved)
         started = True
-    result = exchange(config, directory, observer, device, journal, now=now, restart=restart)
+    result = exchange(config, directory, observer, device, journal, now=now, restart=restart, rebind=rebind)
     moved = after_reading(application_root, config, result, now, TASK, opener=opener)
     if moved is None:
         moved = reschedule(application_root, (now + timedelta(minutes=RETRY_MINUTES)).astimezone(), opener=opener)

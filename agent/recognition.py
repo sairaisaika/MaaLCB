@@ -2215,12 +2215,18 @@ class MainTaskAction(CustomAction):
                     # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+daily_tasks.SECONDS+240)
+                    def daily_rebind():
+                        return (runner.MaaObserver(AgentTasker(context),directory,
+                                    failure_provider=lambda:self.recognition.callback_failure),
+                                runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
+                                                    deadline=time.monotonic()+daily_tasks.SECONDS+240))
                     def daily_restart():
                         try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
                         except (OSError,UnicodeError):pass
                         return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
                     result=daily_tasks.RUNNERS[task](data_directory(ROOT),directory,observer,device,journal,
-                                                     now=datetime.now(timezone.utc),restart=daily_restart)
+                                                     now=datetime.now(timezone.utc),restart=daily_restart,
+                                                     rebind=daily_rebind)
                     try:print('MaaLimbus '+daily_tasks.say(result),flush=True)
                     except (OSError,UnicodeError):pass
                     if task=='stamina':
@@ -2250,6 +2256,11 @@ class MainTaskAction(CustomAction):
                         close_emulator=False
                     def watch_restart():
                         return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
+                    def watch_rebind():
+                        return (runner.MaaObserver(AgentTasker(context),directory,
+                                    failure_provider=lambda:self.recognition.callback_failure),
+                                runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
+                                                    deadline=time.monotonic()+daily_tasks.SECONDS+300))
                     def watch_close_emulator():
                         return device_tasks.close_emulator(context.tasker.controller,data_directory(ROOT),journal)
                     result=stamina_watch.run(ROOT,data_directory(ROOT),directory,context.tasker.controller,observer,device,
@@ -2257,7 +2268,7 @@ class MainTaskAction(CustomAction):
                                              exchange=daily_tasks.assemble_modules,open_game=watch_open_game,
                                              close_game=device_tasks.close_game,
                                              close_emulator=watch_close_emulator if close_emulator else None,
-                                             restart=watch_restart,foreground=foreground_any,
+                                             restart=watch_restart,rebind=watch_rebind,foreground=foreground_any,
                                              home=stamina_watch.home_package)
                     try:print('MaaLimbus '+stamina_watch.say(result),flush=True)
                     except (OSError,UnicodeError):pass

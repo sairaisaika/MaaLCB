@@ -151,9 +151,13 @@ def test_what_a_visit_may_do_follows_from_what_is_in_front():
     assert watch.decide(OTHER, None, False) == 'defer_unknown'
 
     def run(arguments, **kw):
-        assert arguments[-2:] == ['-c', 'android.intent.category.HOME']
-        return SimpleNamespace(stdout='priority=0 preferredOrder=0 match=0x108000\ncom.mumu.launcher/.Launcher\n')
-    assert watch.home_package('adb', '127.0.0.1:1', run=run) == 'com.mumu.launcher'
+        # Live 2026-12-03 on the MuMu instance: without "-a android.intent.action.MAIN"
+        # the answer is "No activity found"; with it, the two lines below.
+        assert arguments[-4:] == ['-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME']
+        return SimpleNamespace(stdout='priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n'
+                                      'app.lawnchair/.LawnchairLauncher\n')
+    assert watch.home_package('adb', '127.0.0.1:1', run=run) == 'app.lawnchair'
+    assert watch.home_package('adb', '127.0.0.1:1', run=lambda *a, **k: SimpleNamespace(stdout='No activity found\n')) is None
 
 
 def visit(tmp_path, client, front, exchange_result=None, close_emulator=False):
@@ -161,7 +165,7 @@ def visit(tmp_path, client, front, exchange_result=None, close_emulator=False):
     calls = []
     controller = SimpleNamespace(info=dict(type='adb', adb_path='adb', adb_serial='127.0.0.1:1'))
 
-    def exchange(config, directory, observer, device, journal, *, now, restart):
+    def exchange(config, directory, observer, device, journal, *, now, restart, rebind):
         calls.append('exchange')
         return dict(exchange_result or dict(task='stamina', passed=True, reason='modules_assembled', before=143, after=3,
                                             modules=7, limit=147, input_sent=True, clicks_sent=4))

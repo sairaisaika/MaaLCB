@@ -32,11 +32,17 @@ MISSION_SCROLLS = 3
 class Walk:
     """One task's bounded look-and-press loop."""
 
-    def __init__(self, directory, observer, device, journal, task, restart=None):
+    def __init__(self, directory, observer, device, journal, task, restart=None, rebind=None):
         self.directory, self.observer, self.device, self.journal, self.task = Path(directory), observer, device, journal, task
         #: A callable that stops the game and starts it again (`game_restart.restart`),
         #: or None; used at most once, see `start_over`.
         self.restart, self.restarted = restart, False
+        #: A callable that returns a fresh `(observer, device)` for after the restart.
+        #: Live 2026-12-03 03:34 (pi-20261203-033405): the game was restarted, the title
+        #: screen came, and the press on "TOUCH TO START" through the pair made before
+        #: the restart raised "access violation"; the same had happened to the press
+        #: after a Luxcavation fight, and a fresh pair cured it there.
+        self.rebind = rebind
         #: Presses that only tried to reach the main screen or to open the task's page
         #: from it, in a row; and whether the task has pressed anything on its own page.
         self.homeward, self.started = 0, False
@@ -137,6 +143,8 @@ class Walk:
         self.journal.record('daily_restart_intent', task=self.task, page=self.scene, input_sent=False)
         if not self.restart():
             return False
+        if self.rebind is not None:
+            self.observer, self.device = self.rebind()
         # The first frames after a start are black, then the logo: the wait takes both.
         startup_wait.wait(self.observer, self.device, self.journal, self.task)
         self.deadline = time.monotonic() + SECONDS
@@ -175,9 +183,9 @@ class Walk:
         return False
 
 
-def claim_rewards(config, directory, observer, device, journal, *, now, restart=None):
+def claim_rewards(config, directory, observer, device, journal, *, now, restart=None, rebind=None):
     """Claim every lit Pass Mission row (Daily, Weekly, Seasonal), then the Battle Pass rewards."""
-    walk = Walk(directory, observer, device, journal, 'claim', restart)
+    walk = Walk(directory, observer, device, journal, 'claim', restart, rebind)
     stages = list(MISSION_LISTS) + ['battle_pass']
     index, tab_opened, last, repeats, claim_presses, scrolls = 0, False, None, 0, 0, 0
     claimed = dict(missions=0, battle_pass=0, confirms=0)
@@ -259,9 +267,9 @@ def claim_rewards(config, directory, observer, device, journal, *, now, restart=
     return walk.result(False, 'daily_step_bound_reached', claimed=claimed)
 
 
-def collect_mail(config, directory, observer, device, journal, *, now, restart=None):
+def collect_mail(config, directory, observer, device, journal, *, now, restart=None, rebind=None):
     """Open the mailbox, press Claim All when there is mail, close it."""
-    walk = Walk(directory, observer, device, journal, 'mail', restart)
+    walk = Walk(directory, observer, device, journal, 'mail', restart, rebind)
     claim_presses, outcome, confirms = 0, None, 0
     for _ in range(STEPS):
         walk.look()
@@ -304,9 +312,9 @@ def collect_mail(config, directory, observer, device, journal, *, now, restart=N
     return walk.result(False, 'daily_step_bound_reached')
 
 
-def assemble_modules(config, directory, observer, device, journal, *, now, restart=None):
+def assemble_modules(config, directory, observer, device, journal, *, now, restart=None, rebind=None):
     """Turn the Enkephalin on hand into modules (20 each): open the dialog, take the most, confirm."""
-    walk = Walk(directory, observer, device, journal, 'stamina', restart)
+    walk = Walk(directory, observer, device, journal, 'stamina', restart, rebind)
     before = after = limit = None
     tab_pressed = maxed = confirmed = False
     for _ in range(STEPS):

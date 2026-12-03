@@ -144,13 +144,16 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
 
     def start_over(page):
         """Restart the game for a page this task cannot start from; True when it did."""
-        nonlocal restarted, deadline, waits
+        nonlocal restarted, deadline, waits, observer, device
         if sent or restarted or restart is None:
             return False
         restarted = True
         journal.record('lux_restart_intent', task=task, page=page, input_sent=False)
         if not restart():
             return False
+        if rebind is not None:
+            # The pair made before the restart does not outlive it (daily_tasks.Walk).
+            observer, device = rebind()
         startup_wait.wait(observer, device, journal, task)
         deadline = time.monotonic() + SECONDS
         waits = 0

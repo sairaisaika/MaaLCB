@@ -343,3 +343,32 @@ def test_a_page_the_homeward_presses_do_not_leave_is_restarted_out_of(monkeypatc
     failed, pressed = play(monkeypatch, tmp_path, 'mail', [covered] * 12)
     assert len(pressed) == daily_tasks.HOMEWARD_PRESSES
     assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised'
+
+
+def test_after_the_restart_the_task_works_through_a_fresh_observer_and_device(monkeypatch, tmp_path):
+    # live pi-20261203-033405: the press on "TOUCH TO START" after the restart went
+    # through the pair made before it and raised "access violation".
+    shop = [('Fuse E.G.O Gift', (786, 131, 348, 47), 1.0), ('Leave', (1628, 958, 142, 34), .99)]
+    queue = [('FUSION', shop), ('HOME', MAIN), ('HOME', MAILBOX + [NO_MAIL]), ('HOME', MAIN)]
+    used = []
+
+    def page():
+        scene, rows = queue[0]
+        return dict(scene=scene, size=list(SIZE), ocr=[dict(text=t, box=list(b), score=s) for t, b, s in rows])
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: used.append(('look', observer)) or page())
+
+    def click(device, observer, box, label=None, **kw):
+        used.append(('press', observer, device))
+        queue.pop(0)
+        return dict(passed=True, settled=page())
+    monkeypatch.setattr(runner, 'one_shot_click', click)
+    monkeypatch.setattr(daily_tasks.time, 'sleep', lambda seconds: None)
+    folder = tmp_path / 'pi-test'
+    folder.mkdir()
+    done = daily_tasks.collect_mail(tmp_path, folder, 'old observer', 'old device', Journal(), now=NOW,
+                                    restart=lambda: queue.pop(0) is not None,
+                                    rebind=lambda: ('new observer', 'new device'))
+    assert done['passed'] and done['reason'] == 'no_mail_in_storage'
+    presses = [row for row in used if row[0] == 'press']
+    assert presses and all(row[1:] == ('new observer', 'new device') for row in presses)
+    assert ('look', 'old observer') in used and used[-1][1] == 'new observer'
