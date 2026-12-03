@@ -6355,7 +6355,12 @@
         "红点",
         "翻页",
         "lone_confirm",
-        "confirm_mail_claimed"
+        "confirm_mail_claimed",
+        "服务器维护",
+        "例行维护",
+        "Scheduled Maintenance",
+        "HOMEWARD_PRESSES",
+        "主界面被盖住"
       ],
       "sources": [
         {
@@ -6413,6 +6418,14 @@
         {
           "path": "src/maalimbus/daily_pages.py",
           "symbol": "lone_confirm"
+        },
+        {
+          "path": "src/maalimbus/daily_tasks.py",
+          "symbol": "Walk.service"
+        },
+        {
+          "path": "src/maalimbus/service_notice.py",
+          "symbol": "known_service_notice"
         }
       ],
       "docs": [
