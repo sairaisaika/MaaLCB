@@ -241,11 +241,14 @@ def test_the_restart_is_used_once_and_never_after_a_press(monkeypatch, tmp_path)
     calls.clear()
     left, _ = play(monkeypatch, tmp_path, 'claim', [('FUSION', shop)], lambda queue: calls.append('no') or False)
     assert calls == ['no'] and left['passed'] and left['reason'] == pages.MIRROR_RUN_OPEN
-    # A page the task reached by its own press is its own failure: the game is not restarted.
+    # A page the task reached by a press on its own page is its own failure: the game is
+    # not restarted. (The press that opens the task's page from the main screen is not
+    # such a press: a page that never opens is one the game was left on.)
     (tmp_path / pages.RUN_LEDGER).write_text(json.dumps(dict(active=None)), encoding='utf-8')
     calls.clear()
-    failed, pressed = play(monkeypatch, tmp_path, 'mail', [('HOME', MAIN), ('FUSION', shop)], same_page)
-    assert [label for label, _ in pressed] == ['mail_icon'] and calls == []
+    failed, pressed = play(monkeypatch, tmp_path, 'mail', [('HOME', MAIN), ('HOME', MAILBOX), ('FUSION', shop)],
+                           same_page)
+    assert [label for label, _ in pressed] == ['mail_icon', 'mail_claim_all'] and calls == []
     assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised' and failed['input_sent']
 
 
@@ -308,3 +311,35 @@ def test_the_notice_after_claim_all_is_confirmed_whatever_its_title(monkeypatch,
     # Before "Claim All" was pressed a Confirm on the page is not this task's to press.
     stray, pressed = play(monkeypatch, tmp_path, 'mail', [('UNKNOWN', received)])
     assert 'confirm_mail_claimed' not in [label for label, _ in pressed] and not stray['passed']
+
+
+def test_a_page_the_homeward_presses_do_not_leave_is_restarted_out_of(monkeypatch, tmp_path):
+    # A notice lying over the main screen: the bar behind it still reads, the "Window"
+    # tab is pressed and nothing changes. Before this the task pressed it until its
+    # step bound; now four presses are enough to call the page one it cannot leave.
+    covered = ('UNKNOWN', MAIN + [('Notice', (880, 120, 160, 44), 1.0)])
+    low = ('HOME', BAR + [('15/147', (544, 990, 80, 36), .988)])
+    calls = []
+
+    def restart(queue):
+        calls.append(len(queue))
+        while len(queue) > 1:
+            queue.pop(0)
+        return True
+    # The module exchange reads the Enkephalin on the bar behind the notice and presses
+    # it; the dialog never opens.
+    done, pressed = play(monkeypatch, tmp_path, 'stamina', [covered] * 12 + [low], restart)
+    labels = [label for label, _ in pressed]
+    assert labels == ['enkephalin_bar'] * daily_tasks.HOMEWARD_PRESSES and len(calls) == 1
+    assert done['passed'] and done['reason'] == 'not_enough_enkephalin_to_assemble'
+    # Collect mail does not see the main screen and presses the "Window" tab.
+    calls.clear()
+    done, pressed = play(monkeypatch, tmp_path, 'mail', [covered] * 12 + [
+        ('HOME', MAIN), ('HOME', MAILBOX + [NO_MAIL]), ('HOME', MAIN)], lambda queue: (
+            calls.append(1), [queue.pop(0) for _ in range(len(queue) - 3)]) and True)
+    assert [label for label, _ in pressed] == ['window_tab'] * daily_tasks.HOMEWARD_PRESSES + ['mail_icon', 'mail_close']
+    assert calls == [1] and done['passed'] and done['reason'] == 'no_mail_in_storage'
+    # Without a way to restart, the same page ends as a page not recognised, soon.
+    failed, pressed = play(monkeypatch, tmp_path, 'mail', [covered] * 12)
+    assert len(pressed) == daily_tasks.HOMEWARD_PRESSES
+    assert not failed['passed'] and failed['reason'] == 'daily_page_not_recognised'

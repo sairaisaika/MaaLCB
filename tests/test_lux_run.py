@@ -217,3 +217,16 @@ def test_a_stage_that_cannot_start_restarts_the_game_once(monkeypatch, tmp_path)
     # A restart that did not bring the game back: the same.
     result, _, _ = walk(monkeypatch, tmp_path, [('SHOP', [])], restart=lambda queue: False)
     assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress'
+
+
+def test_under_maintenance_the_stage_ends_with_the_games_own_line(monkeypatch, tmp_path):
+    # Live 2026-12-02 21:40 local: the title screen under Thursday maintenance.
+    notice = rows([('Change Account', (78, 966, 170, 28), .999), ('Clear all caches', (300, 968, 168, 28), .999),
+                   ('You will be able to login after 12:00 (KST)', (678, 508, 560, 28), .982),
+                   ('Server is under Scheduled Maintenance.', (684, 468, 544, 30), .997),
+                   ('Close', (912, 680, 90, 36), 1.0)])
+    result, pressed, _ = walk(monkeypatch, tmp_path, [('TITLE', notice)],
+                              restart=lambda queue: (_ for _ in ()).throw(AssertionError('restarted')))
+    assert pressed == [] and not result['passed'] and result['reason'] == 'server_scheduled_maintenance'
+    assert result['resume'] == 'You will be able to login after 12:00 (KST)'
+    assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 1

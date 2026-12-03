@@ -2203,6 +2203,10 @@ class MainTaskAction(CustomAction):
                                 '经验本' if task=='experience' else '纺锤本'),flush=True)
                         elif result.get('passed'):
                             print('MaaLimbus %s已通关一次，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
+                        elif result.get('notice'):
+                            # Maintenance, a client update: the dailies' own sentence for it.
+                            from maalimbus import daily_tasks as _daily_say
+                            print('MaaLimbus '+_daily_say.say(result),flush=True)
                     except (OSError,UnicodeError):pass
                 elif task in ('claim','mail','stamina'):
                     # The small dailies: season pass rewards, mail, Enkephalin into modules.

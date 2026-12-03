@@ -96,3 +96,34 @@ def test_the_luxcavation_task_waits_out_the_startup_too(monkeypatch, tmp_path):
     # The startup was waited out (one press on the title); what came after it is judged as always.
     assert pressed == [('startup_touch_to_start', [760, 880, 400, 48])]
     assert not result['passed'] and result['reason'] == 'lux_unexpected_page'
+
+
+#: Live 2026-12-02 21:40 local, during the game's Thursday maintenance: the title
+#: screen after "TOUCH TO START", read by the installed OCR from an adb screenshot.
+#: Words and boxes only; the account line is left out.
+MAINTENANCE = [('fmod', (64, 35, 128, 50), .968), ('Change Account', (78, 966, 170, 28), .999),
+               ('Clear all caches', (300, 968, 168, 28), .999),
+               ('You will be able to login after 12:00 (KST)', (678, 508, 560, 28), .982),
+               ('Server is under Scheduled Maintenance.', (684, 468, 544, 30), .997),
+               ('Close', (912, 680, 90, 36), 1.0), ('v.1.120.0', (1674, 952, 92, 36), .926)]
+
+
+def test_a_maintenance_notice_over_the_title_screen_is_not_waited_out(monkeypatch):
+    assert startup_wait.state(texts(MAINTENANCE), SIZE) == dict(kind='service', notice='scheduled_maintenance')
+    journal, pressed = Journal(), stage(monkeypatch, [('TITLE', TITLE), ('TITLE', MAINTENANCE)])
+    waited = startup_wait.wait(None, None, journal, 'stamina')
+    # One press on "TOUCH TO START", the notice answers, and the wait ends at once.
+    assert len(pressed) == 1 and waited['service'] == 'scheduled_maintenance' and waited['seconds'] < 5
+
+
+def test_under_maintenance_every_daily_ends_with_the_games_own_line_and_presses_nothing(monkeypatch, tmp_path):
+    from test_daily_tasks import play
+    for task in ('stamina', 'claim', 'mail'):
+        ended, pressed = play(monkeypatch, tmp_path, task, [('TITLE', MAINTENANCE)])
+        assert pressed == [] and not ended['passed'] and ended['reason'] == 'server_scheduled_maintenance', task
+        assert ended['notice'] == 'scheduled_maintenance' and not ended['input_sent']
+        line = daily_tasks.say(ended)
+        assert '例行维护' in line and '12:00 (KST)' in line
+    # After "TOUCH TO START": the press is the startup wait's, the ending is the same.
+    ended, pressed = play(monkeypatch, tmp_path, 'mail', [('TITLE', TITLE), ('TITLE', MAINTENANCE)])
+    assert not ended['passed'] and ended['reason'] == 'server_scheduled_maintenance'

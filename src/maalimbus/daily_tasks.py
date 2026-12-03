@@ -13,7 +13,7 @@ import time
 from pathlib import Path
 
 from . import daily_pages as pages
-from . import lux_pages, runner, startup_wait
+from . import lux_pages, runner, service_notice, startup_wait
 from .daily_ledger import DailyLedger
 from .lux_run import BACK as LUX_BACK, LEDGER
 from .vision import Text
@@ -21,6 +21,10 @@ from .vision import Text
 STEPS = 45
 SECONDS = 180.0
 MISSION_LISTS = ('daily', 'weekly', 'seasonal')
+#: How many presses in a row may try to lead back to the main screen, or to open the
+#: task's own page from it, before the page counts as one this task cannot leave (a
+#: notice lying over the main screen: the bar behind it still reads).
+HOMEWARD_PRESSES = 4
 #: How many pages one mission list is dragged up while its tab still carries the badge.
 MISSION_SCROLLS = 3
 
@@ -33,6 +37,9 @@ class Walk:
         #: A callable that stops the game and starts it again (`game_restart.restart`),
         #: or None; used at most once, see `start_over`.
         self.restart, self.restarted = restart, False
+        #: Presses that only tried to reach the main screen or to open the task's page
+        #: from it, in a row; and whether the task has pressed anything on its own page.
+        self.homeward, self.started = 0, False
         self.deadline = time.monotonic() + SECONDS
         self.sent = 0
         self.waits = 0
@@ -49,18 +56,34 @@ class Walk:
         import cv2
         return cv2.imread(str(runner.frame_file(self.directory).with_suffix('.png')))
 
-    def press(self, box, label, **note):
+    def press(self, box, label, homeward=False, **note):
         self.journal.record('daily_intent', task=self.task, label=label, box=list(box), **note)
         self.sent += 1
         self.waits = 0
+        if homeward:
+            self.homeward += 1
+        else:
+            self.homeward, self.started = 0, True
         return runner.one_shot_click(self.device, self.observer, box, label='daily_' + label, journal=self.journal,
                                      deadline=self.deadline, rounds=3, interval=1)
+
+    def entry(self, box, label, **note):
+        """Press the control that opens this task's own page from the main screen.
+
+        False, and nothing pressed, once it has been pressed `HOMEWARD_PRESSES` times in
+        a row and the page it opens never came: something lies over the main screen.
+        """
+        if self.homeward >= HOMEWARD_PRESSES:
+            return False
+        self.press(box, label, homeward=True, **note)
+        return True
 
     def scroll(self, parts, label, **note):
         """One drag `(x1, y1, x2, y2, duration_ms)`, recorded like a press."""
         self.journal.record('daily_intent', task=self.task, label=label, swipe=list(parts), **note)
         self.sent += 1
         self.waits = 0
+        self.homeward, self.started = 0, True
         return runner.one_shot_swipe(self.device, self.observer, parts, label='daily_' + label, journal=self.journal,
                                      deadline=self.deadline, rounds=2, interval=1)
 
@@ -78,9 +101,22 @@ class Walk:
         return dict(task=self.task, passed=passed, reason=reason, input_sent=bool(self.sent),
                     clicks_sent=self.sent, verified_clear=False, **extra)
 
+    def service(self, **extra):
+        """The task's ending when a notice of the game's service lies over the page, or None.
+
+        Maintenance, a client update, a shutdown: nothing this task can do and nothing
+        it presses. The ending carries the game's own line about when to come back.
+        """
+        notice = service_notice.known_service_notice(self.texts, self.size)
+        if notice is None:
+            return None
+        return self.result(False, service_notice.ENDINGS[notice['kind']], page=self.scene, notice=notice['kind'],
+                           resume=notice.get('resume_text'), **extra)
+
     def starting(self):
         """Wait out a game that is still starting; True when this look showed it was."""
-        if startup_wait.state(self.texts, self.size) is None:
+        seen = startup_wait.state(self.texts, self.size)
+        if seen is None or seen['kind'] == 'service':
             return False
         startup_wait.wait(self.observer, self.device, self.journal, self.task)
         # The wait was the game's, not this task's: its own clock starts over.
@@ -91,10 +127,11 @@ class Walk:
     def start_over(self):
         """Restart the game for a page this task cannot start from; True when it did.
 
-        Once per task, and only before the task has pressed anything: a page it reached
-        by its own presses is its own failure, not somewhere the game was left.
+        Once per task, and only before the task has pressed anything of its own: a page
+        it reached by its own presses is its own failure, not somewhere the game was
+        left. Presses that only tried to lead back to the main screen do not count.
         """
-        if self.sent or self.restarted or self.restart is None:
+        if self.started or self.restarted or self.restart is None:
             return False
         self.restarted = True
         self.journal.record('daily_restart_intent', task=self.task, page=self.scene, input_sent=False)
@@ -103,7 +140,7 @@ class Walk:
         # The first frames after a start are black, then the logo: the wait takes both.
         startup_wait.wait(self.observer, self.device, self.journal, self.task)
         self.deadline = time.monotonic() + SECONDS
-        self.waits = 0
+        self.waits = self.homeward = 0
         return True
 
     def lost(self, config, **extra):
@@ -112,21 +149,28 @@ class Walk:
         With a Mirror run open the page belongs to that run: the task leaves it alone,
         books nothing and has not failed, so the list goes on to the Mirror task.
         """
-        if not self.sent and pages.mirror_run_open(config):
+        if not self.started and pages.mirror_run_open(config):
             return self.result(True, pages.MIRROR_RUN_OPEN, page=self.scene, **extra)
         return self.result(False, 'daily_page_not_recognised', page=self.scene, **extra)
 
     def toward_main(self):
-        """Press the one control that leads back to the main screen, or return False."""
+        """Press the one control that leads back to the main screen, or return False.
+
+        After `HOMEWARD_PRESSES` such presses in a row the page is one they do not
+        leave (a notice over the bar reads like the bar): the answer is False, and the
+        caller's count of unread pages leads to `start_over`.
+        """
+        if self.homeward >= HOMEWARD_PRESSES:
+            return False
         if lux_pages.page(self.texts, self.size) is not None:
-            self.press(pages.scaled(LUX_BACK, self.size), 'luxcavation_back')
+            self.press(pages.scaled(LUX_BACK, self.size), 'luxcavation_back', homeward=True)
             return True
         if pages.season_pass(self.texts, self.size) is not None:
-            self.press(pages.scaled(pages.PASS_BACK, self.size), 'pass_back')
+            self.press(pages.scaled(pages.PASS_BACK, self.size), 'pass_back', homeward=True)
             return True
         tab = pages.window_tab(self.texts, self.size)
         if tab is not None and self.scene != 'HOME':
-            self.press(tab, 'window_tab')
+            self.press(tab, 'window_tab', homeward=True)
             return True
         return False
 
@@ -139,6 +183,9 @@ def claim_rewards(config, directory, observer, device, journal, *, now, restart=
     claimed = dict(missions=0, battle_pass=0, confirms=0)
     for _ in range(STEPS):
         walk.look()
+        ended = walk.service(claimed=claimed)
+        if ended is not None:
+            return ended
         notice = pages.popup(walk.texts, walk.size)
         if notice is not None:
             if notice['confirm'] is None:
@@ -200,8 +247,8 @@ def claim_rewards(config, directory, observer, device, journal, *, now, restart=
                 claimed.setdefault('tabs_left_lit', []).append(stage)
             index, tab_opened, scrolls = index + 1, False, 0
             continue
-        if walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size):
-            walk.press(pages.scaled(pages.HOME_BANNER, walk.size), 'season_pass_banner')
+        if (walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size)
+                and walk.entry(pages.scaled(pages.HOME_BANNER, walk.size), 'season_pass_banner')):
             continue
         if walk.starting() or walk.toward_main():
             continue
@@ -218,6 +265,9 @@ def collect_mail(config, directory, observer, device, journal, *, now, restart=N
     claim_presses, outcome, confirms = 0, None, 0
     for _ in range(STEPS):
         walk.look()
+        ended = walk.service()
+        if ended is not None:
+            return ended
         notice = pages.popup(walk.texts, walk.size)
         if notice is not None and notice['confirm'] is not None:
             walk.press(notice['confirm'], 'confirm_' + notice['kind'])
@@ -242,8 +292,8 @@ def collect_mail(config, directory, observer, device, journal, *, now, restart=N
                 'no_mail_in_storage' if box['empty'] else 'mail_left_after_claim_all')
             walk.press(box['close'], 'mail_close')
             return walk.result(outcome != 'mail_left_after_claim_all', outcome, claim_all_presses=claim_presses)
-        if walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size):
-            walk.press(pages.scaled(pages.MAIL_ICON, walk.size), 'mail_icon')
+        if (walk.scene == 'HOME' and pages.main_bar(walk.texts, walk.size)
+                and walk.entry(pages.scaled(pages.MAIL_ICON, walk.size), 'mail_icon')):
             continue
         if walk.starting() or walk.toward_main():
             continue
@@ -261,6 +311,9 @@ def assemble_modules(config, directory, observer, device, journal, *, now, resta
     tab_pressed = maxed = confirmed = False
     for _ in range(STEPS):
         walk.look()
+        ended = walk.service(before=before)
+        if ended is not None:
+            return ended
         dialog = pages.charge(walk.texts, walk.size)
         if dialog is not None:
             if confirmed or dialog['insufficient']:
@@ -299,8 +352,8 @@ def assemble_modules(config, directory, observer, device, journal, *, now, resta
             if have < pages.ENKEPHALIN_PER_MODULE:
                 return walk.result(True, 'not_enough_enkephalin_to_assemble', before=have)
             before = have
-            walk.press(bar[2], 'enkephalin_bar', enkephalin=have)
-            continue
+            if walk.entry(bar[2], 'enkephalin_bar', enkephalin=have):
+                continue
         if walk.starting() or walk.toward_main():
             continue
         if walk.wait():
@@ -323,6 +376,10 @@ SAY = {
     'modules_assembled': '脑啡肽 {before} → {after}，兑换了 {modules} 个模块。',
     'not_enough_enkephalin_to_assemble': '脑啡肽不足 20，今天这次不兑换。',
     pages.MIRROR_RUN_OPEN: '游戏正停在一局没打完的镜牢里，这个任务这次不做，也不算失败；等「自动镜牢」把这局打完再做。',
+    'server_scheduled_maintenance': '游戏服务器正在例行维护，这次没有做；维护结束后再运行。',
+    'game_client_update_required': '游戏提示客户端需要更新，这次没有做；请先在模拟器里把游戏更新到最新版本。',
+    'the_game_says_it_cannot_be_operated_and_is_shutting_down': '游戏提示当前无法操作并即将关闭，这次没有做。',
+    'the_game_asks_to_be_restarted_to_download_an_update': '游戏提示需要重启来下载更新，这次没有做；请手动重启游戏完成下载。',
 }
 
 
@@ -336,6 +393,8 @@ def say(result):
         text = text.format(**values)
     except (KeyError, IndexError):
         pass
+    if result.get('resume'):
+        text += '游戏的提示：%s。' % str(result['resume']).rstrip('.')
     left = (result.get('claimed') or {}).get('tabs_left_lit')
     if left:
         names = dict(daily='每日', weekly='每周', seasonal='赛季')

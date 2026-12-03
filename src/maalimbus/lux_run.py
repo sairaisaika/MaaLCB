@@ -16,7 +16,7 @@ import re
 import time
 from pathlib import Path
 
-from . import lux_pages, runner, startup_wait
+from . import lux_pages, runner, service_notice, startup_wait
 from .daily_ledger import DailyLedger
 from .daily_pages import MIRROR_RUN_OPEN, mirror_run_open
 from .lux_task import target as menu_target
@@ -169,6 +169,11 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         scene = record.get('scene')
         size = tuple(record.get('size') or (1920, 1080))
         texts = _texts(record)
+        notice = service_notice.known_service_notice(texts, size)
+        if notice is not None:
+            # Maintenance, a client update, a shutdown: nothing to press and no stage today.
+            return stop(service_notice.ENDINGS[notice['kind']], page=scene, notice=notice['kind'],
+                        resume=notice.get('resume_text'))
         if not sent and startup_wait.state(texts, size) is not None:
             # The game is still starting (the list began with it closed): wait it out,
             # then give the walk its own clock back.

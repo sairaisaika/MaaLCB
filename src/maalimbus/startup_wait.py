@@ -16,7 +16,7 @@ Nothing here reads a frame by itself: `wait` looks through the observer it is gi
 """
 import time
 
-from . import runner
+from . import runner, service_notice
 from .vision import Text, find
 
 #: The longest one wait may last, and how long after the last startup page an unreadable
@@ -34,7 +34,14 @@ WORDS = (r'^PROJECT\s*MOON$', r'^TRIGGER\s*WARNING$', r'^Clear all caches$', r'^
 
 
 def state(texts, size):
-    """`dict(kind='title', box)` with the line to press, `dict(kind='wait')`, or None."""
+    """`dict(kind='title', box)` with the line to press, `dict(kind='wait')`, or None.
+
+    A notice of the game's service over the title screen (maintenance, an update) is
+    `dict(kind='service', notice)`: nothing to wait for and nothing to press.
+    """
+    notice = service_notice.known_service_notice(texts, size)
+    if notice is not None:
+        return dict(kind='service', notice=notice['kind'])
     touch = find(texts, TOUCH, EVERYWHERE, size, .8)
     if len(touch) == 1:
         return dict(kind='title', box=[int(value) for value in touch[0].box])
@@ -55,7 +62,7 @@ def wait(observer, device, journal, task, *, seconds=SECONDS):
     deadline = started + seconds
     until = started + GRACE
     presses = looks = 0
-    scene = None
+    scene = service = None
     while time.monotonic() < deadline:
         record = runner.observe(observer, deadline)
         looks += 1
@@ -63,6 +70,10 @@ def wait(observer, device, journal, task, *, seconds=SECONDS):
         size = tuple(record.get('size') or (1920, 1080))
         texts = [Text(item['text'], tuple(item['box']), item['score']) for item in record.get('ocr', [])]
         seen = state(texts, size)
+        if seen is not None and seen['kind'] == 'service':
+            # The title screen answered the press with a notice: the caller reads it.
+            service = seen['notice']
+            break
         if seen is None:
             if scene in ('LOADING', 'UNKNOWN', 'TITLE', 'CONNECTING') and time.monotonic() < until:
                 time.sleep(LOOK)
@@ -76,6 +87,7 @@ def wait(observer, device, journal, task, *, seconds=SECONDS):
                                   deadline=deadline, rounds=3, interval=1)
             continue
         time.sleep(LOOK)
-    result = dict(page=scene, presses=presses, looks=looks, seconds=round(time.monotonic() - started, 1))
+    result = dict(page=scene, presses=presses, looks=looks, seconds=round(time.monotonic() - started, 1),
+                  service=service)
     journal.record('startup_waited', task=task, input_sent=bool(presses), **result)
     return result

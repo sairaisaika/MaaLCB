@@ -17,6 +17,13 @@ STOP_REASONS={'client_update_required':'game_client_update_required',
               'restart_for_download':'the_game_asks_to_be_restarted_to_download_an_update'}
 
 
+#: What a task that begins at the main screen (a daily, a Luxcavation stage) ends with
+#: under each notice. Live 2026-12-02 21:40 local, a Thursday maintenance: the title
+#: screen answered "TOUCH TO START" with "Server is under Scheduled Maintenance. You
+#: will be able to login after 12:00 (KST)" and a Close. Nothing is pressed.
+ENDINGS=dict(STOP_REASONS,scheduled_maintenance='server_scheduled_maintenance')
+
+
 #: Pressed for after a run was claimed (live packaged-mirror-20261126-042150, 11:08 UTC):
 #: the next request to the server answered with this dialog over the main menu, the
 #: reader named the menu behind it, and Drive was pressed under it twice before the run
