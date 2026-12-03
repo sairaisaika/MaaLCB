@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 使用说明 / How to use it
+    url: https://github.com/sairaisaika/MaaLCB#readme
+    about: 安装、每日托管和体力看守的设置步骤都在 README 里。 Setup, daily hosting and the stamina watch are described in the README.
+  - name: 安全问题 / Security issues
+    url: https://github.com/sairaisaika/MaaLCB/security/advisories/new
+    about: 请用私密报告，不要开公开 issue。 Please report privately instead of opening a public issue.

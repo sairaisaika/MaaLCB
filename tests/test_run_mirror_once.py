@@ -34,7 +34,7 @@ def test_an_empty_result_points_at_the_log():
 
 def test_the_emulator_beats_a_physical_phone(monkeypatch):
     tool = _tool()
-    monkeypatch.setattr(tool, 'devices', lambda: ['2G0YC5ZGCD03H6', '127.0.0.1:16416'])
+    monkeypatch.setattr(tool, 'devices', lambda: ['PHONE0SERIAL01', '127.0.0.1:16416'])
     assert tool.pick_device() == '127.0.0.1:16416'
 
 

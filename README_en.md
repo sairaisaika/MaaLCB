@@ -27,6 +27,36 @@ In development; pre-releases only.
 
 </div>
 
+## 🧒 In plain words first
+
+**What is it?** A small program that does your Limbus Company dailies for you. While you sleep or work, it presses the
+buttons inside the emulator.
+
+**What does it do?**
+
+- 🪞 **Plays the Mirror Dungeon by itself**: enters, walks the map, fights, shops, claims the rewards, run after run.
+- 📅 **Does the dailies by itself**: the EXP and Thread stages, Enkephalin into modules, pass rewards, mail.
+- ⏰ **Goes online on time**: you pick a time; every day it starts the emulator and the game, does the list and closes them.
+- 🔋 **Converts Enkephalin before it overflows**: it works out the time, goes online and converts, without you watching.
+
+**How does it know where to press?** Every little while it takes a picture of the game, reads the words on it, works
+out which page that is, and then decides what to press. When it cannot tell, it stops and says why. It does not guess.
+
+**What will it not do?**
+
+- It never spends your Lunacy (the paid currency) and never presses "Give Up Rewards".
+- It ships no game pictures. The game's art belongs to its makers; the pictures it needs to recognise things are
+  prepared by you on your own computer.
+- It uploads none of your data. Screenshots and logs stay on your computer.
+
+**Is it good to use now?** It works, and it is still growing. The daily list runs whole by itself. One Mirror run takes
+about 1 hour 50 minutes, most of it the game playing its own battle animations. Now and then it meets a page it does
+not know; then it stops and tells you.
+
+**How do I start?** Three steps: download → prepare the recognition pictures on your computer → open the program and
+press Start. The details are under "Getting started" below.
+
+
 ## 📖 Before you use it
 
 MaaLimbus automates Limbus Company by reading the screen. Today it targets the Mirror Dungeon on **Windows + the MuMu emulator + the English game client**.
@@ -41,21 +71,26 @@ MaaLimbus automates Limbus Company by reading the screen. Today it targets the M
 - ⚔️ **Battles**: uses the game's own win-rate or damage auto-assignment, starts the turn and switches on the speed toggle.
 - 🛒 **Shop**: buys gifts for the team's systems (including the ingredients of those systems' recipes), with a bounded number of refreshes and a coin reserve; each purchase is recorded before the click and checked against coins and shelf afterwards. Before leaving, it fuses the recipes the game lists as available (only a recipe with a 100% forecast; no Wishmaking, no random fusion; it can be switched off in the task settings).
 - 🎁 **Claiming rewards after a clear**: one switch, claim or not; whether a run that ended before the dungeon was cleared (lost) is claimed too is a separate item under it. A claim checks the offer on the reward page, never presses "Give Up Rewards" and never touches the weekly-bonus switches.
-- 🔁 **Several runs and team rotation**: one Start can play several runs, with one team or a rotation queue.
+- 🔁 **Several runs and team rotation**: one Start can play several runs, with one team or a rotation queue. The hand-over from a claimed run to the next one has run live many times, and on 2026-12-03 one task claimed its first run and played the second through its five floors without a stop; three runs in one task with no stop have not been recorded yet (that night the third never started, because the modules did not cover the second run's claim).
 - 🗓️ **Mirror schedule** (not yet accepted on a live run): choose which days to play and how many runs a day; once the day's runs are done another Start ends at once. With MXU's own scheduled execution this hosts the app unattended.
 - 👥 **Mirror team settings**: two per team. Gift systems are ticked freely, one, several or all, and none at all lets the program choose freely; the deployment order best follows the order set in the game (the program records the order it read together with its screenshot, so you can check it), or it can be written out in full.
 - 🧾 **Resumes where it stopped**: shop, deployment and payout record their intent before they act, so after a stop or a closed game the next Start continues from the unfinished step.
 - 📝 **A log you can read**: every step names the page it recognised and what it did; a stop states its reason.
 - 📊 **Run data**: one row per finished task (time per floor, waits and re-reads, stop reason); `tools/run_report.py --history` turns the rows into a trend, with no account or local path in them.
-- 🧹 **Tidies its own screenshots**: at the end of a task old diagnostic frames are moved to an archive folder, without manual cleanup and without deleting.
-- 🚧 **In development**: the experience and thread dungeons only reach their entry page (labelled "in development" in the app); the Japanese client and Windows-client input are not accepted yet (labelled "experimental" and "not accepted yet"). Stamina exchange, skill replacement in the shop and in-app updates have no real function yet; their entries were taken out of the interface and return when there is something behind them.
+- 📅 **Small dailies**: the EXP and Thread Luxcavation stages (one clear each at the highest level with a saved team; a stage already cleared today ends at once), Enkephalin into modules, claim rewards (Pass Missions and the Battle Pass) and collect mail, each its own entry in the task list. All of them except mail have run live from a schedule; the mailbox was empty every time, so "collect mail" has only been seen opening and closing it and still carries its "trial" label. A mission list longer than five rows is dragged up and claimed again (not met live yet).
+- 🔋 **Stamina watch**: a second loop, apart from the daily list. It works out when Enkephalin is next nearly full, goes online at that time, converts it into modules and sets its own next time; with another list running or another app in front on the emulator it touches nothing. Setup is described under "Stamina watch" below.
+- 🩹 **Finds its way back**: a daily that starts on a page it does not know (an unfinished Mirror run, a notice over the main screen) restarts the game once and goes on; a notice of server maintenance or of a required client update ends the task with the game's own line and nothing pressed.
+- 🧹 **Tidies its own screenshots**: frames of waiting pages (loaders, battle animations) are reclaimed while the task runs, and old frames are tidied again when a Mirror run ends. Everything is moved to an archive beside the installation with a record per frame, never deleted directly; the archive is trimmed by the days and size set in Settings. During battle animations the program looks without storing. Run logs older than 14 days move to the archive too; two switches under Settings → Storage make both tidy more often.
+- 🚧 **In development**: the Japanese client and Windows-client input are not accepted yet (labelled "experimental" and "not accepted yet"). "Skip battle" and several clears a day for the Luxcavation stages are not done; the Mirror task does not check before a run whether the modules cover its claim (when they do not, the game refuses, the program cancels and says so, and the rewards wait for the next start). In-app updates have no real function yet; their entry was taken out of the interface.
 
 ## 🚦 Current status
 
 Stated plainly, so you can decide whether to use it now:
 
 - The whole chain "five floors cleared → rewards claimed → booked → next run started" has been completed on a live rig, but with several stops along the way that were fixed and resumed.
-- It is slow: the latest unbroken floor 1 took about 24 minutes; the target is 10 minutes a floor.
+- Speed: the latest run took 107.5 minutes (2026-12-03; 110 to 136 before). About 80 of them are battles, most of that the game's own animation at its fastest setting, which the program cannot shorten; the steps outside battles went from 40 minutes to 26. The original target of 10 minutes a floor cannot be reached by program speed alone.
+- Daily hosting (going online on a schedule, the module exchange, the EXP and Thread stages, claim rewards, collect mail, closing the game) has run whole on a live rig, started by the schedule. The stamina watch has run live for "the game is open: convert and set the next time".
+- Not met live yet, unit tests only: three runs in one task with no stop; a mailbox with mail; dragging a mission list; meeting the missing-modules notice on the spot; a Mirror task started from the Sinners page.
 - About 5,000 public tests pass in a clean environment without game assets; tests that need local assets or real game frames skip with a stated reason.
 - Scope and versions of what was accepted are in the [acceptance records](docs/acceptance.md); goals and progress in [Wiki chapter 9](docs/wiki/en_us/9-execution-plan.md#public-goal).
 
@@ -67,6 +102,39 @@ Stated plainly, so you can decide whether to use it now:
 4. Add and tick the Mirror task, check the team, the rotation and "Claim rewards after a clear", and press Start.
 
 What each setting means: [task settings](docs/task-settings.md). Connection and permissions: [native control](docs/native-control.md).
+
+### ⏰ Daily hosting (scheduled runs)
+
+To have it go online every day and do the dailies by itself, use the client's own schedule:
+
+1. Tick the task list in this order: launch emulator → open game → Enkephalin into modules → EXP stage → Thread stage → Mirror Dungeon → claim rewards → collect mail → close game. Rewards come after the stages, so one visit claims everything.
+2. **Do not tick "end process"**: the schedule is triggered by the client itself, and a client that has exited never starts again; it has to stay open (minimised is fine).
+3. Press "Schedule" at the bottom right of the task list → "add a schedule policy", choose the days and the start time (local time zone; several times are possible). At that time the client runs the ticked tasks from the top. The game's day changes at 06:00 Korean time.
+4. If the Mirror Dungeon should not be played every time, set "Mirror schedule" in its options (which days, how many runs a day): once the day's runs are done the task ends at once without touching the game. The EXP stage, the Thread stage and the module exchange keep their own books and also end at once when already done that day.
+5. The global setting "after a task fails" decides whether the rest of the list still runs; for hosting, choose "continue" if one failure should not keep the rewards from being claimed.
+6. If a Mirror run was left unfinished, the dailies before it in the list restart the game once to get back to the main screen (the run stays on the game's server) and the Mirror task picks it up afterwards. A claim costs modules: 5 once the weekly bonuses are used up; after the weekly reset (Thursday's maintenance) the bonuses are back, and with them switched on in the game the first claim spends all three and costs 18. Choose the number of runs by your modules: when they do not cover a claim the game refuses it, the program cancels and says so, and the rewards wait for the next start.
+
+If other scripts use the same emulator, keep their times apart: at the scheduled time this brings Limbus to the front.
+
+### 🔋 Stamina watch (go online when Enkephalin is nearly full)
+
+Enkephalin comes back at one point every six minutes and fills in under fifteen hours, so one exchange a day overflows. The stamina watch is a second loop, apart from the daily list:
+
+1. Add a new instance (tab) in the client, connected to the same emulator.
+2. In that instance tick only "launch emulator" and "Stamina watch".
+3. Give that instance one schedule policy **with "stamina" (or "体力") in its name**, any time, and enable it.
+4. Leave the client open. From then on every reading of the Enkephalin (the watch's own, or the daily list's "Enkephalin into modules") moves that policy to the time the bar is next worth converting: with a limit of 147 that is the moment it reaches 140 (seven modules), 42 minutes before it would overflow.
+
+At that time the watch looks at the emulator before it touches anything:
+
+| What it finds | What the watch does |
+| --- | --- |
+| Another task list is running (a Mirror run, say) | Nothing; it comes back in half an hour |
+| Another app is in front on the emulator | Nothing; it comes back in half an hour |
+| Limbus is already open | Converts only, and leaves the game open |
+| The emulator shows its launcher (or was just started by "launch emulator") | Starts the game → converts → closes the game; with "close the emulator afterwards" on, the emulator too |
+
+The program only changes that policy's time: it creates no policy, enables none and never touches a policy without the word in its name. To stop the loop, switch that policy off. During the hours of a Mirror task the watch only postpones, so some Enkephalin may overflow.
 
 ## 📦 What this repository has and does not have
 
