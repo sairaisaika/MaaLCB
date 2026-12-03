@@ -61,6 +61,26 @@ class RewardClaimTransaction:
         self.data=data
         return self.data
 
+    def reconcile_claim_refused(self,scope,proof,reason):
+        """The game answered the Claim press with a notice instead of its question.
+
+        Live 2026-12-03 02:54 (pi-20261202-230230, frame-3647): four modules on hand, an
+        offer of five, and "You don't have enough Enkephalin Modules. Would you like to
+        go assemble some?". Claim only opens a question and its Confirm is what pays, so
+        with no Confirm sent nothing was charged. The reservation stays; the press is
+        taken back, with the frame that shows the notice, so that Claim may be pressed
+        again for this run once the modules are there. Without such a frame a second
+        press stays refused, as before.
+        """
+        d=self.data
+        if (not d or d.get('scope')!=scope or d.get('pending')!='claim' or not d.get('claim_sent')
+            or d.get('confirm_sent') or not proof or not reason):
+            raise ValueError('reward_claim_refusal_not_proven')
+        refusals=list(d.get('claim_refusals') or [])
+        refusals.append(dict(proof=str(proof),reason=str(reason),claim_proof=d.get('claim_proof')))
+        d.update(claim_sent=False,pending='reserved',claim_refusals=refusals)
+        write_json(self.path,d)
+
     def claim_intent(self,scope,offer,proof):
         d=self.data
         if (not d or d['scope']!=scope or d['pending']!='reserved'

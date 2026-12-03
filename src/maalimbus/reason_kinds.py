@@ -34,6 +34,9 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # Mirror payout (reward_task.py, 2026-12-03): the game refused the Claim because the
+    # modules on hand do not cover the offer. Nothing was charged; the rewards wait.
+    'not_enough_enkephalin_modules_for_the_payout': 'refused_by_policy',
     # Stamina watch (stamina_watch.py, 2026-12-03): the client's local interface did not
     # answer, so the watch's schedule time could not be moved. Nothing was pressed.
     'client_not_reachable': 'missing_control',

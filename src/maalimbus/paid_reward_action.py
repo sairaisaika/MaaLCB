@@ -181,7 +181,17 @@ def prepare(action, record, config, scope, proof):
         # cannot stand in for a current wallet balance.
         balances=dict(modules=None,module_visibility='not_displayed_on_reward_page',
                       starlight=None,starlight_visibility='not_displayed_on_reward_page')
-        tx.reserve(scope,policy,offer,balances,proof)
+        held=tx.data or {}
+        if (held.get('scope')==scope and held.get('pending')=='reserved' and not held.get('claim_sent')
+                and held.get('claim_refusals')):
+            # This run's Claim was pressed before and the game refused it with a notice
+            # (`reconcile_claim_refused`). The reservation made then still stands; it is used again
+            # only for the very offer it was made for and inside today's limit.
+            if offer!=held.get('offer') or type(held.get('reserved_modules')) is not int \
+                    or held['reserved_modules']>policy['max_reward_modules']:
+                raise ValueError('Fresh offer differs from the one reserved before the refusal')
+        else:
+            tx.reserve(scope,policy,offer,balances,proof)
         tx.claim_intent(scope,offer,proof)
     elif action=='confirm':
         transaction = tx.data or {}

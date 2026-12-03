@@ -34,6 +34,54 @@ def _note(journal, event, **fields):
     journal.record(event, **fields)
 
 
+#: What the task ends with when the game refuses the Claim for lack of modules.
+MODULES_SHORT='not_enough_enkephalin_modules_for_the_payout'
+
+
+def modules_short_notice(record):
+    """The game's answer to Claim when the modules do not cover the offer: ``dict(cancel)`` or None.
+
+    Live 2026-12-03 02:54 (pi-20261202-230230, frame-3647), over the reward dialog:
+    "You don't have enough Enkephalin Modules." [662,486,590,34], "Would you like to go
+    assemble some?" [708,524,498,33], "X Cancel" [710,720,142,36], "Confirm"
+    [1106,720,116,36]. Confirm leads to the exchange; Cancel leaves everything as it was.
+    """
+    from .vision import Text, find
+    if not isinstance(record,dict) or record.get('size')!=[1920,1080]:return None
+    size=record['size']
+    texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
+    first=find(texts,r"^You don.?t have enough Enkephalin Modules\.?$",(.30,.42,.70,.50),size,.9)
+    second=find(texts,r'^Would you like to go assemble some\?$',(.33,.46,.67,.54),size,.9)
+    cancel=find(texts,r'^(?:[xX×✕]\s*)?Cancel$',(.34,.64,.46,.73),size,.9)
+    confirm=find(texts,r'^Confirm$',(.56,.64,.66,.73),size,.9)
+    if not (len(first)==len(second)==len(cancel)==len(confirm)==1):return None
+    return dict(cancel=[int(value) for value in cancel[0].box])
+
+
+def reconcile_refused_claim(config,scope):
+    """Take back a Claim press that its own input report shows was refused; True when it did.
+
+    For a task that ended on the notice before this reader existed: the report of the
+    press (`reward-claim-input.json`) holds the page that followed it.
+    """
+    from .reward_claim_transaction import RewardClaimTransaction
+    path=Path(config)/'user-reward-claim-transaction.json'
+    try:
+        tx=RewardClaimTransaction(path)
+        held=tx.data or {}
+        if (held.get('scope')!=scope or held.get('pending')!='claim' or not held.get('claim_sent')
+                or held.get('confirm_sent')):
+            return False
+        report=(held.get('task_input_reports') or {}).get('claim')
+        steps=read_json(Path(report)).get('steps') if report else None
+        settled=steps[-1].get('settled') if steps else None
+        if modules_short_notice(settled) is None:return False
+        tx.reconcile_claim_refused(scope,report,MODULES_SHORT)
+        return True
+    except (ValueError,KeyError,OSError,TypeError,IndexError):
+        return False
+
+
 def action_for(record):
     # Receipt recognizers differ from page registry names; independent captions
     # are still required by prepare(), never inferred from this dispatch alone.
@@ -179,6 +227,8 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
               reason='completed_mirror_run_required',inputs_sent=False)
         return dict(passed=False,reason='completed_mirror_run_required',task='rewards',input_sent=False,
                     mail_daily_verified=False,reward_received=False)
+    if reconcile_refused_claim(config,scope):
+        _note(journal,'reward_claim_refusal_reconciled',scope=scope,reason=MODULES_SHORT,inputs_sent=False)
     sent=0
     class TrackedDevice:
         def click(self,x,y):
@@ -229,6 +279,24 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
                       reason=result.get('reason'),reward_received=True,
                       inputs_sent=sent>0,resumed=False)
                 return result
+            short=modules_short_notice(record)
+            if short is not None:
+                # The game refused the Claim: the modules on hand do not cover the offer.
+                # Nothing was charged (only the question's Confirm pays). The press is
+                # taken back with this frame as its proof, the notice is cancelled, and
+                # the run keeps its rewards for a later start.
+                from .reward_claim_transaction import RewardClaimTransaction
+                RewardClaimTransaction(config/'user-reward-claim-transaction.json').reconcile_claim_refused(
+                    scope,str(runner.frame_file(directory)),MODULES_SHORT)
+                _note(journal,'reward_claim_refused_by_the_game',scope=scope,reason=MODULES_SHORT,inputs_sent=sent)
+                _say('模块不够付这次领奖，游戏没有扣任何东西；按取消，奖励留着下次领')
+                def still_short(current):
+                    again=modules_short_notice(current)
+                    if again is None:raise ValueError('The notice about missing modules is gone')
+                    return again['cancel']
+                runner.one_shot_click(tracked,observer,[0,0,1,1],label='paid_reward_short_cancel',
+                    deadline=deadline,journal=journal,rounds=2,interval=1,preflight=still_short)
+                raise ValueError(MODULES_SHORT)
             action=action_for(record)
             if action is None:raise ValueError('Reward page or successor not proven')
             _say('操作：'+STAGE_NAMES.get(action,action))
