@@ -1245,6 +1245,25 @@
     "next": [],
     "on_error": []
   },
+  "StaminaWatchTask": {
+    "recognition": "DirectHit",
+    "action": "Custom",
+    "custom_action": "limbus_main_task",
+    "custom_action_param": {
+      "task": "stamina_watch"
+    },
+    "timeout": 90000,
+    "next": [],
+    "on_error": []
+  },
+  "StaminaWatchClose": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "emulator": true
+    },
+    "next": []
+  },
   "LuxExperienceTeam": {
     "recognition": "DirectHit",
     "action": "DoNothing",

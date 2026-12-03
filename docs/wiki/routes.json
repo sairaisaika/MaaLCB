@@ -6443,6 +6443,76 @@
       "boundary": "只点页面自己印出的控件和几个按位置找的入口（横幅、信封、返回箭头、最多按钮）；不花脑啡肽以外的东西；镜牢通关奖励不在这里领。任务列表多于五行时，侧边标签的红点还亮着就把列表向上拖一页再领（最多 3 页）。邮箱 Claim All 之后的提示框按它唯一的 Confirm。任务还没按过键时遇到无法开始的页面（例如游戏停在一局镜牢里），重启一次游戏回到主界面再做；重启只用一次，重启后仍不认识才按原来的规则顺延或失败。"
     },
     {
+      "id": "stamina-watch",
+      "title": "体力看守：脑啡肽快满时自动上线兑换，并自己改下一次时间 / the stamina watch: go online when Enkephalin is nearly full and set the next time",
+      "aliases": [
+        "体力看守",
+        "体力满了",
+        "自动上线兑换",
+        "脑啡肽快满",
+        "stamina watch",
+        "stamina_watch",
+        "user-stamina-watch.json",
+        "stamina_watch_left_for_the_list_that_is_running",
+        "stamina_watch_left_for_the_app_in_front",
+        "stamina_watch_could_not_tell_what_is_in_front",
+        "watch_time_moved",
+        "no_schedule_policy_named_for_the_watch",
+        "client_not_reachable",
+        "/api/config",
+        "schedulePolicies",
+        "定时策略",
+        "下次看守时间",
+        "StaminaWatchTask",
+        "REGEN_SECONDS"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "run"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "decide"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "reschedule"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "clear_of_other_lists"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "client"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "other_list_running"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "target"
+        },
+        {
+          "path": "src/maalimbus/stamina_watch.py",
+          "symbol": "after_reading"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
+        "docs/wiki/en_us/9-execution-plan.md#public-goal"
+      ],
+      "tests": [
+        "tests/test_stamina_watch.py"
+      ],
+      "checks": [
+        "python -m pytest -q tests/test_stamina_watch.py"
+      ],
+      "boundary": "只改名字里带「体力」或 stamina 的定时策略的时间，不新建、不启用、不碰别的策略；通过客户端自己的 /api/config 写入，只认本安装的客户端。另一份清单在跑或前台是别的应用时不发任何输入。只关它自己打开的游戏和模拟器。镜牢任务运行的几小时里看守只会顺延，脑啡肽可能溢出。实机尚未跑过完整一轮。"
+    },
+    {
       "id": "storage-tidy-switches",
       "title": "存储设置的两个勾选：更勤快地清理截图 / 运行日志；旧运行日志归档 / the two Storage switches and run-log retention",
       "aliases": [

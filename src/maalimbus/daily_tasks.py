@@ -307,7 +307,7 @@ def collect_mail(config, directory, observer, device, journal, *, now, restart=N
 def assemble_modules(config, directory, observer, device, journal, *, now, restart=None):
     """Turn the Enkephalin on hand into modules (20 each): open the dialog, take the most, confirm."""
     walk = Walk(directory, observer, device, journal, 'stamina', restart)
-    before = after = None
+    before = after = limit = None
     tab_pressed = maxed = confirmed = False
     for _ in range(STEPS):
         walk.look()
@@ -340,17 +340,18 @@ def assemble_modules(config, directory, observer, device, journal, *, now, resta
             continue
         bar = pages.enkephalin(walk.texts, walk.size) if pages.main_bar(walk.texts, walk.size) else None
         if bar is not None:
-            have = bar[0]
+            have, limit = bar[0], bar[1]
             if confirmed or tab_pressed:
                 after = have
                 made = None if before is None else (before - after) // pages.ENKEPHALIN_PER_MODULE
                 if confirmed and before is not None and after < before:
                     DailyLedger(Path(config) / LEDGER).book('stamina', now, proof=Path(directory).name)
-                    return walk.result(True, 'modules_assembled', before=before, after=after, modules=made)
+                    return walk.result(True, 'modules_assembled', before=before, after=after, modules=made,
+                                       limit=limit)
                 return walk.result(not confirmed, 'not_enough_enkephalin_to_assemble' if not confirmed
-                                   else 'enkephalin_unchanged_after_confirm', before=before, after=after)
+                                   else 'enkephalin_unchanged_after_confirm', before=before, after=after, limit=limit)
             if have < pages.ENKEPHALIN_PER_MODULE:
-                return walk.result(True, 'not_enough_enkephalin_to_assemble', before=have)
+                return walk.result(True, 'not_enough_enkephalin_to_assemble', before=have, limit=limit)
             before = have
             if walk.entry(bar[2], 'enkephalin_bar', enkephalin=have):
                 continue

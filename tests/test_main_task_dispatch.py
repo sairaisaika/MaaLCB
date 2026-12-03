@@ -28,7 +28,7 @@ def test_the_task_list_offers_what_has_a_function_and_no_diagnostic_entry():
     # mail got its own task; the Mirror payout is claimed by the Mirror task itself, and
     # the agent still knows the old name "rewards".
     pi=json.loads((ROOT/'assets/interface.json').read_text(encoding='utf-8'))
-    assert [t['name'] for t in pi['task']]==['open_game','mirror_loop','experience','thread','stamina','claim','mail',
+    assert [t['name'] for t in pi['task']]==['open_game','mirror_loop','experience','thread','stamina','stamina_watch','claim','mail',
                                             'read_team_order','detect_emulator','close_game','close_emulator']
     assert all(not t['default_check'] for t in pi['task'])
     nodes=json.loads((ROOT/'assets/resource/base/pipeline/mirror.json').read_text(encoding='utf-8'))

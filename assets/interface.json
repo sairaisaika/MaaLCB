@@ -179,6 +179,16 @@
       "default_check": false
     },
     {
+      "name": "stamina_watch",
+      "label": "$main_stamina_watch",
+      "entry": "StaminaWatchTask",
+      "description": "$main_stamina_watch_description",
+      "default_check": false,
+      "option": [
+        "stamina_watch_close_emulator"
+      ]
+    },
+    {
       "name": "claim",
       "label": "$main_claim",
       "entry": "ClaimTask",
@@ -71308,6 +71318,34 @@
             "Global_evidence_capture_eager": {
               "attach": {
                 "eager": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stamina_watch_close_emulator": {
+      "type": "switch",
+      "label": "$stamina_watch_close_emulator",
+      "description": "$stamina_watch_close_emulator_description",
+      "default_case": "Yes",
+      "cases": [
+        {
+          "name": "Yes",
+          "pipeline_override": {
+            "StaminaWatchClose": {
+              "attach": {
+                "emulator": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "pipeline_override": {
+            "StaminaWatchClose": {
+              "attach": {
+                "emulator": false
               }
             }
           }

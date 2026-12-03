@@ -5,6 +5,9 @@ from .storage import ProfileStore,read_json,write_json
 TASKS=('open_game','mirror','experience','thread','rewards','stamina',
        # The small dailies (daily_tasks.py): season pass rewards and the mailbox.
        'claim','mail',
+       # The second loop (stamina_watch.py): converts Enkephalin when the bar is about
+       # to be full and sets its own next time.
+       'stamina_watch',
        # Tasks on the device itself (device_tasks.py): no team, no game page.
        'detect_emulator','close_game','close_emulator',
        # Reads the team page the player has open and saves its order (team_order_task.py).

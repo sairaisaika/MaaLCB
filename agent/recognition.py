@@ -2223,6 +2223,44 @@ class MainTaskAction(CustomAction):
                                                      now=datetime.now(timezone.utc),restart=daily_restart)
                     try:print('MaaLimbus '+daily_tasks.say(result),flush=True)
                     except (OSError,UnicodeError):pass
+                    if task=='stamina':
+                        # Whoever read the bar last decides when the stamina watch comes
+                        # back (stamina_watch.py); without a watch policy this changes nothing.
+                        try:
+                            from maalimbus import stamina_watch
+                            moved=stamina_watch.after_reading(ROOT,data_directory(ROOT),result,datetime.now(timezone.utc),'stamina')
+                            if moved is not None:
+                                result['watch']=moved
+                                journal.record('stamina_watch_moved',schedule=moved,input_sent=False)
+                                if moved.get('moved'):
+                                    print('MaaLimbus 体力看守的下次时间已设为 %s（现在 %d/%d，到 %d 点时兑换）。'%(
+                                        moved['time'],moved['have'],moved['limit'],moved['target']),flush=True)
+                        except (OSError,ValueError,KeyError,TypeError,UnicodeError) as error:
+                            journal.record('stamina_watch_move_failed',error=str(error)[:160],input_sent=False)
+                elif task=='stamina_watch':
+                    # The second loop: one task that owns its whole visit (stamina_watch.py).
+                    from maalimbus import daily_tasks, game_restart, stamina_watch
+                    from maalimbus.adb_preflight import foreground_any
+                    from maalimbus.game_launch import open_game as watch_open_game
+                    device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
+                                               deadline=time.monotonic()+daily_tasks.SECONDS+300)
+                    try:
+                        close_emulator=bool(context.get_node_data('StaminaWatchClose')['attach']['emulator'])
+                    except (KeyError,TypeError,AttributeError):
+                        close_emulator=False
+                    def watch_restart():
+                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
+                    def watch_close_emulator():
+                        return device_tasks.close_emulator(context.tasker.controller,data_directory(ROOT),journal)
+                    result=stamina_watch.run(ROOT,data_directory(ROOT),directory,context.tasker.controller,observer,device,
+                                             journal,now=datetime.now(timezone.utc),
+                                             exchange=daily_tasks.assemble_modules,open_game=watch_open_game,
+                                             close_game=device_tasks.close_game,
+                                             close_emulator=watch_close_emulator if close_emulator else None,
+                                             restart=watch_restart,foreground=foreground_any,
+                                             home=stamina_watch.home_package)
+                    try:print('MaaLimbus '+stamina_watch.say(result),flush=True)
+                    except (OSError,UnicodeError):pass
                 else:
                     record=runner.observe(observer,time.monotonic()+30)
                     result=dict(passed=False,reason='task_page_policy_not_implemented',task=task,

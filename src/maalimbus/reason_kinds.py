@@ -34,6 +34,9 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # Stamina watch (stamina_watch.py, 2026-12-03): the client's local interface did not
+    # answer, so the watch's schedule time could not be moved. Nothing was pressed.
+    'client_not_reachable': 'missing_control',
     # Luxcavation daily (lux_run.py, 2026-12-01): the stage costs more modules than the
     # status bar shows, so Enter is not pressed.
     'not_enough_enkephalin_modules_for_the_stage': 'refused_by_policy',
@@ -151,6 +154,11 @@ OUTCOME_RULES = (
     r'^not_enough_enkephalin_to_assemble$',
     # A daily found the game inside an unfinished Mirror run and left it alone.
     r'^left_for_the_mirror_run_in_progress$',
+    # The stamina watch found the emulator in someone else's use (another list running,
+    # another app in front) and came back later: nothing pressed, nothing failed.
+    r'^stamina_watch_(left_for_the_(list_that_is_running|app_in_front)|could_not_tell_what_is_in_front)$',
+    # The watch's schedule policy was moved to its next time.
+    r'^watch_time_moved$',
 )
 
 _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)
