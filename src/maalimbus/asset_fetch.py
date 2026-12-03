@@ -124,18 +124,15 @@ def say(summary, groups):
             len(summary['failed']), summary['failed'][0][0], summary['failed'][0][1]))
     if summary['interrupted']:
         lines.append('这次没有取完就停了；再运行一次会接着取。')
-    left = local_assets.incomplete(groups)
-    if not left:
-        lines.append('七组识别图都齐了，镜牢可以运行。')
+    from . import own_capture
+    left = local_assets.incomplete(own_capture.blocking(groups))
+    later = own_capture.to_cut(groups)
+    if left:
+        lines.append('还缺：%s。在那之前镜牢不能运行；体力兑换、领取奖励、领取邮件、体力看守不需要识别图，可以直接用。' % '、'.join(
+            '%s（%d 张）' % (name, len(group['missing']) + len(group['invalid'])) for name, group in sorted(left.items())))
+    elif later:
+        lines.append('镜牢可以运行了。还有 %d 张小图（返回箭头、勾选框、费用图标这类）不用你准备：'
+                     '程序第一次遇到对应页面时会从你自己的游戏画面里裁好存下。' % later)
     else:
-        own = {name: group for name, group in left.items() if name in ('navigation', 'reward', 'event', 'map')}
-        other = sorted(set(left) - set(own))
-        if other:
-            lines.append('还缺：%s。' % '、'.join('%s（%d 张）' % (name, len(left[name]['missing']) + len(left[name]['invalid']))
-                                              for name in other))
-        if own:
-            lines.append('还有 %d 张要从你自己的游戏截图里裁（%s），这一步程序还不能替你做，步骤见 docs/local-assets.md。'
-                         '在那之前镜牢不能运行；体力兑换、领取奖励、领取邮件、体力看守不需要识别图，可以直接用。' % (
-                             sum(len(group['missing']) + len(group['invalid']) for group in own.values()),
-                             '、'.join(sorted(own))))
+        lines.append('识别图都齐了，镜牢可以运行。')
     return lines

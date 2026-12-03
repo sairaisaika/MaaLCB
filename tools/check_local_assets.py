@@ -14,7 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import local_assets  # noqa: E402
+from maalimbus import local_assets, own_capture  # noqa: E402
 
 
 def main(argv=None):
@@ -24,8 +24,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     groups = local_assets.inventory(args.root)
     bad = local_assets.incomplete(groups)
+    # The Mirror Dungeon starts without the pictures the program cuts by itself.
+    blocked = own_capture.gate(args.root)
+    later = own_capture.to_cut(groups)
     if args.json:
-        print(json.dumps(dict(complete=not bad, groups=groups), ensure_ascii=False, indent=1))
+        print(json.dumps(dict(complete=not bad, mirror_ready=not blocked, cut_on_first_sight=later, groups=groups),
+                         ensure_ascii=False, indent=1))
     else:
         for name, group in sorted(groups.items()):
             state = 'MISSING' if name in bad else 'ok'
@@ -34,6 +38,11 @@ def main(argv=None):
                      group['verified'], group['unverified'], len(group['invalid'])))
         for line in local_assets.describe(groups):
             print('  ' + line)
+        if blocked:
+            print('The Mirror Dungeon cannot start yet: run the task "Prepare recognition pictures" first.')
+        else:
+            print('The Mirror Dungeon can start. %d picture(s) will be cut by the program the first time it '
+                  'meets their page.' % later)
         if bad:
             print('Game assets are not part of this repository. Follow %s to supply them locally.'
                   % local_assets.GUIDE)

@@ -102,11 +102,13 @@ def test_a_file_that_cannot_be_fetched_is_named_and_the_rest_goes_on(tmp_path):
     assert timed['interrupted']
 
 
-def test_the_summary_says_what_is_still_to_be_cut_from_the_players_own_screenshots(tmp_path):
+def test_the_summary_names_a_picture_that_nobody_will_supply(tmp_path):
+    # The stand-in manifest's own-capture row is not one the program cuts by itself
+    # (own_capture.AUTOMATIC) or works without, so it is still named as missing.
     root, _ = installation(tmp_path)
     summary = asset_fetch.fetch(root, opener=Server())
     text = ' '.join(asset_fetch.say(summary, local_assets.inventory(root)))
-    assert '取到并校验通过 3 张' in text and '自己的游戏截图' in text and 'map' in text and '镜牢不能运行' in text
+    assert '取到并校验通过 3 张' in text and '还缺：map（1 张）' in text and '镜牢不能运行' in text
 
 
 def test_only_the_recorded_repository_commit_and_plain_paths_become_an_address():

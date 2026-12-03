@@ -7,7 +7,10 @@
 需要的 360 张位图由你在自己的机器上提供。
 
 没有素材时仍然可以安装、跑公开测试、构建源码包；镜牢任务会在发出任何输入之前停下，
-并说明缺哪一组。工具只读本机文件，不下载、不上传，也不会用占位图冒充。
+并说明缺哪一组。程序不上传任何东西，也不会用占位图冒充。
+
+**一句话版：** 第一次用，先在任务列表里跑一次「准备识别图」，然后就可以开镜牢了。
+360 张里 341 张由那个任务取好；剩下 19 张小图不用你管，程序第一次在游戏里遇到对应页面时自己裁好存下。
 
 ## 先看缺什么
 
@@ -15,7 +18,8 @@
 python tools/check_local_assets.py
 ```
 
-退出码 0 表示七组都齐全，2 表示至少一组缺文件或内容不对。清单在
+退出码 0 表示七组都齐全，2 表示至少一组缺文件或内容不对。输出里另有一行说镜牢现在能不能开始：
+只要 `gifts`、`themes`、`battle` 三组齐了就能，其余四组由程序自己裁。清单在
 [`assets/resource/base/local-assets.json`](../assets/resource/base/local-assets.json)，
 每一行记着用途、参考位图的 SHA-256 和像素尺寸。
 
@@ -24,10 +28,10 @@ python tools/check_local_assets.py
 | `gifts` | 332 | 饰品选择、奖励与商店页的饰品图标识别 | 从你自己克隆的 Lix 参考仓复制 |
 | `themes` | 5 | 主题包页的固定小图标 | 同上 |
 | `battle` | 4 | 战斗界面的胜率与技能属性小图标 | 同上 |
-| `navigation` | 10 | 队伍、人格详情、教程与星光页的返回箭头和勾选框 | 从你自己的截图裁切 |
-| `reward` | 4 | 领奖页的付费 Claim 费用读取 | 同上 |
+| `navigation` | 10 | 队伍、人格详情、教程与星光页的返回箭头和勾选框 | 程序遇到时自己裁（其中 2 张用不到） |
+| `reward` | 4 | 领奖页的付费 Claim 费用读取 | 程序遇到时自己裁 |
 | `event` | 4 | 事件页判定概率字样 | 同上 |
-| `map` | 1 | 楼层地图节点下方的徽记 | 同上 |
+| `map` | 1 | 楼层地图节点下方的徽记 | 没有也能开始；有它时地图读得更全，目前只能手工裁 |
 
 ## 最省事的办法：在程序里点一下
 
@@ -39,8 +43,8 @@ python tools/check_local_assets.py
 agent\MaaLimbusAgent.exe --fetch-lix-assets
 ```
 
-取完之后七组里的 `gifts`、`themes`、`battle` 三组就齐了。剩下四组一共 19 张小图要从你自己的游戏截图里裁，
-见下面第二节；在那之前镜牢不能运行。**体力兑换、领取奖励、领取邮件、体力看守不需要任何识别图**，装好就能用。
+取完之后七组里的 `gifts`、`themes`、`battle` 三组就齐了，镜牢可以开始。剩下四组一共 19 张小图不用你准备，
+见下面第二节。**体力兑换、领取奖励、领取邮件、体力看守不需要任何识别图**，装好就能用。
 
 这一步是程序替你去那个项目的仓库取文件，本项目仍然不分发其中任何一张。这些图能不能使用和保存，
 由你按那个项目的许可和游戏权利方的条款自行判断；不想让程序联网取，就用下面的手动办法。
@@ -67,10 +71,35 @@ python tools/import_lix_assets.py
 （`gift-catalog.json` 等）不会被改写。这些图是否可以使用和保存，由你按该仓的许可和游戏
 权利方的条款自行判断。
 
-## 二、从你自己的截图裁切的 19 张
+## 二、从你自己的游戏画面裁的 19 张
 
-这些是游戏页面上的小块界面元素。清单里记了像素尺寸；其中 10 张还记了在 1920×1080 截图上
-的裁切矩形，可以直接裁：
+这些是游戏页面上的小块界面元素：一个货币图标、一个勾选框、一个返回箭头、一行字样。
+
+**程序自己裁 16 张。** 每张都出现在一个只靠文字就能认出来的页面的固定位置上。程序读到那个页面、
+发现这张图还没有，就从当时的画面里把那一小块裁下来存到你电脑上的
+`assets/resource/base/image/` 下，任务日志里会说一句裁了哪几张。它只在 1920×1080 的画面上裁；
+裁之前会看一眼那一块像不像该有的样子（勾选框里有没有勾、箭头是不是箭头、字样是什么颜色），不像就不存，
+等下一次。已经有的图永远不覆盖，所以你手工裁的图始终优先。
+
+| 图 | 在哪个页面裁 | 用存下来的真实画面核对过吗 |
+| --- | --- | --- |
+| 领奖费用图标和减号（4 张） | 镜牢领奖框，费用一位数和两位数各一套 | 13 张领奖框全部裁对；全新安装演练里同一帧读出的费用与原记录一致 |
+| 事件判定概率字样（4 张） | 事件判定页，按字样颜色分档 | 12 张判定页上裁出的字样与同名手裁图相似度 0.80–0.95 |
+| 主题包卡片顶上的夹子（1 张） | 主题包选择页，卡片停稳之后 | 19 张主题包页上读出的卡片与手裁图完全相同 |
+| 星光确认框的「已勾选」（1 张） | 星光加护确认框，转换框被勾上时 | 没有存下来的已勾选画面，未核对 |
+| 人格列表的两个筛选框（2 张） | 人格列表，「只看已有」勾上而「全部」没勾时 | 没有存下来的画面，未核对 |
+| 返回箭头和教学翻页箭头（4 张） | 人格详情、教学卡片、编队库 | 没有存下来的画面，未核对 |
+
+「未核对」的 7 张只有规则和用画出来的图做的测试；它们裁得对不对，要等实机遇到那些页面才知道。
+裁错的后果是那个页面上的返回键或勾选框认不出来、任务在那里停下并说明原因；删掉那张图，程序下次会重裁。
+
+**另外 3 张任务开始前不要求。** 两张「未勾选」的星光转换框确实用不到：判断是否勾选只看「已勾选」那张
+和框里有没有笔画。地图节点徽记不一样：没有它地图也能读，但它是有用的。抽查 21 张存下来的地图画面，
+有 6 张认出了徽记，这 6 张上有它时程序能点的位置更多（21 张合计 321 处对 306 处），其余 15 张读法完全一样。
+没有它一局能不能照样走完五层，还没有试过；程序目前也不会自己裁它，想要的话按下面的手工办法裁。
+
+想自己裁也可以，下面是手工办法。清单里记了像素尺寸；其中 10 张还记了在 1920×1080 截图上
+的裁切矩形（星光转换框那两个矩形是 2026-10 的旧版面，现在的框在 x 1080–1115、y 520–559），可以直接裁：
 
 ```powershell
 python tools/import_local_templates.py --frame 你的截图.png --template image/navigation/tutorial-back.png
@@ -109,7 +138,8 @@ python tools/export_team_editor_artwork.py
 - 发行包只从已提交的文件构建，导出前还会检查包目录，带着游戏素材就拒绝导出，
   见 [Windows 开发包](windows-package.md)。本机用 `tools/make_local_app.py` 组装的应用会带上
   你导入的素材，只供本机使用，不要分发。
-- 打包后的应用用 `MaaLimbusAgent.exe --local-assets-check` 查看缺哪几组；素材放在应用目录的
+- 打包后的应用用 `MaaLimbusAgent.exe --local-assets-check` 查看缺哪几组，输出里的 `mirror_ready`
+  说镜牢现在能不能开始、`cut_on_first_sight` 是还有几张等程序自己裁；素材放在应用目录的
   `assets/resource/base/image/` 下，可以在源码 checkout 里导入后整目录复制过去。
 
 <a id="english"></a>
@@ -124,8 +154,13 @@ are supplied by you, on your own machine.
 
 Without them you can still install the project, run the public tests and build the
 source package. A Mirror Dungeon task stops before it sends any input and names the
-missing group. The tools read local files only: they do not download, upload, or
-substitute a placeholder for a missing bitmap.
+missing group. The program uploads nothing and never substitutes a placeholder for a
+missing bitmap.
+
+**In one sentence:** the first time, run the task "Prepare recognition pictures" once;
+after that the Mirror Dungeon can start. That task fetches 341 of the 360. The other 19
+small pictures need nothing from you: the program cuts each one from your own game the
+first time it meets the page it is on.
 
 ### See what is missing
 
@@ -134,7 +169,9 @@ python tools/check_local_assets.py
 ```
 
 Exit status 0 means all seven groups are complete; 2 means at least one group has a
-missing or invalid file. The manifest is
+missing or invalid file. One more line says whether the Mirror Dungeon can start now: it
+can as soon as `gifts`, `themes` and `battle` are complete, the other four groups being
+cut by the program. The manifest is
 [`assets/resource/base/local-assets.json`](../assets/resource/base/local-assets.json):
 each row records the purpose, the reference bitmap's SHA-256 and its pixel size.
 
@@ -143,10 +180,10 @@ each row records the purpose, the reference bitmap's SHA-256 and its pixel size.
 | `gifts` | 332 | gift icon identification on gift choice, reward and shop pages | copy from your own clone of the Lix reference project |
 | `themes` | 5 | fixed glyphs of the theme pack page | same |
 | `battle` | 4 | win-rate and skill-type glyphs of the battle HUD | same |
-| `navigation` | 10 | back arrows and checkbox states on team, identity, tutorial and star pages | crop from your own screenshots |
-| `reward` | 4 | reading the paid Claim cost on the run reward page | same |
+| `navigation` | 10 | back arrows and checkbox states on team, identity, tutorial and star pages | cut by the program when met (2 of them are not needed) |
+| `reward` | 4 | reading the paid Claim cost on the run reward page | cut by the program when met |
 | `event` | 4 | skill-check odds captions on event pages | same |
-| `map` | 1 | the badge under each floor map node | same |
+| `map` | 1 | the badge under each floor map node | a task starts without it; the map is read more fully with it, and for now it can only be cut by hand |
 
 ### The easy way: one task in the program
 
@@ -160,9 +197,9 @@ uploads nothing. Without the interface, the same from a command line:
 agent\MaaLimbusAgent.exe --fetch-lix-assets
 ```
 
-After it, the groups `gifts`, `themes` and `battle` are complete. The other four groups, 19 small pictures in all,
-are cut from your own screenshots (section 2 below); until then the Mirror Dungeon cannot run. **The module exchange,
-claim rewards, collect mail and the stamina watch need no pictures at all** and work as installed.
+After it, the groups `gifts`, `themes` and `battle` are complete and the Mirror Dungeon can start. The other four
+groups, 19 small pictures in all, need nothing from you (section 2 below). **The module exchange, claim rewards,
+collect mail and the stamina watch need no pictures at all** and work as installed.
 
 In this step the program goes to that project's repository for you; this project still distributes none of the
 files. Whether they may be used and kept is yours to judge by that project's licence and the game's terms; if you
@@ -179,10 +216,47 @@ recorded SHA-256 before writing it, refuses and names a file from another revisi
 does not rewrite the catalogs. Whether you may use and keep these images is yours to
 judge under that project's licence and the game rights holder's terms.
 
-### 2. The 19 crops from your own screenshots
+### 2. The 19 pictures cut from your own game
 
-They are small interface elements of game pages. The manifest records each pixel size;
-for 10 of them it also records the rectangle on a 1920×1080 screenshot, so
+They are small interface elements of game pages: a currency icon, a tick box, a back
+arrow, a caption.
+
+**The program cuts 16 of them by itself.** Each one shows at a fixed place on a page that
+can be told from its text alone. When the program reads that page and the picture is
+still missing, it cuts that piece from the frame it is looking at and saves it on your
+computer under `assets/resource/base/image/`; the task log says which ones. It cuts only
+from a 1920×1080 frame, and only when the piece looks like what it should be (a tick box
+with a tick in it, an arrow that is an arrow, a caption of the right colour); otherwise it
+waits for the next time. A picture that is already there is never replaced, so one you
+cut by hand always stands.
+
+| Picture | Cut on | Checked against stored real frames? |
+| --- | --- | --- |
+| reward cost icon and minus sign (4) | the Mirror reward dialog, one set for a one-digit cost and one for two digits | cut right on 13 of 13 dialogs; in a fresh-installation rehearsal the cost read on that same frame equals the stored reading |
+| event odds captions (4) | the event check page, tier told by the caption's colour | captions cut on 12 check pages are 0.80–0.95 alike to the hand-cut picture of the same name |
+| the clip on top of a theme card (1) | the theme pack page, once the cards have settled | the cards read on 19 theme pages are the same as with the hand-cut picture |
+| the ticked conversion box (1) | the grace confirmation, when the box is ticked | no stored frame shows it ticked: not checked |
+| the two inventory filter boxes (2) | the identity inventory with "owned" ticked and "all" not | no stored frame: not checked |
+| back arrows and the tutorial's page arrow (4) | identity details, tutorial card, team library | no stored frame: not checked |
+
+The 7 "not checked" pictures have their rules and tests on drawn images only; whether
+they are cut right will show when the game meets those pages. A wrong cut means the back
+arrow or box on that page is not recognised and the task stops there and says why;
+delete the file and the program cuts it again next time.
+
+**Three more are not asked for before a task.** The two "unticked" pictures of the
+starlight conversion box really are unused: whether it is ticked is decided from the
+"ticked" picture and the stroke inside the box. The map's node badge is different: the
+map is read without it, but it is of use. On 21 sampled stored map frames it was
+recognised on 6, and on those the program has more places to press with it than without
+(321 against 306 over the 21); the other 15 read exactly the same. Whether a run walks
+all five floors as well without it has not been tried, and the program does not cut it
+yet; if you want it, cut it the manual way below.
+
+You can still cut them yourself; the manual way follows. The manifest records each pixel
+size; for 10 of them it also records the rectangle on a 1920×1080 screenshot (the two
+rectangles of the conversion box are the layout of 2026-10; today the box is at
+x 1080–1115, y 520–559), so
 `tools/import_local_templates.py --frame SHOT.png --template <manifest path>` cuts them
 directly. The other 9 (the four `event` files, the `map` file, and
 `star-convert-unchecked-current`, `team-library-back`, `theme-card-clip` and
@@ -215,5 +289,7 @@ the git-ignored `desktop/mxu/teamArtwork.ts` on your machine. Without that file
   `tools/make_local_app.py` does carry the assets you imported: it is for this machine
   only and must not be redistributed.
 - In a packaged app, `MaaLimbusAgent.exe --local-assets-check` reports the missing
-  groups. The bitmaps live under `assets/resource/base/image/` of the app folder; import
-  them in a source checkout and copy that directory over.
+  groups; `mirror_ready` in its output says whether the Mirror Dungeon can start now and
+  `cut_on_first_sight` how many pictures the program will still cut by itself. The
+  bitmaps live under `assets/resource/base/image/` of the app folder; import them in a
+  source checkout and copy that directory over.

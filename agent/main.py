@@ -45,10 +45,11 @@ def main():
         raise SystemExit(0 if summary['complete'] else 2)
     if sys.argv[1:] == ['--local-assets-check']:
         # Which game bitmaps this installation has. Reads files; exit status 2 when incomplete.
-        from maalimbus import local_assets
+        from maalimbus import local_assets, own_capture
         groups=local_assets.inventory(ROOT)
         absent=local_assets.incomplete(groups)
         print(json.dumps(dict(complete=not absent,guide=local_assets.GUIDE,
+            mirror_ready=not own_capture.gate(ROOT),cut_on_first_sight=own_capture.to_cut(groups),
             groups={name:dict(total=group['total'],missing=len(group['missing']),invalid=len(group['invalid']),
                               feature=group['feature']) for name,group in groups.items()})))
         raise SystemExit(2 if absent else 0)

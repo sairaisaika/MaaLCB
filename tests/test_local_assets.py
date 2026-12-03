@@ -236,5 +236,8 @@ def test_the_input_preflight_stops_before_the_lease_when_assets_are_missing(chec
     assert action.run(SimpleNamespace(), SimpleNamespace()) is False
     (name, fields), = events
     assert name == 'preflight_failed' and fields['reason'] == 'local_game_assets_missing'
-    assert len(fields['groups']) == 7 and fields['guide'] == 'docs/local-assets.md'
+    # Three of the seven groups: the files fetched from the reference project. The other
+    # four are pictures the program cuts from the player's own game, or works without.
+    assert len(fields['groups']) == 3 and fields['guide'] == 'docs/local-assets.md'
+    assert sorted(line.split(':')[0] for line in fields['groups']) == ['battle', 'gifts', 'themes']
     assert 'local game assets are not installed' in capsys.readouterr().out

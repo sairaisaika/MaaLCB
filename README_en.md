@@ -46,8 +46,8 @@ out which page that is, and then decides what to press. When it cannot tell, it 
 
 - It never spends your Lunacy (the paid currency) and never presses "Give Up Rewards".
 - It ships no game pictures. The game's art belongs to its makers; the pictures it needs to recognise things are
-  prepared on your own computer: most of them with one click, and 19 small ones you still cut yourself (the most
-  tedious step for now).
+  prepared on your own computer: most of them with one click, and the few small ones left are cut by the program
+  itself the first time it meets them in your game.
 - It uploads none of your data. Screenshots and logs stay on your computer.
 
 **Is it good to use now?** It works, and it is still growing. The daily list runs whole by itself. One Mirror run takes
@@ -99,7 +99,7 @@ Stated plainly, so you can decide whether to use it now:
 ## 🍽️ Getting started
 
 1. Download the desktop package of a [pre-release](https://github.com/sairaisaika/MaaLCB/releases), or build it yourself as in the developer guide below. Pre-release packages are unsigned, so Windows may show a security prompt; check the download with the package's `SHA256SUMS`.
-2. Prepare the recognition pictures: tick "Prepare recognition pictures (run this first)" in the task list and press Start; the program fetches and checks 341 of the 360. The other 19 small pictures are cut from your own screenshots as in [local game assets](docs/local-assets.md). If you only use the module exchange, claim rewards, collect mail and the stamina watch, you can skip this step.
+2. Prepare the recognition pictures: tick "Prepare recognition pictures (run this first)" in the task list and press Start; the program fetches and checks 341 of the 360 in under a minute. The other 19 small pictures (back arrows, tick boxes, the cost icon and the like) need nothing from you: the first time the program meets the page one is on, it cuts it from your own game and keeps it; details in [local game assets](docs/local-assets.md). If you only use the module exchange, claim rewards, collect mail and the stamina watch, you can skip this step.
 3. Open `MaaLimbus.exe`, open Limbus Company in MuMu, and choose the device and game language in the connection settings.
 4. Add and tick the Mirror task, check the team, the rotation and "Claim rewards after a clear", and press Start.
 

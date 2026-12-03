@@ -5789,6 +5789,14 @@
         "lix_bitmaps_incomplete",
         "BITMAP_FREE_TASKS",
         "asset_fetch",
+        "own_capture",
+        "遇到自己截",
+        "自己裁",
+        "自动裁图",
+        "cut on first sight",
+        "own capture",
+        "own_capture_failed",
+        "mirror_ready",
         "本地素材",
         "游戏素材",
         "缺素材",
@@ -5830,6 +5838,18 @@
           "symbol": "address"
         },
         {
+          "path": "src/maalimbus/own_capture.py",
+          "symbol": "offer"
+        },
+        {
+          "path": "src/maalimbus/own_capture.py",
+          "symbol": "gate"
+        },
+        {
+          "path": "src/maalimbus/theme_vision.py",
+          "symbol": "ThemeCatalog"
+        },
+        {
           "path": "src/maalimbus/local_assets.py",
           "symbol": "require"
         },
@@ -5869,14 +5889,16 @@
       ],
       "tests": [
         "tests/test_local_assets.py",
+        "tests/test_asset_fetch.py",
+        "tests/test_own_capture.py",
         "tests/test_local_prerequisites.py",
         "tests/test_release_game_assets.py"
       ],
       "checks": [
         "python tools/check_local_assets.py",
-        "python tools/run_tests.py -q tests/test_local_assets.py tests/test_local_prerequisites.py"
+        "python tools/run_tests.py -q tests/test_local_assets.py tests/test_asset_fetch.py tests/test_own_capture.py tests/test_local_prerequisites.py"
       ],
-      "boundary": "No game bitmap is tracked, packaged or uploaded; the manifest keeps paths, sizes and SHA-256 only. A missing group stops the Mirror task before input and is named. Tools read local files and never download. A self-cropped template is checked by size only: a live run is the proof that the crop is right."
+      "boundary": "No game bitmap is tracked, packaged or uploaded; the manifest keeps paths, sizes and SHA-256 only. Only the prepare task downloads, and only the Lix-origin files at the pinned commit, each verified. A missing fetched group stops the Mirror task before input and is named; own captures are cut by the program on first sight (16) or not asked for (3: two unused, and the map's node badge, which is of use on some map frames and is not cut yet). A self-cut picture is checked by size only: 7 of the 16 rules have no stored frame behind them, and a live run is the proof that a cut is right."
     },
     {
       "id": "unattended-start",

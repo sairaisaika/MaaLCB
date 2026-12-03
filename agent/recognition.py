@@ -521,6 +521,22 @@ class LimbusRecognition(CustomRecognition):
         from maalimbus.drive_menu_native import repair as repair_drive_menu
         records,map_local=repair_drive_menu(roi_direct,image,records,self.locale)
         scene = classify(records, self.locale, size)
+        if not getattr(self,'own_pictures_complete',False):
+            # The small pictures that are cut from the player's own game the first time
+            # their page is on screen (own_capture.py). Here, before anything below asks
+            # for one: a picture written now is found by the framework's matcher on this
+            # very frame (measured offline 2026-12-03: not found, written, score 1.0).
+            from maalimbus import own_capture
+            try:
+                cut=own_capture.offer(ROOT,records,image,scene=scene)
+                self.own_pictures_complete=not own_capture.wanted(ROOT)
+            except (OSError,ValueError) as error:
+                cut=[];self.journal.record('own_capture_failed',error_type=type(error).__name__)
+            if cut:
+                if any(row['path']==own_capture.THEME_CLIP for row in cut):self.themes=None
+                self.journal.record('own_capture',pictures=cut,scene=scene)
+                try:print('MaaLimbus '+own_capture.say(cut),flush=True)
+                except (OSError,UnicodeError):pass
         if scene in ('MAP','UNKNOWN'):
             header=map_header(records,size)
             labels=find(records,r'^Exploring$',(.02,.10,.14,.17),size,.9)
@@ -1068,11 +1084,15 @@ class InputPreflight(CustomAction):
         try:asked=json.loads(argv.custom_action_param or '{}').get('task')
         except (ValueError,AttributeError,TypeError):asked=None
         # A task that matches no bitmap runs without them (local_assets.BITMAP_FREE_TASKS).
-        absent=[] if asked in local_assets.BITMAP_FREE_TASKS else local_assets.describe(local_assets.inventory(ROOT))
+        # The pictures the program cuts from the player's own game when it first meets
+        # them, and those it works without, are not asked for (own_capture.gate).
+        from maalimbus import own_capture
+        absent=[] if asked in local_assets.BITMAP_FREE_TASKS else own_capture.gate(ROOT)
         if absent:
             self.recognition.journal.record('preflight_failed',reason='local_game_assets_missing',
                 groups=absent,guide=local_assets.GUIDE)
-            print('MaaLimbus: local game assets are not installed: '+'; '.join(absent)
+            print('MaaLimbus: 识别图还没准备好。先在任务列表里运行「准备识别图（第一次用先跑这个）」，再开始这个任务。'
+                  ' local game assets are not installed: '+'; '.join(absent)
                   +'. See '+local_assets.GUIDE,flush=True)
             return False
         try:
@@ -1976,7 +1996,7 @@ class MainTaskAction(CustomAction):
                             serial=context.tasker.controller.info['adb_serial'])
             elif task=='prepare_assets':
                 # Fetches the Lix-origin bitmaps onto this machine; the game is not looked at.
-                from maalimbus import asset_fetch, local_assets
+                from maalimbus import asset_fetch, local_assets, own_capture
                 def fetched(done,total):
                     if done%60==0 and done<total:
                         try:print('MaaLimbus 识别图：已处理 %d/%d'%(done,total),flush=True)
@@ -1990,7 +2010,8 @@ class MainTaskAction(CustomAction):
                             reason='lix_bitmaps_in_place' if summary['complete'] else 'lix_bitmaps_incomplete',
                             input_sent=False,clicks_sent=0,verified_clear=False,written=summary['written'],
                             already=summary['already'],refused=len(summary['refused']),failed=len(summary['failed']),
-                            interrupted=summary['interrupted'],groups_missing=sorted(local_assets.incomplete(groups)))
+                            interrupted=summary['interrupted'],groups_missing=sorted(local_assets.incomplete(groups)),
+                            cut_on_first_sight=own_capture.to_cut(groups))
                 journal.record('main_task_stopped',**result)
             elif task in device_tasks.TASKS:
                 # These act on the device, not on a game page, so no page identity is asked for.

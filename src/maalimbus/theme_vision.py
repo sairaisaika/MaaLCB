@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 
 from .gift_vision import normalized
-from .local_assets import missing
+from .local_assets import missing, png_size
 from .vision import Text,find
 import re
 
@@ -60,6 +60,14 @@ def _shared_prefix_words(left, right):
     return count
 
 
+def _own_captures(root):
+    """``{path: [width, height]}`` of the pictures the asset manifest calls own captures."""
+    manifest=Path(root)/'local-assets.json'
+    if not manifest.is_file():return {}
+    rows=json.loads(manifest.read_text(encoding='utf-8')).get('files') or []
+    return {row['path']:row['size'] for row in rows if row.get('origin')=='own-capture'}
+
+
 class ThemeCatalog:
     def __init__(self,root,filename='theme-catalog.json'):
         self.root=Path(root).resolve()
@@ -79,8 +87,22 @@ class ThemeCatalog:
                 raise ValueError('Theme alias names a theme the catalog does not list')
         self._merge_near_duplicates()
         self.glyphs={}
+        own=_own_captures(self.root)
         for key,entry in data['glyphs'].items():
             path=(self.root/entry['path']).resolve()
+            if entry['path'] in own and path.is_relative_to(self.root):
+                # Cut from the player's own screen (own_capture.py): the bytes differ from
+                # machine to machine, so the recorded hash can only ever fit the screenshot
+                # it was first cut from. Until 2026-12-03 it was demanded all the same, and
+                # nobody else's cut could have loaded this catalogue. The size is what is
+                # checked; without the file the page is read by its other glyphs.
+                if not path.is_file():continue
+                if png_size(path.read_bytes())!=own[entry['path']]:
+                    raise ValueError('Theme glyph %s has the wrong size'%entry['path'])
+                glyph=cv2.imread(str(path),cv2.IMREAD_GRAYSCALE)
+                if glyph is None: raise ValueError('Invalid theme glyph')
+                self.glyphs[key]=glyph
+                continue
             if path.is_relative_to(self.root) and not path.is_file():
                 # Game artwork is not in the repository; say so instead of a bare OSError.
                 raise missing(entry['path'])
