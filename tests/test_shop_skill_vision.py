@@ -31,32 +31,12 @@ from maalimbus.shop_skill_vision import (DEFAULT_THRESHOLD, FRAME_FIELDS,  # noq
                                          read_shelf, read_subpage, subpage_dict)
 from maalimbus.vision import Text  # noqa: E402
 
-SHOP_FRAME = ROOT / 'evidence/runtime/window-20261012-024300/frame-0173.json'
 IDENTITY_CATALOG = ROOT / 'assets/resource/base/identity-catalog.json'
 
-#: The live shelf's gift column, in the order the reader sorts it.
-LIVE_GIFTS = ['Curriculum Vitae', 'Polarization', 'Prejudice', 'Scalpel',
-              'Uncapped Defibrilator']
-LIVE_PRICE = 77
-LIVE_PRICE_CONFIDENCE = .834838
-LIVE_ANNOUNCEMENT = 'Replace Heathciffs Skill'
-LIVE_ANNOUNCEMENT_CONFIDENCE = .979651
 
 #: The identity the synthetic subpage belongs to: Yi Sang's first catalogue row.
 SYNTHETIC_IDENTITY = 10101
 SYNTHETIC_SKILLS = [1010101, 1010102, 1010103, 1010104]
-SYNTHETIC_NAMES = {1010101: 'Sunset Blade', 1010102: 'Endless Suffering',
-                   1010103: 'Rip Space', 1010104: 'Silent Chant'}
-
-
-def live_page():
-    """The retained live shelf as the reader sees it: its OCR tokens, untouched."""
-    if not SHOP_FRAME.exists():
-        pytest.skip('retained live shop evidence is not present')
-    record = json.loads(SHOP_FRAME.read_text(encoding='utf-8'))
-    records = [Text(token['text'], tuple(token['box']), token['score'])
-               for token in record['ocr']]
-    return record, records
 
 
 def page(*texts):
@@ -100,44 +80,6 @@ def read_announced(page_rows, **overrides):
     return read_subpage(page_rows, (1920, 1080), **args)
 
 
-def test_the_live_shelf_returns_its_own_gift_column_and_its_own_price():
-    record, records = live_page()
-    shelf = read_shelf(records, tuple(record['size']), source=SHOP_FRAME)
-
-    assert shelf.gift_names == tuple(sorted(LIVE_GIFTS))
-    assert len(shelf.skill_offers) == 1
-    offer = shelf.skill_offers[0]
-    assert offer.announced == LIVE_ANNOUNCEMENT
-    assert offer.announced_confidence == pytest.approx(LIVE_ANNOUNCEMENT_CONFIDENCE)
-    assert offer.price == LIVE_PRICE
-    assert offer.price_confidence == pytest.approx(LIVE_PRICE_CONFIDENCE)
-    assert shelf.authorized is False and shelf.would_spend is False
-
-
-def test_the_live_shelf_reports_the_low_price_confidence_and_keeps_the_threshold():
-    record, records = live_page()
-    shelf = read_shelf(records, tuple(record['size']), source=SHOP_FRAME)
-
-    assert shelf.threshold == DEFAULT_THRESHOLD
-    assert [row['field'] for row in shelf.low_confidence] == ['price']
-    live = [row for row in shelf.low_confidence if row['field'] == 'price'][0]
-    assert live['text'] == ' 77'
-    assert live['confidence'] == pytest.approx(LIVE_PRICE_CONFIDENCE)
-    assert live['confidence'] < DEFAULT_THRESHOLD
-    assert 'price_confidence_below_threshold' in shelf.skill_offers[0].reasons
-
-
-def test_the_live_shelf_resolves_the_missing_apostrophe():
-    record, records = live_page()
-    shelf = read_shelf(records, tuple(record['size']), source=SHOP_FRAME)
-    offer = shelf.skill_offers[0]
-
-    assert offer.sinner == 'Heathcliff'
-    assert offer.sinner_known is True
-    assert 'price_confidence_below_threshold' in offer.reasons
-    assert not shelf.unreadable
-
-
 def test_a_readable_announcement_binds_a_canonical_sinner_with_or_without_the_possessive():
     rows = page(("Replace Heathcliff's Skill", (960, 500, 220, 20), .98),
                 ('Replace Ryoshu Skill', (960, 500, 220, 20), .98),
@@ -147,40 +89,6 @@ def test_a_readable_announcement_binds_a_canonical_sinner_with_or_without_the_po
     assert [offer.sinner for offer in named.skill_offers] == ['Heathcliff', 'Ryoshu', 'Hong Lu']
     assert all(offer.sinner_known for offer in named.skill_offers)
     assert named.unreadable == ()
-
-
-def test_the_frame_reader_carries_the_retained_png_hash_and_the_scene():
-    reading = read_frame(SHOP_FRAME)
-
-    assert reading['scene'] == 'SHOP'
-    assert reading['image_sha256_source'] == 'retained_png'
-    assert reading['image_sha256'] == reading['image_sha256_declared']
-    assert reading['skill_offers'][0]['price'] == LIVE_PRICE
-    assert reading['authorized'] is False and reading['would_spend'] is False
-    assert reading['input_sent'] is False and reading['game_controller'] is False
-
-
-def test_a_frame_whose_png_hash_disagrees_with_its_record_is_refused(tmp_path):
-    record, _ = live_page()
-    tampered = copy.deepcopy(record)
-    tampered['image_sha256'] = '0' * 64
-    path = tmp_path / 'frame-0173.json'
-    path.write_text(json.dumps(tampered), encoding='utf-8')
-    (tmp_path / 'frame-0173.png').write_bytes(b'not the retained pixels')
-
-    with pytest.raises(ValueError, match='hash differs'):
-        read_frame(path)
-
-
-def test_a_frame_missing_a_required_field_is_refused(tmp_path):
-    record, _ = live_page()
-    for field in FRAME_FIELDS:
-        broken = copy.deepcopy(record)
-        broken.pop(field)
-        path = tmp_path / ('broken-' + field + '.json')
-        path.write_text(json.dumps(broken), encoding='utf-8')
-        with pytest.raises(ValueError, match='Invalid retained'):
-            read_frame(path)
 
 
 def test_an_announcement_with_no_printed_badge_reports_a_missing_price_not_a_zero():

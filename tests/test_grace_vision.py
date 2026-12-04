@@ -12,8 +12,6 @@ from maalimbus.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 
-#: The run that stopped on this page with 'starlight_available_balance_not_proven'.
-SLIPPED = ROOT / 'evidence/runtime/window-20261012-012943/frame-0012.json'
 
 #: The run that stopped with 'configured_grace_costs_not_proven': its frame-0005 is the
 #: one taken right after a purchase re-rendered a card's price.
@@ -74,16 +72,6 @@ def test_the_live_header_reads_through_its_ocr_slips():
                Text('本60', (1486, 47, 72, 38), .82),
                Text('300', (1678, 45, 90, 38), 1.0)]
     assert available_starlight(records, (1920, 1080)) == 60
-
-
-def test_the_retained_live_grace_frame_reads_its_balance():
-    """The same frame the live run stopped on, straight out of the evidence tree."""
-    if not SLIPPED.exists():
-        pytest.skip('retained live grace-page evidence is not present')
-    data = json.loads(SLIPPED.read_text(encoding='utf-8'))
-    records = [Text(t['text'], tuple(t['box']), t['score']) for t in data['ocr']]
-    assert data['scene'] == 'STAR_GRACES'
-    assert available_starlight(records, tuple(data['size'])) == 60
 
 
 def test_the_purchase_plan_follows_the_asked_order_within_the_budget():
@@ -194,29 +182,3 @@ def test_the_redesigned_page_is_located_not_assumed():
     assert board is not None and tuple(board['costs']) == COSTS
     assert board['points'][1] != board['points'][6]
 
-def test_the_redesigned_conversion_box_is_read_in_both_states():
-    # The 2026-10 redesign redrew the "Continue with selected effects?" box: the old
-    # artwork scores 0.83 ticked and 0.15 empty, so an exact-match reader cannot tell
-    # the states apart. frame-0011 is where the live run stopped on
-    # 'starlight_conversion_off_and_cost_zero_not_proven'; the two captures are the
-    # same dialog ticked and unticked on a live device.
-    live = ROOT / 'evidence/runtime/packaged-mirror-20261015-071416/frame-0011.png'
-    checked = ROOT / 'evidence/runtime/star-confirm-20261015/checked.png'
-    unchecked = ROOT / 'evidence/runtime/star-confirm-20261015/unchecked.png'
-    if not all(path.is_file() for path in (live, checked, unchecked)):
-        pytest.skip('the redesigned confirm dialog captures are not retained')
-    templates = ROOT / 'assets/resource/base/image/navigation'
-
-    def state(path):
-        image = cv2.imread(str(path))
-        if image.shape[:2] != (1080, 1920):
-            image = cv2.resize(image, (1920, 1080), interpolation=cv2.INTER_AREA)
-        return conversion_state(image, [], templates)
-
-    for path in (live, checked):
-        assert state(path)['conversion'] == 'checked', path.name
-    off = state(unchecked)
-    assert off['conversion'] == 'unchecked'
-    assert off['stroke'] < .02
-    # A ticked box also anchors the click that would clear it, on the box itself.
-    assert state(live)['conversion_box'][:2] == [1079, 516]

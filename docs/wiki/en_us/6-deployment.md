@@ -841,7 +841,7 @@ that the update chain works:
 
 - `scope: "isolated retained development package; real filesystem swap and Agent self-test"`,
   `network_requested: false`
-- Baseline: `baseline_application: D:\fgoa\MaaLimbus\dist\MaaLimbus`, `version_before: v0.1.1` →
+- Baseline: `baseline_application: <source checkout>\dist\MaaLimbus`, `version_before: v0.1.1` →
   `version_after: v0.1.2`
 - Normal path: `install.status: installed`, `rolled_back: false`, `verification.agent_self_test: true`,
   `private_files: 1`; the backup lands in

@@ -173,7 +173,7 @@ flowchart TD
     THEMEV --> LOCAL
 ```
 
-本图只画代表性模块：`runner.py` 目前直接 import 65 个本包模块，图中画出其中有代表性的一部分。`budget.py` 现在没有任何模块 import，`mirror_learning_policy.py` 只被它自己的测试 import、没有接进运行时，两者已从图中移除。图中每条边都由 `tests/test_wiki_figure_imports.py` 对照源码的 import 语句核对（2026-11-23 核对时发现 5 条边已不成立并更正）。
+本图只画代表性模块：`runner.py` 目前直接 import 65 个本包模块，图中画出其中有代表性的一部分。`budget.py` 和 `mirror_learning_policy.py` 没有任何模块 import，已于 2026-12-04 删除。图中每条边都由 `tests/test_wiki_figure_imports.py` 对照源码的 import 语句核对（2026-11-23 核对时发现 5 条边已不成立并更正）。
 
 图中每一根边的依据：`src/maalimbus/runner.py:46-72`（模块级 import 块）、`src/maalimbus/map_vision.py:16-17`、`src/maalimbus/storage.py:12`、`agent/recognition.py:20-43`、`src/maalimbus/runner.py:1862`（函数内 import `shop_revive`）与 `src/maalimbus/shop_revive.py:20`（它只依赖 `shop_vision` 的读数助手）。
 

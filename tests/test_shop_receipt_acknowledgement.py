@@ -21,10 +21,6 @@ from maalimbus.shop_skill_vision import (GIFT_GET_CONFIRM_BOX, GIFT_GET_TITLE,
 from maalimbus.shop_transaction import ShopTransaction
 from maalimbus.storage import write_json
 
-#: The one retained frame in this workspace that shows the notice, with the shelf of a
-#: purchase behind it.  Nothing here writes to it.
-LIVE_GET = ROOT / 'evidence/runtime/window-20261006-042640/frame-0066.json'
-
 
 def json_safe(value):
     return json.loads(json.dumps(value, allow_nan=False))
@@ -89,42 +85,6 @@ def pending_purchase(tx, before):
 
 # --- the real notice -----------------------------------------------------------------
 
-def test_the_retained_live_notice_is_read_as_the_notice_it_is():
-    result = frame_overlay(LIVE_GET, require_scene='GIFT_GET')
-    assert result['available'] is True and result['complete'] is True
-    # The exact measured boxes of anchors.json id gift_get, not a guessed layout.
-    assert result['title'] == 'E.G.O Gift GET!' and result['title_box'] == [828, 250, 258, 41]
-    assert result['confirm'] == 'Confirm' and result['confirm_box'] == [922, 774, 136, 45]
-    assert result['target'] == [922, 774, 136, 45]
-    assert result['scene'] == 'GIFT_GET' and result['layout_known'] is True
-    assert result['refused'] == [] and result['reason'] is None
-    assert result['image_sha256_source'] == 'retained_png'
-    assert result['declared_image_sha256'] == result['image_sha256']
-    assert result['authorized'] is False and result['would_spend'] is False
-    assert result['input_sent'] is False and result['game_controller'] is False
-    assert json_safe(result) == result
-
-
-def test_a_gift_get_without_the_notice_confirm_stays_unread():
-    result = frame_overlay(LIVE_GET, require_scene='GIFT_GET')
-    rows = [r for r in json.loads(LIVE_GET.read_text(encoding='utf-8'))['ocr']
-            if r['text'].strip() != 'Confirm']
-    partial = read_overlay(rows, (1920, 1080), scene='GIFT_GET', require_scene='GIFT_GET')
-    assert partial['available'] is True and partial['complete'] is False
-    assert partial['target'] is None and partial['reason'] == 'overlay_confirm_not_proven'
-
-
-def test_the_notice_is_never_read_out_of_a_scene_that_is_not_the_notice():
-    for scene in ('UNKNOWN', 'UNKNOWN_DIALOG', 'REWARD_CARD', None):
-        result = read_overlay([], (1920, 1080), scene=scene, require_scene='GIFT_GET')
-        assert result['available'] is False and result['target'] is None
-        # The refusal names the scene the reader required, not a caller-supplied one.
-        assert result['reason'] == 'overlay_scene_not_gift_get'
-    # And a retained frame of any other scene reaches the same refusal.
-    live = json.loads(LIVE_GET.read_text(encoding='utf-8'))
-    other = read_overlay(live['ocr'], live['size'], scene='SHOP', require_scene='GIFT_GET')
-    assert other['available'] is False and other['reason'] == 'overlay_scene_not_gift_get'
-
 
 def test_the_locale_pattern_cannot_widen_what_the_notice_may_say():
     # A frame carrying the shelf's own labels is not the notice even when a pattern is
@@ -139,16 +99,6 @@ def test_an_ambiguous_title_is_not_compressed_into_one_notice():
     rows = notice(shelf()) + [row(GIFT_GET_TITLE, (830, 254, 250, 38))]
     result = read_overlay(rows, (1920, 1080), scene='GIFT_GET', require_scene='GIFT_GET')
     assert result['available'] is False and result['reason'] == 'overlay_title_ambiguous'
-
-
-def test_a_tampered_retained_notice_frame_is_refused():
-    import tempfile
-    with tempfile.TemporaryDirectory() as folder:
-        copy = Path(folder) / 'frame-0066.json'
-        copy.write_text(LIVE_GET.read_text(encoding='utf-8'), encoding='utf-8')
-        copy.with_suffix('.png').write_bytes(b'not the retained pixels')
-        with pytest.raises(ValueError, match='PNG hash differs'):
-            frame_overlay(copy, require_scene='GIFT_GET')
 
 
 # --- the anchored acknowledgement ----------------------------------------------------

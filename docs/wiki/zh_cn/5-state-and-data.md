@@ -92,7 +92,7 @@ stateDiagram-v2
 1. **`MAP` 是唯一枢纽。** 地图页只有一个被证明过的前向输入（`map_node_click_is_the_only_proven_forward_input`，`src/maalimbus/window.py:531`），所有楼层内页面都从它进出。
 2. **`[*]` 不是开局时的真实状态。** 驱动是被外部任务在某一个不确定的页面上启动的，所以第一帧通常是 `UNKNOWN`，靠 `HOME`/`DRIVE` 回到已知位置。
 3. **`RUN_REWARD_*` 只是输入回执，不是到账证据。** `RUN_REWARD_CONFIRM` 与 `RUN_REWARD_BONUS` 的 Confirm 在账本里刻意不记任何事件（`src/maalimbus/run_wiring.py:68-73`），真正的到账由独立回执事务证明（见 5.2）。
-4. **箭头分两类，行号只保证第二类。** 只要该页的分支里有一次 `_plan(...)`，那行就是「唯一被允许的输入」，箭头本身也等于它的 `expect=(...)`；而 `MIRROR_ENTRY→ENTRY_CONFIRM`、`ENTRY_CONFIRM→RESUME_DIALOG`、`EVENT_CHOICE→EVENT_CHECK`、`EVENT_CHECK→EVENT_CHECK_RESULT`、`CUTSCENE→MAP`、`BATTLE_HUD→BATTLE_TIP` 这几条是实机跑出来的**页面顺序**，它们的目标不在那一行的 `expect` 里（计划只允许自身或更保守的后继，多出来的一跳会被记成 `unexpected_successor` 并重试一次）。`BATTLE_RESULT` 更彻底：`window.py:328` 在那一页只 `_refuse`，把结算推给 pipeline 的 `PostBattleObserve`（`assets/resource/base/pipeline/mirror.json:1420`，归属见 `docs/post-battle-ownership.md`）。
+4. **箭头分两类，行号只保证第二类。** 只要该页的分支里有一次 `_plan(...)`，那行就是「唯一被允许的输入」，箭头本身也等于它的 `expect=(...)`；而 `MIRROR_ENTRY→ENTRY_CONFIRM`、`ENTRY_CONFIRM→RESUME_DIALOG`、`EVENT_CHOICE→EVENT_CHECK`、`EVENT_CHECK→EVENT_CHECK_RESULT`、`CUTSCENE→MAP`、`BATTLE_HUD→BATTLE_TIP` 这几条是实机跑出来的**页面顺序**，它们的目标不在那一行的 `expect` 里（计划只允许自身或更保守的后继，多出来的一跳会被记成 `unexpected_successor` 并重试一次）。`BATTLE_RESULT` 更彻底：`window.py:328` 在那一页只 `_refuse`，把结算推给 pipeline 的 `PostBattleObserve`（`assets/resource/base/pipeline/mirror.json:1420`）。
 
 ### 5.1.3 只有一种安全输入的页面
 
@@ -477,15 +477,6 @@ erDiagram
         string gift_get
         string gift_search
     }
-    budget {
-        int version
-        string status
-        int module_budget
-        int spent
-        int conversion_step
-        array allowed_purposes
-        string note
-    }
     i18n-zh_cn {
         string mumu_adb
         string mumu_adb_description
@@ -504,7 +495,6 @@ erDiagram
     interface ||--o{ i18n-zh_cn : "languages.zh_cn = i18n/zh_cn.json"
     anchors ||--o{ page : "pages[]"
     page ||--o{ mirror : "controls 提供点击框"
-    budget ||--o{ user-mirror-settings : "budget.json 是资源侧预算，settings 是账号侧取值"
 ```
 
 资源侧两张图里有两个可缺省字段：`page.why`（45 个页面里 14 个有）与 `page.live_derived`（45 个里 3 个有）；`anchors.pages[]` 的完整键并集是 `id, title, evidence, identity, controls, live_derived, why`。`pipeline/*.json` 的实体属性是**节点字段的并集**：`mirror.json` 792 个节点的并集是 `recognition, action, custom_action, next, timeout, on_error, custom_recognition, custom_recognition_param, target, max_hit, post_delay, custom_action_param, key, attach`，`sinner-neural.json` 12 个节点则只有 `enabled, recognition, action`。
@@ -516,7 +506,7 @@ erDiagram
 | `user-run-ledger` | `config/user-run-ledger.json` | `RunStore`（`src/maalimbus/storage.py:126`）+ `run_wiring`（`src/maalimbus/run_wiring.py:81`） |
 | `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore`（`src/maalimbus/storage.py`），上限 40 支、slot 必须唯一 |
 | `user-launch` | `config/user-launch.json` | 用户/启动器 |
-| `user-mirror-settings` | `config/user-mirror-settings.json` | 用户；`module_budget_pending` 与资源侧的 `budget.json.status` 一起构成「不许花钱」的约束 |
+| `user-mirror-settings` | `config/user-mirror-settings.json` | 用户；`module_budget_pending` 是账号侧「不许花钱」的设置 |
 | `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | 难度证据事务（`hard=true`，账号级） |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | 已无读者（2026-11-27）。这三个进度文件只被纯管线的旧镜牢层读写，那一层删除后程序不再读它们，也不会删除用户目录里已有的文件。`user-mirror-settings.json` 里的 `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` 四个字段同理；星光购买现在由队伍设置或任务选项决定，由循环自己读 |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | 见 5.2 表 |
@@ -528,7 +518,6 @@ erDiagram
 | `mirror` / `sinner-neural` | `assets/resource/base/pipeline/*.json` | `mirror.json` 792 个节点，字段最多的三个是 `recognition` / `action` / `next`（各 792），另有 `custom_action` 74 个、`on_error` 103 个 |
 | `locale-en` | `assets/resource/en/locale.json` | 87 个键；JP 版 24 个键。**`assets/resource/base/locale.json` 不存在**（见下） |
 | `i18n-*` | `assets/i18n/{zh_cn,en_us,ja_jp}.json` | 各 161 个键，是 ProjectInterface 的界面文案 |
-| `budget` | `assets/resource/base/budget.json` | `status="pending"`、`module_budget=0`、`allowed_purposes=["enkephalin_refill","module_conversion"]`、`note` 明确要求「pending 或 0 时每个请求都带理由拒绝，而不是点什么」 |
 | `gift-plan` | `assets/resource/base/gift-plan.json` | 按队伍给初始礼物优先名单（`default` + `teams` + `sources`），`note` 原文声明「不是普适最优攻略」 |
 
 ### 5.4.1 用户设置的字段语义
@@ -538,7 +527,7 @@ erDiagram
 ### 与共享契约的冲突
 
 - **`assets/resource/base/locale.json` 不存在。** 共享事实契约把 `resource/{base,en,jp}/locale.json` 列成资源层的一部分；实际目录里只有 `assets/resource/en/locale.json`（87 键）与 `assets/resource/jp/locale.json`（24 键），`base/` 下没有 `locale.json`。`agent/recognition.py:103` 也是按 `assets/resource/{locale}/locale.json` 读的，即语言包必须自带，没有 base 兜底。
-- **`assets/resource/base/` 的文件远多于契约里列的四个。** 除 `anchors.json` 与 `pipeline/` 外，还有 `battle-catalog.json`、`budget.json`、`gift-catalog.json`、`gift-observed-catalog.json`、`gift-plan.json`、`identity-catalog.json`、`identity-index.json`、`theme-catalog.json` 以及 `wiki-identity-*.json`、`image/` 目录等。本章只把这些当作「资源侧的只读输入」，没有逐一展开。
+- **`assets/resource/base/` 的文件远多于契约里列的四个。** 除 `anchors.json` 与 `pipeline/` 外，还有 `battle-catalog.json`、`gift-catalog.json`、`gift-observed-catalog.json`、`gift-plan.json`、`identity-catalog.json`、`identity-index.json`、`theme-catalog.json` 以及 `wiki-identity-*.json`、`image/` 目录等。本章只把这些当作「资源侧的只读输入」，没有逐一展开。
 - **仓库 `docs/` 目前有 31 个扁平 `.md`。** 其中与状态直接相关的是 `docs/design.md:298-302`（设计级的流程串：home → Drive → Mirror Dungeon → … → 下一局）与 `docs/design.md:32-41`（收据审计不验证未见过的余额变化）。本章的页面状态机比这两处更细，但方向一致。
 
 ### 未验收 / 存疑
@@ -550,7 +539,7 @@ erDiagram
 <details>
 <summary>本章实际打开读过的文件</summary>
 
-`AGENTS.md`、`PROJECT.md`（约定）、`docs/design.md`、`config/` 全部 17 个 JSON、`assets/interface.json`、`assets/resource/base/anchors.json`、`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`、`assets/resource/{en,jp}/locale.json`、`assets/resource/base/budget.json`、`assets/resource/base/gift-plan.json`、`assets/i18n/{zh_cn,en_us,ja_jp}.json`、`src/maalimbus/vision.py`、`src/maalimbus/window.py`、`src/maalimbus/runner.py`、`src/maalimbus/storage.py`、`src/maalimbus/run_wiring.py`、`src/maalimbus/learning_dataset.py`、`src/maalimbus/floor_gift_transaction.py`、`src/maalimbus/grace_transaction.py`、`src/maalimbus/initial_transaction.py`、`src/maalimbus/deployment_transaction.py`、`src/maalimbus/theme_transaction.py`、`src/maalimbus/reward_claim_transaction.py`、`src/maalimbus/shop_transaction.py`、`src/maalimbus/reward_task.py`、`src/maalimbus/shop_outcomes.py`、`agent/recognition.py`、`tools/run_ledger.py`。
+`AGENTS.md`、`PROJECT.md`（约定）、`docs/design.md`、`config/` 全部 17 个 JSON、`assets/interface.json`、`assets/resource/base/anchors.json`、`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`、`assets/resource/{en,jp}/locale.json`、`assets/resource/base/gift-plan.json`、`assets/i18n/{zh_cn,en_us,ja_jp}.json`、`src/maalimbus/vision.py`、`src/maalimbus/window.py`、`src/maalimbus/runner.py`、`src/maalimbus/storage.py`、`src/maalimbus/run_wiring.py`、`src/maalimbus/learning_dataset.py`、`src/maalimbus/floor_gift_transaction.py`、`src/maalimbus/grace_transaction.py`、`src/maalimbus/initial_transaction.py`、`src/maalimbus/deployment_transaction.py`、`src/maalimbus/theme_transaction.py`、`src/maalimbus/reward_claim_transaction.py`、`src/maalimbus/shop_transaction.py`、`src/maalimbus/reward_task.py`、`src/maalimbus/shop_outcomes.py`、`agent/recognition.py`、`tools/run_ledger.py`。
 </details>
 <a id="feature-5-5"></a>
 

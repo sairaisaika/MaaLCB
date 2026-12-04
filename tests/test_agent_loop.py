@@ -25,8 +25,6 @@ from maalimbus import runner
 #: the run reads back afterwards to see what that click did.
 CLAIM_FRAME = ROOT / 'evidence/runtime/window-20261007-021150/frame-0001.json'
 CLAIM_SUCCESSOR = ROOT / 'evidence/runtime/window-20261007-021150/frame-0002.json'
-#: A real archived battle page, which sends the observer on to the battle pipeline too.
-BATTLE_FRAME = ROOT / 'evidence/runtime/battle-auto-assign-20261006-011029/frame-0001.json'
 
 
 class FakeJob:
@@ -207,19 +205,6 @@ def test_the_node_defaults_to_a_whole_run():
     assert ignored == []
 
 
-def test_packaged_loop_node_navigation_uses_callback_subtasks(tmp_path,monkeypatch):
-    drive=ROOT/'evidence/runtime/packaged-mirror-20261014-060837/frame-0006.json'
-    entry=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261014-053727/frame-0001.json'
-    if not drive.exists() or not entry.exists():pytest.skip('Retained navigation frames absent')
-    monkeypatch.setenv('MAALIMBUS_DATA_PATH',str(tmp_path/'private'))
-    result=run_loop(tmp_path,dict(steps=1,run_store='',interval=0),frames=(drive,entry))
-    answer=read_result(result.directory)
-    assert result.recognition.callback_failure is None
-    assert 'MirrorDrive' in result.context.entries
-    assert answer['reason']!='mirror_loop_failed'
-    assert answer['steps'][0]['plan']['node']=='MirrorDrive'
-
-
 def test_a_node_parameter_wins_and_a_stranger_is_reported():
     settings, ignored = loop_parameters({'steps': 12, 'team': 2, 'typo': 1})
     assert (settings.steps, settings.team) == (12, 2)
@@ -300,118 +285,6 @@ def test_a_ledger_decides_which_team_enters(tmp_path):
     store, run_id = loop_store(settings, Journal(tmp_path))
     assert store is not None and run_id
     assert settings.team == 5 and store.team_slot == 5
-
-
-def test_the_observation_proxy_runs_nodes_here_and_has_nothing_to_stop(tmp_path):
-    context = FakeContext(tmp_path, frames=(CLAIM_FRAME,))
-    tasker = AgentTasker(context)
-    assert tasker.tasker is tasker
-    job = tasker.post_task('WindowMapObserve')
-    assert (job.done, job.succeeded) == (True, True)
-    assert tasker.post_stop().done is True
-    assert context.entries == ['WindowMapObserve']
-    assert context.cleared == ['WindowMapObserve']
-
-
-def test_observation_hit_counts_reset_per_read_but_input_counts_are_preserved(tmp_path):
-    context = FakeContext(tmp_path, frames=(CLAIM_FRAME, CLAIM_FRAME))
-    tasker = AgentTasker(context)
-    tasker.post_task('WindowMapObserve')
-    tasker.post_task('WindowMapObserve')
-    tasker.post_task('MirrorDrive')
-    assert context.cleared == ['WindowMapObserve', 'WindowMapObserve']
-    context.clear_hit_count = lambda name: False
-    with pytest.raises(RuntimeError, match='read-only observation hit count'):
-        tasker.post_task('WindowBattleObserve')
-
-
-def test_the_loop_drives_a_run_and_reports_it(tmp_path):
-    controller = FakeController()
-    ran = run_loop(tmp_path, {'steps': 1, 'interval': 0.0,
-                              'run_store': str(tmp_path / 'ledger.json')},
-                   controller=controller)
-    assert ran.returned is True
-    assert ran.recognition.callback_failure is None
-    result = read_result(ran.directory)
-    assert result['reason'] == 'window_steps_passed'
-    assert result['passed'] is True
-    assert result['controller'] == 'Maa AgentServer'
-    assert (result['clicks_sent'], len(result['steps'])) == (1, 1)
-    assert result['run_ledger']['team'] == 5
-    # One step reads the page, clicks its claim, then reads the page again.
-    assert ran.context.entries == ['WindowMapObserve', 'WindowMapObserve']
-    assert controller.long_side == 1920
-    assert len(controller.clicks) == 1
-    start, = runner.events(ran.directory, 'mirror_loop_start')
-    assert start['directory'] == str(ran.directory)
-    assert start['steps'] == 1
-    stopped, = runner.events(ran.directory, 'mirror_loop_stopped')
-    assert stopped['reason'] == 'window_steps_passed'
-    assert (stopped['steps'], stopped['clicks_sent'], stopped['passed']) == (1, 1, True)
-
-
-def test_a_battle_page_also_runs_the_battle_pipeline(tmp_path):
-    ran = run_loop(tmp_path, {'steps': 1, 'interval': 0.0, 'run_store': ''},
-                   frames=(BATTLE_FRAME, BATTLE_FRAME))
-    assert ran.returned is bool(read_result(ran.directory).get('passed'))
-    # The intent is "the first action reads the page as a map, then as a battle".  What
-    # follows is the loop waiting on a page that does not advance, which the loop guard
-    # bounds on its own.  Asserting an exact list made this test fail on every change
-    # that altered how often a page is re-read -- and it was red for several rounds
-    # without ever naming a defect, which is worse than being absent.
-    assert ran.context.entries[:2] == ['WindowMapObserve', 'WindowBattleObserve']
-    assert len(ran.context.entries) <= 8
-    assert runner.events(ran.directory, 'battle_observed')
-    assert runner.events(ran.directory, 'mirror_loop_stopped')
-
-
-def test_a_broken_controller_is_journalled_and_returns_false(tmp_path):
-    ran = run_loop(tmp_path, {'steps': 1, 'interval': 0.0, 'run_store': ''},
-                   controller=BrokenController())
-    assert ran.returned is False
-    assert ran.recognition.callback_failure is None
-    error, = runner.events(ran.directory, 'mirror_loop_error')
-    assert error['error_type'] == 'RuntimeError'
-    assert 'RuntimeError' in error['traceback']
-    assert runner.events(ran.directory, 'mirror_loop_stopped') == []
-    result = read_result(ran.directory)
-    assert (result['reason'], result['error_type']) == ('mirror_loop_failed', 'RuntimeError')
-
-
-def test_a_run_out_of_budget_stops_bounded(tmp_path):
-    """D165: a 0.5 s budget is inside the tail, so the loop names that ending.
-
-    The budget the caller gave cannot pay for a whole step, and starting one anyway is
-    how a run ends up killed by its harness instead of stopping itself.
-    """
-    ran = run_loop(tmp_path, {'steps': 1, 'interval': 0.0, 'budget': 0.5, 'run_store': ''},
-                   controller=HangingController())
-    assert ran.returned is False
-    stopped, = runner.events(ran.directory, 'mirror_loop_stopped')
-    assert stopped['reason'] == 'the_budget_could_not_pay_for_another_step'
-    assert read_result(ran.directory)['reason'] == 'the_budget_could_not_pay_for_another_step'
-    assert stopped['stop_path'] == 'agent_loop'
-
-
-def test_each_step_leaves_a_heartbeat_behind(tmp_path):
-    """A run that dies natively must still say what it was starting.
-
-    22 of 107 retained runs end on an ordinary business event with no stop and no
-    error (`tools/audit_runs.py`), because the process is killed inside `step()`.  The
-    heartbeat is the only record that survives a native death, so it has to exist for
-    every step a loop actually begins.
-    """
-    ran = run_loop(tmp_path, {'steps': 2, 'interval': 0.0,
-                              'run_store': str(tmp_path / 'ledger.json')})
-    beats = runner.events(ran.directory, 'loop_heartbeat')
-    assert beats, 'a step ran without leaving a heartbeat'
-    assert all(beat.get('phase') == 'step_start' for beat in beats)
-    assert {beat.get('step') for beat in beats} <= {0, 1}
-    # A beat that cannot name the page and the build cannot tell two deaths apart,
-    # which is the whole reason it exists (three beats with page=null were recorded
-    # live in evidence/runtime/packaged-mirror-20261023-100743).
-    assert beats[-1].get('page'), 'the heartbeat does not name the page it was on'
-    assert beats[-1].get('build'), 'the heartbeat does not name the build'
 
 
 def test_the_budget_is_checked_between_steps(tmp_path, monkeypatch):

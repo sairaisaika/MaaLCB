@@ -170,7 +170,7 @@ flowchart TD
     THEMEV --> LOCAL
 ```
 
-The figure draws representative modules only: `runner.py` currently imports 65 modules of this package directly and the figure shows a representative part of them. `budget.py` is imported by no module now and `mirror_learning_policy.py` only by its own test, not by the runtime; both were removed from the figure. Every edge is checked against the source's import statements by `tests/test_wiki_figure_imports.py` (the check of 2026-11-23 found five edges that no longer held and corrected them).
+The figure draws representative modules only: `runner.py` currently imports 65 modules of this package directly and the figure shows a representative part of them. `budget.py` and `mirror_learning_policy.py`, which no module imported, were deleted on 2026-12-04. Every edge is checked against the source's import statements by `tests/test_wiki_figure_imports.py` (the check of 2026-11-23 found five edges that no longer held and corrected them).
 
 Every edge above is grounded in: `src/maalimbus/runner.py:46-72` (the module-level import block), `src/maalimbus/map_vision.py:16-17`, `src/maalimbus/storage.py:12`, `agent/recognition.py:20-43`, `src/maalimbus/runner.py:1862` (a function-local import of `shop_revive`) and `src/maalimbus/shop_revive.py:20` (it depends only on the `shop_vision` reading helpers).
 

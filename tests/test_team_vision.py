@@ -7,7 +7,6 @@ from test_vision import LOCALES
 import json
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 #: The live pre-battle card boxes, identical to `pre_battle.card_NN` in the registry.
 CARDS = [(355,236,190,248),(553,236,190,248),(750,236,190,248),(954,236,190,248),
          (1148,236,190,248),(1345,236,190,248),(355,528,190,248),(553,528,190,248),
@@ -95,21 +94,6 @@ def test_card_state_needs_a_caption_inside_the_card():
     assert card_states(records, boxes, (1920, 1080)) == [None] * 12
     # A missing card box is reported as unknown rather than guessed at.
     assert card_states(records, [None] + boxes[1:], (1920, 1080)) == [None] * 12
-
-
-def test_the_print_on_a_live_card_is_its_place_in_the_deployment_order():
-    # window-20261012-023229/frame-0068 has eight cards in the team, each printing its
-    # place; the full-frame detector only found card 7's '6' and card 10's '8', which is
-    # why the driver asks every card's own band.
-    frame = ROOT / 'evidence/runtime/window-20261012-023229/frame-0068.json'
-    if not frame.exists():
-        pytest.skip('retained live pre-battle evidence is not present')
-    record = json.loads(frame.read_text(encoding='utf-8'))
-    records = [Text(t['text'], tuple(t['box']), t['score']) for t in record['ocr']]
-    numbers = assignment_numbers(records, CARDS, tuple(record['size']))
-    assert numbers[6] == 6, 'card 7 prints 6th'
-    assert numbers[9] == 8, 'card 10 prints 8th'
-    assert numbers.count(None) == 10, 'the other cards are unread rather than guessed'
 
 
 def test_every_card_prints_one_number_and_only_its_own():

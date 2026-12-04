@@ -92,7 +92,7 @@ Four things to take from this diagram:
 1. **`MAP` is the only hub.** The map page has exactly one proven forward input (`map_node_click_is_the_only_proven_forward_input`, `src/maalimbus/window.py:531`), and every in-floor page is entered and left through it.
 2. **`[*]` is not the real start state.** The driver is started by an external task on an unknown page, so the first frame is usually `UNKNOWN`, and `HOME`/`DRIVE` are what walk it back to a known position.
 3. **`RUN_REWARD_*` is an input receipt, not proof of payout.** The Confirm inputs on `RUN_REWARD_CONFIRM` and `RUN_REWARD_BONUS` deliberately record no ledger event at all (`src/maalimbus/run_wiring.py:68-73`); actual payout is proven by a separate receipt transaction (see 5.2).
-4. **The arrows come in two kinds, and only the second kind is guaranteed by a line number.** Wherever a page's branch holds a `_plan(...)`, that line is the only allowed input and the arrow is exactly its `expect=(...)`; but `MIRROR_ENTRY→ENTRY_CONFIRM`, `ENTRY_CONFIRM→RESUME_DIALOG`, `EVENT_CHOICE→EVENT_CHECK`, `EVENT_CHECK→EVENT_CHECK_RESULT`, `CUTSCENE→MAP` and `BATTLE_HUD→BATTLE_TIP` are **page sequences** seen on the device, and their target is not in that line's `expect` (the plan allows only itself or a more conservative successor, so the extra hop is recorded as `unexpected_successor` and retried once). `BATTLE_RESULT` goes further: `window.py:328` only `_refuse`s on that page and hands the settle to the pipeline's `PostBattleObserve` (`assets/resource/base/pipeline/mirror.json:1420`; ownership in `docs/post-battle-ownership.md`).
+4. **The arrows come in two kinds, and only the second kind is guaranteed by a line number.** Wherever a page's branch holds a `_plan(...)`, that line is the only allowed input and the arrow is exactly its `expect=(...)`; but `MIRROR_ENTRY→ENTRY_CONFIRM`, `ENTRY_CONFIRM→RESUME_DIALOG`, `EVENT_CHOICE→EVENT_CHECK`, `EVENT_CHECK→EVENT_CHECK_RESULT`, `CUTSCENE→MAP` and `BATTLE_HUD→BATTLE_TIP` are **page sequences** seen on the device, and their target is not in that line's `expect` (the plan allows only itself or a more conservative successor, so the extra hop is recorded as `unexpected_successor` and retried once). `BATTLE_RESULT` goes further: `window.py:328` only `_refuse`s on that page and hands the settle to the pipeline's `PostBattleObserve` (`assets/resource/base/pipeline/mirror.json:1420`).
 
 ### 5.1.3 Pages with exactly one safe input
 
@@ -477,15 +477,6 @@ erDiagram
         string gift_get
         string gift_search
     }
-    budget {
-        int version
-        string status
-        int module_budget
-        int spent
-        int conversion_step
-        array allowed_purposes
-        string note
-    }
     i18n-zh_cn {
         string mumu_adb
         string mumu_adb_description
@@ -504,7 +495,6 @@ erDiagram
     interface ||--o{ i18n-zh_cn : "languages.zh_cn = i18n/zh_cn.json"
     anchors ||--o{ page : "pages[]"
     page ||--o{ mirror : "controls provide the click boxes"
-    budget ||--o{ user-mirror-settings : "budget.json is the resource-side budget, settings the account-side value"
 ```
 
 Two fields on the resource-side diagrams are optional: `page.why` (present on 14 of 45 pages) and `page.live_derived` (on 3 of 45); the full key union of `anchors.pages[]` is `id, title, evidence, identity, controls, live_derived, why`. The `pipeline/*.json` entities are **unions over node fields**: the union across the 792 nodes of `mirror.json` is `recognition, action, custom_action, next, timeout, on_error, custom_recognition, custom_recognition_param, target, max_hit, post_delay, custom_action_param, key, attach`, while the 12 nodes of `sinner-neural.json` carry only `enabled, recognition, action`.
@@ -516,7 +506,7 @@ Entities mapped to files and writers:
 | `user-run-ledger` | `config/user-run-ledger.json` | `RunStore` (`src/maalimbus/storage.py:126`) + `run_wiring` (`src/maalimbus/run_wiring.py:81`) |
 | `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore` (`src/maalimbus/storage.py`); at most 40 teams, slots unique |
 | `user-launch` | `config/user-launch.json` | the user / the launcher |
-| `user-mirror-settings` | `config/user-mirror-settings.json` | the user; `module_budget_pending` together with the resource-side `budget.json.status` forms the "do not spend" constraint |
+| `user-mirror-settings` | `config/user-mirror-settings.json` | the user; `module_budget_pending` is the account-side "do not spend" setting |
 | `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | the difficulty-evidence transaction (`hard=true`, account-level) |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | No reader since 2026-11-27. These three progress files were read and written only by the pipeline-only Mirror layer; with that layer removed the program no longer reads them, and it does not delete files a user's directory already holds. The same goes for the `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` fields of `user-mirror-settings.json`: starlight purchases are now set with the team or the task option and read by the loop itself |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | see the 5.2 table |
@@ -528,7 +518,6 @@ Entities mapped to files and writers:
 | `mirror` / `sinner-neural` | `assets/resource/base/pipeline/*.json` | `mirror.json` has 792 nodes; the three most common fields are `recognition` / `action` / `next` (792 each), plus 74 `custom_action` and 103 `on_error` |
 | `locale-en` | `assets/resource/en/locale.json` | 87 keys; the JP file has 24. **`assets/resource/base/locale.json` does not exist** (see below) |
 | `i18n-*` | `assets/i18n/{zh_cn,en_us,ja_jp}.json` | 161 keys each; ProjectInterface UI copy, referenced from `interface.json` as `$key` (the file itself stores the bare `key`) |
-| `budget` | `assets/resource/base/budget.json` | `status="pending"`, `module_budget=0`, `allowed_purposes=["enkephalin_refill","module_conversion"]`; its `note` demands that "while pending or 0 every request is refused with a reason instead of clicking anything" |
 | `gift-plan` | `assets/resource/base/gift-plan.json` | gives the initial-gift priority list per team (`default` + `teams` + `sources`); its `note` states outright that this is "not a universal optimal guide" |
 
 ### 5.4.1 User settings field semantics
@@ -538,7 +527,7 @@ This chapter covers **the structure of the state files**, not the semantics of t
 ### Conflicts with the shared contract
 
 - **`assets/resource/base/locale.json` does not exist.** The shared fact contract lists `resource/{base,en,jp}/locale.json` as part of the resource layer; in the actual tree there is only `assets/resource/en/locale.json` (87 keys) and `assets/resource/jp/locale.json` (24 keys), with no `locale.json` under `base/`. `agent/recognition.py:103` also reads `assets/resource/{locale}/locale.json`, i.e. each language pack must ship its own copy and `base` is not a fallback.
-- **`assets/resource/base/` holds far more files than the four the contract lists.** Besides `anchors.json` and `pipeline/`, there are `battle-catalog.json`, `budget.json`, `gift-catalog.json`, `gift-observed-catalog.json`, `gift-plan.json`, `identity-catalog.json`, `identity-index.json`, `theme-catalog.json`, `wiki-identity-*.json`, an `image/` directory and more. This chapter treats them only as read-only resource-side inputs and does not expand them.
+- **`assets/resource/base/` holds far more files than the four the contract lists.** Besides `anchors.json` and `pipeline/`, there are `battle-catalog.json`, `gift-catalog.json`, `gift-observed-catalog.json`, `gift-plan.json`, `identity-catalog.json`, `identity-index.json`, `theme-catalog.json`, `wiki-identity-*.json`, an `image/` directory and more. This chapter treats them only as read-only resource-side inputs and does not expand them.
 - **The repo's `docs/` currently holds 31 flat `.md` files.** The ones directly related to state are `docs/design.md:298-302` (the design-level flow string: home → Drive → Mirror Dungeon → … → next run) and `docs/design.md:32-41` (the receipt audit does not verify an unseen balance delta). The page state machine here is finer-grained than either, but points the same way.
 
 ### Unverified / open questions
@@ -550,7 +539,7 @@ This chapter covers **the structure of the state files**, not the semantics of t
 <details>
 <summary>Files actually opened while writing this chapter</summary>
 
-`AGENTS.md`, `PROJECT.md` (conventions), `docs/design.md`, all 17 JSON files under `config/`, `assets/interface.json`, `assets/resource/base/anchors.json`, `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`, `assets/resource/{en,jp}/locale.json`, `assets/resource/base/budget.json`, `assets/resource/base/gift-plan.json`, `assets/i18n/{zh_cn,en_us,ja_jp}.json`, `src/maalimbus/vision.py`, `src/maalimbus/window.py`, `src/maalimbus/runner.py`, `src/maalimbus/storage.py`, `src/maalimbus/run_wiring.py`, `src/maalimbus/learning_dataset.py`, `src/maalimbus/floor_gift_transaction.py`, `src/maalimbus/grace_transaction.py`, `src/maalimbus/initial_transaction.py`, `src/maalimbus/deployment_transaction.py`, `src/maalimbus/theme_transaction.py`, `src/maalimbus/reward_claim_transaction.py`, `src/maalimbus/shop_transaction.py`, `src/maalimbus/reward_task.py`, `src/maalimbus/shop_outcomes.py`, `agent/recognition.py`, `tools/run_ledger.py`.
+`AGENTS.md`, `PROJECT.md` (conventions), `docs/design.md`, all 17 JSON files under `config/`, `assets/interface.json`, `assets/resource/base/anchors.json`, `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`, `assets/resource/{en,jp}/locale.json`, `assets/resource/base/gift-plan.json`, `assets/i18n/{zh_cn,en_us,ja_jp}.json`, `src/maalimbus/vision.py`, `src/maalimbus/window.py`, `src/maalimbus/runner.py`, `src/maalimbus/storage.py`, `src/maalimbus/run_wiring.py`, `src/maalimbus/learning_dataset.py`, `src/maalimbus/floor_gift_transaction.py`, `src/maalimbus/grace_transaction.py`, `src/maalimbus/initial_transaction.py`, `src/maalimbus/deployment_transaction.py`, `src/maalimbus/theme_transaction.py`, `src/maalimbus/reward_claim_transaction.py`, `src/maalimbus/shop_transaction.py`, `src/maalimbus/reward_task.py`, `src/maalimbus/shop_outcomes.py`, `agent/recognition.py`, `tools/run_ledger.py`.
 </details>
 <a id="feature-5-5"></a>
 

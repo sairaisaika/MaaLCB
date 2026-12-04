@@ -161,9 +161,8 @@ def by_id(catalog):
 def with_keyword(catalog, sinner, keyword, *, owned=None):
     """Identities of one sinner carrying a keyword, strongest first.
 
-    Mirrors `auto_formation.choose_identity` ordering (rank, then hp) so a
-    caller can fall back to the offline catalog when the game UI cannot be
-    filtered.
+    Ordered by rank, then hp, so a caller can fall back to the offline catalog
+    when the game UI cannot be filtered.
     """
     found = [i for i in catalog.get('identities') or ()
              if i['sinner'] == sinner and keyword in (i.get('keywords') or ())]

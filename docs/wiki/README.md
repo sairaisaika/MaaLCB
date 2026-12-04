@@ -90,7 +90,6 @@ The table links to related topics by subject; consult each linked document for d
 | 主题 / Theme | 文档 / Document |
 | --- | --- |
 | 运行时与两条运行路径 / Runtime and the two run paths | [`docs/runner.md`](../runner.md) — runner 作为库（去掉屏幕与输入之后的镜牢循环）；[`docs/agent-loop.md`](../agent-loop.md) — 打包应用驱动整轮运行的 pipeline 接缝。 |
-| 架构契约与决策 / Architecture contract and decisions | [`docs/post-battle-ownership.md`](../post-battle-ownership.md) — 战后路径归 pipeline 还是归 driver；**给奖励卡、层礼、商店、下一层或入场返回加节点之前先读**。 |
 | 原生控制与 MXU 配置 / Native control and MXU configuration | [`docs/native-control.md`](../native-control.md) — 原生客户端与窗口控制、四种控制方式；[`docs/task-settings.md`](../task-settings.md) — 任务与已保存队伍的设置项；[`docs/theme-packs.md`](../theme-packs.md) — 主题包选择任务（尚未接通地图与五层循环）。 |
 | 商店设置 / Shop settings | [`docs/shop-settings.md`](../shop-settings.md) — 决定一次商店访问如何被限界、携带上限与解析器的三项镜牢设置。 |
 | 商店的死位复活 / The shop's revive of a dead key slot | [`docs/shop-revive.md`](../shop-revive.md) — `Heal Sinner` 三步弹窗（三选项 → 选中罪人 → 复活通告）各自的文字证明、弹窗右下角那颗换词按钮、以及「按币值差记账」的收据契约。 |

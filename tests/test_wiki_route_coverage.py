@@ -16,17 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 #: new module a route in docs/wiki/routes.json instead (an existing route's ``sources``
 #: is enough). Remove a name once its module is routed.
 UNROUTED = frozenset((
-    'adb_input', 'adb_preflight', 'agent_probe', 'anchor', 'auto_formation',
-    'battle_counter_native', 'budget', 'build_fingerprint', 'click_space', 'click_trace',
+    'adb_preflight', 'agent_probe', 'anchor', 'battle_counter_native', 'build_fingerprint', 'click_trace',
     'crash_codes', 'deployment', 'deployment_availability_native', 'deployment_identity_native',
     'deployment_numbers_native', 'event_log', 'event_vision', 'evidence_audit',
     'floor_trial_vision', 'github_cache', 'gui_preferences',
     'identity_catalog', 'initial_transaction', 'input_helpers', 'lix_profiles', 'lux_task',
-    'map_progress', 'mirror_assessment', 'mirror_learning_policy', 'mirror_preferences',
+    'map_progress', 'mirror_assessment', 'mirror_preferences',
     'mxu_distribution', 'overlay_dismissal', 'overlay_vision', 'owned_inventory', 'page_carry',
     'policies', 'reason_kinds', 'reason_provenance', 'reward_claim_transaction',
     'reward_vision', 'route_plan', 'run_record',
-    'run_summary', 'runtime_paths', 'screen_state', 'shop_learning',
+    'run_summary', 'runtime_paths', 'shop_learning',
     'shop_native', 'shop_priority', 'shop_revive', 'shop_settings', 'shop_skill_policy',
     'shop_skill_vision', 'sinner_collection', 'sinner_detection', 'stillness',
     'team_gift_keyword', 'team_navigation', 'update_stage', 'windows_controller',

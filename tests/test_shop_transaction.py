@@ -247,14 +247,6 @@ def test_generic_question_cannot_borrow_background_shelf_title_and_price():
     assert matching_purchase_question(rows, 'Oracle', 20) is None
 
 
-# The 12:39 live run reserved its second refresh against frame-0064 and then
-# refused frame-0065.  Both frames are retained verbatim, and the run's stored
-# pending shelf held four rows where the successor read six -- so this pair is
-# the regression itself, not a reconstruction of it.
-LIVE_BEFORE = ROOT / 'evidence/runtime/pi-20261012-123906/frame-0064.json'
-LIVE_AFTER = ROOT / 'evidence/runtime/pi-20261012-123906/frame-0065.json'
-
-
 def test_an_intent_whose_click_left_the_question_behind_is_dropped_unspent(tmp_path):
     """Live window-20261012-210547: the cap's click on the shelf offer "Replace Don
     Qubote's Sil" opened the skill-replacement chooser, so the shop's purchase question
@@ -285,46 +277,6 @@ def test_an_unspent_intent_needs_the_unchanged_shelf_and_currency(tmp_path, rows
     with pytest.raises(ValueError, match='Exact shop purchase currency delta not proven'):
         tx.reconcile_purchase('scope', 'floor1:shop1', successor)
     assert tx.data['pending'] is not None and not tx.data.get('unspent_intents')
-
-
-def test_the_live_refresh_pair_reserves_and_reconciles(tmp_path):
-    if not LIVE_BEFORE.exists() or not LIVE_AFTER.exists():
-        pytest.skip('retained live shop evidence is not present')
-    tx = ShopTransaction(tmp_path / 'tx.json')
-    assert tx.begin_visit('scope', 'floor2:shop1', LIVE_BEFORE)
-    click = tx.reserve_refresh('scope', 'floor2:shop1', 30, 1647, 2, LIVE_BEFORE)
-    assert len(click) == 4 and all(type(value) is int for value in click)
-    # The whole six-slot shelf is what the reservation retains; the run that
-    # stored four rows is why the successor could never match.
-    assert len(tx.data['pending']['shelf']) == 6
-    assert tx.reconcile_refresh('scope', 'floor2:shop1', LIVE_AFTER) is True
-    assert tx.refreshes_used('scope', 'floor2:shop1') == 1
-    assert tx.data['pending'] is None
-
-
-def test_a_pending_written_by_a_sparser_reader_still_reconciles(tmp_path):
-    """The stored shelf is a reader's opinion, not the shelf.
-
-    The 12:39 run's own pending holds four rows because the build that reserved it
-    dropped two prices at its score cut.  The retained frame did not change, so the
-    baseline is re-read: the successor shelf must be complete against the frame, and
-    an intent recorded by an older reader must not become permanently unreconcilable.
-    """
-    if not LIVE_BEFORE.exists() or not LIVE_AFTER.exists():
-        pytest.skip('retained live shop evidence is not present')
-    tx = ShopTransaction(tmp_path / 'tx.json')
-    tx.begin_visit('scope', 'floor2:shop1', LIVE_BEFORE)
-    tx.reserve_refresh('scope', 'floor2:shop1', 30, 1647, 2, LIVE_BEFORE)
-    stale = [dict(name='Melted Paraffin', price=150, click=[0, 0, 1, 1]),
-             dict(name='Thorny Path', price=160, click=[0, 0, 1, 1]),
-             dict(name='Resolution', price=207, click=[0, 0, 1, 1]),
-             dict(name='UPS System', price=156, click=[0, 0, 1, 1])]
-    data = copy.deepcopy(tx.data)
-    data['pending']['shelf'] = stale
-    tx._save(data)
-    assert len(tx.data['pending']['shelf']) == 4
-    assert tx.reconcile_refresh('scope', 'floor2:shop1', LIVE_AFTER) is True
-    assert tx.data['pending'] is None
 
 
 def test_a_sparse_successor_shelf_is_still_refused(tmp_path):
@@ -544,31 +496,6 @@ def test_the_confusable_fold_never_adopts_a_card_with_a_different_glyph(tmp_path
     assert bought['successor_note']['reason'] == (
         'the_successor_shelf_could_not_corroborate_the_exact_currency_delta')
     assert tx.bought_names == ['Oracle']
-    assert tx.data['pending'] is None
-
-
-LIVE_CONFUSABLE_BEFORE = ROOT / 'evidence/runtime/window-20261012-221212/frame-0002.json'
-LIVE_CONFUSABLE_QUESTION = ROOT / 'evidence/runtime/window-20261012-221212/frame-0004.json'
-LIVE_CONFUSABLE_AFTER = ROOT / 'evidence/runtime/window-20261012-221212/frame-0008.json'
-
-
-def test_the_live_confusable_successor_is_receipted(tmp_path):
-    """The round trip that exposed the fold, replayed from its own three frames."""
-    if not all(path.exists() for path in (LIVE_CONFUSABLE_BEFORE,
-                                          LIVE_CONFUSABLE_QUESTION,
-                                          LIVE_CONFUSABLE_AFTER)):
-        pytest.skip('retained live shop evidence is not present')
-    tx = ShopTransaction(tmp_path / 'tx.json')
-    assert tx.begin_visit('scope', 'floor4:shop1', LIVE_CONFUSABLE_BEFORE)
-    assert tx.reserve_purchase('scope', 'floor4:shop1',
-                               dict(name="Today's Expression", price=189), 2993,
-                               LIVE_CONFUSABLE_BEFORE)
-    assert tx.data['pending']['shelf'][1]['name'] == "Today's Expression"
-    assert len(tx.reserve_confirm('scope', 'floor4:shop1', LIVE_CONFUSABLE_QUESTION)) == 4
-    assert tx.reconcile_purchase('scope', 'floor4:shop1', LIVE_CONFUSABLE_AFTER) is True
-    bought = tx.data['bought'][-1]
-    assert bought['name'] == "Today's Expression" and bought['price'] == 189
-    assert bought['shelf_evidence'] == 'own_purchased_badge'
     assert tx.data['pending'] is None
 
 

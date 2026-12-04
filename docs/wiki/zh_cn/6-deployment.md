@@ -782,7 +782,7 @@ flowchart TD
 **安装验证**（`build/update-install-verification.json`，由 `tools/verify_update_install.py` 产出，1646 B）：
 
 - `scope: "isolated retained development package; real filesystem swap and Agent self-test"`、`network_requested: false`
-- 基线：`baseline_application: D:\fgoa\MaaLimbus\dist\MaaLimbus`，`version_before: v0.1.1` → `version_after: v0.1.2`
+- 基线：`baseline_application: <源码目录>\dist\MaaLimbus`，`version_before: v0.1.1` → `version_after: v0.1.2`
 - 正常路径：`install.status: installed`、`rolled_back: false`、`verification.agent_self_test: true`、`private_files: 1`；备份落在 `build/update-install-verification-87058ed37d204bb1b10e4091972201c9/.maalimbus-update-099b3a0b49584997b4ce0c0d13b583ae/backup`
 - 故障注入路径：把故障注入到「安装后校验」，得到 `rollback.status: rolled_back`、`rolled_back: true`、`reason: installation_or_verification_failed` —— 回滚路径不是纸面设计，而是被实际执行过一次
 - 两份产物共同声明：`desktop_install_changed: false`、`public_release_verified: false`、`game_input_sent: false`、`ui_verified: false`；安装侧 `pending: ["MXU UI restart/version verification"]`

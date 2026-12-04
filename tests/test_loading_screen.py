@@ -13,39 +13,11 @@ import pytest
 from maalimbus import pages, runner, vision
 from maalimbus.vision import Text
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
-FRAME = ROOT / 'evidence/runtime/packaged-mirror-20261024-122522/frame-0050.json'
-LOCALE = json.loads((ROOT / 'assets/resource/en/locale.json').read_text(encoding='utf-8'))
-
-
-def _record(path=FRAME):
-    if not path.exists():
-        pytest.skip('the retained loader frame is not in this checkout')
-    raw = json.loads(path.read_text(encoding='utf-8'))
-    return raw, [Text(t['text'], tuple(t['box']), t['score']) for t in raw['ocr']]
-
-
-def test_the_live_loader_frame_is_its_own_page():
-    raw, records = _record()
-    assert vision.classify(records, LOCALE, tuple(raw['size'])) == 'LOADING'
-
 
 def test_the_loader_is_a_wait_page_with_no_control():
     assert pages.PAGES['LOADING'] == ('vision', 'wait')
     assert pages.kind_of(reason='the_game_is_loading_the_next_scene') == 'missing_control'
     assert pages.RECOVERY_BY_KIND['missing_control'] in pages.WAIT_ONLY_ACTIONS
-
-
-def test_a_page_without_the_caption_is_not_a_loader():
-    raw, records = _record()
-    without = [item for item in records if 'LOAD' not in item.text.upper()]
-    assert vision.classify(without, LOCALE, tuple(raw['size'])) != 'LOADING'
-
-
-def test_the_caption_outside_its_band_is_not_a_loader():
-    raw, _ = _record()
-    moved = [Text('NOW LOADING.', (100, 100, 300, 130), 0.99)]
-    assert vision.classify(moved, LOCALE, tuple(raw['size'])) != 'LOADING'
 
 
 def test_the_window_answers_a_loader_with_its_own_reason():

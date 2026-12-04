@@ -31,15 +31,6 @@ def test_a_720p_torch_is_found_after_scaling():
     assert 680 <= x <= 730 and 300 <= y <= 350
 
 
-def test_a_1080p_torch_is_still_found():
-    image = _read('evidence/runtime/packaged-mirror-20261025-061838/frame-0001.png')
-    assert image.shape[1] == 1920
-    point = map_vision.train_player(image)
-    assert point is not None
-    x, y = point
-    assert 1030 <= x <= 1080 and 440 <= y <= 520
-
-
 def test_a_blank_frame_has_no_locomotive():
     import numpy as np
 

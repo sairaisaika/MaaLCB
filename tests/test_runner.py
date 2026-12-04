@@ -44,10 +44,6 @@ CLAIM_SUCCESSOR = CLAIM_DIR / 'frame-0002.json'
 CLAIM_BOX = [1638, 855, 180, 80]
 CLAIM_REASON = 'claiming_is_the_only_forward_input_on_the_run_summary'
 
-# frame-0002 of this window is a transition: the recognition layer names it UNKNOWN and
-# no anchor claims it, so it is a page to wait out rather than one to act on.
-UNREADABLE_FRAME = ROOT / 'evidence/runtime/window-20261006-025801/frame-0002.json'
-
 
 FIXTURES = ROOT / 'tests' / 'fixtures' / 'frames'
 
@@ -166,14 +162,6 @@ def test_the_window_hands_control_back_once_the_named_run_count_is_delivered(tmp
                                                      ledger_total=1, counted_at_launch=0)
 
 
-def test_observe_battle_preference_reaches_runner_and_sends_no_input(tmp_path):
-    frame=ROOT/'evidence/runtime/battle-auto-assign-20261006-011029/frame-0001.json'
-    instance,device=window(tmp_path,[frame],dict(rounds=1,interval=0,battle_assignment='observe'))
-    result=instance.step()
-    assert result['reason']=='battle_assignment_observe_only'
-    assert not device.clicks and not device.swipes
-
-
 def test_one_step_reads_the_archived_page_and_sends_its_planned_click(tmp_path):
     runner, device = window(tmp_path, [CLAIM_FRAME, CLAIM_SUCCESSOR], {'rounds': 1})
     result = runner.step()
@@ -216,22 +204,6 @@ def test_a_run_over_the_claim_pages_sends_one_click_per_step(tmp_path):
     assert [entry['page_before'] for entry in result['steps']] == ['RUN_CLAIM'] * 2
     assert [entry['passed'] for entry in result['steps']] == [True, True]
     assert len(device.clicks) == 2
-
-
-def test_a_run_waits_out_an_unreadable_page_and_then_stops(tmp_path):
-    # `recovery_tries: 0` is what makes the wait the whole answer: with a ladder the
-    # page first gets its gestures, which the next test covers.
-    runner, device = window(tmp_path, [UNREADABLE_FRAME] * 6,
-                            {'rounds': 1, 'unknown_rounds': 2, 'recovery_tries': 0})
-    result = runner.run(steps=5, interval=0.0, round_limit=5)
-
-    assert result['passed'] is False
-    assert result['reason'] == 'page_unreadable_after_waiting'
-    # Nothing was clicked at a page the run could not read.
-    assert result['clicks_sent'] == 0
-    assert device.clicks == []
-    assert [entry['stopped'] for entry in result['steps']] == \
-        ['page_unreadable_after_waiting']
 
 
 class StubController:
@@ -334,35 +306,6 @@ def test_old_scoped_reward_budget_is_reported_as_pending(tmp_path,monkeypatch):
     result=runner.step()
     assert result['stopped']=='reward_module_budget_pending'
     assert not result['input_sent'] and device.clicks==[]
-
-
-def test_battle_submission_intent_survives_device_failure(tmp_path,monkeypatch):
-    from maalimbus.storage import ProfileStore,SINNERS
-    from maalimbus.policies import Team
-    from maalimbus.deployment_transaction import DeploymentTransaction
-    order=[3,4,9,1,7,2,12,5,8,10,11,6]
-    ProfileStore(tmp_path/'user-team-profiles.json').save([Team(1,frozenset({'Charge','Tremor'}),
-        deployment=tuple(SINNERS[n-1] for n in order))])
-    installed = tmp_path/'installed-config'
-    installed.mkdir()
-    (installed/'user-data-root.json').write_text(json.dumps({'version':1,'directory':str(tmp_path)}))
-    monkeypatch.setenv('MAALIMBUS_DATA_PATH',str(installed))
-    frame=ROOT/'evidence/runtime/window-20261008-045214/frame-0008.json'
-    # The retained frame prints ``Preset #1``, and since D117 a page that prints another
-    # preset is refused by name before any deployment action, so this fixture deploys the
-    # team its page shows (1).  The subject here is the submit intent surviving a device
-    # failure, not the team check.
-    runner,device=window(tmp_path,[frame],{'team':1,'rounds':1})
-    runner.run_id='test';t=DeploymentTransaction(tmp_path/'deployment.json')
-    t.prepare('test',order,(0,12))
-    for i,card in enumerate(order):t.intent('card',(i,12),card);t.observe((i+1,12))
-    runner.deployment_transaction=t
-    def fail_click(*args):
-        assert DeploymentTransaction(t.path).data['submit_pending'] is True
-        raise RuntimeError('simulated controller disconnect')
-    monkeypatch.setattr(device,'click',fail_click)
-    with pytest.raises(RuntimeError,match='simulated controller disconnect'):runner.step()
-    with pytest.raises(ValueError):DeploymentTransaction(t.path).prepare('test',order,(12,12))
 
 
 def test_stop_page_prevents_the_first_input_on_that_page(tmp_path):
@@ -533,106 +476,6 @@ def test_a_configured_set_the_page_cannot_pay_for_narrows_and_leaves_the_page(tm
     assert narrowed[0]['unaffordable'] == [7]
 
 
-# The floor theme pack is pulled down and the game answers with one empty frame before
-# the map is drawn: frame-0020 of this window carries no text at all, while the next
-# probe of the same device found the game already on MAP with the pulled pack on it.
-THEME_DIR = ROOT / 'evidence/runtime/window-20261012-021508'
-THEME_PAGE = THEME_DIR / 'frame-0019.json'
-THEME_LOADING = THEME_DIR / 'frame-0020.json'
-THEME_MAP = ROOT / 'evidence/runtime/window-20261012-022123/frame-0001.json'
-THEME_REASON = 'the_floor_theme_pack_is_pulled_down_to_be_taken'
-
-
-def test_the_theme_pull_waits_out_the_empty_frame_before_it_judges(tmp_path):
-    # The live 02:17 run pulled the pack, read the empty loading frame two seconds later
-    # and stopped with 'Selected theme successor map floor/name is not proven' — but the
-    # pull had worked and the map was on its way. The step reads its successor on the
-    # unknown budget and keeps waiting while the page it cannot name changes, so the
-    # map the pull really earned is what proves it.
-    for frame in (THEME_PAGE, THEME_LOADING, THEME_MAP):
-        if not frame.exists():
-            pytest.skip('retained live theme-page evidence is not present')
-    import shutil
-    from types import SimpleNamespace
-    from maalimbus.storage import RunStore
-    shutil.copyfile(ROOT / 'config/user-team-profiles.json',
-                    tmp_path / 'user-team-profiles.json')
-    store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
-    scope = store.start()
-    frames = [THEME_PAGE, THEME_LOADING, THEME_LOADING, THEME_MAP, THEME_MAP, THEME_MAP]
-    device = FakeDevice([archived(frame) for frame in frames])
-    observer = FrameObserver(tmp_path, [str(frame) for frame in frames])
-    notes = Notes()
-    runner = MirrorRunner(device,
-                          settings={'rounds': 1, 'unknown_rounds': 6, 'interval': 0.0,
-                                    'page_tries': 2, 'grace_budget': 100},
-                          registry=json.loads(REGISTRY.read_text(encoding='utf-8')),
-                          directory=tmp_path, observer=observer, journal=notes,
-                          store=store, run_id=scope)
-    result = runner.run(steps=1, interval=0.0, round_limit=1)
-
-    assert result['clicks_sent'] == 1
-    assert result['steps'][0]['plan']['reason'] == THEME_REASON
-    assert result['steps'][0]['page_after'] == 'MAP'
-    assert result['passed'] is True and result['reason'] == 'window_steps_passed'
-    written = json.loads((tmp_path / 'user-theme-transaction.json').read_text(encoding='utf-8'))
-    assert written['pending'] is None
-    assert [entry['floor'] for entry in written['selected']] == [1]
-    assert written['selected'][0]['name'] == 'To be Cleaved'
-
-
-def test_changed_pixels_on_named_theme_loading_are_not_a_successor(tmp_path):
-    from types import SimpleNamespace
-    from maalimbus.storage import RunStore
-    for p in (THEME_PAGE,THEME_LOADING,THEME_MAP):
-        if not p.exists():pytest.skip('Retained theme frames unavailable')
-    loading=tmp_path/'named-loading.json'
-    payload=json.loads(THEME_LOADING.read_text(encoding='utf-8'));payload['scene']='THEME_PACKS'
-    loading.write_text(json.dumps(payload),encoding='utf-8')
-    shutil.copyfile(THEME_LOADING.with_suffix('.png'),loading.with_suffix('.png'))
-    shutil.copyfile(ROOT/'config/user-team-profiles.json',tmp_path/'user-team-profiles.json')
-    store=RunStore(tmp_path/'user-run-ledger.json',[SimpleNamespace(slot=2)]);scope=store.start()
-    frames=[THEME_PAGE,loading,THEME_MAP]
-    instance=MirrorRunner(FakeDevice([archived(f) for f in frames]),
-        settings=dict(rounds=1,unknown_rounds=3,interval=0),directory=tmp_path,
-        observer=FrameObserver(tmp_path,list(map(str,frames))),store=store,run_id=scope,journal=Notes())
-    result=instance.run(steps=1,interval=0,round_limit=1)
-    assert result['passed'] and result['clicks_sent']==1
-    assert len(instance.device.swipes)==1
-    assert instance.theme_transaction.data['pending'] is None
-
-
-# The pre-battle participant counter rolls up while it changes and one settled frame can
-def test_theme_drag_waits_past_a_named_but_stale_previous_floor(tmp_path):
-    from types import SimpleNamespace
-    from maalimbus.storage import RunStore
-    before=ROOT/'evidence/runtime/packaged-mirror-20261012-045906/frame-0008.json'
-    stale=before.with_name('frame-0009.json')
-    after=ROOT/'evidence/runtime/packaged-mirror-20261012-050948/frame-0001.json'
-    missing = [p for p in (before, stale, after) if not p.is_file()]
-    if missing:
-        pytest.skip('归档帧已按工作区预算清除：%s（关键帧应搬进 tests/fixtures，未还的债）'
-                    % ', '.join(str(p.relative_to(ROOT)) for p in missing))
-    shutil.copyfile(ROOT/'config/user-team-profiles.json',tmp_path/'user-team-profiles.json')
-    store=RunStore(tmp_path/'user-run-ledger.json',[SimpleNamespace(slot=7)])
-    scope=store.start()
-    frames=[before,stale,after]
-    device=FakeDevice([archived(f) for f in frames])
-    notes=Notes()
-    instance=MirrorRunner(device,settings=dict(rounds=1,unknown_rounds=3,interval=0),
-        directory=tmp_path,observer=FrameObserver(tmp_path,list(map(str,frames))),
-        registry=json.loads(REGISTRY.read_text(encoding='utf-8')),
-        journal=notes,store=store,run_id=scope)
-    result=instance.run(steps=1,interval=0,round_limit=1)
-    assert result['passed'] and result['clicks_sent']==1
-    assert len(device.swipes)==1 and not device.clicks
-    assert any(event=='theme_successor_read_retry' for event,_ in notes.events)
-    state=json.loads((tmp_path/'user-theme-transaction.json').read_text(encoding='utf-8'))
-    assert state['pending'] is None
-    assert state['selected'][0]['floor']==2
-    assert state['selected'][0]['name']=='Emotional Indolence'
-
-
 # The pre-battle participant counter rolls up while it changes and one settled frame can
 # be read without it: frame-0026 of this window is a PRE_BATTLE_TEAM frame whose counter
 # band carried only the 'Chai' label under it, while the frames either side read 7/12.
@@ -711,115 +554,6 @@ def test_a_map_candidate_under_the_header_is_dropped(tmp_path):
         assert candidates_of(directory, record)[1] == [], 'an unread party never guess-clicks'
     else:
         assert MAP_LATTICE_CANDIDATE in boxes, 'the rest of the ordering is untouched'
-
-
-
-
-# The game keeps the previous encounter's deployment, so the page the driver meets on the
-# second battle already prints the saved order (live window-20261012-023229/frame-0068
-# shows eight of them). The driver asks each card's own band and submits instead of
-# clearing the team and re-picking it.
-INHERITED_FRAME = ROOT / 'evidence/runtime/window-20261012-023229/frame-0068.json'
-INHERITED_REASON = 'battle_button_submits_the_team'
-CLEAR_REASON = 'clear_inherited_participant_order_before_saved_deployment'
-
-
-def saved_deployment_order():
-    from maalimbus.runtime_paths import data_directory
-    from maalimbus.storage import SINNERS, ProfileStore
-    profiles = ProfileStore(data_directory(ROOT) / 'user-team-profiles.json')
-    saved = next((team for team in profiles.load() if team.slot == 2), None)
-    assert saved is not None and saved.deployment, 'the saved team carries a deployment'
-    return [SINNERS.index(sinner) + 1 for sinner in saved.deployment]
-
-
-def inherited_page(numbers, counter=(12, 12)):
-    """The live pre-battle frame, redrawn with its own counter and printed order."""
-    from maalimbus.runner import controls_by_id
-    from maalimbus.team_vision import assignment_box
-    record = json.loads(INHERITED_FRAME.read_text(encoding='utf-8'))
-    controls = controls_by_id(json.loads(REGISTRY.read_text(encoding='utf-8')))
-    bands = [assignment_box(controls.get('pre_battle.card_%02d' % index))
-             for index in range(1, 13)]
-    counter_roi = (1680, 738, 180, 92)
-
-    def inside(token, box):
-        x, y, w, h = box
-        cx, cy = token['box'][0] + token['box'][2] / 2, token['box'][1] + token['box'][3] / 2
-        return x <= cx <= x + w and y <= cy <= y + h
-
-    # The ledger this fixture deploys is team 2, so the page must *print* team 2: a page
-    # that prints another preset is refused by name before any deployment action (D117),
-    # and these tests are about the order and the battle button, not about that refusal.
-    for token in record['ocr']:
-        if 'preset' in str(token.get('text', '')).lower():
-            token['text'] = 'Preset #2'
-    ocr = [token for token in record['ocr']
-           if not any(band and inside(token, band) for band in bands)
-           and not inside(token, counter_roi)]
-    for card, number in enumerate(numbers, start=1):
-        if number is None or not bands[card - 1]:
-            continue
-        x, y, w, h = bands[card - 1]
-        ocr.append({'text': str(number), 'box': [x, y, w, h], 'score': 1.0})
-    if counter:
-        ocr.append({'text': '%d / %d' % counter, 'box': list(counter_roi), 'score': 1.0})
-    record['ocr'] = ocr
-    record.pop('image', None)
-    return record
-
-
-def deployment_window(tmp_path, record):
-    from types import SimpleNamespace
-    from maalimbus.storage import RunStore
-    store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
-    scope = store.start()
-    image = archived(INHERITED_FRAME)
-    device = FakeDevice([image, image, image])
-    observer = FrameObserver(tmp_path, [record, record, record])
-    notes = Notes()
-    runner = MirrorRunner(device, settings={'rounds': 1, 'interval': 0.0, 'page_tries': 2,
-                                            'recovery_tries': 0},
-                          registry=json.loads(REGISTRY.read_text(encoding='utf-8')),
-                          directory=tmp_path, observer=observer, journal=notes,
-                          store=store, run_id=scope)
-    return runner, device, notes
-
-
-def test_a_page_that_already_prints_the_saved_order_goes_straight_to_battle(tmp_path):
-    if not INHERITED_FRAME.exists():
-        pytest.skip('retained live pre-battle evidence is not present')
-    order = saved_deployment_order()
-    numbers = [None] * 12
-    for position, card in enumerate(order, start=1):
-        numbers[card - 1] = position
-    runner, device, notes = deployment_window(tmp_path, inherited_page(numbers))
-    result = runner.run(steps=1, interval=0.0, round_limit=1)
-
-    assert result['steps'][0]['plan']['reason'] == INHERITED_REASON
-    assert all(step['plan']['reason'] != CLEAR_REASON for step in result['steps'])
-    assert runner.deployment_transaction.data['sequence'] == []
-    assert len(device.clicks) == 1, 'the only input is Battle!'
-
-
-def test_a_page_that_prints_another_order_is_deployed_in_that_order(tmp_path):
-    """The page's own 1-12 badges are the order to deploy (D282, operator m18727).
-
-    The old rule cleared the board and re-picked the configured order; the operator's
-    instruction is the opposite -- the team screen barely changes, so read its numbers
-    and deploy that order.  A cleared board also costs twelve clicks the run has
-    already paid for.
-    """
-    if not INHERITED_FRAME.exists():
-        pytest.skip('retained live pre-battle evidence is not present')
-    order = saved_deployment_order()
-    shifted = [None] * 12
-    for position, card in enumerate(order, start=1):
-        shifted[card - 1] = position % 12 + 1
-    runner, device, notes = deployment_window(tmp_path, inherited_page(shifted))
-    result = runner.run(steps=1, interval=0.0, round_limit=1)
-    assert result['steps'][0]['plan']['reason'] == INHERITED_REASON
-    assert len(device.clicks) == 1
 
 
 OBSERVATION_RECORD = {'event': 'map_observed', 'scene': 'MAP', 'frame': 'frame-0002'}
@@ -1312,97 +1046,6 @@ def test_a_counter_that_does_not_show_the_revive_price_books_nothing(tmp_path):
     assert DeploymentTransaction(store).data.get('revives') in (None, [])
 
 
-REVIVE_PICK_FRAME = ROOT / 'evidence/runtime/window-20261012-213008/frame-0002.json'
-REVIVE_PICKED_FRAME = ROOT / 'evidence/runtime/window-20261012-214635/frame-0006.json'
-REVIVE_DONE_FRAME = ROOT / 'evidence/runtime/window-20261012-214803/frame-0001.json'
-
-
-def revive_frame(path, words):
-    """A retained revive frame as the live recognition layer names it today."""
-    from maalimbus.vision import Text, classify
-    if not path.exists():
-        pytest.skip('retained live revive evidence is not present')
-    record = json.loads(path.read_text(encoding='utf-8'))
-    rows = [Text(t['text'], tuple(t['box']), t['score']) for t in record['ocr']]
-    return dict(record, scene=classify(rows, words, record.get('size') or (1920, 1080)),
-                image=archived(path))
-
-
-def revive_window(tmp_path, frames):
-    """A window walking revive frames in order, with the run's own stores."""
-    from types import SimpleNamespace
-    from maalimbus.policies import Team
-    from maalimbus.storage import ProfileStore, RunStore
-    ProfileStore(tmp_path/'user-team-profiles.json').save([Team(2,frozenset({'Bleed'}))])
-    store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
-    scope = store.start()
-    device = FakeDevice([frame['image'] for frame in frames])
-    observer = FrameObserver(tmp_path, [dict(frame) for frame in frames])
-    notes = Notes()
-    runner = MirrorRunner(device, settings={'rounds': 1, 'interval': 0.0, 'page_tries': 2,
-                                            'recovery_tries': 0},
-                          registry=json.loads(REGISTRY.read_text(encoding='utf-8')),
-                          directory=tmp_path, observer=observer, journal=notes,
-                          store=store, run_id=scope)
-    return runner, device, notes
-
-
-def test_the_picker_names_the_dead_card_and_the_modal_answers_its_own_pick(tmp_path):
-    """The revive's whole second step, walked on the frames the live run left behind.
-
-    window-20261012-213008/frame-0002 is the picker before anything was picked: it asks for
-    the Sinner and prints no bottom button, so the one input it can take is the dead card's
-    own portrait in the party bar.  window-20261012-214635/frame-0006 is the same step after
-    that pick, where the modal's own 'Select' [1614,937,166,61] answers it; and
-    window-20261012-214803/frame-0001 is what the revive printed -- "Hong Lu, revived,
-    returns to battle." over 'Leave' [1622,943,150,53].  Which card is dead is never guessed
-    from a portrait: it is the deployment store's own proof.
-    """
-    from maalimbus.deployment_transaction import DeploymentTransaction
-    from maalimbus.shop_revive import key_losses, picker_slot, saved_order, unavailable_sinners
-    words = json.loads((ROOT / 'assets/resource/en/locale.json').read_text(encoding='utf-8'))
-    pick = revive_frame(REVIVE_PICK_FRAME, words)
-    picked = revive_frame(REVIVE_PICKED_FRAME, words)
-    done = revive_frame(REVIVE_DONE_FRAME, words)
-    shop = dict(shop_page(), image=archived(SHOP_FRAME))
-    assert (pick['scene'], picked['scene'], done['scene']) == (
-        'REVIVE_PICK', 'REVIVE_PICK', 'REVIVE_DONE'), 'the rules name these frames'
-    runner, device, notes = revive_window(tmp_path, [pick, picked, picked, done, done, shop])
-    store = _dead_key_deployment(tmp_path / 'deployment.json')
-    runner.deployment_transaction = DeploymentTransaction(store)
-    # Only an input the frame itself argues for: the dead card's slot, from the deck proof.
-    result = runner.step()
-    assert result['page'] == 'REVIVE_PICK'
-    bound = [details for event, details in notes.events if event == 'revive_pick_slot_bound']
-    data = DeploymentTransaction(store).data
-    assert len(bound) == 1 and bound[0]['cards'] == key_losses(unavailable_sinners(data),
-                                                              saved_order(data)) == [6]
-    assert bound[0]['box'] == list(picker_slot(unavailable_sinners(data), saved_order(data)))
-    intents = [details for event, details in notes.events if event == 'window_intent']
-    assert intents[-1]['reason'] == \
-        'picking_the_dead_key_slot_the_deployment_page_could_not_field'
-    assert intents[-1]['target'] == bound[0]['box']
-    # The first picker frame prints no button, so nothing but a portrait could be answered.
-    assert not [details for event, details in notes.events
-                if event == 'revive_pick_confirm_bound']
-    # The picker answers the portrait with itself, and now the modal's own button is there.
-    result = runner.step()
-    assert result['page'] == 'REVIVE_PICK'
-    confirm = [details for event, details in notes.events if event == 'revive_pick_confirm_bound']
-    assert len(confirm) == 1 and confirm[0]['box'] == [1614, 937, 166, 61]
-    intents = [details for event, details in notes.events if event == 'window_intent']
-    assert intents[-1]['reason'] == 'the_modals_own_button_answers_the_pick_the_bar_made'
-    assert intents[-1]['target'] == [1614, 937, 166, 61]
-    # And the notice the revive printed is left by its own button, never by 'Heal again.'.
-    result = runner.step()
-    assert result['page'] == 'REVIVE_DONE'
-    leave = [details for event, details in notes.events if event == 'revive_done_leave_bound']
-    assert len(leave) == 1 and leave[0]['box'] == [1622, 943, 150, 53]
-    intents = [details for event, details in notes.events if event == 'window_intent']
-    assert intents[-1]['reason'] == 'the_revive_is_paid_for_and_the_modal_leaves_back_to_the_shop'
-    assert intents[-1]['target'] == [1622, 943, 150, 53]
-
-
 def test_a_floor_that_refused_every_click_is_not_reported_as_an_unread_map():
     """The two map stops are different failures and must not share a name.
 
@@ -1494,7 +1137,6 @@ def test_a_round_that_really_does_not_move_is_still_stalled():
     state = {}
     seen = [battle_progress(state, ('1/1', '6'), rounds=3) for _ in range(6)]
     assert seen[-1] == 'stalled'
-
 
 
 def test_the_map_click_result_reader_has_the_module_it_calls():

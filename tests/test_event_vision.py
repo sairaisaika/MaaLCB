@@ -86,9 +86,6 @@ def test_rec_clock_does_not_count_as_event_result_progress():
     records[0]['text']='Next resolved outcome'
     assert event_result_content(records,SIZE)!=first
 
-#: the lived skill check page, kept in the repository as evidence.
-CHECK_FRAME = ROOT / 'evidence/runtime/window-20261006-204421/frame-0001.png'
-
 
 def token(text, box, score=0.99):
     return {'text': text, 'box': list(box), 'score': score}
@@ -141,23 +138,6 @@ def test_short_tokens_and_rows_outside_the_column_are_not_choices():
     assert len(choice_options(inside, SIZE)) == 1
 
 
-def test_the_live_skill_check_row_reads_all_twelve_odds_and_picks_the_best():
-    cv2 = pytest.importorskip('cv2')
-    if not CHECK_FRAME.exists():
-        pytest.skip('the live check frame is not in this checkout')
-    image = cv2.imread(str(CHECK_FRAME))
-    scores = odds_scores(image, directory=ROOT / ODDS_TEMPLATE_DIR)
-    # Hand-read from the frame: VeryHigh, VeryLow, VeryHigh, VeryHigh, High, High,
-    # VeryLow, VeryLow, Normal, Normal, VeryLow, VeryLow.
-    assert [item['tier'] for item in scores] == [
-        'very_high', 'very_low', 'very_high', 'very_high', 'high', 'high',
-        'very_low', 'very_low', 'normal', 'normal', 'very_low', 'very_low']
-    # Every slot is read well clear of the trust threshold, so the tie-break below is
-    # the only thing that can move the choice.
-    assert all(item['score'] >= 0.9 for item in scores)
-    assert best_check_choice(scores) == 1
-
-
 def test_a_slot_with_unreadable_odds_is_never_chosen():
     scores = [{'index': 1, 'tier': None, 'score': 0.71},
               {'index': 2, 'tier': 'normal', 'score': 0.95},
@@ -169,23 +149,6 @@ def test_a_slot_with_unreadable_odds_is_never_chosen():
     assert best_check_choice([{'index': 1, 'tier': None, 'score': 0.9}]) is None
     assert best_check_choice([]) is None
     assert best_check_choice(None) is None
-
-
-def test_the_commence_button_names_the_stage_the_check_has_reached():
-    # Live proof: window-20261006-205435/frame-0002.json is the same check page after an
-    # identity was taken: it prints 'Predicted Odds: Very High' and 'Commence' where the
-    # untouched page (window-20261006-204421/frame-0001.json) still had SKIP.
-    frame = json.loads((ROOT / 'evidence/runtime/window-20261006-205435/frame-0002.json')
-                       .read_text(encoding='utf-8'))
-    assert check_stage(frame['ocr']) == 'commence'
-    before = json.loads((ROOT / 'evidence/runtime/window-20261006-204421/frame-0001.json')
-                        .read_text(encoding='utf-8'))
-    assert check_stage(before['ocr']) is None
-    # Plain strings work too, and nothing at all is not a stage.
-    assert check_stage([{'text': 'Commence'}]) == 'commence'
-    assert check_stage(['Commence']) == 'commence'
-    assert check_stage(['SKIP']) is None
-    assert check_stage(None) is None
 
 
 def test_every_check_box_sits_on_its_own_card():

@@ -1,8 +1,7 @@
 """Capture one anchor from a recorded frame and register it in the anchor registry.
 
-The maintenance story of docs/script-mode-plan.md section 5.3 is "turning screenshot
-harvesting into a single command": a human names the control, points at the frame and
-the box, and this tool crops the template, stores it on the 1280 baseline and appends
+This tool turns screenshot harvesting into a single command: a human names the
+control, points at the frame and the box, and this tool crops the template, stores it on the 1280 baseline and appends
 (or replaces, with --force) the matching entry in assets/resource/base/anchors.json.
 
 Two kinds are supported:

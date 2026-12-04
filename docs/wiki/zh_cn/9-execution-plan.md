@@ -345,7 +345,7 @@ flowchart LR
 
 **任务日志写出第几层第几步；技能替换确认与收据、拒绝已有赠品实机走通（2026-11-29，安装版 `f820b98`）。** `pi-20261129-035351` 从上次停下的奖励卡页接着跑完整局：10:19 最终战胜利，10:20 领取并回到主页（`mirror_payout_and_home_verified`），随后自己开了下一局。这一局里技能替换的「要替换吗」确认第一次实机按下（`shop_skill_question_confirm_intent`）并核到收据（`shop_skill_receipt_verified`）；两次拒绝已有赠品都直接到了后继页，没有遇到淡出读（`floor_gift_refusal_page_fading` 未出现）。用户要求镜牢任务的日志写出第几层第几步：`page_names.step_line` 新增 `floor` 参数，有楼层时行首写「第 N 层第 M 步（本任务第 K 步）」，换层时层内步数从 1 重新计；楼层取 `ThemeTransaction.current_floor`，即本局有地图证据的主题包里最高的一层，开局选包前、局外和别的局都不写楼层。**没验证的**：日志格式只有测试（`tests/test_entry_page_payout.py`）。
 
-同一天处理 9 GB 截图移不走的问题。原因：保留规则只放行少数几类截图（已答复的战斗输入、较早的地图点击、被取代的诊断等），而且只对以 passed 结束的运行生效；几乎每个任务都以某个停止结束，于是截图只增不减（134 个运行目录，7.1 GB，按页面分布很散）。另外，引用保护只读项目里的 `config`，安装版绑定的私有数据目录（`user-data-root.json` 指向的 `D:\fgoa\MaaLimbus\config`）里的交易记录引用了截图却没被读到。现在：`workspace.protected_evidence` 也读绑定的数据目录（`bound_data_directories`）；按日志写入时间算，每个运行目录里最新 5 个之外、已经结束的运行，其所有截图都可以移到归档（`capture_retention.AGED_AFTER_RUNS`，清单里标 `aged_closed_run`），被状态、数据目录、报告、源码引用的和因果成对的截图仍然留下；进行中的运行和没结束的运行不按这条走。只读估算安装版：可移出 5348 张、6.18 GB，移完项目约 3 GB；每次整理的移动阶段仍限 180 秒，大约要三次任务结束才移完，这几次整理会更久。**没验证的**：只有测试（`tests/test_aged_run_retention.py`）和上面的只读估算，还没有在安装版上真正移过。
+同一天处理 9 GB 截图移不走的问题。原因：保留规则只放行少数几类截图（已答复的战斗输入、较早的地图点击、被取代的诊断等），而且只对以 passed 结束的运行生效；几乎每个任务都以某个停止结束，于是截图只增不减（134 个运行目录，7.1 GB，按页面分布很散）。另外，引用保护只读项目里的 `config`，安装版绑定的私有数据目录（`user-data-root.json` 指向的 `<源码目录>\config`）里的交易记录引用了截图却没被读到。现在：`workspace.protected_evidence` 也读绑定的数据目录（`bound_data_directories`）；按日志写入时间算，每个运行目录里最新 5 个之外、已经结束的运行，其所有截图都可以移到归档（`capture_retention.AGED_AFTER_RUNS`，清单里标 `aged_closed_run`），被状态、数据目录、报告、源码引用的和因果成对的截图仍然留下；进行中的运行和没结束的运行不按这条走。只读估算安装版：可移出 5348 张、6.18 GB，移完项目约 3 GB；每次整理的移动阶段仍限 180 秒，大约要三次任务结束才移完，这几次整理会更久。**没验证的**：只有测试（`tests/test_aged_run_retention.py`）和上面的只读估算，还没有在安装版上真正移过。
 
 ## 带日期的可行性历史
 
@@ -743,7 +743,7 @@ flowchart TD
 
 实机根因（本节写作时的现场）：GUI Start 在 09:55 真的按下了开始，但镜牢入口停在“启动前核对旧局与队伍设置”后以 `mirror_settings_rejected` 结束，`dist/MaaLimbus/evidence/runtime/pi-20261015-095517` 里 0 帧 0 点击。日志两条错误分别是观察节点没读出页面（`the observation node recorded no page for this frame`，`src/maalimbus/runner.py:648`、`:659`）和本机参与者 OCR 无证据（`Maa local participant OCR returned no evidence`，`agent/recognition.py:284`）。
 
-为什么现场是这个状态：只读与放行两类验证脚本（`evidence/runtime/packaged-mirror-20261015-070250`、`-071416`、`-071912`）已经进入一个真实的 Hard 周目，并把游戏留在 `PRE_BATTLE_TEAM`；账本里那条 `active`（id `616264a2…`，team 1，phase `entered`）仍在 app 自己的数据根 `D:\fgoa\MaaLimbus\config`（`dist/MaaLimbus/config/user-data-root.json` 指过去）。**进行中的周目不是空闲入口**：`reconcile_idle_entry`（`src/maalimbus/run_wiring.py:255`）只允许在刚拍到的帧明确证明是空闲 `MIRROR_ENTRY` 或 `DUNGEON_TEAM` 选人页时退休旧局；当时观察连一帧都没产出，于是整条入口被拒。
+为什么现场是这个状态：只读与放行两类验证脚本（`evidence/runtime/packaged-mirror-20261015-070250`、`-071416`、`-071912`）已经进入一个真实的 Hard 周目，并把游戏留在 `PRE_BATTLE_TEAM`；账本里那条 `active`（id `616264a2…`，team 1，phase `entered`）仍在 app 自己的数据根 `<源码目录>\config`（`dist/MaaLimbus/config/user-data-root.json` 指过去）。**进行中的周目不是空闲入口**：`reconcile_idle_entry`（`src/maalimbus/run_wiring.py:255`）只允许在刚拍到的帧明确证明是空闲 `MIRROR_ENTRY` 或 `DUNGEON_TEAM` 选人页时退休旧局；当时观察连一帧都没产出，于是整条入口被拒。
 
 本节计划：入口预检必须把两种情况分开——「账本有局，且这帧证明游戏已不持有它」照旧退休；「账本有局，但这帧读不出任何页面身份」保留该局，并把读页交给循环自己去做，绝不在读不出的帧上输入。容忍分支只记 `mirror_entry_preparation`（`retired=False` 与观察错误原文），随后与没有旧局时一样继续走 `GlobalSettingsAction.apply` 与 `MirrorLoopAction`；读不出页的帧仍然按未知页面处理，不点、只等。
 
@@ -753,7 +753,7 @@ flowchart TD
 | 账本 `active` 非空，帧证明空闲入口/选人页 | 退休旧局后按设置进镜牢 | `mirror_entry_preparation` 的 `retired=True` 与 disposition |
 | 账本 `active` 非空，帧读不出身份（本节的实机现场） | **保留该局**，继续进循环，由循环重读页面 | `mirror_entry_preparation` 的 `retired=False` 与观察错误原文，且不再出现 `mirror_settings_rejected` |
 
-同样必须记住的第二个事实：app 的真实数据根是 `D:\fgoa\MaaLimbus\config`，不是 `dist/MaaLimbus/config`。写进 `dist` 的设置只会被 GUI 显示，agent 读的是前者；要钉“单队第 2 队 / 本次 3 次 / 步数 2000”这类运行设置，必须写 app 自己的数据根。
+同样必须记住的第二个事实：app 的真实数据根是 `<源码目录>\config`，不是 `dist/MaaLimbus/config`。写进 `dist` 的设置只会被 GUI 显示，agent 读的是前者；要钉“单队第 2 队 / 本次 3 次 / 步数 2000”这类运行设置，必须写 app 自己的数据根。
 
 验收口径：在游戏停在进行中的镜牢页面时按下 GUI Start，必须真的进到循环（app 自己的日志可读），且不得再因为“没有证据”停在 `mirror_settings_rejected`；首帧读不出时循环仍按未知页面诚实停止。
 

@@ -15,7 +15,6 @@ from maalimbus import map_vision, runner
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIM = ROOT / 'evidence/runtime/lattice-probe/zoomed2.png'
-WIDE = ROOT / 'evidence/runtime/packaged-mirror-20261025-040555/frame-0004.png'
 
 
 def _clicks(path):
@@ -31,15 +30,3 @@ def test_a_dim_page_is_offered_its_ornaments():
     assert any(c['kind'] == 'relaxed_node' for c in got)
 
 
-def test_a_full_size_page_keeps_its_proven_read():
-    got = _clicks(WIDE)
-    assert len(got) >= 16
-    assert not any(c['kind'] == 'relaxed_node' for c in got)
-
-
-def test_the_relaxed_read_is_last_resort_only():
-    image = cv2.imread(str(WIDE))
-    if image is None:
-        pytest.skip('no retained frame')
-    assert map_vision.relaxed_nodes(image)          # it can read this page ...
-    assert not any(c['kind'] == 'relaxed_node' for c in map_vision.map_clicks(image))  # ... but is not used

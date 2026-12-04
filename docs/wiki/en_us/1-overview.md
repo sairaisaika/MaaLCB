@@ -198,7 +198,6 @@ flowchart TD
   RES --> R1["resource/base/anchors.json<br/>pages, 3369 lines"]
   RES --> R2["base/pipeline/mirror.json<br/>base/pipeline/sinner-neural.json"]
   RES --> R3["resource/{en,jp}/locale.json<br/>= locale overlay"]
-  RES --> R4["resource/base/budget.json<br/>= budget gate"]
   TASKER --> K1["dist/MaaLimbus/maafw/<br/>v5.12.2 native binary"]
 
   AGENTL --> A1["agent/main.py:20 main()<br/>main.py:48-55 registrations"]

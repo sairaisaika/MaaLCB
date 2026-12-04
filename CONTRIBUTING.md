@@ -46,7 +46,7 @@ py -3.11 -m venv .venv
 ```
 
 - 第一条应以 `ok — 0 problem(s)` 结束。
-- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有七百多个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
+- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有大约五百个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
 - 第三条在新 checkout 上退出码是 2，并列出缺少的素材组。这是预期结果，说明缺素材时会明确报告。
 
 跑测试一律用 `tools/run_tests.py`，它返回 pytest 自己的退出码；不要把 pytest 接到管道后面再判断成败。
@@ -160,7 +160,7 @@ Then three checks:
 ```
 
 - The first should end with `ok — 0 problem(s)`.
-- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, more than seven hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
+- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, about five hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
 - The third exits with 2 on a new checkout and lists the missing asset groups. That is the expected result: missing assets are reported explicitly.
 
 Always run tests through `tools/run_tests.py`, which returns pytest's own exit code.

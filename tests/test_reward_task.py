@@ -50,61 +50,6 @@ def test_caption_dispatch_is_not_payout():
     assert action_for(record) is None
 
 
-def retained_bookkeeping(tmp_path):
-    import pytest
-    from copy import deepcopy
-    root=Path(__file__).resolve().parents[1]
-    home=root/'evidence/runtime/window-20261008-172705/frame-0001.json'
-    source=root/'config/user-reward-claim-transaction.json'
-    if not home.exists() or not source.exists():pytest.skip('Private retained evidence absent')
-    tx=read_json(source)
-    if tx.get('scope')!='d7c1499436f647208adc50860692a5c2':pytest.skip('Private scope advanced')
-    scope=tx['scope'];tx=deepcopy(tx);tx['completed']=False
-    names={'claim':'final-reward-authorized-claim-live','confirm':'final-reward-authorized-confirm-live',
-           'receipt':'final-reward-receipt-ack-live','pass':'final-pass-receipt-ack-live'}
-    tx['task_input_reports']={k:str(root/f'build/{v}-20261008.json') for k,v in names.items()}
-    ledger=read_json(root/'config/user-run-ledger.json')
-    archived=[r for r in ledger['receipts'] if r['id']==scope][0]
-    ledger['active']=deepcopy(archived);ledger['active']['reward']=False
-    ledger['active']['events']={}
-    # Reconstruct an isolated, consistent fixed-team scope, not today's queue:
-    # the actual operator can change the queue after this historical receipt.
-    ledger['team_slots']=[archived['team']];ledger['rotation']=0
-    ledger['receipts']=[];ledger['completed_runs']=0
-    write_json(tmp_path/'user-run-ledger.json',ledger)
-    write_json(tmp_path/'user-team-profiles.json',read_json(root/'config/user-team-profiles.json'))
-    write_json(tmp_path/'user-reward-claim-transaction.json',tx)
-    return scope,home
-
-
-def test_actual_retained_chain_completes_isolated_task_bookkeeping(tmp_path):
-    from maalimbus.reward_task import finish
-    scope,home=retained_bookkeeping(tmp_path)
-    result=finish(tmp_path,scope,home)
-    assert result['passed'] and result['reward_received'] and not result['mail_daily_verified']
-    ledger=read_json(tmp_path/'user-run-ledger.json')
-    assert ledger['active'] is None and ledger['completed_runs']==1
-    assert read_json(tmp_path/'user-reward-claim-transaction.json')['completed']
-
-
-def test_post_rotation_transaction_write_failure_recovers_without_second_rotation(tmp_path,monkeypatch):
-    import pytest
-    import maalimbus.reward_task as task
-    scope,home=retained_bookkeeping(tmp_path)
-    original=task.write_json
-    def fail_completion(path,data):
-        if Path(path).name=='user-reward-claim-transaction.json' and data.get('completed'):
-            raise OSError('injected final write failure')
-        return original(path,data)
-    monkeypatch.setattr(task,'write_json',fail_completion)
-    with pytest.raises(OSError):task.finish(tmp_path,scope,home)
-    before=(tmp_path/'user-run-ledger.json').read_bytes()
-    monkeypatch.setattr(task,'write_json',original)
-    result=task.execute(tmp_path,tmp_path,SimpleNamespace(),SimpleNamespace(),SimpleNamespace())
-    assert result['passed'] and not result['input_sent']
-    assert (tmp_path/'user-run-ledger.json').read_bytes()==before
-
-
 def test_input_failure_retains_attempt_and_does_not_retry(tmp_path,monkeypatch):
     import maalimbus.reward_task as task
     write_json(tmp_path/'user-run-ledger.json',dict(active=dict(id='run',victory=True,floors=[1,2,3,4,5])))

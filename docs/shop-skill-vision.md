@@ -200,7 +200,7 @@ proved notice title, so a localisation cannot turn an unrelated page into a noti
    recognized the shop page. Take the sinner from the returned `SkillOffer`, never from a
    card position.
 2. Pair the offer with `shop_vision.offers(...)`/`currency(...)` for affordability. This
-   module does not decide affordability — `mirror_learning_policy.shop_offer` does.
+   module does not decide affordability — the shop step that calls it does.
 3. On `price is None` or `sinner_known is False`, do not click. Record the reason row.
 4. Open the subpage, then call `read_subpage` with the announced id/name and the
    catalogue's skill set. `complete=True` means the page answered the bounded question;
