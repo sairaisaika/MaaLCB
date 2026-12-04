@@ -4575,6 +4575,7 @@
         }
       ],
       "docs": [
+        "docs/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],
@@ -6552,6 +6553,7 @@
         }
       ],
       "docs": [
+        "docs/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],

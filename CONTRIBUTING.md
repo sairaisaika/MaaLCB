@@ -7,23 +7,68 @@
 
 ## 一、十分钟跑起来
 
-环境与安装命令以 [README](README.md) 为准（Windows 10/11 x64、Python 3.11、虚拟环境、`pip install -c requirements-lock.txt -e ".[dev]"`）。装好之后：
+需要 Windows 10/11 x64、Git 和 Python 3.11（CI 与锁文件使用的版本）。
+
+```powershell
+git clone https://github.com/sairaisaika/MaaLCB.git
+```
+
+```powershell
+cd MaaLCB
+```
+
+```powershell
+py -3.11 -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install -c requirements-lock.txt -e ".[dev]"
+```
+
+先跑一小组，几秒钟，确认环境没问题：
 
 ```powershell
 .venv\Scripts\python tools/run_tests.py -q tests/test_global_settings.py
+```
+
+再做三项检查：
+
+```powershell
+.venv\Scripts\python tools/check_wiki.py
 ```
 
 ```powershell
 .venv\Scripts\python tools/run_tests.py -q
 ```
 
-第一条几秒钟跑完，用来确认环境没问题。第二条是全量，约 9 分钟。没有本机游戏素材和运行证据时，会有七百多个测试带着原因跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/local-assets.md)）。
+```powershell
+.venv\Scripts\python tools/check_local_assets.py
+```
+
+- 第一条应以 `ok — 0 problem(s)` 结束。
+- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有七百多个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
+- 第三条在新 checkout 上退出码是 2，并列出缺少的素材组。这是预期结果，说明缺素材时会明确报告。
+
 跑测试一律用 `tools/run_tests.py`，它返回 pytest 自己的退出码；不要把 pytest 接到管道后面再判断成败。
 
 两点容易踩的坑：
 
 - 本机正在用安装版跑任务时，一批测试会以 `another_controller_owns_game` 失败（它们和真实任务抢同一把控制器锁）。等任务停了再跑全量。
 - 提交前跑 `python tools/check_public_tree.py`。它拒绝本机路径、账号与设备标识、游戏素材和二进制。测试里需要「一个本机路径」当样例时写成 `Z:/someone/...`，不要写成真实用户目录的形状。
+
+按问题找代码：
+
+```powershell
+.venv\Scripts\python tools/wiki_route.py "商店购买 收据"
+```
+
+构建 Python 源码包和 wheel：
+
+```powershell
+.venv\Scripts\python -m build --outdir build/python-package
+```
+
+Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 MXU 与 MaaFramework 归档组装，工具按 [Windows 开发包](docs/windows-package.md)里登记的哈希核对输入，不联网下载；发行包只取已提交的文件，带着游戏素材就拒绝导出。
 
 ## 二、东西在哪
 
@@ -76,22 +121,68 @@ This page is for someone opening the repository for the first time. It covers ho
 
 ## 1. Running in ten minutes
 
-Follow the [README](README_en.md) for the environment (Windows 10/11 x64, Python 3.11, a virtual environment, `pip install -c requirements-lock.txt -e ".[dev]"`). Then:
+You need Windows 10/11 x64, Git and Python 3.11 (the version CI and the lock file use).
+
+```powershell
+git clone https://github.com/sairaisaika/MaaLCB.git
+```
+
+```powershell
+cd MaaLCB
+```
+
+```powershell
+py -3.11 -m venv .venv
+```
+
+```powershell
+.venv\Scripts\python -m pip install -c requirements-lock.txt -e ".[dev]"
+```
+
+A small group first, a few seconds, to see that the environment works:
 
 ```powershell
 .venv\Scripts\python tools/run_tests.py -q tests/test_global_settings.py
+```
+
+Then three checks:
+
+```powershell
+.venv\Scripts\python tools/check_wiki.py
 ```
 
 ```powershell
 .venv\Scripts\python tools/run_tests.py -q
 ```
 
-The first takes seconds and tells you the environment works. The second is the whole suite, about 9 minutes. Without local game assets and run evidence, more than seven hundred tests skip with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/local-assets.md)). Always run tests through `tools/run_tests.py`, which returns pytest's own exit code.
+```powershell
+.venv\Scripts\python tools/check_local_assets.py
+```
+
+- The first should end with `ok — 0 problem(s)`.
+- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, more than seven hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
+- The third exits with 2 on a new checkout and lists the missing asset groups. That is the expected result: missing assets are reported explicitly.
+
+Always run tests through `tools/run_tests.py`, which returns pytest's own exit code.
 
 Two things to know:
 
 - While the installed app is running a task on the same machine, a group of tests fails with `another_controller_owns_game`: they compete with the real task for one controller lock. Run the full suite when no task is running.
 - Run `python tools/check_public_tree.py` before committing. It rejects local paths, account and device identifiers, game assets and binaries. When a test needs "some local path" as sample data, write `Z:/someone/...`, not the shape of a real user folder.
+
+Find code by question:
+
+```powershell
+.venv\Scripts\python tools/wiki_route.py "shop purchase receipt"
+```
+
+Build the Python source package and wheel:
+
+```powershell
+.venv\Scripts\python -m build --outdir build/python-package
+```
+
+The Windows desktop application is assembled by `tools/build_windows_package.py` from MXU and MaaFramework archives you download yourself; the tool checks its inputs against the hashes recorded in [Windows package](docs/windows-package.md) and downloads nothing. A release package takes committed files only and refuses to export when game assets are present.
 
 ## 2. Where things live
 
