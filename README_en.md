@@ -80,7 +80,7 @@ MaaLimbus automates Limbus Company by reading the screen. Today it targets the M
 - 📝 **A log you can read**: every step names the page it recognised and what it did; a stop states its reason.
 - 📊 **Run data**: one row per finished task (time per floor, waits and re-reads, stop reason); `tools/run_report.py --history` turns the rows into a trend, with no account or local path in them.
 - 📅 **Small dailies**: the EXP and Thread Luxcavation stages (one clear each at the highest level with a saved team; a stage already cleared today ends at once), Enkephalin into modules, claim rewards (Pass Missions and the Battle Pass) and collect mail, each its own entry in the task list. All of them except mail have run live from a schedule; the mailbox was empty every time, so "collect mail" has only been seen opening and closing it and still carries its "trial" label. A mission list longer than five rows is dragged up and claimed again (not met live yet).
-- 🔋 **Stamina watch**: a second loop, apart from the daily list. It works out when Enkephalin is next nearly full, goes online at that time, converts it into modules and sets its own next time; with another list running or another app in front on the emulator it touches nothing. Setup is described under "Stamina watch" below.
+- 🔋 **Stamina watch**: an alarm clock that goes online when Enkephalin is nearly full, converts it into modules and sets its next time; it does nothing else. Set it up once, see "Stamina watch" below.
 - 🩹 **Finds its way back**: a daily that starts on a page it does not know (an unfinished Mirror run, a notice over the main screen) restarts the game once and goes on; a notice of server maintenance or of a required client update ends the task with the game's own line and nothing pressed.
 - 🧹 **Tidies its own screenshots**: frames of waiting pages (loaders, battle animations) are reclaimed while the task runs, and old frames are tidied again when a Mirror run ends. Everything is moved to an archive beside the installation with a record per frame, never deleted directly; the archive is trimmed by the days and size set in Settings. During battle animations the program looks without storing. Run logs older than 14 days move to the archive too; two switches under Settings → Storage make both tidy more often.
 - 🚧 **In development**: the Japanese client and Windows-client input are not accepted yet (labelled "experimental" and "not accepted yet"). "Skip battle" and several clears a day for the Luxcavation stages are not done; the Mirror task does not check before a run whether the modules cover its claim (when they do not, the game refuses, the program cancels and says so, and the rewards wait for the next start). In-app updates have no real function yet; their entry was taken out of the interface.
@@ -120,23 +120,33 @@ If other scripts use the same emulator, keep their times apart: at the scheduled
 
 ### 🔋 Stamina watch (go online when Enkephalin is nearly full)
 
-Enkephalin comes back at one point every six minutes and fills in under fifteen hours, so one exchange a day overflows. The stamina watch is a second loop, apart from the daily list:
+**In one sentence:** it is an alarm clock. It works out when Enkephalin will be nearly full, goes online at that time, converts it into modules and sets its own next alarm.
 
-1. Add a new instance (tab) in the client, connected to the same emulator.
-2. In that instance tick only "launch emulator" and "Stamina watch".
-3. Give that instance one schedule policy **with "stamina" (or "体力") in its name**, any time, and enable it.
-4. Leave the client open. From then on every reading of the Enkephalin (the watch's own, or the daily list's "Enkephalin into modules") moves that policy to the time the bar is next worth converting: with a limit of 147 that is the moment it reaches 140 (seven modules), 42 minutes before it would overflow.
+**Why:** Enkephalin comes back at one point every six minutes and fills up in under fifteen hours; whatever comes back after that is lost. The daily list converts once a day, which is not enough.
 
-At that time the watch looks at the emulator before it touches anything:
+**Set it up once, in three steps:**
 
-| What it finds | What the watch does |
+1. Open a new instance in the client (one more tab), connected to the same emulator.
+2. In that instance tick only "launch emulator" and "Stamina watch", nothing else.
+3. Give it one schedule **whose name contains "stamina"** (or "体力"), for example "Stamina watch", any time, and switch it on.
+
+After that there is nothing to do: each time it converts, the program moves that schedule to the next time the bar is nearly full. With a limit of 147 that is the moment it reaches 140 (seven modules), 42 minutes before it would be full.
+
+**When the time comes it looks first, then acts:**
+
+| What it sees | What it does |
 | --- | --- |
-| Another task list is running (a Mirror run, say) | Nothing; it comes back in half an hour |
-| Another app is in front on the emulator | Nothing; it comes back in half an hour |
-| Limbus is already open | Converts only, and leaves the game open |
-| The emulator shows its launcher (or was just started by "launch emulator") | Starts the game → converts → closes the game; with "close the emulator afterwards" on, the emulator too |
+| The game is already open (you may be playing) | Converts only; leaves the game open |
+| The emulator shows its home screen (or "launch emulator" just started it) | Starts the game → converts → closes the game; with "close the emulator afterwards" on, the emulator too |
+| Another task list is running (a Mirror run, say) | Touches nothing; comes back in half an hour |
+| Another app is open on the emulator | Touches nothing; comes back in half an hour |
 
-The program only changes that policy's time: it creates no policy, enables none and never touches a policy without the word in its name. To stop the loop, switch that policy off. During the hours of a Mirror task the watch only postpones, so some Enkephalin may overflow.
+**Good to know:**
+
+- It only converts Enkephalin. The EXP and Thread stages, the Mirror, rewards and mail are the daily list's work; the two run separately.
+- The daily list's "Enkephalin into modules" also moves the watch's time when it converts, and the watch keeps a few minutes away from the daily list's own time, so the two never fight over the game.
+- The schedule is run by the client, so **keep the client open**. If the daily list ends with "end process", the client closes when it is done and the watch stops until you open the client again.
+- If a time could not be moved once, no harm done: the schedule repeats every day, so it comes back at the same time the next day at the latest.
 
 ## 📦 What this repository has and does not have
 
