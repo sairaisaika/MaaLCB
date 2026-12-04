@@ -84,9 +84,9 @@ python tools/import_lix_assets.py
 
 | 图 | 在哪个页面裁 | 用存下来的真实画面核对过吗 |
 | --- | --- | --- |
-| 领奖费用图标和减号（4 张） | 镜牢领奖框，费用一位数和两位数各一套 | 13 张领奖框全部裁对；全新安装演练里同一帧读出的费用与原记录一致 |
-| 事件判定概率字样（4 张） | 事件判定页，按字样颜色分档 | 12 张判定页上裁出的字样与同名手裁图相似度 0.80–0.95 |
-| 主题包卡片顶上的夹子（1 张） | 主题包选择页，卡片停稳之后 | 19 张主题包页上读出的卡片与手裁图完全相同 |
+| 领奖费用图标和减号（4 张） | 镜牢领奖框，费用一位数和两位数各一套 | 13 张领奖框全部裁对；全新安装演练里同一帧读出的费用与原记录一致；一位数那套 2026-12-03 实机裁过并读对报价 |
+| 事件判定概率字样（4 张） | 事件判定页，按字样颜色分档 | 12 张判定页上裁出的字样与同名手裁图相似度 0.80–0.95；2026-12-03 实机四张都裁过（0.81–0.97） |
+| 主题包卡片顶上的夹子（1 张） | 主题包选择页，卡片停稳之后 | 19 张主题包页上读出的卡片与手裁图完全相同；2026-12-03 实机裁过（0.924） |
 | 星光确认框的「已勾选」（1 张） | 星光加护确认框，转换框被勾上时 | 实机裁过（2026-12-03）：游戏重画过这个框，和旧手裁图不像，但读勾选状态正确 |
 | 人格列表的两个筛选框（2 张） | 人格列表，「只看已有」勾上而「全部」没勾时 | 没有存下来的画面，未核对 |
 | 教学卡片的返回箭头和翻页箭头（2 张） | 教学卡片 | 实机裁过（2026-12-03）：与手裁图一致（1.000） |
@@ -235,9 +235,9 @@ that is already there is never replaced, so one you cut by hand always stands.
 
 | Picture | Cut on | Checked against stored real frames? |
 | --- | --- | --- |
-| reward cost icon and minus sign (4) | the Mirror reward dialog, one set for a one-digit cost and one for two digits | cut right on 13 of 13 dialogs; in a fresh-installation rehearsal the cost read on that same frame equals the stored reading |
-| event odds captions (4) | the event check page, tier told by the caption's colour | captions cut on 12 check pages are 0.80–0.95 alike to the hand-cut picture of the same name |
-| the clip on top of a theme card (1) | the theme pack page, once the cards have settled | the cards read on 19 theme pages are the same as with the hand-cut picture |
+| reward cost icon and minus sign (4) | the Mirror reward dialog, one set for a one-digit cost and one for two digits | cut right on 13 of 13 dialogs; in a fresh-installation rehearsal the cost read on that same frame equals the stored reading; the one-digit set was cut in the live game on 2026-12-03 and read the offer right |
+| event odds captions (4) | the event check page, tier told by the caption's colour | captions cut on 12 check pages are 0.80–0.95 alike to the hand-cut picture of the same name; all four cut in the live game on 2026-12-03 (0.81–0.97) |
+| the clip on top of a theme card (1) | the theme pack page, once the cards have settled | the cards read on 19 theme pages are the same as with the hand-cut picture; cut in the live game on 2026-12-03 (0.924) |
 | the ticked conversion box (1) | the grace confirmation, when the box is ticked | cut in the live game (2026-12-03): the game redrew the box, so it is unlike the old hand-cut picture, and the state is read right with it |
 | the two inventory filter boxes (2) | the identity inventory with "owned" ticked and "all" not | no stored frame: not checked |
 | the tutorial card's back arrow and page arrow (2) | tutorial card | cut in the live game (2026-12-03): the same as the hand-cut pictures (1.000) |
