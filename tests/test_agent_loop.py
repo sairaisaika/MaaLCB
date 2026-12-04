@@ -156,6 +156,49 @@ def read_result(directory):
     return json.loads((Path(directory) / 'agent-result.json').read_text(encoding='utf-8'))
 
 
+def test_too_few_modules_for_the_payout_ends_the_task_without_failing_the_list(tmp_path, monkeypatch):
+    import recognition
+    endings = iter([dict(passed=False, reason='not_enough_enkephalin_modules_for_the_payout'),
+                    dict(passed=False, reason='page_unreadable_after_waiting'),
+                    dict(passed=True, reason='run_count_reached')])
+
+    class Loop:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def run(self, **kwargs):
+            return dict(next(endings), steps=[], clicks_sent=0)
+
+        def summary(self):
+            return {}
+
+        def __getattr__(self, name):
+            # The action also configures the runner before it runs; none of that matters here.
+            return lambda *args, **kwargs: None
+
+    monkeypatch.setattr(runner, 'MirrorRunner', Loop)
+    monkeypatch.setenv('MAALIMBUS_DATA_PATH', str(tmp_path / 'private'))
+
+    def run_loop(place, params, frames=()):
+        # No page is read: the loop is a stand-in, so no archived frame is reached.
+        directory = place / 'run'
+        context = FakeContext(directory, controller=FakeController(), frames=frames)
+        argv = SimpleNamespace(custom_action_param=json.dumps(dict(params, directory=str(directory))),
+                               node_name='MirrorLoop')
+        returned = MirrorLoopAction(LimbusRecognition('en', Journal(directory))).run(context, argv)
+        return SimpleNamespace(directory=directory, returned=returned)
+
+    short = run_loop(tmp_path / 'a', dict(steps=1, run_store='', interval=0), frames=())
+    assert short.returned is True and read_result(short.directory)['passed'] is False
+    events = [json.loads(line)['event'] for line in (short.directory / 'events.jsonl').read_text(encoding='utf-8').splitlines()]
+    assert 'mirror_task_ended_normally' in events
+    other = run_loop(tmp_path / 'b', dict(steps=1, run_store='', interval=0), frames=())
+    assert other.returned is False
+    cleared = run_loop(tmp_path / 'c', dict(steps=1, run_store='', interval=0), frames=())
+    assert cleared.returned is True
+    assert recognition.ends_the_task(dict(passed=False, reason='mirror_loop_failed')) is False
+
+
 def test_the_node_defaults_to_a_whole_run():
     settings, ignored = loop_parameters({})
     assert settings.steps == 400

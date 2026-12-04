@@ -1723,6 +1723,20 @@ class GlobalSettingsAction(CustomAction):
         return True
 
 
+#: How a Mirror task may end without failing its list. "Not enough modules for the
+#: payout": the run is cleared, the game charged nothing, the reward waits for a later
+#: claim and the notice is put away. Counted as a failure until 2026-12-03, it made the
+#: setting "after a task fails: stop" skip closing the game and the emulator, though
+#: nothing was left on screen to look at (live pi-20261203-220533: cleared, 5 modules
+#: asked, too few on hand). Every other ending that does not pass still fails the task.
+ENDS_NORMALLY = frozenset(['not_enough_enkephalin_modules_for_the_payout'])
+
+
+def ends_the_task(result):
+    """Whether the task list may go on after this Mirror result."""
+    return bool(result.get('passed')) or result.get('reason') in ENDS_NORMALLY
+
+
 class MirrorLoopAction(CustomAction):
     """Drive a whole Mirror Dungeon run from inside the task the agent already owns.
 
@@ -1879,7 +1893,12 @@ class MirrorLoopAction(CustomAction):
                        steps=len(result.get('steps') or []),
                        clicks_sent=result.get('clicks_sent', 0),
                        passed=result.get('passed'), directory=str(directory))
-        return bool(result.get('passed'))
+        if not result.get('passed') and ends_the_task(result):
+            journal.record('mirror_task_ended_normally', reason=result.get('reason'))
+            try:print('MaaLimbus 模块不够领奖：这一局已经通关，游戏没有扣任何东西，奖励留着下次领。'
+                      '按正常结束处理，后面的任务照常进行。',flush=True)
+            except (OSError,UnicodeError):pass
+        return ends_the_task(result)
 
 
 def _mirror_preflight_stop_detail(config, active):

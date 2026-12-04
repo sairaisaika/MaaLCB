@@ -120,7 +120,7 @@
   "mirror_defeat_accept_on": "End the run",
   "mirror_defeat_accept_off": "Stop and wait for me",
   "mirror_reward_claim": "Claim rewards after a clear",
-  "mirror_reward_claim_description": "Whether the rewards are claimed and the lobby reached after five floors are cleared. A run's rewards cost 5 modules; with weekly bonuses switched on in the game it is 6 or 18. The program never changes that switch and never clicks \"Give Up Rewards\". When the offer cannot be read it stops on the reward page and clicks nothing.",
+  "mirror_reward_claim_description": "Whether the rewards are claimed and the lobby reached after five floors are cleared. A run's rewards cost 5 modules; with weekly bonuses switched on in the game it is 6 or 18. The program never changes that switch and never clicks \"Give Up Rewards\". When the offer cannot be read it stops on the reward page and clicks nothing. When there are too few modules, the game charges nothing: the program cancels, the rewards wait for a later claim, and the run counts as a normal end, so the tasks after it (such as closing the game and the emulator) still run.",
   "mirror_reward_claim_on": "Claim",
   "mirror_reward_claim_off": "Do not claim (stop on the reward page)",
   "mirror_reward_claim_lost": "A run that ended before the dungeon was cleared (lost)",
