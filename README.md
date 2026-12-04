@@ -21,7 +21,7 @@ _✨ MAA 边狱公司小助手 ✨_
 
 Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU)
 
-开发中，目前只有预发布版。
+开发中。第一个阶段性正式版是 [v0.2.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.2.0)。
 
 [简体中文](README.md) | [English](README_en.md) | [工程 Wiki](docs/wiki/README.md) | [实机验收记录](docs/acceptance.md)
 
@@ -93,7 +93,7 @@ MaaLimbus 是基于图像识别的 Limbus Company（边狱公司）自动化工�
 
 ## 🍽️ 食用指南
 
-1. 下载[预发布版](https://github.com/sairaisaika/MaaLCB/releases)的桌面包，或按下面「开发者指南」自己构建。预发布包没有签名，Windows 可能弹出安全提示；用包里的 `SHA256SUMS` 核对下载。
+1. 下载[最新版](https://github.com/sairaisaika/MaaLCB/releases/latest)的桌面包 `MaaLimbus-win-x64-v…zip`，或按下面「开发者指南」自己构建。程序没有签名，Windows 可能弹出安全提示；用同一页的 `SHA256SUMS` 核对下载。
 2. 准备识别图：在任务列表里勾「准备识别图（第一次用先跑这个）」点开始，程序会把 360 张里的 341 张取好并逐张校验，不到一分钟。剩下 19 张小图（返回箭头、勾选框、费用图标这类）不用你准备：程序第一次在游戏里遇到对应页面时，会从你自己的游戏画面里裁好存下，细节见[本地游戏素材](docs/local-assets.md)。只用体力兑换、领取奖励、领取邮件、体力看守的话，这一步可以跳过。
 3. 打开 `MaaLimbus.exe`，在 MuMu 里打开 Limbus Company，在连接设置里选择对应设备和游戏语言。
 4. 添加并勾选「自动镜牢」，核对队伍、轮换和「通关后领取奖励」，点「开始任务」。
@@ -138,7 +138,7 @@ MaaLimbus 是基于图像识别的 Limbus Company（边狱公司）自动化工�
 | 有 | 没有 |
 | --- | --- |
 | 源码、Pipeline、语言资源、设计文档与中英文 Wiki | 游戏素材：图标、识别模板和游戏截图一张都不带 |
-| OCR 模型（MaaCommonAssets，MIT；PaddleOCR，Apache-2.0） | 正式版桌面包：目前只有预发布版 |
+| OCR 模型（MaaCommonAssets，MIT；PaddleOCR，Apache-2.0） | 代码签名：桌面包没有签名 |
 | 只用合成素材的公开测试、[示例配置](docs/examples/config/README.md)、依赖锁文件 | 任何人的账号配置、运行截图和运行记录 |
 
 ## 🛠️ 开发者指南

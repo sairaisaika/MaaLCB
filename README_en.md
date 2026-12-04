@@ -21,7 +21,7 @@ _✨ MAA assistant for Limbus Company ✨_
 
 Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https://github.com/MistEO/MXU)
 
-In development; pre-releases only.
+In development. The first stage release is [v0.2.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.2.0).
 
 [简体中文](README.md) | [English](README_en.md) | [Engineering wiki](docs/wiki/README.md) | [Live acceptance records](docs/acceptance.md)
 
@@ -98,7 +98,7 @@ Stated plainly, so you can decide whether to use it now:
 
 ## 🍽️ Getting started
 
-1. Download the desktop package of a [pre-release](https://github.com/sairaisaika/MaaLCB/releases), or build it yourself as in the developer guide below. Pre-release packages are unsigned, so Windows may show a security prompt; check the download with the package's `SHA256SUMS`.
+1. Download the desktop package `MaaLimbus-win-x64-v…zip` of the [latest release](https://github.com/sairaisaika/MaaLCB/releases/latest), or build it yourself as in the developer guide below. The program is unsigned, so Windows may show a security prompt; check the download against the `SHA256SUMS` on the same page.
 2. Prepare the recognition pictures: tick "Prepare recognition pictures (run this first)" in the task list and press Start; the program fetches and checks 341 of the 360 in under a minute. The other 19 small pictures (back arrows, tick boxes, the cost icon and the like) need nothing from you: the first time the program meets the page one is on, it cuts it from your own game and keeps it; details in [local game assets](docs/local-assets.md). If you only use the module exchange, claim rewards, collect mail and the stamina watch, you can skip this step.
 3. Open `MaaLimbus.exe`, open Limbus Company in MuMu, and choose the device and game language in the connection settings.
 4. Add and tick the Mirror task, check the team, the rotation and "Claim rewards after a clear", and press Start.
@@ -143,7 +143,7 @@ The program only changes that policy's time: it creates no policy, enables none 
 | Has | Does not have |
 | --- | --- |
 | Source, Pipeline, language resources, design documents and a bilingual Wiki | Game assets: no icon, recognition template or game screenshot |
-| OCR models (MaaCommonAssets, MIT; PaddleOCR, Apache-2.0) | A stable desktop release: pre-releases only |
+| OCR models (MaaCommonAssets, MIT; PaddleOCR, Apache-2.0) | Code signing: the desktop package is unsigned |
 | Public tests on synthetic material, an [example configuration](docs/examples/config/README.md), a dependency lock file | Anyone's account configuration, run screenshots or run records |
 
 ## 🛠️ Developer guide
