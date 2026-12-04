@@ -10,7 +10,7 @@ task that runs.
 The server day is not the calendar day. The defaults below (a day that turns at 06:00
 Korea time, a week that starts on Thursday) are the commonly stated reset times and
 have **not** been measured against the game by this project; the game's own notice page
-stays the authority (see AGENTS.md, "game time and content windows"). Both are
+stays the authority, and a task reads the clock and the game's page before it runs. Both are
 parameters so a measured value can replace them without touching the arithmetic.
 """
 from __future__ import annotations

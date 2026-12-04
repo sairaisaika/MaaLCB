@@ -180,10 +180,6 @@
         {
           "path": "tools/wiki_route.py",
           "needle": "if __name__=='__main__':"
-        },
-        {
-          "path": "AGENTS.md",
-          "needle": "### Project Wiki"
         }
       ],
       "docs": [
@@ -258,10 +254,6 @@
         {
           "path": "src/maalimbus/native_evidence.py",
           "symbol": "bound_frame"
-        },
-        {
-          "path": "AGENTS.md",
-          "needle": "安装版实际通过卡点后，按"
         }
       ],
       "docs": [
@@ -1933,7 +1925,8 @@
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_update_channels.py tests/test_startup_update.py"
-      ]
+      ],
+      "boundary": "Unit tests cover choosing a release by channel (a pre-release is not offered on the stable channel) and the one check per task list; the in-app update entry is out of the interface and no update has been applied on a live installation. A check reads GitHub Releases and changes nothing by itself."
     },
     {
       "id": "map-party-target-scales",

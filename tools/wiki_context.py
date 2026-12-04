@@ -59,7 +59,7 @@ def native_context(root,query,files):
         omitted=[dict(path=r['docs'][0].removeprefix('docs/wiki/').partition('#')[0],
                       title=r['id']) for r in matched[2:] if r.get('docs')],
         placementIssues=[],
-        workflow=dict(status='project_policy',authority=['AGENTS.md','docs/wiki/zh_cn/8-agent-rules.md'],
+        workflow=dict(status='project_policy',authority=['CONTRIBUTING.md','docs/wiki/zh_cn/8-agent-rules.md'],
             execution='maintenance -> tests -> build -> live, serialized; readonly analysis may continue',
             acceptance='Historical results are feasibility evidence. Frozen login-to-current-Mirror receipt chain is still required.',
             limits='Hook delivery, structural checks and local tests do not certify business completion.'),

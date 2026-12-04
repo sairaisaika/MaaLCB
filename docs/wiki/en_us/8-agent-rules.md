@@ -4,6 +4,8 @@
 
 This chapter is about **what you must follow while working in this repository**, not about product behaviour. Its source files are `AGENTS.md` and the four rule documents under `docs/agents/`; this chapter reads them as one continuous line, but it does **not** replace them — `AGENTS.md` remains the entry point and those four files remain the operational source (`AGENTS.md:4`: `This file is the entry point for agents working in this repo.`).
 
+> **2026-12-04:** the maintainer deleted `AGENTS.md` from the public repository. What follows describes it as it was before, kept as a record; the starting point for newcomers in the public repository is [`CONTRIBUTING.md`](../../../CONTRIBUTING.md), which now holds the rule "run tests through `tools/run_tests.py` and trust only its own exit code".
+
 ## 8.1 Where the rules layer sits among the documents
 
 This repository carries four kinds of prose, each with its own job and none replacing another: the **sources of truth** (`PROJECT.md` for progress and the development contract, `docs/design.md` for design constraints, `docs/acceptance.md` for the acceptance standard; `AGENTS.md:8-10` lists all three as required reading before touching code), the **narrative layer** (this wiki; `AGENTS.md:11` says outright that it does not replace those three), the **collaboration rules layer** (`AGENTS.md` plus the four files under `docs/agents/`, covering how to file tickets, how to label them, how to choose words, how to sediment conclusions), and the **out-of-repo conclusion store** (agentmemory, retrievable across sessions, see 8.5).

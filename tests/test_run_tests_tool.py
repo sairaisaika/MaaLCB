@@ -28,7 +28,8 @@ def test_regression_children_do_not_regenerate_workspace_bytecode(monkeypatch):
     assert seen[0]['env']['PYTHONDONTWRITEBYTECODE']=='1'
 
 
-def test_the_rule_is_written_down_where_agents_read_it():
-    text = (Path(__file__).resolve().parent.parent / 'AGENTS.md').read_text(encoding='utf-8')
+def test_the_rule_is_written_down_where_contributors_read_it():
+    # AGENTS.md left the public repository on 2026-12-04; the rule lives in the contributor guide.
+    text = (Path(__file__).resolve().parent.parent / 'CONTRIBUTING.md').read_text(encoding='utf-8')
     assert 'tools/run_tests.py' in text
     assert '退出码' in text

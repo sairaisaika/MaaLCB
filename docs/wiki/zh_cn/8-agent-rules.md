@@ -4,6 +4,8 @@
 
 本章讲的是**「在这个仓库里干活时要遵守什么」**，不是产品行为。它的原始文件是 `AGENTS.md` 与 `docs/agents/` 下的四份规则文档；本章把它们讲成一条可读的线，但**不替代它们**——`AGENTS.md` 仍然是入口，四份规则文件仍然是操作源（`AGENTS.md:4` 写着 `This file is the entry point for agents working in this repo.`）。
 
+> **2026-12-04：** 维护者把 `AGENTS.md` 从公开仓库删除了。本章下文描述的是删除之前的样子，留作记录；公开仓库里给新人的上手入口是 [`CONTRIBUTING.md`](../../../CONTRIBUTING.md)，「测试一律用 `tools/run_tests.py`、只认它自己的退出码」这条规则现在写在那里。
+
 ## 8.1 规则层在文档体系里的位置
 
 这个仓库有四种文字，各有各的职责，互相不替代：**事实源**（`PROJECT.md` 的进度与 development contract、`docs/design.md` 的设计约束、`docs/acceptance.md` 的验收口径；`AGENTS.md:8-10` 把这三份列为改代码前的必读）、**叙述层**（本 wiki；`AGENTS.md:11` 明确写它不替代上面三个事实源）、**协作规则层**（`AGENTS.md` 与 `docs/agents/` 下四份，讲怎么建票、怎么打标签、怎么用词、怎么沉淀结论）、**仓库外结论库**（agentmemory，跨会话可检索，见 8.5）。

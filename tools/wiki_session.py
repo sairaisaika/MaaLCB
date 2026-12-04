@@ -26,7 +26,7 @@ def prepare(root,*,version,query,files,task_id,outcome,acceptance,capabilities):
     spec=importlib.util.spec_from_file_location('maalimbus_selected_wiki_workflow',lifecycle.with_name('workflow.py'))
     workflow=importlib.util.module_from_spec(spec);spec.loader.exec_module(workflow)
     runtime=['tools/wiki_context.py','tools/wiki_router.py','tools/wiki_hook.py',
-             'tools/wiki_session.py','.codex/hooks.json','docs/wiki/routes.json','AGENTS.md']
+             'tools/wiki_session.py','.codex/hooks.json','docs/wiki/routes.json']
     context=workflow.capture(root,query,files,[sys.executable,str(root/'tools/wiki_context.py')],
                              runtime,allow_execution=True)
     packet=workflow.start(context,task_id,'codex',outcome,files,acceptance,capabilities)
