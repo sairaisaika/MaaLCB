@@ -71,6 +71,30 @@ def _scale(box, size):
     return [round(box[0] * sx), round(box[1] * sy), round(box[2] * sx), round(box[3] * sy)]
 
 
+TITLE_BAND = (.38, .09, .62, .19)
+
+
+def _title(records, size):
+    """The panel's title, read whole or in its two words.
+
+    The full-frame read usually returns "Fuse E.G.O Gift" as one line, but not always:
+    live pi-20261203-211049 frame-0341 (the client updated that day) read "Fuse" at
+    (784,133,134,49) and "E.G.O Gift" at (894,133,242,47) after a tapped gift's
+    description opened. With only the whole line accepted the panel was no page, the
+    loop waited for a change that never came and the run stopped on floor 5. The two
+    words count when they sit on one row of the title band, "Fuse" first.
+    """
+    if find(records, TITLE, TITLE_BAND, size, .85):
+        return True
+    first = find(records, r'^Fuse$', TITLE_BAND, size, .85)
+    second = find(records, r'^E\.?G\.?O\s*Gift$', TITLE_BAND, size, .85)
+    if len(first) != 1 or len(second) != 1:
+        return False
+    a, b = first[0].box, second[0].box
+    same_row = abs((a[1] + a[3] / 2) - (b[1] + b[3] / 2)) <= max(a[3], b[3]) / 2
+    return same_row and a[0] + a[2] <= b[0] + b[2] / 2 and b[0] - (a[0] + a[2]) <= size[0] * .03
+
+
 def page(records, size):
     """Which fusion page this is, or ``None``."""
     if (find(records, KEYWORD_TITLE, (.30, .08, .70, .18), size, .85)
@@ -81,7 +105,7 @@ def page(records, size):
             and len(find(records, CONFIRM, (.57, .76, .69, .86), size, .85)) == 1
             and find(records, r'Cancel$', (.33, .76, .45, .86), size, .8)):
         return 'FUSION_CONFIRM'
-    if (find(records, TITLE, (.38, .09, .62, .19), size, .85)
+    if (_title(records, size)
             and find(records, r'^Wishmaking$', (.22, .66, .35, .74), size, .85)
             and find(records, r'Close$', (.33, .76, .45, .86), size, .8)):
         # A tapped gift's description hangs over the list until the next touch, and a
