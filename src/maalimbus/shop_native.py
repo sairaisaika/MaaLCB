@@ -4,6 +4,13 @@ from maa.pipeline import JRecognitionType,JOCR
 from .vision import Text,find
 
 
+#: The skill chooser's coin balance (1920x1080 frame): where the reader looks for it
+#: (shop_skill_vision.read_replacement_modal) and the two crops read again. Measured on
+#: live pi-20261205-031703 frame-0884, where "1875" sat at (1512, 176, 98, 62).
+BALANCE_REGION = (.76, .15, .87, .23)
+BALANCE_CROPS = ((1496, 170, 130, 74), (1504, 176, 116, 62))
+
+
 def repair_replacement_evidence(native, image, records):
     """Read missing price and skill badges twice on the measured chooser."""
     from .native_gestures import frame_coordinates
@@ -50,6 +57,12 @@ def repair_replacement_evidence(native, image, records):
             references = [tuple(round(1.5 * value) for value in (x + 326 * column, y, width, 27))
                           for x, width in ((361, 72), (364, 66))]
             recover('shop_skill_replacement_tier', TIER_PATTERN, references)
+    if modal.balance is None and not find(records, PRICE_PATTERN.pattern, BALANCE_REGION, size, DEFAULT_THRESHOLD):
+        # The coin balance at the top right is what proves nothing was spent when the
+        # chooser opened. Live pi-20261205-031703 frame-0884 read "1875" there at 0.883,
+        # under the 0.9 gate, so the chooser counted as unproven and a Mirror run on
+        # floor 5 stopped in the shop. Two narrow crops must read the same digits.
+        recover('shop_skill_replacement_balance', PRICE_PATTERN, BALANCE_CROPS)
     return result, proof
 
 

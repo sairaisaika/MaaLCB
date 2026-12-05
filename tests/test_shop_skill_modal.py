@@ -142,6 +142,26 @@ def tier_rows():
             for y, tier in zip((239, 383), tiers)]
 
 
+@pytest.mark.parametrize('second_read, balance', [('2283', 2283), ('2288', None)])
+def test_an_unsure_balance_is_read_again_and_both_crops_must_agree(modal_rows, second_read, balance):
+    # Live pi-20261205-031703 frame-0884: the balance read at 0.883, under the gate, and the
+    # chooser could not prove that nothing was spent. Every price and tier is in place here,
+    # so the only native reads are the two balance crops.
+    rows = [Text(row.text, row.box, .88) if row.text == '2283' else row for row in modal_rows]
+    rows += [Text('45', (440, 205, 20, 20), 1)] + tier_rows()
+    assert read_replacement_modal(rows, (1280, 720)).balance is None
+    answers = iter(['2283', second_read])
+    asked = []
+
+    def native(_kind, params, _image):
+        asked.append(params.roi)
+        return SimpleNamespace(hit=True, filtered_results=[SimpleNamespace(text=next(answers), score=.99)])
+
+    repaired, proof = repair_replacement_evidence(native, np.zeros((720, 1280, 3), dtype=np.uint8), rows)
+    assert [row['purpose'] for row in proof] == ['shop_skill_replacement_balance'] * 2 and len(asked) == 2
+    assert read_replacement_modal(repaired, (1280, 720)).balance == balance
+
+
 def test_layout_does_not_override_a_conflicting_printed_tier(modal_rows):
     badges = tier_rows()
     badges[2] = Text('SKILL 1', badges[2].box, .99)
