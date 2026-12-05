@@ -389,6 +389,9 @@ SAY = {
     'game_client_update_required': '游戏提示客户端需要更新，这次没有做；请先在模拟器里把游戏更新到最新版本。',
     'the_game_says_it_cannot_be_operated_and_is_shutting_down': '游戏提示当前无法操作并即将关闭，这次没有做。',
     'the_game_asks_to_be_restarted_to_download_an_update': '游戏提示需要重启来下载更新，这次没有做；请手动重启游戏完成下载。',
+    'the_game_asks_to_download_data_first': '游戏要先下载更新数据（画面上问 Close / Confirm），下不下载由你决定，这次没有点；'
+                                            '在游戏里点 Confirm，下载完成后再运行。',
+    'the_game_is_downloading_data': '游戏正在下载更新数据，这次没有做；等下载完成后再运行。',
 }
 
 

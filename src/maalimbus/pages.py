@@ -928,6 +928,10 @@ STOP_KINDS = {
     # "A new download has been added": the game wants to be closed and started again to
     # download. No input: whether to close it and take the download is the player's call.
     'the_game_asks_to_be_restarted_to_download_an_update': 'refused_by_policy',
+    # "Downloading 18.31 GB of data." with Close and Confirm on the title screen, and the
+    # download's progress bar after Confirm. No input: taking a download is the player's call.
+    'the_game_asks_to_download_data_first': 'refused_by_policy',
+    'the_game_is_downloading_data': 'refused_by_policy',
     'login_response_not_observed_before_deadline': 'attempts_exhausted',
     # Measured 2026-10-24 (`packaged-mirror-20261024-144625`): the first free gift
     # showed three outlines that could not be told apart, so the loop refused to guess.

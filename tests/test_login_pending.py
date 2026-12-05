@@ -39,6 +39,70 @@ def download_notice(scene='HOME'):
         dict(text='Confirm',box=[926,724,114,40],score=1.0)])
 
 
+def download_question(scene='TITLE'):
+    # live pi-20261203-160729 frame-0009: the question over the title screen (words and boxes only).
+    return dict(scene=scene,frame='frame-0009',size=[1920,1080],image_sha256='e'*64,ocr=[
+        dict(text='Change Account',box=[60,920,160,30],score=.99),
+        dict(text='Downloading 18.31 GB of data.',box=[770,353,376,34],score=.97),
+        dict(text='You will be returned to the title screen if your device has insufficient',box=[550,450,818,28],score=1.0),
+        dict(text='storage space.',box=[866,490,184,28],score=1.0),
+        dict(text='A direct Internet connection (Wi-Fi) is recommended.',box=[632,565,648,36],score=1.0),
+        dict(text='Close',box=[752,663,94,41],score=1.0),dict(text='Confirm',box=[1054,663,134,41],score=1.0)])
+
+
+def download_progress():
+    # The progress bar after Confirm, as seen on a screenshot of 2026-12-03 (no stored frame).
+    return dict(scene='UNKNOWN',frame='frame-0001',size=[1920,1080],image_sha256='f'*64,ocr=[
+        dict(text='3.03 MB/S',box=[40,866,120,30],score=.95),
+        dict(text='DOWNLOADING UPDATE 40.56% 0/1',box=[40,906,470,36],score=.93),
+        dict(text='NOW LOADING...',box=[1620,906,240,34],score=.97)])
+
+
+@pytest.mark.parametrize('missing',[None,'Confirm','Close','storage space.'])
+def test_the_download_question_ends_the_invocation_and_presses_nothing(missing,tmp_path,monkeypatch):
+    record=download_question()
+    if missing:record['ocr']=[r for r in record['ocr'] if r['text']!=missing]
+    notice=service_notice.from_record(record)
+    assert notice['kind']=='download_question' and notice['amount']=='18.31 GB'
+    assert notice['complete'] is (missing in (None,'storage space.'))
+    assert service_notice.close_candidates(record)==[]
+    texts=[Text(r['text'],tuple(r['box']),r['score']) for r in record['ocr']]
+    assert classify(texts,{},(1920,1080))=='UNKNOWN_DIALOG'
+    loop=_loop(tmp_path);loop.state['pending']={'keep':'business'}
+    monkeypatch.setattr(loop,'_observe',lambda **kw:record)
+    result=loop.step()
+    assert result['stopped']=='the_game_asks_to_download_data_first'
+    assert not result['input_sent'] and not loop.device.clicks
+    assert loop.state['pending']=={'keep':'business'}
+
+
+def test_a_title_that_only_says_how_much_to_download_is_still_the_question():
+    # Frames 0017-0045 of the same run: an Android dialog covered everything but the first line.
+    record=dict(download_question(),ocr=[dict(text='Downloading 18.31 GB of data',box=[772,355,370,26],score=.98)])
+    notice=service_notice.from_record(record)
+    assert notice['kind']=='download_question' and notice['complete'] is False
+
+
+def test_the_download_progress_screen_ends_the_invocation_and_presses_nothing(tmp_path,monkeypatch):
+    record=download_progress()
+    notice=service_notice.from_record(record)
+    assert (notice['kind'],notice['stage'],notice['percent'])==('download_in_progress','UPDATE',40.56)
+    split=dict(record,ocr=[dict(text='DOWNLOADING RESOURCES',box=[40,906,330,36],score=.93),
+                           dict(text='3.21% 48/1496',box=[380,906,200,36],score=.9)])
+    assert service_notice.from_record(split)['percent']==3.21
+    loop=_loop(tmp_path)
+    monkeypatch.setattr(loop,'_observe',lambda **kw:record)
+    result=loop.step()
+    assert result['stopped']=='the_game_is_downloading_data' and not loop.device.clicks
+    from maalimbus import daily_tasks,startup_wait
+    texts=[Text(r['text'],tuple(r['box']),r['score']) for r in record['ocr']]
+    assert startup_wait.state(texts,(1920,1080))==dict(kind='service',notice='download_in_progress')
+    assert '下载完成后再运行' in daily_tasks.say(dict(passed=False,reason='the_game_is_downloading_data'))
+    # The same words anywhere but the bottom edge are not the progress bar.
+    elsewhere=dict(record,ocr=[dict(text='DOWNLOADING UPDATE 40.56% 0/1',box=[700,400,470,36],score=.93)])
+    assert service_notice.from_record(elsewhere) is None
+
+
 @pytest.mark.parametrize('missing',[None,'Confirm','game to download the update.'])
 def test_the_restart_to_download_dialog_ends_the_invocation_and_presses_nothing(missing,tmp_path,monkeypatch):
     record=download_notice()

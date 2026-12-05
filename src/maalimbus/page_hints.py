@@ -21,7 +21,8 @@ from .vision import find
 
 EVERYWHERE = (0.0, 0.0, 1.0, 1.0)
 NOTICES = {'scheduled_maintenance': '服务器维护的提示', 'client_update_required': '要求更新客户端的提示',
-           'session_shutdown': '游戏即将关闭的提示', 'restart_for_download': '要求重启下载更新的提示'}
+           'session_shutdown': '游戏即将关闭的提示', 'restart_for_download': '要求重启下载更新的提示',
+           'download_question': '问要不要下载更新数据的提示', 'download_in_progress': '游戏正在下载更新数据'}
 BATTLE_ANIMATION = '战斗动画（等游戏播完）'
 TRANSITION = '转场（画面上没有文字）'
 
