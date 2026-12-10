@@ -585,6 +585,30 @@ class FloorGiftTransaction:
         if title and not same_name(title,expected[0]):d['pending']['printed']=title
         write_json(self.path,d)
 
+    def accept_unproven_receipt(self, page, title, proof, reason):
+        """Book the pending receipt after re-reads still did not prove it, and go on.
+
+        The player's rule (2026-12-10): a mismatch is re-read twice, the reading seen
+        most often is tried, and if it still does not fit the run continues. The
+        pending pick is booked with what the page printed and a label; when the page
+        is no longer a gift notice no other notice is coming, so the floor reward is
+        closed instead of being owed.
+        """
+        d=copy.deepcopy(self.data);p=d.get('pending')
+        if not p or p.get('kind')!='receipt':
+            return None
+        record=dict(title=p['title'],receipt=p['proof'],successor=str(proof),
+                    accepted_unproven=dict(reason=reason,page=page,printed=title))
+        if p.get('printed'):record['printed']=p['printed']
+        d['receipts'].append(record)
+        seen=[r['title'] for r in d['receipts']]
+        remaining=[n for n in d['selected'] if n not in seen]
+        d['completed']=not remaining or page!='GIFT_GET'
+        d['pending']=None if d['completed'] else dict(kind='commit',proof=str(proof))
+        write_json(self.path,d)
+        self.data=d
+        return record
+
     def observe_receipt(self, page, title, proof, *, next_free_offer=None, next_reward_offer=None):
         from .initial_gifts import same_name
         d=copy.deepcopy(self.data);p=d.get('pending')
@@ -662,6 +686,18 @@ class FloorGiftTransaction:
         write_json(self.path,d)
         self.data=d
         return label
+
+
+def majority_title(titles):
+    """The reading seen most often (letters only, case ignored); the latest on a tie."""
+    from collections import Counter
+    def normalized(value):return ''.join(c.casefold() for c in str(value) if c.isalnum())
+    read=[t for t in titles if t]
+    if not read:return None
+    counts=Counter(normalized(t) for t in read)
+    best=max(counts.values())
+    for title in reversed(read):
+        if counts[normalized(title)]==best:return title
 
 
 def closest_pick(printed, picks, *, least=.8, margin=.15):

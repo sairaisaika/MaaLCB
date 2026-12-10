@@ -868,6 +868,30 @@ class ShopTransaction:
         self._save(data)
         return True
 
+    def accept_unproven(self, scope, visit, frame_path, reason):
+        """Close any pending action whose successor never matched, and carry on.
+
+        The player's rule (2026-12-10): a mismatch is re-read twice and then the run
+        goes on instead of stopping. Whether the action was spent is unknown, so it is
+        neither booked as bought nor retried: the pending row moves into the visit's
+        ``accepted_unproven`` list with the frame that was on screen and the reason.
+        """
+        pending = (self.data or {}).get('pending')
+        if not pending:
+            return None
+        data = copy.deepcopy(self.data)
+        data['pending'] = None
+        row = data['visits'].get(visit) if isinstance(data.get('visits'), dict) else None
+        if row is None and isinstance(data.get('visits'), list) and isinstance(visit, int)                 and 0 <= visit < len(data['visits']):
+            row = data['visits'][visit]
+        record = dict(pending=copy.deepcopy(pending), frame=str(frame_path), reason=reason, scope=scope)
+        if row is not None:
+            row['accepted_unproven'] = list(row.get('accepted_unproven') or []) + [record]
+        else:
+            data['accepted_unproven'] = list(data.get('accepted_unproven') or []) + [record]
+        self._save(data)
+        return record
+
     def preview_overlay_acknowledgement(self, scope, visit, frame_path):
         """Prove the notice control without creating a dispatch intent."""
         return list(self._overlay_acknowledgement(scope, visit, frame_path)['target'])

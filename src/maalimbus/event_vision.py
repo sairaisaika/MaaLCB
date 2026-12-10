@@ -161,6 +161,16 @@ def gift_hints(records, size, *, band=OPTION_BAND):
     return sorted(hints)
 
 
+def hinted_options(options, hints, *, gap=HINT_GAP):
+    """The indices of the options a reward announcement sits under."""
+    found = []
+    for index, (box, _text) in enumerate(options or ()):
+        bottom = box[1] + box[3] if len(box) == 4 else box[1]
+        if any(0 <= hint - box[1] <= gap or 0 <= hint - bottom <= gap for hint in hints):
+            found.append(index)
+    return found
+
+
 def preferred_choice(options, hints, *, gap=HINT_GAP):
     """The index of the option a reward announcement sits under, else ``0``.
 

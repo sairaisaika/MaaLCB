@@ -72,6 +72,21 @@ def task_override(config_path=DEFAULT, interface_path=None, task=MIRROR_TASK):
         option = (interface.get('option') or {}).get(name)
         if option is None:
             raise ValueError('The interface has no option named %r' % name)
+        if option.get('type') == 'input' and option.get('inputs'):
+            # A text box (the shop's manual weights): what was typed, or each field's
+            # default, goes into its node's attach, as MXU itself writes it.
+            saved = values.get(name)
+            typed = (saved or {}).get('values') or {} if isinstance(saved, dict) else {}
+            fields = {i['name']: str(typed.get(i['name'], i.get('default', ''))) for i in option.get('inputs') or []}
+            chosen.append((name, 'input', 'saved' if saved is not None else 'default'))
+            for node, node_patch in (option.get('pipeline_override') or {}).items():
+                if node in override:
+                    raise ValueError('Two choices patch the node %r' % node)
+                attach = {key: (fields[value[1:-1]] if isinstance(value, str) and value.startswith('{')
+                                and value[1:-1] in fields else value)
+                          for key, value in (node_patch.get('attach') or {}).items()}
+                override[node] = dict(node_patch, attach=attach)
+            return
         if option.get('type') != 'select':
             raise ValueError('Option %r is %r, which cannot be replayed' % (name, option.get('type')))
         saved = values.get(name)

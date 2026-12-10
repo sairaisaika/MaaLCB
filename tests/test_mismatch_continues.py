@@ -1,0 +1,57 @@
+"""A mismatch is re-read twice, the majority reading is tried, and the run goes on (player, 2026-12-10)."""
+from pathlib import Path
+
+from maalimbus.floor_gift_transaction import FloorGiftTransaction, majority_title
+from maalimbus.storage import write_json
+
+ROOT = Path(__file__).resolve().parents[1]
+PICKS = ['Contaminated Needle & Thread', 'Nightvision Goggles']
+
+
+def test_the_reading_seen_most_often_wins_and_the_latest_breaks_a_tie():
+    assert majority_title(['lightvision Coggles', 'Nightvision Goggles', 'Nightvision  Goggles']) == 'Nightvision  Goggles'
+    assert majority_title(['A', 'B', None]) == 'B'
+    assert majority_title([None, None]) is None
+
+
+def ledger(tmp_path, **pending):
+    path = tmp_path / 'tx.json'
+    write_json(path, dict(schema=2, scope='run', commit_sent=True, selected=PICKS,
+                          picked_owned={n: False for n in PICKS}, completed=False, receipts=[],
+                          pending=dict(kind='receipt', proof='frame-1.json', **pending)))
+    return FloorGiftTransaction(path)
+
+
+def test_an_unproven_receipt_is_booked_with_a_label_and_the_floor_goes_on(tmp_path):
+    tx = ledger(tmp_path, title=PICKS[0])
+    booked = tx.accept_unproven_receipt('GIFT_GET', 'Something Else', 'frame-2.json', 'floor_gift_receipt_successor_not_proven')
+    assert booked['accepted_unproven']['printed'] == 'Something Else'
+    assert tx.data['pending'] == dict(kind='commit', proof='frame-2.json') and not tx.data['completed']
+    tx = ledger(tmp_path, title=PICKS[0])
+    tx.accept_unproven_receipt('THEME_PACKS', None, 'frame-2.json', 'floor_gift_receipt_successor_not_proven')
+    assert tx.data['completed'] and tx.data['pending'] is None
+
+
+def test_the_runner_rereads_then_continues_at_every_receipt_check():
+    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    assert 'MISMATCH_REREADS = 2' in source
+    assert source.count("self.note('mismatch_accepted_and_continued'") >= 2
+    assert source.count('return self._accept_shop_mismatch(') == 4
+    for reason in ('shop_receipt_successor_not_proven', 'shop_skill_receipt_successor_not_proven'):
+        assert "stopped=self._record(page,record,frame,candidates,None,'%s')" % reason not in source
+    assert "stopped='unverified_floor_gift_receipt'" not in source
+    assert "stopped='unverified_initial_receipt')" not in source
+
+
+def test_a_shop_action_whose_successor_never_matched_is_closed_unproven(tmp_path):
+    from maalimbus.shop_transaction import ShopTransaction
+    path = tmp_path / 'shop.json'
+    write_json(path, dict(version=1, scope='run', current_visit='v1', bought=[],
+                          visits={'v1': dict(entry='f0', refreshes=0, closed=False)},
+                          pending=None))
+    tx = ShopTransaction(path)
+    tx.data['pending'] = dict(kind='purchase', name='Gift', price=150, stage='confirm_intent')
+    record = tx.accept_unproven('run', 'v1', 'frame-9.json', 'shop_receipt_successor_not_proven')
+    assert tx.data['pending'] is None and tx.data['bought'] == []
+    assert tx.data['visits']['v1']['accepted_unproven'][0]['pending']['name'] == 'Gift'
+    assert record['reason'] == 'shop_receipt_successor_not_proven'

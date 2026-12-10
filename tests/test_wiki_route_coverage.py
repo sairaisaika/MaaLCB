@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 UNROUTED = frozenset((
     'adb_preflight', 'agent_probe', 'anchor', 'battle_counter_native', 'build_fingerprint', 'click_trace',
     'crash_codes', 'deployment', 'deployment_availability_native', 'deployment_identity_native',
-    'deployment_numbers_native', 'event_log', 'event_vision', 'evidence_audit',
+    'deployment_numbers_native', 'event_log', 'evidence_audit',
     'floor_trial_vision', 'github_cache', 'gui_preferences',
     'identity_catalog', 'initial_transaction', 'input_helpers', 'lix_profiles', 'lux_task',
     'map_progress', 'mirror_assessment', 'mirror_preferences',

@@ -1,0 +1,4685 @@
+{
+ "version": 1,
+ "source": {
+  "urls": [
+   "https://limbuscompany.wiki.gg/wiki/Category:Mirror_Dungeon_Events",
+   "https://limbuscompany.wiki.gg/wiki/Mirror_Dungeon",
+   "https://limbuscompany.wiki.gg/wiki/Check_Events",
+   "https://limbuscompany.wiki.gg/wiki/<EventName> (one page per abnormality event listed in events)",
+   "https://limbuscompany.wiki.gg/wiki/<Pack>_Theme_Pack (Hell's Chicken, Line 5, Spring Cultivation, Twining Threads, Mnestic Experience, Readvent of Gluttony, Creed of Preservation, Pilgrimage of Compassion, An Anarchy of Colors, Yield My Flesh to Claim Their Bones, Timekilling Time, Murder on the WARP Express, Nocturnal Sweeping, LCB Regular Check-up, Storefront Campout, Full-Stopped by a Bullet, The Wedge in the Wake of Dawnbreak, Hatred and Despair, The Dusk of Amber, The Noon of Violet, Miracle in District 20 BokGak)",
+   "https://wiki.biligame.com/limbuscompany/镜像地牢1事件选项大全",
+   "https://wiki.biligame.com/limbuscompany/镜像地牢2事件选项大全"
+  ],
+  "license": "Creative Commons Attribution-ShareAlike 4.0 License",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "converted_utc": "2026-12-10T14:10:40+00:00",
+  "scope": "option text as printed in game, gift count, certainty, battle, costs; no prose",
+  "gaps": [
+   "limbuscompany.huijiwiki.com was not reachable (HTTP 403 / Cloudflare bot challenge); Chinese names come from the older bilibili wiki instead, and option_text_zh is null throughout.",
+   "In-game odds wording (Very High..Very Low) depends on the selected Sinner and is not on the wiki; only coin thresholds are recorded.",
+   "Button text not captured (null) for: Children in the Flask, Golden Grip, Shock Centipede, The King in Binds, Time Duck, Tomb of Bone follow-up, Knight of Despair / Queen of Hatred Containment Units.",
+   "Option nesting inferred (text_confidence=inferred) for: Ambling Pearl, Alriune, Cyclops, Der Fluchschuetze, Dimensional Orbit Stabilizer, Dream-Devouring Siltcurrent, Faelantern, Four-hundred Roses, Funeral of a Dying Butterfly, kqe-1j-23, My Form Empties, Recurring Faith and Promise, Wandering Heart, Wayward Passenger, Pagoda Veneration, Rising Ashes, Tomorrow's Expression.",
+   "Battle reward lists conflict on some wiki pages (Brazen Bull, Wayward Passenger, Spiral of Contempt, Drifting Fox, E-Type Dagger event); the named gifts are recorded.",
+   "Theme packs not extracted: The B.E. Theme Pack (events section not located in fetched text), BokGak variants of LCB Regular Check-up / Murder on the WARP Express / Nocturnal Sweeping / Timekilling Time / Yield My Flesh (assumed same as base packs), and any other Storefront Campout events besides Annette.",
+   "Which events are in the current Mirror of Sisyphe pool is not stated per event; scope 'base' means a general abnormality event page, scope 'theme pack: X' means the event only appears in that pack.",
+   "Swift Command & CQC Manual 'Learn the art of war.' pass/fail rewards look inverted on the wiki; Tango of Poultry Passion threshold 14/18 is unusual; Recurring Faith and Promise amounts are ambiguous.",
+   "Generic non-abnormality map events (if any) were not found as separate wiki pages."
+  ]
+ },
+ "events": [
+  {
+   "name": "1.76 MHz",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Order the Sinner with Trauma Shield to conduct \"Insight Work\" on the Abnormality.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Order a Sinner to conduct \"Repression Work.\"",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave the hallway.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "All-Around Cleaner",
+   "scope": "base",
+   "options": [
+    {
+     "text": "You are special.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "You are not special.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Alleyway Watchdog",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Take a small telepole",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected Identity -30 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Yank out all of its telepoles",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Alriune",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Try to save the employees.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Save the panicked employees, too.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Suppress the monster.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -50 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Turn back.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "This time, give up on them.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Give up on them.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Ambling Pearl",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Sample the green substance.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: that Sinner -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Throw the green substance at it.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Approach it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Ardor Blossom Moth",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Reach out.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Wrath attack skill -10 HP; 5 Wrath dmg to them at combat star"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Turn around.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Enter the haze.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Basilisoup",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Gobble up the stew.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the cauldron.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: selected -10 HP; fail: all allies -30 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Take the hearthflame.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Blubbering Toad",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Mimic the cry.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Sit and wait.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Block your ears.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Blue-ish Star",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Forward.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Pride attack skill -25 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Backward.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Pride attack skill -20 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Take your leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Brazen Bull",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Give water.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Sloth attack skill -20 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't give water.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Sloth attack skill -12 HP, -12 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Drink water.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Broken Wings",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pray before the statue.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -20 HP and SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Centaur",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pull out the intravenous line on its body.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Run off.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -15 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Centipede Apostle",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Ask what it believes in.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -11 HP and -11 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Take one of the prayer books from its body.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Chattering Teeth",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Choose the laughing skull.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: allies without Gluttony/Sloth attack skill -20 HP and SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Choose the angry skull.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: allies without Wrath/Envy attack skill -20 HP and SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Choose the deranged skull.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: allies without Lust/Gloom attack skill -20 HP and SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Clockwork-Time-Roly-Poly",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Help the bell find balance.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Push it further.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: selected -10 SP; fail: all allies -20 HP and SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Cyclops",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Tell the truth.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -40 HP, -40 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Tell the figure that it's nothing.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Der Fluchschütze",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Tell the shooter to look at the pendant on its neck.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell the shooter that you're on its side.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Tell the shooter that you're not on its side.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Dimensional Orbit Stabilizer",
+   "scope": "base",
+   "options": [
+    {
+     "text": "I pity the ones that are bound.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: allies without Gluttony attack skill -20 SP"
+     ],
+     "inferred": true
+    },
+    {
+     "text": "I pity the one that binds.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Dimensional Oxidation Variant",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Hit the switch.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Reach out to touch it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -25 HP and -25 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave the room.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave without pressing the switch.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Doomsday Calendar",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pick up the block.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -40 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't pick up the block.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Dream-Devouring Siltcurrent",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Say that you will sink together.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Fix the entity's flickering fluorescent lights.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Yank out the fluorescent lights.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Dreaming Electric Sheep",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Cut the cables.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Plug another cable into the electric sheep.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Envy attack skill -20 SP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Drenched Gossypium",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Approach it.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "per fail: -5 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Wave back.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ignore it completely.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Drifting Fox",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pull out the umbrellas.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -10 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Take the gathered umbrellas.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Pet the fox.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: that Sinner -15 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Drunkard",
+   "scope": "base",
+   "options": [
+    {
+     "text": "I do.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -25 HP/SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "I don't.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "I don't know how to live without alcohol.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Explorer on a Bereaved Road",
+   "scope": "base",
+   "options": [
+    {
+     "text": "North, to where the burst-open arm points.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Investigate.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Walk past it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "East, to where the warning hand points.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Investigate.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Walk past it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "West, to where the broken hand points.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Rest a little.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Walk past it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Turn back.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Faelantern",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Take a momentary break.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Get closer.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -20 HP/SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Move on without resting.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take a break where you're standing.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -12 HP/SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Fairy Gentleman",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Nod.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Share it with everyone.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Let one person drink it all.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "that ally -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Shake your head.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Slap away the hand.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Fairy-Long-Legs",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Go under the umbrella and wait until the rain stops.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Weather the rain and leave the place.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -30 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Forsaken Employee",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Cut the ring.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -30 SP but +50 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't cut the ring.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Four-hundred Roses",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Plug the spring to stop it from drinking blood.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -24 HP, -16 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Break the spring's entryway to let more blood out.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Feed it the blood of the Sinners",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -24 HP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Funeral of a Dying Butterfly",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Tell the truth.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say that it passed.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Try to console them.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -25 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Funeral of the Dead Butterflies",
+   "scope": "theme pack: The Noon of Violet",
+   "options": [
+    {
+     "text": "Let's see what's inside the coffin.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Let's not mess with the coffin and leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Handshake of Handshakes",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Shake hands.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Push the hand away.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -11 HP, -11 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Have You Become Strong",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Take it.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave it there.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Throw the screw into the factory.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Headless Ichthys",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Splash around together.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Pop its sac.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Heavenly Commander's Scribe",
+   "scope": "base",
+   "options": [
+    {
+     "text": "I command death.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -36 HP/SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "I command life.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -60 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't command anything.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -18 HP/SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Heavenly Executor's Scribe",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Read the tablet.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -5 SP; fail: -25 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Scrape out the letters.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Highway Devotee",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Go back the way you came instead of taking the main road.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the byway instead of taking the main road.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Hollowed Man",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Approach them.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Duck and cover.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "others -20 HP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Hurting Teddy Bear",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Remove the nails.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Bandage its wounds.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Embrace the Sinners.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Hydra",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Accept the surgery.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: +20 HP but -30 SP; fail: -30 HP and -30 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Break the light and run away.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "kqe-1j-23",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Write [Hello].",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ask for an explanation of the “town”.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Confess the truth.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell it that you took a tour.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave without answering.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the souvenir and leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Write [Goodbye].",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "Identities without Envy attack skill -15 HP, -15 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Write [Dumbass].",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Monkey Tree",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Sprinkle water.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Give it more water.",
+     "gifts": 1,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Snap the twig.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "one random non-Gloom Identity -10 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "My Form Empties",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Listen closer.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the brass ring.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Place a coin.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Nymph",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Accept blood.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Donate blood.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Overdue Assignments",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Say that you haven't put off any.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say that you have.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -30 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Pagoda Veneration",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Place a stone over the tower.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -15 HP, -25 SP"
+     ],
+     "inferred": true
+    },
+    {
+     "text": "Bring down the cairn.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -30 HP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Paper Chairman",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Nod.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: all allies -10 HP; fail: all allies -10 HP and SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Shake your head.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 HP and SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Portrait of a Certain Day",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Say that you can't see it well.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Say that you can see it well.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: non-Envy -10 HP/SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Say that it's too dusty to tell.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: non-Gloom -10 HP/SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Punishing Bird",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Order the Sinner with Ashen Constellation's Blessing to conduct \"Insight Work\" on the Abnormality.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Order a Sinner to conduct \"Insight Work.\"",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -20 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave the hallway.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Queen Bee",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Accept.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -100 HP, -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Refuse.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Recurring Faith and Promise",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Spin the roulette.",
+     "gifts": 0,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: lose Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Keep spinning the roulette.",
+     "gifts": 0,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -100 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Keep spinning the roulette.",
+     "gifts": 0,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -200 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Stop.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Say \"I want the roulette wheel.\"",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Stop.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Resident of Metropolaris",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Walk past the city.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Stroll this city where there is no one and no one to meet.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ask to shake hands.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Try to shake its hands anyway.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Back off and withdraw your hand.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -10 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Rising Ashes",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Walk into the mist.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Look the mist in the eye.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 SP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Rose Hunter",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Tell the truth.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -25 HP, -25 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Say that you don't know.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Point it in the wrong direction.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -30 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Sign of Roses",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pick a rose.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "each fail: that Sinner -12 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Unravel the brambles.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "one random non-Wrath Identity -10 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Knock down the sign.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Singing Machine",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Agree to help, and ask for a guitar.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -50 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Accept the deal.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -50 HP, -10 SP; fail: -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave. We're satisfied.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Agree to help, and ask for a bass guitar.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -50 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Accept the deal.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -50 HP, -10 SP; fail: -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave. We're satisfied.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Refuse to help.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Skin Prophet",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Snuff out the candles.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "debuff: Skill Final Power -1 at combat start"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Peek at the book.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Lust Identities -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Gather the candles together.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Sleeping Bag of a Bygone Day",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pick up a respirator and put it in its mouth.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Watch.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Sleepyhead",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Fill it with a Sinner's blood.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: selected -10 HP; fail: -25 HP and SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Have the Sinners forcibly grab the head and the flask to lift it up.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Smokey Old Man",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Say that you're willing to hear the stories.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the painting.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave the painting be.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -15 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave without listening.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -30 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "So That No One Will Cry",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Remove the doll’s talismans.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Remove the wall talismans.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Continue.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Stop.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Remove all talismans.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Spider of Marriage",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Pick a flower.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Pride -5 HP (Pride +15 HP)"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Remove the brambles.",
+     "gifts": 0,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: all allies -10 SP; fail: all allies -10 HP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Spiral of Contempt",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Keep looking.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -12 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Avert your eyes.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: that Sinner -12 HP, -8 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Seize the spiral.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Star Luminary",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Tell them those are marbles.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Agree that they are stars.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Steam Transport Machine",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Order it to carry luggage.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: 3 random allies -15 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Order it to do nothing.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Order it to carry luggage faster.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Stuck in Heaven",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Close your eyes.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Return the gaze.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Pride -10 HP (Pride +10 HP)"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Sunset Wayfarer",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Take a break.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ignore it and leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The 4th Front of the Smoke War",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Sneak up and remove a part of the wire.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -30 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Cut the tip of a finger to drop my blood on the wire.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Tomb of Bone",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Search to find where the voice is coming from.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: non-Gloom -13 HP/SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Ignore the voice. Keep going.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Tomorrow's Expression",
+   "scope": "base",
+   "options": [
+    {
+     "text": "I think we will smile.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Sloth -15 HP"
+     ],
+     "inferred": true
+    },
+    {
+     "text": "Don't make any expression.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Cry and cry until you sink.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Sloth -15 SP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Wailing Coffin",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Open the coffin.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave it be.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: that Sinner -15 HP, -12 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Wandering Heart",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Reach out to grab its hand.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -13 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Refuse it.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: non-Gloom -13 HP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Wayward Passenger",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Point the direction it should go.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Stand still.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Guide it personally.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Will You Play?",
+   "scope": "base",
+   "options": [
+    {
+     "text": "Play rock.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "non-Envy -12 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Play paper.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Play scissors.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Cozy Bed",
+   "scope": "theme pack: Miracle in District 20 BokGak (Hard)",
+   "options": [
+    {
+     "text": "Approach the bed.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "one fail variant: no gift, selected -20 SP, others -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Do not approach the bed.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Gnomes",
+   "scope": "theme pack: Miracle in District 20 BokGak (Hard)",
+   "options": [
+    {
+     "text": "Approach.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "selected -30% HP, -10 SP; one fail variant -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Walk past it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Implicit Contract Renewal & Darkflame Smoking Pipe (Der Freischütz)",
+   "scope": "theme pack: Full-Stopped by a Bullet",
+   "options": [
+    {
+     "text": "Express doubt.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -50 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Express willingness to shoot the bullet myself.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -10 SP, others -20 HP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Gear Shrapnel",
+   "scope": "theme pack: Full-Stopped by a Bullet",
+   "options": [
+    {
+     "text": "Take a seat.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Walk past it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Equalizer",
+   "scope": "theme pack: Full-Stopped by a Bullet",
+   "options": [
+    {
+     "text": "Observe the desk.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Follow them outside.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Swift Command & CQC Manual",
+   "scope": "theme pack: Full-Stopped by a Bullet",
+   "options": [
+    {
+     "text": "Learn CQB.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Learn the art of war.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Knight of Despair",
+   "scope": "theme pack: The Wedge in the Wake of Dawnbreak",
+   "options": [
+    {
+     "text": "Accept the blessing.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: random allies -45 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Decline the blessing.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Offer the Sword Sharpened with Tears.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "lose gift Sword Sharpened with Tears"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Exemplar Fixer",
+   "scope": "theme pack: The Wedge in the Wake of Dawnbreak",
+   "options": [
+    {
+     "text": "Give the young Fixer some genuine tips.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "That coat looks great on you.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Dawn Office",
+   "scope": "theme pack: The Wedge in the Wake of Dawnbreak",
+   "options": [
+    {
+     "text": "Take the cup of Ssanghwa-cha.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Brew our own batch of ssanghwa-cha.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -15 SP (all allies +10% HP)"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Wedge Office 1",
+   "scope": "theme pack: The Wedge in the Wake of Dawnbreak",
+   "options": [
+    {
+     "text": "Ask if we can work with them.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Claim to be new recruits from their sister Office.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Wedge Office 2",
+   "scope": "theme pack: The Wedge in the Wake of Dawnbreak",
+   "options": [
+    {
+     "text": "Side with the insurance clerk.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Side with the Fixers.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Lobotomy Corporation Central Command",
+   "scope": "theme pack: Hatred and Despair",
+   "options": [
+    {
+     "text": "Take it.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Lobotomy Corporation Storage",
+   "scope": "theme pack: Hatred and Despair",
+   "options": [
+    {
+     "text": "I know we'll do fine. Like we always do.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "We could fail. Like we always do.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Choice Event for resting (Still-warm Coffee)",
+   "scope": "theme pack: The Dusk of Amber",
+   "options": [
+    {
+     "text": "Tell them that we're from the Upper Layer, and present our E.G.O Gifts.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell them that we're from the Disciplinary Team.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Education & Machine Console (Spider Bud)",
+   "scope": "theme pack: The Noon of Violet",
+   "options": [
+    {
+     "text": "Stare at the webs.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Check the generator.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Check the generator, but don't take your eyes off the webs.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -20 HP, -12 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Safety Team",
+   "scope": "theme pack: The Noon of Violet",
+   "options": [
+    {
+     "text": "Scoop up some Enkephalin.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the gas canister.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take both",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "One Sin and Hundreds of Good Deeds",
+   "scope": "theme pack: The Noon of Violet",
+   "options": [
+    {
+     "text": "Pray before One Sin and Hundreds of Good Deeds.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 HP, -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Talk to One Sin and Hundreds of Good Deeds.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 HP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Chicken Strife",
+   "scope": "theme pack: Hell's Chicken",
+   "options": [
+    {
+     "text": "Chicken’s chicken, duh.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": true
+    },
+    {
+     "text": "Gotta be the drumsticks, all rich and juicy.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "The breast, of course, unsullied and spotless.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Tango of Poultry Passion",
+   "scope": "theme pack: Hell's Chicken",
+   "options": [
+    {
+     "text": "Alert it truthfully.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "You saw nothing.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Give a few subtle hints.",
+     "gifts": 1,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Refracted Sleeping Bag of a Bygone Day",
+   "scope": "theme pack: Line 5 (Hard 5-10F, Extreme 11-15F)",
+   "options": [
+    {
+     "text": "Listen to the breathing.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -10% HP; fail: -20% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Block your ears.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -20 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Carousel",
+   "scope": "theme pack: Line 5 (Hard 5-10F, Extreme 11-15F)",
+   "options": [
+    {
+     "text": "Stop by the carousel.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -20% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Seems dangerous. Let's move on.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Refracted Four-hundred Roses",
+   "scope": "theme pack: Line 5 (Hard 5-10F, Extreme 11-15F)",
+   "options": [
+    {
+     "text": "Break off a thorn.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Don't do that.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Punish the You branch Heishou",
+   "scope": "theme pack: Spring Cultivation",
+   "options": [
+    {
+     "text": "Take the Heishou - You's talon—the Xueyan Blade.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Sentence the Heishou to a weeklong detention in binds.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Suspicious Red Cloth",
+   "scope": "theme pack: Spring Cultivation",
+   "options": [
+    {
+     "text": "Offer to take it with us if she has no need for it.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell her that we don't need it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Office Hours for Jia Xichun",
+   "scope": "theme pack: Spring Cultivation",
+   "options": [
+    {
+     "text": "Explain Zhi—Wisdom (智).",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Explain Yong—Courage (勇).",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Explain Ren—Humanity (仁).",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Someone fenced Heishou - Wu Branch gear",
+   "scope": "theme pack: Spring Cultivation",
+   "options": [
+    {
+     "text": "Admonish the merchant, claim that the gear was stolen from us",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Pay for the gear.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "-100 Cost"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "LCE Recovers the Ring's Artwork",
+   "scope": "theme pack: Twining Threads",
+   "options": [
+    {
+     "text": "Grab something made of bones and musculature.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Grab something made of flesh and animal hide.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Turn back.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Gallery of the Ring's School of Fauvism",
+   "scope": "theme pack: Twining Threads",
+   "options": [
+    {
+     "text": "Take it.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Quiet Corridor of the Middle",
+   "scope": "theme pack: Twining Threads",
+   "options": [
+    {
+     "text": "Take it.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -60 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave it.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Bamboo-hatted Kim's Past 1",
+   "scope": "theme pack: Mnestic Experience",
+   "options": [
+    {
+     "text": "Sorry, we've never been here before, either.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Let me ask my group if they can help.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Bamboo-hatted Kim's Past 2",
+   "scope": "theme pack: Mnestic Experience",
+   "options": [
+    {
+     "text": "Let Bamboo-hatted Kim answer.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Let a Sinner answer instead.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Bamboo-hatted Kim's Past 3",
+   "scope": "theme pack: Mnestic Experience",
+   "options": [
+    {
+     "text": "Claim that we are the prison's guards, keeping our eyes on the prisoner.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Unsheathe our weapons and stand ready for battle.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say that you're not.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say that you are, and explain the situation.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -15 HP, -15 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Le Rouge Casualwear Hall, 1F",
+   "scope": "theme pack: Readvent of Gluttony (Hard 4-10F; Mirror of Sisyphe)",
+   "options": [
+    {
+     "text": "Ask if we can have the out-of-fashion clothes.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ignore them.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Sous Chef",
+   "scope": "theme pack: Readvent of Gluttony (Hard 4-10F; Mirror of Sisyphe)",
+   "options": [
+    {
+     "text": "Ask for a cup of soda.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: Gregor -5 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Still, that looks a little… hard to stomach.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -50 HP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Le Noir, 3F",
+   "scope": "theme pack: Creed of Preservation (Hard 4-10F)",
+   "options": [
+    {
+     "text": "Try bargaining by appealing to Le Noir's aesthetic despite our empty eyeball wallet.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: -200 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Tell them we don't have any eyeballs.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -5 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Boutique du Rouge's lineup looks more stylish, though…?",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -5 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "One-leg, Four-legs",
+   "scope": "theme pack: Creed of Preservation (Hard 4-10F)",
+   "options": [
+    {
+     "text": "Stand up for Four-legs.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -5 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Ignore the situation and move on.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Iberians and the Ægirian",
+   "scope": "theme pack: Pilgrimage of Compassion",
+   "options": [
+    {
+     "text": "Turn away from the scene.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "We have to put a stop to this.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "They might not, but there has to be someone who needs your help.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "You should probably return to Ægir.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Glorious Past of Iberia",
+   "scope": "theme pack: Pilgrimage of Compassion",
+   "options": [
+    {
+     "text": "That's enough looking around. Let's move on.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Keep looking.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "A Story of Lighthouse Keepers and The Profound Silence",
+   "scope": "theme pack: Pilgrimage of Compassion",
+   "options": [
+    {
+     "text": "Approach.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ask if the key belonged to the lighthouse.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell the old man to step away from the cliff; it's too dangerous.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Church of the Deep relief food",
+   "scope": "theme pack: Pilgrimage of Compassion",
+   "options": [
+    {
+     "text": "Let the other people have it first.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Slip them into our bags and pretend we ate them.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -10 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "An Inquisitor Locked in a Fight Against Sea Terrors",
+   "scope": "theme pack: Pilgrimage of Compassion",
+   "options": [
+    {
+     "text": "An Inquisitor is leading our evacuation.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "We're here to help the Inquisitors.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Palette and Putty",
+   "scope": "theme pack: An Anarchy of Colors",
+   "options": [
+    {
+     "text": "Offer to go get it.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Tell her we're busy too.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Annette",
+   "scope": "theme pack: Storefront Campout",
+   "options": [
+    {
+     "text": "Accept.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -100% HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Refuse.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Black Ledger",
+   "scope": "theme pack: Yield My Flesh to Claim Their Bones",
+   "options": [
+    {
+     "text": "Save the civilians.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -30 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Say that you're just passing by.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say that you're with the Blade Lineage.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -10 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Turn a blind eye.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -20 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Rusted Hilt",
+   "scope": "theme pack: Yield My Flesh to Claim Their Bones",
+   "options": [
+    {
+     "text": "Right. Slashing is the way to go when wielding a blade.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Not true. Slash, Pierce, and Blunt all have their uses.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Fractured & Broken Blade",
+   "scope": "theme pack: Yield My Flesh to Claim Their Bones",
+   "options": [
+    {
+     "text": "Assume a stance like I'm about to draw the sword.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 HP, -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Unsheathe the sword and hold it on my side.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 HP, -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Leave the sword, let's leave.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -10 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Red Tassel",
+   "scope": "theme pack: Yield My Flesh to Claim Their Bones",
+   "options": [
+    {
+     "text": "It's the City. That's just what happens to small fries getting mixed up in large-scale conflicts.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -20 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "I have no thoughts regarding the matter. A pity, though.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Bamboo Hat & Dopo Robe",
+   "scope": "theme pack: Yield My Flesh to Claim Their Bones",
+   "options": [
+    {
+     "text": "What is 'right' and what is 'wrong'… is it really that important to tell which is which?",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Still, it must be said that what is right, is right.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Factory Laborer",
+   "scope": "theme pack: Timekilling Time",
+   "options": [
+    {
+     "text": "Take a look around the factory.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -15 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Take a closer look at the factory owner and the employee.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -15 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "T Corp. Tax Collection",
+   "scope": "theme pack: Timekilling Time",
+   "options": [
+    {
+     "text": "Talk to them.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -15 SP, -50 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Walk away.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Streets of T Corp.",
+   "scope": "theme pack: Timekilling Time",
+   "options": [
+    {
+     "text": "Follow the youth.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Follow the old man.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Don't follow anyone.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Yurodiviye Hideout",
+   "scope": "theme pack: Timekilling Time",
+   "options": [
+    {
+     "text": "T-the Yurodiviye of the City, Unite!",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "I like the idea, but there's no way it'll work right.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "The Timekilling Scene",
+   "scope": "theme pack: Timekilling Time",
+   "options": [
+    {
+     "text": "Try to help.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Ignore them and move on.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Economy Class Discount Voucher",
+   "scope": "theme pack: Murder on the WARP Express",
+   "options": [
+    {
+     "text": "You should buy a first class ticket.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: all allies -12 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Eh, not really.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -12 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Economy class isn't so bad.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "all allies -12 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Canned Ice Cream",
+   "scope": "theme pack: Murder on the WARP Express",
+   "options": [
+    {
+     "text": "Are you from up north?",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "What are the benefits of having four arms?",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Nothing. Have a nice trip.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "What are the benefits of having four arms?",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Are you from up north?",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Nothing. Have a nice trip.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "E-Type Dimensional Dagger & Portable Barrier Battery",
+   "scope": "theme pack: Murder on the WARP Express",
+   "options": [
+    {
+     "text": "Sneak by.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Look for anything useful on the floor.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: one Sinner -20 HP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "A powerful-looking weapon.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "A useful-looking gear.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Attempt a preemptive attack.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": true,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Biogenerative Battery & Cardiovascular Reactive Module",
+   "scope": "theme pack: Murder on the WARP Express",
+   "options": [
+    {
+     "text": "Proceed with the authentication.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "pass: selected -10 SP; fail: -20 HP, -15 SP"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Refuse the authentication process.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Prosthetic Joint Servos & Crystallized Blood",
+   "scope": "theme pack: Murder on the WARP Express",
+   "options": [
+    {
+     "text": "See if anything can be done to help.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Investigate if this has anything to do with a Bloodfiend.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Harestride",
+   "scope": "theme pack: Nocturnal Sweeping",
+   "options": [
+    {
+     "text": "Pursue the fleeing intruder.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -40 Cost"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Just watch the intruder run away.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Enh. Tattoos - The Middle & Chains of Loyalty",
+   "scope": "theme pack: Nocturnal Sweeping",
+   "options": [
+    {
+     "text": "Say \"I think I've seen him before.\"",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Say \"Nope, never seen him before.\"",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Strange Glyph Talisman & Strange Glyph Inscriptions",
+   "scope": "theme pack: Nocturnal Sweeping",
+   "options": [
+    {
+     "text": "Await orders.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Follow the Operation team.",
+     "gifts": 2,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Swishing Fuel Tank",
+   "scope": "theme pack: Nocturnal Sweeping",
+   "options": [
+    {
+     "text": "Find a nearby shelter.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": true,
+     "costs": [
+      "fail: all allies -20 HP then battle"
+     ],
+     "inferred": false
+    },
+    {
+     "text": "Run for the bus.",
+     "gifts": 1,
+     "certainty": "random",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Combustion Gloves & Spiked Combat Boots",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Take the flaming gauntlet.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the combat boots with spiky bits on them.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Take the cleaning solution spray.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Re-ignition Plug",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "You have the wrong person.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "We're the 'samples'.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -30 HP/SP"
+     ],
+     "inferred": true
+    }
+   ]
+  },
+  {
+   "name": "Enhancer Mk.4",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Eat it.",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: selected -30 HP/SP"
+     ],
+     "inferred": true
+    },
+    {
+     "text": "We're not eating that. We don't even know what that is.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Embers (quiz)",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Subaquatic Blossom",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Hellterfly's Dream",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Twigs (quiz)",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Midwinter Nightmare",
+     "gifts": 1,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Concavity",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Regular Operational Gear",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Accept and investigate.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Refuse.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    }
+   ]
+  },
+  {
+   "name": "Operation Authorization Card",
+   "scope": "theme pack: LCB Regular Check-up",
+   "options": [
+    {
+     "text": "Ignore them and move on.",
+     "gifts": 0,
+     "certainty": "certain",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [],
+     "inferred": false
+    },
+    {
+     "text": "Look around some more.",
+     "gifts": 1,
+     "certainty": "check",
+     "battle": false,
+     "battle_on_fail": false,
+     "costs": [
+      "fail: -5 SP"
+     ],
+     "inferred": false
+    }
+   ]
+  }
+ ]
+}

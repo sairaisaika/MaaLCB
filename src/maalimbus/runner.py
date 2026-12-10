@@ -38,6 +38,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import threading
 import time
 from pathlib import Path
@@ -2452,6 +2453,10 @@ def _on_axis(box, party, axis, *, share=0.5):
     return cos >= share
 
 
+#: A mismatch is read this many more times before the run goes on (player, 2026-12-10).
+MISMATCH_REREADS = 2
+
+
 def _gift_score_policy():
     """The gift score table (gift_score), read from the installed assets."""
     from . import gift_score
@@ -3867,6 +3872,52 @@ class MirrorRunner:
             return None
         return _completed_runs(self.store) - self.run_baseline
 
+    def _learn_unknown_offers(self, shop, catalog, facts, directory, state):
+        """Count unrecognised gift offers; learn one after three reads, two alike.
+
+        The player's rule (2026-12-10). A slot is a shelf position in this visit; a
+        skill service ("Replace ...'s Skill") is not a gift and is not counted. The tier
+        and badge are read off the card's icon, which has the fusion grid's layout.
+        """
+        from . import learned_gifts
+        from .fusion_grid import tier_of, badge_of
+        image = None
+        memory = state.setdefault('unknown_gift_reads', {})
+        for offer in shop.get('offers') or ():
+            name = str(offer.get('name') or '').strip()
+            if not name or re.match(r"^Replace.*Skill", name, re.I):
+                continue
+            known = facts.of(name) is not None or catalog.text_identity(name) is not None
+            tier = badge = None
+            if not known:
+                if image is None:
+                    image = cv2.imread(str(frame_file(directory).with_suffix('.png')))
+                box = offer.get('click') or ()
+                if image is not None and len(box) == 4:
+                    cx, cy = box[0] + box[2] // 2, box[1] + box[3] // 2
+                    size = (image.shape[1], image.shape[0])
+                    for dx, dy in ((5, -7), (0, 0), (5, 0), (0, -7), (8, -10), (-5, -7)):
+                        tier = tier_of(image, cx + dx, cy + dy, size)
+                        if tier is not None:
+                            badge = badge_of(image, cx + dx, cy + dy, size)
+                            break
+            slot = '%s:%s' % ((self.shop_transaction.data or {}).get('current_visit')
+                              if getattr(self, 'shop_transaction', None) else None, offer.get('index'))
+            learned = learned_gifts.observe(memory, slot, dict(text=name, keyword=badge, tier=tier), known)
+            if learned is not None:
+                new = learned_gifts.record(self.store.path.parent, learned, frame_file(directory))
+                learned_gifts.add_to_facts(facts, [learned])
+                self.note('unknown_gift_learned', name=learned['name'], badge=learned['badge'],
+                          tier=learned['tier'], reads=learned['reads'], new=new, input_sent=False)
+
+    def _accept_shop_mismatch(self, shop_tx, page, record, directory, reason, error):
+        """After the re-reads, close the shop's pending action as unproven and go on."""
+        visit = (shop_tx.data or {}).get('current_visit')
+        accepted = shop_tx.accept_unproven(self.run_id, visit, frame_file(directory), reason)
+        self.note('mismatch_accepted_and_continued', page=page, reason=reason, error=error,
+                  frame=record.get('frame'), accepted=accepted, input_sent=False)
+        return self._result(page, None, False, None, waiting=True)
+
     def _final_floor_shop(self, state):
         """Whether this shop is on floor 5 of the open run (shop_settings.final_floor_shop)."""
         from .shop_settings import final_floor_shop
@@ -5241,12 +5292,24 @@ class MirrorRunner:
                           source='current exact garden dialogue and two high-confidence controls',
                           strategy='bounded refusal; no inferred gift/healing benefit')
             if city_choice is None and garden_choice is None:
+                # One score per option (event_score): more gifts and surer ones first,
+                # a fight for gifts like any gift option; the one declining row only
+                # wins over rows nothing is known about (player, 2026-12-10). Until then
+                # a declining row was taken even over a row announcing a gift.
+                from . import event_score
+                from .event_vision import hinted_options
                 decline=refusal_choice(record.get('ocr'),record.get('size'),options)
-                if decline is not None:
-                    choice_index=decline
+                base=ROOT/'assets/resource/base'
+                choice_index,_scores=event_score.choose(
+                    options,hinted=hinted_options(options,gift_hints(record.get('ocr'),record.get('size'))),
+                    declining=decline,outcomes=event_score.load_outcomes(base),
+                    policy=event_score.load_policy(base))
+                self.note('event_option_scores',chosen=choice_index,answer=options[choice_index][1] if options else None,
+                          scores=_scores,input_sent=False)
+                if decline is not None and choice_index==decline:
                     self.note('refusal_choice',answer=options[decline][1],
-                              source='the page prints exactly one declining control of two',
-                              strategy='bounded refusal; nothing is inferred from the event')
+                              source='the declining row scored highest of the rows read',
+                              strategy='bounded refusal; nothing else on the page scored above it')
             # A dialogue that asks several rounds greys out the answers already given,
             # and a greyed row does nothing when pressed. Live pi-20261129-115300: the
             # LCB Checkup boss's Hohenheim questions, the first row greyed, pressed every
@@ -5862,8 +5925,8 @@ class MirrorRunner:
                           attempt=waits[key],input_sent=False)
                 if waits[key]<=settings.transaction_waits:
                     return self._result(page,None,False,None,waiting=True)
-                stopped=self._record(page,record,frame,candidates,None,'shop_skill_receipt_successor_not_proven')
-                return self._result(page,None,False,stopped,done=True)
+                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                  'shop_skill_receipt_successor_not_proven',str(error))
         if not skill_chooser and skill_question is None and not resume_hold and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
             pending=shop_tx.data['pending']
             # A purchase's own ``E.G.O Gift GET!`` notice is the one successor a pending
@@ -5901,11 +5964,16 @@ class MirrorRunner:
                               attempt=waits[key],input_sent=False)
                     if waits[key]<=settings.transaction_waits:
                         return self._result(page,None,False,None,waiting=True)
-                    stopped=self._record(page,record,frame,candidates,None,str(error))
-                    return self._result(page,None,False,stopped,done=True)
+                    return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                      'shop_notice_name_unproven',str(error))
                 except (ValueError,OSError) as error:
-                    stopped=self._record(page,record,frame,candidates,None,str(error))
-                    return self._result(page,None,False,stopped,done=True)
+                    waits=state.setdefault('shop_settle_waits',{})
+                    key='shop_notice:'+str(error)+':'+str(pending.get('before',{}).get('png_sha256'))
+                    waits[key]=waits.get(key,0)+1
+                    if waits[key]<=MISMATCH_REREADS:
+                        self.note('mismatch_reread',page=page,reason=str(error),attempt=waits[key],input_sent=False)
+                        return self._result(page,None,False,None,waiting=True)
+                    return self._accept_shop_mismatch(shop_tx,page,record,directory,str(error),str(error))
             elif recoverable:
                 self.note('shop_receipt_recovery_modal',page=page,stage=pending.get('stage'),
                           reason='the_intent_click_opened_a_modal_and_the_shop_is_behind_it',
@@ -5916,8 +5984,15 @@ class MirrorRunner:
                           scope=pending.get('scope'),visit=pending.get('visit'),
                           item=pending.get('name'),price=pending.get('price'),
                           expected_page='SHOP',input_sent=False)
-                stopped=self._record(page,record,frame,candidates,None,'shop_receipt_successor_not_proven')
-                return self._result(page,None,False,stopped,done=True)
+                waits=state.setdefault('shop_settle_waits',{})
+                key='shop_blocked:'+str(page)+':'+str(pending.get('before',{}).get('png_sha256'))
+                waits[key]=waits.get(key,0)+1
+                if waits[key]<=MISMATCH_REREADS:
+                    self.note('mismatch_reread',page=page,reason='shop_receipt_successor_not_proven',
+                              attempt=waits[key],input_sent=False)
+                    return self._result(page,None,False,None,waiting=True)
+                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                  'shop_receipt_successor_not_proven',None)
         if page=='MAP' and not settings.observe_only and shop_tx is not None and shop_tx.data:
             visit=shop_tx.data['current_visit']
             if not shop_tx.data['visits'][visit].get('closed'):
@@ -5928,6 +6003,7 @@ class MirrorRunner:
             keywords=[]
             gift_vocabulary=()
             profile=None
+            gift_facts=catalog=None
             if self.store is not None:
                 from .storage import ProfileStore
                 from .gift_plan import shop_wanted
@@ -5943,6 +6019,10 @@ class MirrorRunner:
                 # names gifts the pinned catalogue does not.
                 from .gift_facts import load as load_gift_facts
                 gift_facts=load_gift_facts(ROOT/'assets/resource/base')
+                # Gifts learned from three reads join the facts under their system and
+                # tier (learned_gifts), so the shop sorts them like any other.
+                from . import learned_gifts
+                learned_gifts.add_to_facts(gift_facts,learned_gifts.load(self.store.path.parent))
                 gift_vocabulary=(tuple(catalog.entries)+tuple(fusion_recipes.names)
                                  +tuple(row['name'] for row in gift_facts.by_name.values()))
                 from .shop_priority import load as load_shop_priorities
@@ -6055,6 +6135,8 @@ class MirrorRunner:
                               carry_cap_coins=visit_cap,
                               gift_names=gift_vocabulary,
                               value_context=dict(floor=state['floor_now'],keywords=keywords))
+            if on_shelf and shop and self.store is not None and gift_facts is not None:
+                self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
             if on_shelf and not settings.observe_only and shop and settings.shop_skill_mode!='off':
                 from .shop_skill_policy import choose_skill_service
                 from .shop_skill_vision import named_skill_services
@@ -6295,8 +6377,11 @@ class MirrorRunner:
                 from .gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
                 # A gift a wanted recipe still needs counts for more (the player's rule,
                 # 2026-11-29); what the run owns is what its gift ledger booked.
+                from . import learned_gifts
+                floor_facts=GiftFacts(ROOT/'assets/resource/base')
+                learned_gifts.add_to_facts(floor_facts,learned_gifts.load(self.store.path.parent))
                 ranking=floor_gifts.rank(floor_offers,profile,d['selected'],
-                                         GiftFacts(ROOT/'assets/resource/base'),
+                                         floor_facts,
                                          recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
                                          owned=[o.canonical for o in floor_offers if o.owned])
                 for offer in floor_offers:
@@ -7843,8 +7928,9 @@ class MirrorRunner:
             except ValueError as error:
                 entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_refusal')
         if floor_receipt:
+            title=next_free=next_reward=None
+            from . import initial_gifts
             try:
-                from . import initial_gifts
                 post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
                 title=initial_gifts.receipt_name(post_records,settled.get('size') or (1920,1080))
                 next_free,next_reward=self._receipt_successor_offers(settled,settled_page,directory)
@@ -7858,7 +7944,27 @@ class MirrorRunner:
                               printed=label['printed'],expected_owned=label['expected_owned'],
                               successor=label['proof'],input_sent=False)
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_receipt')
+                # Re-read twice, try the reading seen most often, then go on (player,
+                # 2026-12-10): a mismatch no longer stops the run.
+                from .floor_gift_transaction import majority_title
+                titles=[title]
+                for attempt in range(MISMATCH_REREADS):
+                    again=self._observe()
+                    again_records=[Text(t['text'],tuple(t['box']),t['score']) for t in again.get('ocr',[])]
+                    titles.append(initial_gifts.receipt_name(again_records,again.get('size') or (1920,1080)))
+                    self.note('mismatch_reread',page=settled_page,reason=str(error),attempt=attempt+1,
+                              read=titles[-1],input_sent=False)
+                chosen=majority_title(titles)
+                try:
+                    self.floor_gift_transaction.observe_receipt(settled_page,chosen,frame_file(directory),
+                        next_free_offer=next_free,next_reward_offer=next_reward)
+                    self.note('mismatch_resolved_by_majority',reason=str(error),reads=titles,chosen=chosen,
+                              input_sent=False)
+                except ValueError as again_error:
+                    booked=self.floor_gift_transaction.accept_unproven_receipt(
+                        settled_page,chosen,frame_file(directory),str(again_error))
+                    self.note('mismatch_accepted_and_continued',reason=str(again_error),reads=titles,
+                              chosen=chosen,booked=booked,input_sent=False)
         if page=='GIFT_GET' and state.get('initial_receipt'):
             from . import initial_gifts
             from .storage import write_json
@@ -7872,7 +7978,28 @@ class MirrorRunner:
                 d.setdefault('acknowledged',[]).append(dict(title=current,receipt=state['initial_receipt']['proof'],successor=str(frame_file(directory))))
                 d['receipt_pending']=None;write_json(self.initial_transaction.path,d)
                 state['initial_receipt']=None
-            else:entry.update(passed=False,reason='initial_gift_receipt_successor_not_proven',stopped='unverified_initial_receipt')
+            else:
+                # Not proven: re-read twice, then book it and go on (player, 2026-12-10).
+                reads=[post_title]
+                for attempt in range(MISMATCH_REREADS):
+                    again=self._observe()
+                    again_page=again.get('scene')
+                    again_title=initial_gifts.receipt_name(
+                        [Text(t['text'],tuple(t['box']),t['score']) for t in again.get('ocr',[])],
+                        again.get('size') or (1920,1080))
+                    reads.append(again_title)
+                    self.note('mismatch_reread',page=again_page,reason='initial_gift_receipt_successor_not_proven',
+                              attempt=attempt+1,read=again_title,input_sent=False)
+                    if (again_page in ('GIFT_SEARCH','THEME_PACKS','MAP') or
+                            (again_page=='GIFT_GET' and again_title and not initial_gifts.same_name(again_title,current))):
+                        break
+                d=self.initial_transaction.data
+                d.setdefault('acknowledged',[]).append(dict(title=current,receipt=state['initial_receipt']['proof'],
+                    successor=str(frame_file(directory)),accepted_unproven=dict(reads=reads)))
+                d['receipt_pending']=None;write_json(self.initial_transaction.path,d)
+                state['initial_receipt']=None
+                self.note('mismatch_accepted_and_continued',reason='initial_gift_receipt_successor_not_proven',
+                          reads=reads,input_sent=False)
         if plan.get('reason')=='enable_hard_on_proven_floor_one':
             from .theme_vision import theme_page,ThemeCatalog
             from .storage import write_json

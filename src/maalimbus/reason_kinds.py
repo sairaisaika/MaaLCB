@@ -53,6 +53,12 @@ EXCEPTIONS = {
     'not_enough_enkephalin_modules_for_the_stage': 'refused_by_policy',
     # Keyword fusion (fusion_grid / fusion_vision._keyword_fusion, 2026-11-29). Each one
     # closes the panel through Close and spends nothing.
+    # The shop's manual weight box (shop_weights.parse, 2026-12-10): a pair that was not
+    # used, printed back to the player; nothing is pressed for it.
+    'not_name_equals_weight': 'bad_saved_state',
+    'not_a_catalog_gift': 'bad_saved_state',
+    'weight_outside_0_100': 'bad_saved_state',
+    'named_twice': 'bad_saved_state',
     'no_gifts_of_other_keywords_make_an_upgrade': 'no_candidate',
     'a_gift_tapped_for_the_keyword_fusion_did_not_load': 'attempts_exhausted',
     'the_ring_holds_more_gifts_than_the_plan': 'bad_saved_state',
