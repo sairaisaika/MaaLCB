@@ -7,6 +7,7 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 import tempfile
+import time
 import uuid
 
 from .policies import Team
@@ -42,9 +43,93 @@ def write_json(path, data):
             os.unlink(name)
 
 
+# Lists that only log what happened, one row per frame or attempt. A loop can fill them
+# with copies of one row: live pi-20261210-122117 wrote 1465 identical accepted-unproven
+# rows into the shop record (9 MB) and the next run could not read its own state, as
+# pi-20261014-082856 could not for another reason. Rows that differ only in the frame they
+# were seen on are merged into the first one with a count.
+LOG_LISTS = frozenset(('accepted_unproven', 'unverified_attempts'))
+VOLATILE_KEYS = frozenset(('frame', 'last_frame', 'repeats', 'successor', 'utc'))
+HEAL_PARSE_LIMIT = 64 * 1024 * 1024
+OVERSIZE_FOLDER = 'oversize-state'
+# What the reader healed in this process, for the loop to write into its journal.
+HEALED = []
+
+
+def _merge_log_rows(rows):
+    merged, index = [], {}
+    for row in rows:
+        if not isinstance(row, dict):
+            merged.append(row)
+            continue
+        key = json.dumps({k: v for k, v in row.items() if k not in VOLATILE_KEYS},
+                         sort_keys=True, ensure_ascii=False, default=str)
+        first = index.get(key)
+        if first is None:
+            index[key] = row
+            merged.append(row)
+            continue
+        first['repeats'] = int(first.get('repeats') or 1) + int(row.get('repeats') or 1)
+        first['last_frame'] = row.get('last_frame') or row.get('frame') or first.get('last_frame')
+    return merged
+
+
+def compact_log_lists(value):
+    """Merge repeated rows of every list named in LOG_LISTS, anywhere in ``value``.
+
+    Returns how many rows were merged away; ``value`` is changed in place.
+    """
+    merged = 0
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in LOG_LISTS and isinstance(item, list):
+                value[key] = _merge_log_rows(item)
+                merged += len(item) - len(value[key])
+            else:
+                merged += compact_log_lists(item)
+    elif isinstance(value, list):
+        for item in value:
+            merged += compact_log_lists(item)
+    return merged
+
+
+def _heal_oversize(path, limit):
+    """Archive an oversized state file and replace it with its compacted form.
+
+    Returns the compacted data, or None when compaction does not bring it under the limit
+    (the file is then left exactly as it was). The original is moved, never deleted.
+    """
+    size = path.stat().st_size
+    if size > HEAL_PARSE_LIMIT:
+        return None
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+    except (ValueError, UnicodeError):
+        return None
+    # Only a file that grew by repeated log rows is rewritten; anything else stays a
+    # refusal, as it always was.
+    if not compact_log_lists(data):
+        return None
+    payload = json.dumps(data, ensure_ascii=False, indent=2).encode('utf-8')
+    if len(payload) > limit:
+        return None
+    archive = path.parent / OVERSIZE_FOLDER
+    archive.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime('%Y%m%d-%H%M%S')
+    moved = archive / f'{path.stem}.{stamp}{path.suffix}'
+    os.replace(path, moved)
+    write_json(path, data)
+    HEALED.append(dict(path=str(path), archived=str(moved), bytes_before=size,
+                       bytes_after=len(payload)))
+    return data
+
+
 def read_json(path, limit=2 * 1024 * 1024):
     path = Path(path)
     if path.stat().st_size > limit:
+        healed = _heal_oversize(path, limit)
+        if healed is not None:
+            return healed
         raise ValueError('Configuration/state exceeds %d MiB' % (limit // (1024 * 1024)))
     return json.loads(path.read_text(encoding='utf-8'))
 

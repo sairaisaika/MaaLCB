@@ -1163,6 +1163,12 @@ class LimbusTerminal(CustomAction):
 LOOP_DIR_ENV = 'MAALIMBUS_RUN_DIR'
 #: Every runner setting can also be overridden as ``MAALIMBUS_LOOP_<SETTING>``.
 LOOP_ENV_PREFIX = 'MAALIMBUS_LOOP_'
+# A Mirror loop that crashes is built again from the run's own records and goes on, at
+# most this many times per task, after a short pause, and only while more than the
+# margin of the task's time is left.
+LOOP_RESUMES = 2
+RESUME_PAUSE = 5.0
+RESUME_MARGIN = 60.0
 #: The task's own wall clock, per run it is asked to finish. A node's ``timeout`` is the
 #: timeout of its ``next`` list, not of a custom action, so the task has to bound itself.
 #: It was 90 minutes for the whole task whatever the run count: measured on 2026-11-24 one
@@ -1794,117 +1800,137 @@ class MirrorLoopAction(CustomAction):
                       observe_only=bool(settings.observe_only), steps=[], clicks_sent=0,
                       verified_clear=False, foreground_before=None)
         loop = None
-        try:
-            subtasks=AgentTasker(context,journal=journal,
-                                 trace=getattr(self.recognition,'pipeline_trace',None))
-            # Maa5.12.2 RemoteTasker::controller replaces its unique_ptr on
-            # every lookup. Re-reading it invalidates earlier borrowed handles.
-            # Resolve once in this callback, never cache across callbacks.
-            controller = context.tasker.controller
-            device = runner.MaaDevice(controller, deadline=deadline,tasker=subtasks,
-                target_long_side=runner._TARGET_LONG_SIDE, before_input=journal.before_input)
-            observer = runner.MaaObserver(subtasks, directory,
-                failure_provider=lambda:self.recognition.callback_failure)
-            journal.capacity_successor_size=None
-            if 'MAALIMBUS_TARGET_LONG_SIDE' not in os.environ:
-                from maalimbus.capture_profiles import BattleCaptureObserver
-                observer=BattleCaptureObserver(observer,controller,note=journal.record)
-                journal.capacity_successor_size=observer.successor_size
-                result['capture_policy']=dict(mode='qualified_battle_1280_full_fallback',
-                                              full_successor_size=list(observer.successor_size))
-            store, run_id = loop_store(settings, journal)
-            journal.capacity_scope = run_id
-            if store is not None:
-                result['run_ledger'] = dict(path=str(store.path), run=run_id,
-                                            team=store.team_slot,
-                                            rotation=store.data['rotation'])
-            from maalimbus.runtime_paths import data_directory as _data_directory
-            # Which preferences this run actually loaded, so "I changed the config"
-            # and "the run saw it" stop being the same sentence (D282).  The installed
-            # tree resolves its own config/ and never inherits the checkout's.
-            journal.record('mirror_loop_start', directory=str(directory), budget=budget,
-                           deadline=deadline, ignored_params=ignored, run_scope=run_id,
-                           data_directory=str(_data_directory()),
-                           team_profiles=str(getattr(store, 'path', None)),
-                           **settings.as_dict())
-            loop = runner.MirrorRunner(device, settings=settings,
-                locale=self.recognition.locale_name,
-                registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
-                store=store, directory=directory, journal=journal, observer=observer,
-                run_id=run_id, result=result)
-            # Waits inside a battle look without recording (LimbusRecognition.peek).
-            loop.peek = lambda: self.recognition.peek(context, controller)
-            if params.get('battle_scope'):
-                # One battle outside a Mirror run (a Luxcavation stage): no run ledger, so
-                # the loop has no deployment record of its own, and the team page stops
-                # without one. It gets its own file and scope; the Mirror run's record is
-                # never touched.
-                from maalimbus.deployment_transaction import DeploymentTransaction
-                loop.deployment_transaction=DeploymentTransaction(
-                    data_directory(ROOT)/'user-lux-deployment-transaction.json')
-                loop.run_id=str(params['battle_scope'])
-                journal.capacity_scope=loop.run_id
-            startup=getattr(self.recognition,'startup_window',None)
-            if (startup and startup['serial']==controller.info.get('adb_serial')):
-                loop.startup_deadline=min(deadline,startup['until'])
-            # A single continuous loop can finish, rotate and enter another scope.
-            # Bind each capacity trace to the current run, not the launch's first.
-            journal.capacity_scope_provider = lambda: loop.run_id
-            # The deployment counter is printed on a small panel that a whole-frame OCR
-            # pass drops (D25); the loop needs the framework's own OCR entry to read the
-            # enlarged crop when that happens.
-            loop.run_recognition_direct=getattr(context,'run_recognition_direct',None)
-            # A team edit held for the run in progress ("kept_for_the_run") is applied when
-            # that run is over and the loop enters the next one, inside the same task: live
-            # 2026-11-29 the next run of team 2 still played its old keywords.
-            def _apply_settings_for_the_next_run():
-                try:
-                    GlobalSettingsAction(self.recognition).apply(context)
-                except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
-                    journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
-                # The same bounded tidy a task gets at its end, between its runs.
-                summary=settle_evidence(directory,between_runs=True)
-                if summary is not None:
-                    journal.record('capture_settle_between_runs',device_input=False,
-                                   **{k:v for k,v in summary.items() if k in ('moved','moved_bytes','left','skipped','after_bytes','over_line')})
-            loop.on_new_run=_apply_settings_for_the_next_run
-            loop.configure(deadline=deadline)
-            # The player counts complete runs, not steps: the loop already stops on its own
-            # completed-run condition (`runner.py:2846`), so a named run count turns the step
-            # window into a safety net -- a five-floor dungeon must not be cut halfway by a
-            # window number the user picked to mean 'three dungeons'.
-            window = 1 if settings.observe_only else int(settings.steps)
-            if not settings.observe_only:
-                # The step window is not a setting any more: it is only the net under a
-                # loop that never ends on its own. A run takes roughly 600 to 800 steps,
-                # so the net is far above what the runs asked for can use; the run count,
-                # the stall watch and each page's own bounded tries are what stop a window.
-                window = max(window, 4000, 1500 * int(getattr(settings, 'run_count', 0) or 0))
-            result = loop.run(steps=window,
-                              interval=float(settings.interval),
-                              round_limit=1 if settings.observe_only else window,
-                              deadline=deadline)
-        except TimeoutError as error:
-            # This run's own budget, or a device job that outlived its own timeout: a
-            # bounded stop, reported with the record of what already happened.
-            result = loop.summary() if loop is not None else result
-            result['reason'] = 'loop_deadline_exceeded'
-            result['error'] = str(error)
-        except Exception as error:
-            failure=self.recognition.callback_failure
-            error_text=(str(failure.get('error_type'))+': '+str(failure.get('error'))
-                        if failure else str(error))
-            journal.record('mirror_loop_error', error=str(error),
-                           error_type=type(error).__name__,
-                           stop_path='agent_loop',   # D50: an error is an ending too
-                           traceback=traceback.format_exc(),
-                           verified_clear=False)
-            result = loop.summary() if loop is not None else result
-            result.update(passed=False, reason='mirror_loop_failed', error=error_text,
-                          error_type=type(error).__name__)
-            write_loop_result(directory, result)
-            write_run_log(directory, result)
-            return False
+        resumes = 0
+        while True:
+            try:
+                subtasks=AgentTasker(context,journal=journal,
+                                     trace=getattr(self.recognition,'pipeline_trace',None))
+                # Maa5.12.2 RemoteTasker::controller replaces its unique_ptr on
+                # every lookup. Re-reading it invalidates earlier borrowed handles.
+                # Resolve once in this callback, never cache across callbacks.
+                controller = context.tasker.controller
+                device = runner.MaaDevice(controller, deadline=deadline,tasker=subtasks,
+                    target_long_side=runner._TARGET_LONG_SIDE, before_input=journal.before_input)
+                observer = runner.MaaObserver(subtasks, directory,
+                    failure_provider=lambda:self.recognition.callback_failure)
+                journal.capacity_successor_size=None
+                if 'MAALIMBUS_TARGET_LONG_SIDE' not in os.environ:
+                    from maalimbus.capture_profiles import BattleCaptureObserver
+                    observer=BattleCaptureObserver(observer,controller,note=journal.record)
+                    journal.capacity_successor_size=observer.successor_size
+                    result['capture_policy']=dict(mode='qualified_battle_1280_full_fallback',
+                                                  full_successor_size=list(observer.successor_size))
+                store, run_id = loop_store(settings, journal)
+                journal.capacity_scope = run_id
+                if store is not None:
+                    result['run_ledger'] = dict(path=str(store.path), run=run_id,
+                                                team=store.team_slot,
+                                                rotation=store.data['rotation'])
+                from maalimbus.runtime_paths import data_directory as _data_directory
+                # Which preferences this run actually loaded, so "I changed the config"
+                # and "the run saw it" stop being the same sentence (D282).  The installed
+                # tree resolves its own config/ and never inherits the checkout's.
+                journal.record('mirror_loop_start', directory=str(directory), budget=budget,
+                               deadline=deadline, ignored_params=ignored, run_scope=run_id,
+                               data_directory=str(_data_directory()),
+                               team_profiles=str(getattr(store, 'path', None)),
+                               **settings.as_dict())
+                loop = runner.MirrorRunner(device, settings=settings,
+                    locale=self.recognition.locale_name,
+                    registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
+                    store=store, directory=directory, journal=journal, observer=observer,
+                    run_id=run_id, result=result)
+                from maalimbus import storage as _storage
+                while _storage.HEALED:
+                    journal.record('state_file_compacted', device_input=False,
+                                   **_storage.HEALED.pop(0))
+                # Waits inside a battle look without recording (LimbusRecognition.peek).
+                loop.peek = lambda: self.recognition.peek(context, controller)
+                if params.get('battle_scope'):
+                    # One battle outside a Mirror run (a Luxcavation stage): no run ledger, so
+                    # the loop has no deployment record of its own, and the team page stops
+                    # without one. It gets its own file and scope; the Mirror run's record is
+                    # never touched.
+                    from maalimbus.deployment_transaction import DeploymentTransaction
+                    loop.deployment_transaction=DeploymentTransaction(
+                        data_directory(ROOT)/'user-lux-deployment-transaction.json')
+                    loop.run_id=str(params['battle_scope'])
+                    journal.capacity_scope=loop.run_id
+                startup=getattr(self.recognition,'startup_window',None)
+                if (startup and startup['serial']==controller.info.get('adb_serial')):
+                    loop.startup_deadline=min(deadline,startup['until'])
+                # A single continuous loop can finish, rotate and enter another scope.
+                # Bind each capacity trace to the current run, not the launch's first.
+                journal.capacity_scope_provider = lambda: loop.run_id
+                # The deployment counter is printed on a small panel that a whole-frame OCR
+                # pass drops (D25); the loop needs the framework's own OCR entry to read the
+                # enlarged crop when that happens.
+                loop.run_recognition_direct=getattr(context,'run_recognition_direct',None)
+                # A team edit held for the run in progress ("kept_for_the_run") is applied when
+                # that run is over and the loop enters the next one, inside the same task: live
+                # 2026-11-29 the next run of team 2 still played its old keywords.
+                def _apply_settings_for_the_next_run():
+                    try:
+                        GlobalSettingsAction(self.recognition).apply(context)
+                    except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
+                        journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
+                    # The same bounded tidy a task gets at its end, between its runs.
+                    summary=settle_evidence(directory,between_runs=True)
+                    if summary is not None:
+                        journal.record('capture_settle_between_runs',device_input=False,
+                                       **{k:v for k,v in summary.items() if k in ('moved','moved_bytes','left','skipped','after_bytes','over_line')})
+                loop.on_new_run=_apply_settings_for_the_next_run
+                loop.configure(deadline=deadline)
+                # The player counts complete runs, not steps: the loop already stops on its own
+                # completed-run condition (`runner.py:2846`), so a named run count turns the step
+                # window into a safety net -- a five-floor dungeon must not be cut halfway by a
+                # window number the user picked to mean 'three dungeons'.
+                window = 1 if settings.observe_only else int(settings.steps)
+                if not settings.observe_only:
+                    # The step window is not a setting any more: it is only the net under a
+                    # loop that never ends on its own. A run takes roughly 600 to 800 steps,
+                    # so the net is far above what the runs asked for can use; the run count,
+                    # the stall watch and each page's own bounded tries are what stop a window.
+                    window = max(window, 4000, 1500 * int(getattr(settings, 'run_count', 0) or 0))
+                result = loop.run(steps=window,
+                                  interval=float(settings.interval),
+                                  round_limit=1 if settings.observe_only else window,
+                                  deadline=deadline)
+                break
+            except TimeoutError as error:
+                # This run's own budget, or a device job that outlived its own timeout: a
+                # bounded stop, reported with the record of what already happened.
+                result = loop.summary() if loop is not None else result
+                result['reason'] = 'loop_deadline_exceeded'
+                result['error'] = str(error)
+                break
+            except Exception as error:
+                failure=self.recognition.callback_failure
+                error_text=(str(failure.get('error_type'))+': '+str(failure.get('error'))
+                            if failure else str(error))
+                journal.record('mirror_loop_error', error=str(error),
+                               error_type=type(error).__name__,
+                               stop_path='agent_loop',   # D50: an error is an ending too
+                               traceback=traceback.format_exc(),
+                               verified_clear=False)
+                # A crash is not the end of the task: the run's own records say where it
+                # is, so the loop is built again from them and goes on, as a manual
+                # restart would (the player, 2026-12-10: do not just crash, clean up and
+                # resume). Bounded, and only while the task's own time remains.
+                if resumes < LOOP_RESUMES and time.monotonic() < deadline - RESUME_MARGIN:
+                    resumes += 1
+                    journal.record('mirror_loop_resumed', attempt=resumes, limit=LOOP_RESUMES,
+                                   after=type(error).__name__, error=str(error)[:200],
+                                   device_input=False)
+                    loop = None
+                    time.sleep(RESUME_PAUSE)
+                    continue
+                result = loop.summary() if loop is not None else result
+                result.update(passed=False, reason='mirror_loop_failed', error=error_text,
+                              error_type=type(error).__name__)
+                write_loop_result(directory, result)
+                write_run_log(directory, result)
+                return False
         write_loop_result(directory, result)
         write_run_log(directory, result)
         journal.record('mirror_loop_stopped', reason=result.get('reason'),
