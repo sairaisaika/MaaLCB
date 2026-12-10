@@ -50,3 +50,31 @@ def test_the_shop_counts_unrecognised_offers():
     source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
     assert 'self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)' in source
     assert "self.note('unknown_gift_learned'" in source
+
+
+def test_a_skill_service_is_never_learned():
+    # Live pi-20261210-101921 frame-0085: "Replace Ryðshü's Skill" was learned as a gift.
+    memory = {}
+    for text in ("Replace Gregor's Skill", "Replace Ryðshü's Skill", "Replace Ryðshü's Skill"):
+        assert learned_gifts.observe(memory, 's1', dict(text=text, keyword=None, tier=None), False) is None
+    assert learned_gifts.is_service("Replace Ryðshü's Skill") and not learned_gifts.is_service('Cinder Bloom')
+
+
+def test_a_row_with_no_tier_read_is_not_learned_and_old_bad_rows_are_ignored(tmp_path):
+    memory = {}
+    for _ in range(3):
+        result = learned_gifts.observe(memory, 's1', dict(text='Cinder Bloom', keyword='Burn', tier=None), False)
+    assert result is None
+    (tmp_path / learned_gifts.FILE).write_text(
+        '{"version": 1, "gifts": [{"name": "Replace Ryðshü\'s Skill", "badge": null, "tier": null}]}',
+        encoding='utf-8')
+    assert learned_gifts.load(tmp_path) == []
+
+
+def test_the_runner_note_does_not_pass_name_and_learning_cannot_end_a_run():
+    import ast
+    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    calls = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Attribute) and n.func.attr == 'note']
+    assert not [n.lineno for n in calls if any(k.arg == 'name' for k in n.keywords)]
+    assert "self.note('unknown_gift_learning_skipped'" in source

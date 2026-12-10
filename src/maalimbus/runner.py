@@ -3899,7 +3899,7 @@ class MirrorRunner:
         memory = state.setdefault('unknown_gift_reads', {})
         for offer in shop.get('offers') or ():
             name = str(offer.get('name') or '').strip()
-            if not name or re.match(r"^Replace.*Skill", name, re.I):
+            if not name or learned_gifts.is_service(name):
                 continue
             known = facts.of(name) is not None or catalog.text_identity(name) is not None
             tier = badge = None
@@ -3921,7 +3921,7 @@ class MirrorRunner:
             if learned is not None:
                 new = learned_gifts.record(self.store.path.parent, learned, frame_file(directory))
                 learned_gifts.add_to_facts(facts, [learned])
-                self.note('unknown_gift_learned', name=learned['name'], badge=learned['badge'],
+                self.note('unknown_gift_learned', gift=learned['name'], badge=learned['badge'],
                           tier=learned['tier'], reads=learned['reads'], new=new, input_sent=False)
 
     def _accept_shop_mismatch(self, shop_tx, page, record, directory, reason, error):
@@ -6150,7 +6150,11 @@ class MirrorRunner:
                               gift_names=gift_vocabulary,
                               value_context=dict(floor=state['floor_now'],keywords=keywords))
             if on_shelf and shop and self.store is not None and gift_facts is not None:
-                self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
+                try:
+                    self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
+                except Exception as error:  # learning is an extra: it never ends a run
+                    self.note('unknown_gift_learning_skipped', error=type(error).__name__,
+                              detail=str(error)[:200], input_sent=False)
             if on_shelf and not settings.observe_only and shop and settings.shop_skill_mode!='off':
                 from .shop_skill_policy import choose_skill_service
                 from .shop_skill_vision import named_skill_services

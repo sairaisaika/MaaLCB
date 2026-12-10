@@ -40,6 +40,15 @@ def _majority(values):
     return next(v for v in reversed(values) if counts[v] == best)
 
 
+#: Shelf rows that are not gifts: the skill service "Replace <Sinner>'s Skill".
+#: Live pi-20261210-101921 frame-0085 learned one as a gift before this existed.
+SERVICE = re.compile(r"^\s*Replace\b.*\bSkill\b", re.I)
+
+
+def is_service(text):
+    return bool(SERVICE.match(str(text or '')))
+
+
 def observe(memory, slot, reading, identified):
     """Feed one read of one shelf slot; the learned gift once the rule is met, else None.
 
@@ -47,7 +56,7 @@ def observe(memory, slot, reading, identified):
     tables knew the name. A recognised read clears the slot. After three unrecognised
     reads, the text seen at least twice is learned; with no two alike the slot starts over.
     """
-    if identified:
+    if identified or is_service(reading.get('text')):
         memory.pop(slot, None)
         return None
     reads = memory.setdefault(slot, [])
@@ -65,6 +74,10 @@ def observe(memory, slot, reading, identified):
     agreeing = [r for r in last if normalized(r.get('text')) == key]
     badge = _majority([r.get('keyword') for r in last])
     tier = _majority([r.get('tier') for r in last])
+    if tier is None:
+        # Every gift card prints its tier numeral; a row without one is not a gift
+        # card (or was not read), and is not recorded.
+        return None
     return dict(name=agreeing[-1]['text'].strip(), badge=badge, tier=tier,
                 reads=[r.get('text') for r in last])
 
@@ -74,7 +87,8 @@ def load(config):
     if not path.exists():
         return []
     data = read_json(path)
-    return [row for row in data.get('gifts') or [] if row.get('name')]
+    return [row for row in data.get('gifts') or []
+            if row.get('name') and not is_service(row['name']) and row.get('tier') is not None]
 
 
 def record(config, learned, evidence=None):
