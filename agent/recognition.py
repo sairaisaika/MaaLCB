@@ -1674,6 +1674,23 @@ class GlobalSettingsAction(CustomAction):
         super().__init__()
         self.recognition = recognition
 
+    def save_shop_weights(self, context, directory):
+        """Keep the player's shop weights as written; the shop reads them at each visit.
+
+        They are only the player's preferences, so they apply at once, also inside a run.
+        """
+        try:
+            text = (context.get_node_data('MirrorShopWeights') or {})['attach'].get('weights', '')
+        except (KeyError, TypeError, AttributeError):
+            return    # a pipeline packaged before the setting existed
+        from maalimbus import shop_weights
+        shop_weights.save(Path(directory), text)
+        weights, problems = shop_weights.parse(text, GiftCatalog(ROOT / 'assets/resource/base'))
+        self.recognition.journal.record('shop_manual_weights_saved', weights=weights,
+                                        problems=problems, device_input=False)
+        if str(text).strip():
+            print('MaaLimbus ' + shop_weights.summary(weights, problems), flush=True)
+
     @guarded_callback(False)
     def run(self, context, argv):
         try:
@@ -1697,6 +1714,7 @@ class GlobalSettingsAction(CustomAction):
         deployed the order saved on 11-16 instead of the one written in its settings.
         """
         directory = data_directory(ROOT)
+        self.save_shop_weights(context, directory)
         edits = collect_builds(context.get_node_data)
         if running_team is not None:
             # The running team takes its systems and deployment order now: they only steer

@@ -20,6 +20,18 @@ def resolve_choices(interface, task):
     overrides={}
     def visit(name):
         value=task['optionValues'].get(name)
+        option=interface['option'][name]
+        if option.get('type')=='input':
+            # A text box (e.g. the shop's manual weights): MXU writes what was typed, or
+            # each field's default when the queue was saved before the box existed.
+            typed=(value or {}).get('values') or {}
+            fields={i['name']:str(typed.get(i['name'],i.get('default',''))) for i in option['inputs']}
+            for node,params in option.get('pipeline_override',{}).items():
+                if node in overrides:raise ValueError('Unexpected overlapping PI nodes')
+                attach={k:(fields[v[1:-1]] if isinstance(v,str) and v[1:-1] in fields and v.startswith('{') else v)
+                        for k,v in params.get('attach',{}).items()}
+                overrides[node]=dict(params,attach=attach)
+            return
         if value is None:
             # A queue saved before this option existed names no value for it, and MXU
             # would have left the option's own default in place: replay that instead of

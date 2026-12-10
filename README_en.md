@@ -58,7 +58,7 @@ Want it to go online by itself every day, or to convert Enkephalin whenever it i
 
 - 🪞 **Mirror Dungeon**: from the lobby to five floors cleared in one go! Graces, theme packs, the map, battles, events and the shop, then straight on to the next run.
 - ⚔️ **Battles**: one-press card assignment by the game's own win rate or damage, speed switched on; leave the fighting to it.
-- 🛒 **Smart shopping**: buys gifts for the team's systems and the ingredients of their recipes, with capped refreshes and a coin reserve; before leaving it fuses the recipes that are 100% certain (can be switched off).
+- 🛒 **Smart shopping**: buys gifts for the team's systems and the ingredients of their recipes, with capped refreshes and a coin reserve; before leaving it fuses the recipes that are 100% certain (can be switched off). To put a gift first, write "name=weight" under "Shop manual weights".
 - 🎁 **Claiming after a clear**: your call whether to claim! The offer is checked first and "Give Up Rewards" is never pressed; with too few modules it cancels and the rewards wait for later.
 - 🔁 **Several runs & team rotation**: several runs from one Start, with one team or a rotation.
 - 🗓️ **Mirror schedule**: pick the days and the runs per day; once they are done, another Start plays no more.

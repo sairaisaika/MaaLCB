@@ -145,6 +145,7 @@
         "mirror_star_source",
         "mirror_initial_keyword",
         "mirror_shop_policy",
+        "mirror_shop_weights",
         "mirror_shop_refresh_limit",
         "mirror_shop_refresh_paid",
         "mirror_shop_coin_reserve",
@@ -15785,6 +15786,27 @@
           }
         }
       ]
+    },
+    "mirror_shop_weights": {
+      "type": "input",
+      "label": "$mirror_shop_weights",
+      "description": "$mirror_shop_weights_description",
+      "inputs": [
+        {
+          "name": "weights",
+          "label": "$mirror_shop_weights",
+          "default": "",
+          "verify": "^[^\\\\\"]{0,600}$",
+          "pipeline_type": "string"
+        }
+      ],
+      "pipeline_override": {
+        "MirrorShopWeights": {
+          "attach": {
+            "weights": "{weights}"
+          }
+        }
+      }
     },
     "mirror_shop_refresh_limit": {
       "type": "select",

@@ -5933,6 +5933,12 @@ class MirrorRunner:
                                  +tuple(row['name'] for row in gift_facts.by_name.values()))
                 from .shop_priority import load as load_shop_priorities
                 explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',catalog)
+                # The player's own weights from the Mirror task settings (shop_weights).
+                from . import shop_weights
+                players,unread=shop_weights.load(self.store.path.parent,catalog)
+                explicit_priorities=shop_weights.overlay(explicit_priorities,players)
+                if players or unread:
+                    self.note('shop_manual_weights_applied',weights=players,problems=unread,input_sent=False)
                 names=shop_wanted(profile,catalog,explicit_priorities,fusion_recipes,gift_facts)
                 keywords=sorted(profile.keywords)
                 # Most important first (keyword_order.priority): fusion looks under the

@@ -2395,6 +2395,14 @@
     },
     "next": []
   },
+  "MirrorShopWeights": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "weights": ""
+    },
+    "next": []
+  },
   "MirrorShopPolicy": {
     "recognition": "DirectHit",
     "action": "DoNothing",
