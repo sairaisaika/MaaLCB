@@ -841,7 +841,15 @@ class ShopTransaction:
         for entry in row.get('retired') or []:
             if entry.get('name'):
                 counts[entry['name']] = counts.get(entry['name'], 0) + 1
-        return sorted(name for name, count in counts.items() if count >= limit)
+        # A purchase closed as accepted-unproven may well have been paid: live
+        # pi-20261210-122117 spent 1881 -> 1727 on Ornamental Horseshoe, the shelf kept
+        # reading the card as for sale under its own Purchased badge, and every click
+        # opened the gift's info panel for 28 minutes. Such a card is not asked for again
+        # this visit.
+        unproven = {entry['pending']['name'] for entry in row.get('accepted_unproven') or []
+                    if isinstance(entry.get('pending'), dict)
+                    and entry['pending'].get('kind') == 'purchase' and entry['pending'].get('name')}
+        return sorted(unproven | {name for name, count in counts.items() if count >= limit})
 
     def retire_pending(self, scope, visit, reason=None):
         """Drop a reserved intent the page itself never asked about.

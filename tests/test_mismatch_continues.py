@@ -78,3 +78,18 @@ def test_closing_unproven_forgets_the_balance_so_it_is_read_again(tmp_path):
     tx.data['coins_proven'] = 900
     tx.accept_unproven('run', 'v1', 'frame-9.json', 'shop_purchase_delta_unproven')
     assert 'coins_proven' not in tx.data and tx.held_coins() == ()
+
+
+def test_a_purchase_closed_unproven_is_not_asked_for_again_this_visit(tmp_path):
+    # Live pi-20261210-122117: the card was already bought, the shelf kept offering it,
+    # and closing each attempt as unproven only reopened its info panel.
+    from maalimbus.shop_transaction import ShopTransaction
+    path = tmp_path / 'shop.json'
+    write_json(path, dict(version=1, scope='run', current_visit='3', bought=[],
+                          visits={'3': dict(entry='f0', refreshes=0, closed=False)},
+                          pending=None))
+    tx = ShopTransaction(path)
+    tx.data['pending'] = dict(kind='purchase', name='Ornamental Horseshoe', price=154,
+                              stage='card_intent', coins=1727)
+    tx.accept_unproven('run', '3', 'frame-4.json', 'shop_purchase_delta_unproven')
+    assert tx.held_back('3') == ['Ornamental Horseshoe']
