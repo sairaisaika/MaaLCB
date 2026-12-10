@@ -93,3 +93,18 @@ def test_a_purchase_closed_unproven_is_not_asked_for_again_this_visit(tmp_path):
                               stage='card_intent', coins=1727)
     tx.accept_unproven('run', '3', 'frame-4.json', 'shop_purchase_delta_unproven')
     assert tx.held_back('3') == ['Ornamental Horseshoe']
+
+
+def test_the_same_action_closed_again_is_counted_not_appended(tmp_path):
+    from maalimbus.shop_transaction import ShopTransaction
+    path = tmp_path / 'shop.json'
+    write_json(path, dict(version=1, scope='run', current_visit='3', bought=[],
+                          visits={'3': dict(entry='f0', refreshes=0, closed=False)},
+                          pending=None))
+    tx = ShopTransaction(path)
+    for frame in range(3):
+        tx.data['pending'] = dict(kind='purchase', name='Ornamental Horseshoe', price=154,
+                                  stage='card_intent', coins=1727)
+        tx.accept_unproven('run', '3', f'frame-{frame}.json', 'shop_purchase_delta_unproven')
+    rows = tx.data['visits']['3']['accepted_unproven']
+    assert len(rows) == 1 and rows[0]['repeats'] == 3 and rows[0]['last_frame'] == 'frame-2.json'

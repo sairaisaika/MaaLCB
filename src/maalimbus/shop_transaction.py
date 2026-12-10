@@ -896,10 +896,22 @@ class ShopTransaction:
         if row is None and isinstance(data.get('visits'), list) and isinstance(visit, int)                 and 0 <= visit < len(data['visits']):
             row = data['visits'][visit]
         record = dict(pending=copy.deepcopy(pending), frame=str(frame_path), reason=reason, scope=scope)
-        if row is not None:
-            row['accepted_unproven'] = list(row.get('accepted_unproven') or []) + [record]
+        # The same action closed again is counted on its first row, not appended: live
+        # pi-20261210-122117 appended 1465 copies of one card in a loop, the state file
+        # passed the 2 MiB read limit, and the next run could not open it.
+        holder = row if row is not None else data
+        rows = list(holder.get('accepted_unproven') or [])
+        same = next((r for r in rows if isinstance(r.get('pending'), dict)
+                     and r['pending'].get('kind') == pending.get('kind')
+                     and r['pending'].get('name') == pending.get('name')
+                     and r.get('reason') == reason), None)
+        if same is not None:
+            same['repeats'] = int(same.get('repeats') or 1) + 1
+            same['last_frame'] = str(frame_path)
+            record = same
         else:
-            data['accepted_unproven'] = list(data.get('accepted_unproven') or []) + [record]
+            rows.append(record)
+        holder['accepted_unproven'] = rows
         self._save(data)
         return record
 
