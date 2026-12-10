@@ -588,10 +588,15 @@ def hud_controls(records, size):
     Speed (`MAX`), the Win/Rate toggle and the Damage readout are drawn by no other
     page.  They are counted, never used as victory evidence.
     """
+    # The Win Rate / Damage pair slides along the right edge: live pi-20261210-104132
+    # reads it at x .876 (frame-0443) and .905 (frame-0457), outside the old .74-.86
+    # bands, so a frame whose TURN caption the red battlefield hid counted one control
+    # (MAX) and a whole turn sat UNKNOWN until the_battle_stayed_unreadable. The bands
+    # now reach as far right as auto_assign_buttons looks for the same captions.
     bands = ((r'^MAX$', (.80, .02, .99, .13)),
-             (r'^Win$', (.74, .70, .84, .78)),
-             (r'^Rate$', (.74, .72, .86, .80)),
-             (r'^Damage$', (.74, .77, .86, .85)))
+             (r'^Win$', (.74, .70, .95, .78)),
+             (r'^Rate$', (.74, .72, .95, .80)),
+             (r'^Damage$', (.74, .77, .95, .85)))
     seen = 0
     for pattern, roi in bands:
         if find(records, pattern, roi, size, .85):
