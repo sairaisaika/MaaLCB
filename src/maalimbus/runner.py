@@ -3861,6 +3861,14 @@ class MirrorRunner:
             return None
         return _completed_runs(self.store) - self.run_baseline
 
+    def _final_floor_shop(self, state):
+        """Whether this shop is on floor 5 of the open run (shop_settings.final_floor_shop)."""
+        from .shop_settings import final_floor_shop
+        if self.store is None:
+            return False
+        return final_floor_shop(active=(self.store.data or {}).get('active') or {},
+                                scope=self.run_id, observed_floor=state.get('floor_now'))
+
     def _run_is_open(self):
         """Whether the run named by `run_id` is still the ledger's open run, for the task log.
 
@@ -5935,12 +5943,10 @@ class MirrorRunner:
                 explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',catalog)
                 # The player's own weights from the Mirror task settings (shop_weights).
                 from . import shop_weights
-                from .shop_settings import final_floor_shop
                 economic=set(explicit_priorities)   # every packaged preset is an economic gift
                 players,unread=shop_weights.load(self.store.path.parent,catalog)
                 explicit_priorities=shop_weights.overlay(explicit_priorities,players)
-                final=final_floor_shop(active=(self.store.data or {}).get('active') or {},
-                                       scope=self.run_id,observed_floor=state.get('floor_now'))
+                final=self._final_floor_shop(state)
                 if final:
                     explicit_priorities=shop_weights.demote_economy(explicit_priorities,economic)
                 said=(self.run_id,final,tuple(sorted(players.items())),len(unread))
@@ -6395,6 +6401,10 @@ class MirrorRunner:
             systems=state.get('shop_keywords') or (),
             enabled=settings.shop_fusion in ('recipes','keyword') and not settings.observe_only,
             keyword_fusion=settings.shop_fusion=='keyword',
+            # On floor 5 nothing is left for an economic gift to pay back, so the
+            # keyword-less gifts (where the economic ones are) become fodder too
+            # (player, 2026-12-10). The grid sees a badge, not a name.
+            keywordless_fodder=self._final_floor_shop(state),
             load_image=lambda:cv2.imread(str(frame_file(directory).with_suffix('.png'))))
         if _fusion_note is not None:
             self.note('shop_fusion',input_sent=False,**_fusion_note)

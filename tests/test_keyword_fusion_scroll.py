@@ -201,3 +201,49 @@ def test_a_listed_recipe_is_fused_on_its_outline_and_filled_ring_without_a_perce
     wish = next_input('FUSION', dict(listed, entry_selected=True, ring=2, wish_empty=False),
                       dict(keyword_fusion=True, team_keywords=TEAM), ['BURN'])
     assert wish['reason'] == 'wishmaking_box_not_seen_empty_so_fuse_is_not_pressed'
+
+
+def glyph(widths, gap=3):
+    """A drawn tier numeral: yellow runs of these widths at a cell's top-left."""
+    image = np.zeros((1080, 1920, 3), np.uint8)
+    x, y = fusion_grid.COLUMNS[0], fusion_grid.ROWS[0]
+    left = x - 51
+    for width in widths:
+        image[y - 50:y - 27, left:left + width] = YELLOW
+        left += width + gap
+    return fusion_grid.tier_of(image, x, y, (1920, 1080))
+
+
+def test_tier_iv_is_a_bar_and_a_wide_v_and_is_never_fodder():
+    # Live pi-20261210-061439 frame-1528: the V of IV is ~15 px wide and counted as a
+    # second bar, so a tier IV was loaded into a keyword fusion as a tier II.
+    assert [glyph([6]), glyph([6, 6]), glyph([6, 6, 6]), glyph([6, 15])] == [1, 2, 3, 4]
+    assert glyph([15]) is None and glyph([15, 6]) is None
+    cells = [loose(4, 'Damage'), loose(4, 'Sinking'), loose(4, 'Bleed')]
+    assert fusion_grid.next_cell(cells, [], TEAM) is None
+
+
+def test_all_five_ring_slots_are_counted():
+    # The game fills lower right, upper right, top, upper left, lower left. Counting
+    # three slots missed the second and the fourth gift, and five were loaded.
+    image = np.zeros((1080, 1920, 3), np.uint8)
+    assert len(fusion_grid.RING) == 5
+    for loaded, (x, y) in enumerate((fusion_grid.RING[i] for i in (4, 2, 0, 1, 3)), start=1):
+        image[y - 58:y - 50, x - 58:x + 58] = YELLOW
+        image[y + 50:y + 58, x - 58:x + 58] = YELLOW
+        assert fusion_grid.ring_loaded(image) == loaded
+
+
+def test_keywordless_gifts_are_fodder_only_at_the_final_floor_shop():
+    # Player, 2026-12-10: economic gifts are material at the last shop. They carry no
+    # badge; before floor 5 every badge-less gift is kept, and an unsure badge never spends.
+    cells = [loose(2, 'none'), loose(2, 'none'), loose(2, 'none'), loose(2, None)]
+    assert fusion_grid.next_cell(cells, [], TEAM) is None
+    assert fusion_grid.next_cell(cells, [], TEAM, keywordless=True)['keyword'] == 'none'
+    assert len(fusion_grid.spare(cells, TEAM, keywordless=True)) == 3
+
+
+def test_the_runner_passes_the_final_floor_to_the_fusion():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    assert 'keywordless_fodder=self._final_floor_shop(state),' in source

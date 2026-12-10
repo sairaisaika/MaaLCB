@@ -26,8 +26,13 @@ ROW_PITCH = 138
 BAR_BOTTOM_TO_CENTRE = 17
 #: Lower than 690 the window cuts the keyword badge off (the third row before a scroll).
 WINDOW = (345, 690)
-#: Regular shop ring: top, left and right slots.
-RING = ((550, 322), (343, 530), (757, 530))
+#: The ring's five slots: top, upper left, upper right, lower left, lower right. Until
+#: 2026-12-10 only three were read (top and the two lower ones). The game fills the
+#: lower right, upper right, top, upper left and lower left in turn, so the second and
+#: fourth gift never counted and every keyword fusion went on to load five gifts where
+#: it planned three (live pi-20261210-061439 frames 1528-1544: four tier II and a tier
+#: IV fused into one tier IV).
+RING = ((550, 322), (353, 393), (742, 393), (353, 548), (742, 548))
 POINTS = {1: 3, 2: 6, 3: 10, 4: 15}
 TIER_FROM = ((25, 4), (17, 3), (11, 2))
 
@@ -37,10 +42,15 @@ def _scaled(x, y, size):
 
 
 def tier_of(image, x, y, size):
-    """1-3 from the yellow bars at the icon's top-left, or None."""
+    """1-4 from the yellow numeral at the icon's top-left, or None.
+
+    I, II and III are narrow bars (about 6 px each). IV is a bar and a V about 15 px
+    wide; until 2026-12-10 the V counted as a second bar, so a tier IV read as II and
+    was loaded into a keyword fusion as fodder (live pi-20261210-061439 frame-1528).
+    """
     import cv2
     s = size[0] / 1920
-    crop = image[int(y - 58 * s):int(y - 22 * s), int(x - 52 * s):int(x - 24 * s)]
+    crop = image[int(y - 58 * s):int(y - 22 * s), int(x - 54 * s):int(x - 24 * s)]
     if crop.size == 0:
         return None
     hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
@@ -48,9 +58,18 @@ def tier_of(image, x, y, size):
     # A bar is a column that is yellow most of its height; one yellow pixel of the
     # gift's own art beside the bars is not a bar (live pi-20261129-214443 frame-0677:
     # a tier II gift with a tan speck read as III).
-    cols = (yellow.mean(axis=0) >= .3).astype(int)
-    bars = int(cols[0]) + int(((cols[1:] - cols[:-1]) == 1).sum())
-    return bars if 1 <= bars <= 3 else None
+    cols = list(yellow.mean(axis=0) >= .3)
+    runs, width = [], 0
+    for lit in cols + [False]:
+        if lit:
+            width += 1
+        elif width:
+            runs.append(width)
+            width = 0
+    wide = [w >= 11 * s for w in runs]
+    if any(wide):
+        return 4 if wide == [False, True] else None
+    return len(runs) if 1 <= len(runs) <= 3 else None
 
 
 def badge_of(image, x, y, size):
@@ -247,16 +266,22 @@ def _fits(tiers):
     return False
 
 
-def spare(cells, team_keywords):
-    """The cells keyword fusion may spend: another keyword's gift, not yet in the ring."""
+def spare(cells, team_keywords, keywordless=False):
+    """The cells keyword fusion may spend: another keyword's gift, not yet in the ring.
+
+    A gift with no badge (the economic gifts among them) is kept, except on the
+    final floor's shop, where ``keywordless`` makes it fodder too. A badge read as
+    unsure (None) is never spent.
+    """
     team = {str(k).casefold() for k in team_keywords or ()}
     if team & {'slash', 'pierce', 'blunt'}:
         team.add('damage')      # one tan badge stands for all three damage types
+    allowed = lambda k: k is not None and (k != 'none' or keywordless)
     return [c for c in cells if c.get('tier') and not c.get('selected')
-            and c.get('keyword') not in (None, 'none') and str(c['keyword']).casefold() not in team]
+            and allowed(c.get('keyword')) and str(c['keyword']).casefold() not in team]
 
 
-def next_cell(cells, loaded, team_keywords):
+def next_cell(cells, loaded, team_keywords, keywordless=False):
     """The next gift to load, given the tiers already in the ring, or None.
 
     The list is longer than its window, so the plan is made a gift at a time and the
@@ -268,7 +293,7 @@ def next_cell(cells, loaded, team_keywords):
     with one spare II left in view), so it is not loaded.
     """
     loaded = list(loaded or ())
-    choices = spare(cells, team_keywords)
+    choices = spare(cells, team_keywords, keywordless)
     threes = [c for c in choices if c['tier'] == 3]
     twos = [c for c in choices if c['tier'] == 2]
     if not loaded:
