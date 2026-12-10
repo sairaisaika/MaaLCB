@@ -57,7 +57,10 @@ def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=No
 
     Inside a Mirror run `floor` is the floor the run is on; the line then starts with
     the floor and the step within it, and keeps the task's step count in brackets
-    (asked for on 2026-11-29: "第几层的第几步").
+    (asked for on 2026-11-29: "第几层的第几步"). Since 2026-12-10 the line also names the
+    node of that floor ("n层n节点n步和总步数"): a node begins with the step that presses
+    Enter on its panel (`NODE_PANEL` with an input), and the step count runs within the
+    node. Before the floor's first node the line says "进节点前".
 
     `hint` is what an unnamed frame shows (`page_hints`): the line then says that
     instead of "未识别的画面", and two unnamed frames that show different things are
@@ -65,8 +68,10 @@ def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=No
     """
     shown = (page, hint) if hint else page
     if floor is not None and memory.get('floor') != floor:
-        memory.update(floor=floor, floor_steps=0)
+        memory.update(floor=floor, floor_steps=0, node=0)
     if floor is not None:
+        if page == 'NODE_PANEL' and input_sent:
+            memory.update(node=memory.get('node', 0) + 1, floor_steps=0)
         memory['floor_steps'] = memory.get('floor_steps', 0) + 1
     else:
         memory.pop('floor', None)
@@ -84,7 +89,9 @@ def step_line(memory, step, page, *, input_sent=False, waiting=False, stopped=No
     if same and not input_sent and not stopped and count % REPEAT_EVERY:
         return None
     if floor is not None:
-        where = '第 %s 层第 %s 步（本任务第 %s 步）' % (floor, memory['floor_steps'], step)
+        node = memory.get('node', 0)
+        where = '第 %s 层%s第 %s 步（本任务第 %s 步）' % (
+            floor, '第 %s 个节点' % node if node else '进节点前', memory['floor_steps'], step)
     else:
         where = '第 %s 步' % step
     line = '%s · 画面：%s · %s' % (where, hint if hint else name(page), what)

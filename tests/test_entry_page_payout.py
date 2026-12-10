@@ -204,20 +204,27 @@ def test_the_loop_and_the_payout_both_write_what_they_recognised():
     assert "record.get('scene')=='HOME' or entry_return(config,scope,record)" in payout
 
 
-def test_a_mirror_step_line_names_the_floor_and_the_step_within_it(tmp_path):
+def test_a_mirror_step_line_names_the_floor_the_node_and_the_step_within_it(tmp_path):
+    # Asked for on 2026-12-10: "n层n节点n步和总步数".
     memory, lines = {}, []
     steps = [('MIRROR_ENTRY', None, dict(input_sent=True)),
-             ('MAP', 1, dict(input_sent=True)), ('BATTLE_HUD', 1, dict(input_sent=True)),
-             ('THEME_PACKS', 1, dict(input_sent=True)), ('MAP', 2, dict(input_sent=True))]
+             ('MAP', 1, dict(input_sent=True)), ('NODE_PANEL', 1, dict(input_sent=True)),
+             ('BATTLE_HUD', 1, dict(input_sent=True)), ('MAP', 1, dict(input_sent=True)),
+             ('NODE_PANEL', 1, dict(input_sent=True)), ('THEME_PACKS', 1, dict(input_sent=True)),
+             ('MAP', 2, dict(input_sent=True))]
     for number, (page, floor, flags) in enumerate(steps, 1):
         line = page_names.step_line(memory, number, page, floor=floor, **flags)
         if line:
             lines.append(line)
+    name = page_names.name
     assert lines == ['第 1 步 · 画面：镜牢入口（MIRROR_ENTRY） · 已操作',
-                     '第 1 层第 1 步（本任务第 2 步） · 画面：%s · 已操作' % page_names.name('MAP'),
-                     '第 1 层第 2 步（本任务第 3 步） · 画面：战斗中（BATTLE_HUD） · 已操作',
-                     '第 1 层第 3 步（本任务第 4 步） · 画面：%s · 已操作' % page_names.name('THEME_PACKS'),
-                     '第 2 层第 1 步（本任务第 5 步） · 画面：%s · 已操作' % page_names.name('MAP')]
+                     '第 1 层进节点前第 1 步（本任务第 2 步） · 画面：%s · 已操作' % name('MAP'),
+                     '第 1 层第 1 个节点第 1 步（本任务第 3 步） · 画面：%s · 已操作' % name('NODE_PANEL'),
+                     '第 1 层第 1 个节点第 2 步（本任务第 4 步） · 画面：战斗中（BATTLE_HUD） · 已操作',
+                     '第 1 层第 1 个节点第 3 步（本任务第 5 步） · 画面：%s · 已操作' % name('MAP'),
+                     '第 1 层第 2 个节点第 1 步（本任务第 6 步） · 画面：%s · 已操作' % name('NODE_PANEL'),
+                     '第 1 层第 2 个节点第 2 步（本任务第 7 步） · 画面：%s · 已操作' % name('THEME_PACKS'),
+                     '第 2 层进节点前第 1 步（本任务第 8 步） · 画面：%s · 已操作' % name('MAP')]
 
 
 def test_the_floor_is_the_highest_proven_pack_of_this_run(tmp_path):
