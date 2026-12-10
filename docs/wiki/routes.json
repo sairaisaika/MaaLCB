@@ -4751,7 +4751,11 @@
         "path_node",
         "chevron_mark_midway_on_the_path",
         "PITCH_PER_LAMP_GAP",
-        "train_body"
+        "train_body",
+        "走事件",
+        "地图走事件",
+        "事件节点",
+        "prefer events"
       ],
       "sources": [
         {
@@ -4777,6 +4781,14 @@
         {
           "path": "src/maalimbus/runner.py",
           "symbol": "candidates_of"
+        },
+        {
+          "path": "src/maalimbus/map_node_kinds.py",
+          "symbol": "coin_badges"
+        },
+        {
+          "path": "src/maalimbus/map_node_kinds.py",
+          "symbol": "order"
         }
       ],
       "docs": [
@@ -4785,12 +4797,13 @@
       ],
       "tests": [
         "tests/test_map_chevrons.py",
-        "tests/test_map_hexagons.py"
+        "tests/test_map_hexagons.py",
+        "tests/test_map_node_kinds.py"
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_map_chevrons.py tests/test_map_hexagons.py"
       ],
-      "boundary": "The game draws a double chevron halfway along every path the party may take; the node is at twice the mark's offset from the party. The party and the column pitch come from the train sprite, the mark from being grey on a tinted ground, relative to the ground around the party, so no theme colour is named. Marked nodes lead the candidate list; where another reader measured the same node its exact box is used under the mark's rank, and the other readers' remaining rows follow as a fallback. A mark is evidence that a node is reachable, not that a click was taken: the click result still decides. On a frame with no readable mark the older readers answer alone."
+      "boundary": "The game draws a double chevron halfway along every path the party may take; the node is at twice the mark's offset from the party. The party and the column pitch come from the train sprite, the mark from being grey on a tinted ground, relative to the ground around the party, so no theme colour is named. Marked nodes lead the candidate list; where another reader measured the same node its exact box is used under the mark's rank, and the other readers' remaining rows follow as a fallback. A mark is evidence that a node is reachable, not that a click was taken: the click result still decides. On a frame with no readable mark the older readers answer alone. Among the reachable rows, a node with no coin badge (an event) is tried first and a node with a coin (a fight) last, scored by map_node in event-score.json; a top-row node whose coin is under the resource bar sits between."
     },
     {
       "id": "transactions",

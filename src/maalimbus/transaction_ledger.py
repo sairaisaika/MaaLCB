@@ -50,7 +50,9 @@ EXTRA_MODULES = ('shop_transaction',)
 #: is one too, and after that a name is unknown rather than guessed.
 INTENT_PREFIXES = ('intent', 'reserve', 'book_', 'refuse_', 'confirm_clear')
 INTENT_SUFFIXES = ('_intent',)
-RECONCILE_PREFIXES = ('observe', 'reconcile', 'recover')
+# ``accept_unproven*`` settles a pending step after the re-reads still disagree
+# (2026-12-10): the step is closed with its frame and reason, not booked.
+RECONCILE_PREFIXES = ('observe', 'reconcile', 'recover', 'accept_unproven')
 RECONCILE_NAMES = ('commit',)
 CLEANUP_PREFIXES = ('prepare', 'begin', 'reset', 'seal', 'adopt', 'rebase', 'retire')
 CLEANUP_NAMES = ('retire_pending', 'close_visit', 'retire', 'extend', 'prune')

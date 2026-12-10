@@ -30,7 +30,9 @@ def test_a_failure_name_without_a_kind_only_gets_rarer():
     decided, _conflicted = roles()
     known = set(REFUSALS) | set(STOP_KINDS)
     failures = [name for name, role in decided.items() if role == 'failure']
-    assert len(failures) > 80, 'provenance stopped seeing failures, so the count is vacuous'
+    # 2026-12-10: a receipt mismatch no longer stops the run (re-read twice, then go on),
+    # so its stop names left the failure list; the floor moved from 80 to 70.
+    assert len(failures) > 70, 'provenance stopped seeing failures, so the count is vacuous'
     without = [name for name in failures if name not in known and kind_for(name) is None]
     assert len(without) <= UNCLASSIFIED_BASELINE, (
         f'{len(without)} failure names without a kind (baseline {UNCLASSIFIED_BASELINE}): '

@@ -2502,6 +2502,16 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
         # in this planner consumer, using its existing nearest-step preference.
         alternatives=sorted(alternatives,key=lambda row:
             (_kind_rank(row.get('candidate_kind','lit_ring')),row['step']))
+        # Events first where the map offers one (the player's rule, 2026-12-10): a
+        # node without a coin badge is not a fight (map_node_kinds).
+        from maalimbus import event_score, map_node_kinds
+        try:
+            weights=event_score.load_policy(ROOT/'assets/resource/base')['map_node']
+        except (OSError,ValueError):
+            weights=None
+        alternatives,node_kinds=map_node_kinds.order(alternatives,image,weights)
+        for row,kind in zip(alternatives,node_kinds):
+            row['node_kind']=kind
         connected=alternatives[0];boxes=[row['target'] for row in alternatives]
         box = connected['target']
         record.update(map_connected_step=connected, map_party=connected['party'],
@@ -2516,7 +2526,8 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
                                           reach=round(1.25 * max(row['step'] for row in alternatives)),
                                           source='measured_connected_segment', before=len(boxes), after=len(boxes)),
                       map_candidate_scores=[dict(box=row['target'],kind=row.get('candidate_kind','lit_ring'),final_rank=i+1,
-                          policy='existing_kind_then_nearest_supported_step',distance_px=row['step'],
+                          policy='no_coin_event_first_then_kind_then_nearest_step',distance_px=row['step'],
+                          node_kind=row.get('node_kind'),
                           **{k:row[k] for k in ('warm_share','saturated_share','bright_share') if k in row})
                           for i,row in enumerate(alternatives)])
         return name, boxes

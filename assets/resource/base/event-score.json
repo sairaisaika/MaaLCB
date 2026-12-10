@@ -2,11 +2,22 @@
   "version": 1,
   "note": "One score per event option; the highest is taken. An option described in event-outcomes.json scores gifts * per_gift * certainty + battle - per_cost * costs. A row with the page's own gift announcement scores hint_gift, the one declining row scores decline, any other row unknown. See src/maalimbus/event_score.py.",
   "per_gift": 10,
-  "certainty": {"certain": 1.0, "check": 0.6, "random": 0.5, "unknown": 0.5},
+  "certainty": {
+    "certain": 1.0,
+    "check": 0.6,
+    "random": 0.5,
+    "unknown": 0.5
+  },
   "battle": 0,
   "per_cost": 2,
   "hint_gift": 10,
   "decline": 1,
   "unknown": 0,
-  "match_least": 0.8
+  "match_least": 0.8,
+  "map_node": {
+    "open": 2,
+    "hidden": 1,
+    "battle": 0
+  },
+  "map_node_note": "Map step order (map_node_kinds): a node with no coin badge (an event or another no-fight node) scores open, a top-row node whose coin would be under the resource bar scores hidden, a node with a coin (a fight) scores battle; highest first."
 }

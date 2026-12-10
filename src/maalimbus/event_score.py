@@ -21,7 +21,8 @@ from pathlib import Path
 SCORE_FILE = 'event-score.json'
 OUTCOME_FILE = 'event-outcomes.json'
 DEFAULT = dict(per_gift=10, certainty=dict(certain=1.0, check=0.6, random=0.5, unknown=0.5),
-               battle=0, per_cost=2, hint_gift=10, decline=1, unknown=0, match_least=0.8)
+               battle=0, per_cost=2, hint_gift=10, decline=1, unknown=0, match_least=0.8,
+               map_node=dict(open=2, hidden=1, battle=0))
 
 
 def _normalized(text):
