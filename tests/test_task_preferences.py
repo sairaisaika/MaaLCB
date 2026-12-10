@@ -40,7 +40,7 @@ def test_invalid_task_references_preserve_saved_settings(tmp_path,change):
     assert preferences.path.read_bytes()==original
 
 
-def test_idle_queue_change_retains_receipts_and_next_team(tmp_path):
+def test_idle_queue_change_retains_receipts_and_starts_at_the_first_team(tmp_path):
     preferences,profiles,value=setup(tmp_path)
     path=tmp_path/'user-run-ledger.json'
     receipt={'id':'real-completed-run','team':2,'reward_received':True}
@@ -48,7 +48,7 @@ def test_idle_queue_change_retains_receipts_and_next_team(tmp_path):
                         completed_runs=1,active=None,receipts=[receipt]))
     preferences.set_mirror_queue('rotation',[1,2,3])
     actual=read_json(path)
-    assert actual['rotation']==1 and actual['team_slots']==[1,2,3]
+    assert actual['rotation']==0 and actual['team_slots']==[1,2,3]
     assert actual['receipts']==[receipt] and actual['completed_runs']==1
     assert actual['queue_changes'][0]['previous']==[5,4,1,2,3]
 
@@ -65,16 +65,13 @@ def test_active_run_rejects_new_queue_without_changing_either_file(tmp_path):
     assert original==(path.read_bytes(),preferences.path.read_bytes())
 
 
-@pytest.mark.parametrize('abandoned_later,expected',[(False,2),(True,1)])
-def test_leaving_a_one_team_queue_starts_after_the_team_that_was_just_paid(tmp_path,abandoned_later,expected):
-    # Live 2026-12-10: single team 2, then rotation 1-5; the first rotation run was team 2 again.
+
+def test_leaving_a_one_team_queue_starts_the_rotation_at_its_first_team(tmp_path):
+    # Live 2026-12-10: single team 2, then rotation 1-7; the player expects Team 1 first.
     preferences,profiles,value=setup(tmp_path)
     path=tmp_path/'user-run-ledger.json'
-    receipt={'id':'paid','team':2,'settled_at':'2026-12-10T13:08:23+00:00'}
-    left={'id':'left','team':2,'abandoned_at':'2026-12-10T14:00:00+00:00' if abandoned_later
-          else '2026-12-05T08:17:20+00:00'}
     write_json(path,dict(version=1,team_slots=[2],rotation=0,completed_runs=1,active=None,
-                         receipts=[receipt],abandoned=[left]))
+                         receipts=[{'id':'paid','team':2}]))
     preferences.set_mirror_queue('rotation',[1,2,3,4,5])
     actual=read_json(path)
-    assert actual['team_slots']==[1,2,3,4,5] and actual['rotation']==expected
+    assert actual['team_slots']==[1,2,3,4,5] and actual['rotation']==0
