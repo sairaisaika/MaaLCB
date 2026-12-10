@@ -72,3 +72,13 @@ def summary(weights, problems):
                    weight_outside_0_100='权重不在 0–100', named_twice='重复写了')
         line += '；没用上：' + '，'.join('%s（%s）' % (p['text'], why[p['reason']]) for p in problems)
     return line + '。'
+
+
+def demote_economy(priorities, economic):
+    """The floor-5 shop: economic gifts lose their priority (player, 2026-12-10).
+
+    Before floor 5 an economic gift is worth more than anything, because it pays back
+    over the floors still to come; on floor 5 nothing is left for it to pay back, so it
+    drops to 0 and the team's own system, best tier first, is bought instead.
+    """
+    return {name: (0 if name in economic else weight) for name, weight in priorities.items()}

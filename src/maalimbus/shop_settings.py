@@ -68,10 +68,15 @@ CARRY_CAP_COINS = 1500
 FINAL_FLOOR_CARRY_COINS = 500
 
 
+def final_floor_shop(*, active, scope, observed_floor):
+    """Whether this shop visit is on floor 5 of the open run (four floors cleared)."""
+    return bool(scope and active.get('id') == scope and active.get('phase') == 'entered'
+                and active.get('floors') == [1, 2, 3, 4] and observed_floor in (None, 5))
+
+
 def carry_cap_for_visit(configured, reserve, *, active, scope, observed_floor):
     """Spend down to the smaller cap on the final floor of this run."""
-    if (scope and active.get('id') == scope and active.get('phase') == 'entered'
-            and active.get('floors') == [1, 2, 3, 4] and observed_floor in (None, 5)):
+    if final_floor_shop(active=active, scope=scope, observed_floor=observed_floor):
         return min(configured, max(reserve, FINAL_FLOOR_CARRY_COINS))
     return configured
 

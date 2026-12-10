@@ -61,3 +61,32 @@ def test_the_shop_reads_the_players_weights_over_the_packaged_ones():
         'names=shop_wanted(profile,catalog,explicit_priorities', load)
     agent = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
     assert 'self.save_shop_weights(context, directory)' in agent
+
+
+def test_on_the_floor_5_shop_economic_gifts_lose_their_priority():
+    from maalimbus.shop_settings import final_floor_shop
+    active = dict(id='run', phase='entered', floors=[1, 2, 3, 4])
+    assert final_floor_shop(active=active, scope='run', observed_floor=5)
+    assert final_floor_shop(active=active, scope='run', observed_floor=None)
+    assert not final_floor_shop(active=dict(active, floors=[1, 2, 3]), scope='run', observed_floor=4)
+    assert not final_floor_shop(active=active, scope='other', observed_floor=5)
+    merged = {'Prestige Card': 100, 'Golden Urn': 90, 'Some Team Gift': 40}
+    assert shop_weights.demote_economy(merged, {'Prestige Card', 'Golden Urn'}) == {
+        'Prestige Card': 0, 'Golden Urn': 0, 'Some Team Gift': 40}
+
+
+def test_the_floor_5_demotion_puts_the_team_system_first():
+    from maalimbus.gift_plan import shop_wanted
+    catalog = SimpleNamespace(entries={'Prestige Card': dict(keywords=[]), 'Burn Gift': dict(keywords=['Burn'])})
+    team = SimpleNamespace(allow=(), block=(), keywords=('Burn',))
+    before = shop_wanted(team, catalog, {'Prestige Card': 100})
+    after = shop_wanted(team, catalog, shop_weights.demote_economy({'Prestige Card': 100}, {'Prestige Card'}))
+    assert before == ['Prestige Card', 'Burn Gift'] and after == ['Burn Gift']
+
+
+def test_the_runner_demotes_only_on_the_final_floor_and_says_so_once_per_change():
+    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    at = source.index('final=final_floor_shop(')
+    assert source.index('explicit_priorities=shop_weights.demote_economy(explicit_priorities,economic)', at) \
+        < source.index('names=shop_wanted(profile,catalog,explicit_priorities', at)
+    assert "if said!=getattr(self,'_shop_weights_said',None):" in source

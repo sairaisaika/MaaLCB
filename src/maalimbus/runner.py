@@ -5935,10 +5935,20 @@ class MirrorRunner:
                 explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',catalog)
                 # The player's own weights from the Mirror task settings (shop_weights).
                 from . import shop_weights
+                from .shop_settings import final_floor_shop
+                economic=set(explicit_priorities)   # every packaged preset is an economic gift
                 players,unread=shop_weights.load(self.store.path.parent,catalog)
                 explicit_priorities=shop_weights.overlay(explicit_priorities,players)
-                if players or unread:
-                    self.note('shop_manual_weights_applied',weights=players,problems=unread,input_sent=False)
+                final=final_floor_shop(active=(self.store.data or {}).get('active') or {},
+                                       scope=self.run_id,observed_floor=state.get('floor_now'))
+                if final:
+                    explicit_priorities=shop_weights.demote_economy(explicit_priorities,economic)
+                said=(self.run_id,final,tuple(sorted(players.items())),len(unread))
+                if said!=getattr(self,'_shop_weights_said',None):
+                    self._shop_weights_said=said
+                    self.note('shop_manual_weights_applied',weights=players,problems=unread,
+                              final_floor_economy_demoted=sorted(economic) if final else [],
+                              input_sent=False)
                 names=shop_wanted(profile,catalog,explicit_priorities,fusion_recipes,gift_facts)
                 keywords=sorted(profile.keywords)
                 # Most important first (keyword_order.priority): fusion looks under the
