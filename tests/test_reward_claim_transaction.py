@@ -88,3 +88,38 @@ def test_invalid_new_budget_does_not_archive_completed_transaction(tmp_path):
     tx=RewardClaimTransaction(path);old=copy.deepcopy(tx.data)
     with pytest.raises(ValueError):tx.reserve('run',dict(POLICY,max_reward_modules=4),OFFER,BALANCES,'new')
     assert tx.data==old and path.read_bytes()==before
+
+
+def refused_reservation():
+    # The shape the 12-03 run left behind: Claim refused for want of modules, taken back.
+    return dict(scope='old',maximum_modules=18,reserved_modules=5,
+        offer=dict(currency='enkephalin_modules',cost=5,weekly=0),before_balances={},proof='p',
+        claim_sent=False,confirm_sent=False,completed=False,pending='reserved',reward_received=False,
+        claim_refusals=[dict(proof='notice',reason='not_enough_enkephalin_modules_for_the_payout')],
+        history=[completed_transaction()])
+
+
+def test_an_earlier_runs_unpressed_reservation_is_released_by_the_next_run(tmp_path):
+    path=tmp_path/'tx.json';old=refused_reservation();write_json(path,old)
+    tx=RewardClaimTransaction(path)
+    tx.reserve('run',POLICY,OFFER,BALANCES,'new')
+    held=read_json(path)
+    assert held['scope']=='run' and held['pending']=='reserved' and not held['claim_sent']
+    assert held['history'][0]==completed_transaction()
+    released=held['history'][-1]
+    assert released['scope']=='old' and not released['confirm_sent'] and 'history' not in released
+    assert released['released']['by_scope']=='run'
+
+
+@pytest.mark.parametrize('fault',['claim_sent','confirm_sent','pending','same_scope','reward','history'])
+def test_a_reservation_that_may_have_paid_still_blocks_the_next_run(tmp_path,fault):
+    old=refused_reservation()
+    if fault=='claim_sent':old.update(claim_sent=True,pending='claim')
+    if fault=='confirm_sent':old.update(confirm_sent=True)
+    if fault=='pending':old['pending']='confirm'
+    if fault=='same_scope':old['scope']='run'
+    if fault=='reward':old['reward_received']=True
+    if fault=='history':old['history']=[dict(scope='run')]
+    path=tmp_path/'tx.json';write_json(path,old);before=path.read_bytes()
+    with pytest.raises(ValueError):RewardClaimTransaction(path).reserve('run',POLICY,OFFER,BALANCES,'new')
+    assert path.read_bytes()==before

@@ -4,6 +4,8 @@ The caller must independently prove currency and current cost. Balances hidden
 on the reward page remain explicitly unknown rather than guessed from summaries.
 Unknown pending intents cannot be
 retried, replaced, or treated as a payout, even with a larger later budget.
+The one exception: another run's reservation on which Confirm was never sent and
+Claim was not left pressed paid nothing, and the next run releases it.
 """
 import copy
 import re
@@ -17,7 +19,17 @@ class RewardClaimTransaction:
 
     def reserve(self,scope,policy,offer,balances,proof):
         history=[]
-        if self.data is not None:
+        if self.data is not None and self._unpressed_reservation_of_another_run(scope):
+            # Live pi-20261210-061439: the 12-03 run's Claim was refused for want of
+            # modules, the run was later filed as abandoned, and its reservation still
+            # stood a week on, so the next won run could not reserve. Claim was never
+            # left pressed and Confirm (the only input that pays) never sent, so nothing
+            # was charged: the reservation is archived as released, not as a payout.
+            old=copy.deepcopy(self.data)
+            history=old.pop('history',None) or []
+            old['released']=dict(reason='a_later_run_reserved_before_this_one_paid',by_scope=scope)
+            history=copy.deepcopy(history)+[old]
+        elif self.data is not None:
             old=self.data
             chain=old.get('receipt_chain')
             history=old.get('history',[])
@@ -60,6 +72,15 @@ class RewardClaimTransaction:
         write_json(self.path,data)
         self.data=data
         return self.data
+
+    def _unpressed_reservation_of_another_run(self,scope):
+        old=self.data
+        history=old.get('history',[])
+        return (old.get('scope') not in (None,'',scope) and old.get('pending')=='reserved'
+            and old.get('claim_sent') is False and old.get('confirm_sent') is False
+            and old.get('completed') is not True and old.get('reward_received') is not True
+            and isinstance(history,list)
+            and not any(not isinstance(p,dict) or p.get('scope')==scope for p in history))
 
     def reconcile_claim_refused(self,scope,proof,reason):
         """The game answered the Claim press with a notice instead of its question.
