@@ -251,6 +251,45 @@ def test_a_stage_that_cannot_start_restarts_the_game_once(monkeypatch, tmp_path)
     assert result['passed'] and result['reason'] == 'left_for_the_mirror_run_in_progress'
 
 
+def test_after_a_restart_the_walk_presses_with_a_pair_bound_after_the_title_screen(monkeypatch, tmp_path):
+    # Live pi-20261210-050824: the pair bound right after the restart had a 60 s clock,
+    # the title screen took 73 s, and the first press on HOME timed out at once.
+    drive = rows([('Luxcavationf', (587, 167, 146, 34), .965), ('Dungeons', (604, 323, 109, 29), .999)])
+    queue = [('SHOP', []), ('DRIVE', drive), ('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))]
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    used, bound, waited = [], [], []
+
+    def click(device, observer, box, **kw):
+        used.append(device)
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=record(*queue[0]))
+    monkeypatch.setattr(runner, 'one_shot_click', click)
+    monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
+    monkeypatch.setattr(lux_run.startup_wait, 'wait', lambda observer, device, journal, task: waited.append(device))
+
+    def rebind():
+        bound.append('device %d' % (len(bound) + 1))
+        return 'observer', bound[-1]
+    folder = tmp_path / 'pi-test'
+    folder.mkdir()
+    result = lux_run.run(tmp_path, folder, 'observer', 'device 0', Journal(), 'experience', BUILD,
+                         lambda slot: dict(reason='stop_page_reached', clicks_sent=9,
+                                           steps=[dict(page_before='BATTLE_VICTORY')]),
+                         now=NOW, rebind=rebind, restart=lambda: queue.pop(0) and True)
+    assert result['passed'] and result['reason'] == 'lux_stage_cleared'
+    # The title screen is waited out with the pair bound after the restart; the walk
+    # then presses with a pair bound after that wait.
+    assert waited == ['device 1'] and used[0] == 'device 2'
+
+
+def test_the_agent_binds_the_lux_pair_with_a_clock_that_covers_a_restart():
+    from pathlib import Path
+    source = (Path(__file__).resolve().parents[1] / 'agent' / 'recognition.py').read_text(encoding='utf-8')
+    block = source[source.index('def lux_rebind'):source.index('result=lux_run.run(')]
+    assert 'lux_run.SECONDS+240' in block
+
+
 def test_under_maintenance_the_stage_ends_with_the_games_own_line(monkeypatch, tmp_path):
     # Live 2026-12-02 21:40 local: the title screen under Thursday maintenance.
     notice = rows([('Change Account', (78, 966, 170, 28), .999), ('Clear all caches', (300, 968, 168, 28), .999),

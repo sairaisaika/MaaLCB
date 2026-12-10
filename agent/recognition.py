@@ -2251,7 +2251,7 @@ class MainTaskAction(CustomAction):
                             return (runner.MaaObserver(AgentTasker(context),directory,
                                         failure_provider=lambda:self.recognition.callback_failure),
                                     runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
-                                                        deadline=time.monotonic()+60))
+                                                        deadline=time.monotonic()+lux_run.SECONDS+240))
                         result=lux_run.run(data_directory(ROOT),directory,observer,device,journal,task,build,
                                            lux_battle,now=now,rebind=lux_rebind,restart=lux_restart)
                     finally:

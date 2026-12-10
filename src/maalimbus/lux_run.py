@@ -155,6 +155,11 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             # The pair made before the restart does not outlive it (daily_tasks.Walk).
             observer, device = rebind()
         startup_wait.wait(observer, device, journal, task)
+        if rebind is not None:
+            # The title screen can outlast the pair's own clock: live pi-20261210-050824
+            # waited 73 s for HOME, and the first press there timed out at once, which
+            # stopped a whole scheduled list with ten Mirror runs behind it.
+            observer, device = rebind()
         deadline = time.monotonic() + SECONDS
         waits = 0
         return True
