@@ -523,6 +523,47 @@ def test_a_neighbouring_slot_read_with_one_glyph_of_noise_is_still_the_same_page
     assert tx.data['pending'] is None
 
 
+def discounted(coins, cards, price, bought_at=None):
+    """A shelf after a discount gift: every card at `price`, the bought one last and badged."""
+    rows = [row(str(coins), (850, 180, 80, 35)),
+            row('Refresh', (1490, 160, 100, 35)), row('15', (1510, 210, 40, 30))]
+    for index, name in enumerate(cards):
+        x = 930 + index * 230
+        rows.extend([row(str(price if name != cards[-1] or bought_at is None else bought_at),
+                         (x - 15, 460, 30, 30)), row(name, (x - 80, 494, 160, 30))])
+    x = 930 + (len(cards) - 1) * 230
+    return rows + [row('Purchased', (x - 60, 320, 120, 40))]
+
+
+def test_a_discount_gift_reprices_its_own_card_under_the_badge(tmp_path):
+    """Live pi-20261210-054239: Prestige Card was bought for 250 (705 -> 455).
+
+    The shelf came back 30% cheaper with the card moved to the end, "Purchased" over it
+    at 175. The badge and the exact delta are the receipt; the lower price is the gift.
+    """
+    tx, before = setup(tmp_path)
+    reserve(tx, before)
+    tx.reserve_confirm('scope', 'floor1:shop1',
+                       frame(tmp_path, 'dialog', question(), 'SHOP_PURCHASE'))
+    after = frame(tmp_path, 'after', discounted(80, ('Scalpel', 'Oracle'), 14))
+    assert tx.reconcile_purchase('scope', 'floor1:shop1', after) is True
+    bought = tx.data['bought'][-1]
+    assert bought['name'] == 'Oracle' and bought['price'] == 20
+    assert bought['shelf_evidence'] == 'own_purchased_badge'
+    assert tx.data['pending'] is None
+
+
+def test_a_badge_over_a_higher_price_than_was_paid_is_no_receipt(tmp_path):
+    tx, before = setup(tmp_path)
+    reserve(tx, before)
+    tx.reserve_confirm('scope', 'floor1:shop1',
+                       frame(tmp_path, 'dialog', question(), 'SHOP_PURCHASE'))
+    after = frame(tmp_path, 'after', discounted(80, ('Scalpel', 'Oracle'), 20, bought_at=30))
+    with pytest.raises(ValueError, match='Own Purchased badge not proven'):
+        tx.reconcile_purchase('scope', 'floor1:shop1', after)
+    assert tx.data['pending'] is not None
+
+
 def test_one_glyph_of_noise_is_not_a_licence_to_shorten_or_repricing(tmp_path):
     """The tolerance is one position long at the same price, so a different card stays refused."""
     tx, before = setup(tmp_path)

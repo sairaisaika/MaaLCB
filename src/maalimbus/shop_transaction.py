@@ -306,7 +306,13 @@ def purchase_execution_witness(prior, following, name, price, coins_before, coin
     if len(chosen)!=1 or chosen[0]['price']!=price or chosen[0].get('purchased'):
         raise ValueError('Unique unpurchased baseline offer not proven')
     if kept:
-        if len(kept)!=1 or kept[0]['price']!=price or not kept[0].get('purchased'):
+        # The badge may sit over a lower price than was paid: a discount gift reprices
+        # the shelf, its own card included. Live pi-20261210-054239 frame-0217 bought
+        # Prestige Card for 250 (705 -> 455); the shelf came back 30% cheaper with the
+        # card moved to the end, "Purchased" over it at 175, and the run stopped here.
+        # A higher price than was paid is still no receipt.
+        if (len(kept)!=1 or not kept[0].get('purchased') or type(kept[0]['price']) is not int
+                or kept[0]['price']>price):
             raise ValueError('Own Purchased badge not proven')
         # Existing content-addressed samples used exact title keys plus a fully
         # unchanged other shelf. Keep their identity and human review ownership.

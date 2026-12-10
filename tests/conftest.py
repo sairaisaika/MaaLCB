@@ -71,6 +71,22 @@ def pytest_collection_modifyitems(config, items):
             item.add_marker(pytest.mark.skip(reason=reason))
 
 
+@pytest.fixture(autouse=True)
+def _own_controller_mutex(request, monkeypatch):
+    """Tests take the controller lease under a name of their own.
+
+    The lease is a machine-wide named mutex.  On 2026-12-10 the installed copy held it
+    through a scheduled Mirror run while the suite ran, and 23 dispatch tests were
+    refused with `another_controller_owns_game`.  The tests that prove exclusion
+    against the real lease keep the real name (and skip while it is held).
+    """
+    if request.node.nodeid not in NEEDS_FREE_LEASE:
+        from maalimbus import controller_lease
+        monkeypatch.setattr(controller_lease, 'CONTROLLER_MUTEX_NAME',
+                            'Local\\MaaLimbus.Test.%d' % os.getpid())
+    yield
+
+
 # ---------------------------------------------------------------------------
 # Local prerequisites: what a public checkout never had
 # ---------------------------------------------------------------------------
