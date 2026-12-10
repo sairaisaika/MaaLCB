@@ -105,9 +105,9 @@ class TaskPreferences:
                     raise ValueError('Finish the active run before changing its rotation')
                 revised=deepcopy(ledger)
                 revised['team_slots']=list(queue)
-                # The player reads a rotation as written: Team 1 first for 1-7. Keeping the old
-                # cursor's team (the rule until 2026-12-10) started a new 1-7 rotation at team 2,
-                # the team the old one-team queue had used (player: it should start from team 1).
+                # The rotation follows the settings: the first team written goes first, then
+                # the rest in the written order. Until 2026-12-10 a changed queue kept the old
+                # cursor's team, so a new 1-7 rotation began at team 2 (the old single team).
                 revised['rotation']=0
                 revised.setdefault('queue_changes',[]).append(dict(previous=old,selected=list(queue),
                     previous_rotation=rotation,rotation=revised['rotation'],source='native_mirror_settings'))
