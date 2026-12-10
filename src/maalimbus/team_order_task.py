@@ -224,6 +224,11 @@ def _finish(count, recorded, failed, inputs, shown_at_start, restored, write, la
     reason = ('team_orders_written_to_settings' if everything and not failed else
               'team_orders_read_but_not_written' if recorded and not everything else
               'team_orders_partly_read' if recorded else failed[0]['reason'])
-    return dict(passed=everything and not failed, reason=reason, input_sent=inputs > 0, clicks_sent=inputs, asked=count,
+    # Every order that was read is in the settings: the task did its work. A team it could
+    # not read (its cards print no numbers, say) is named in the message; it is not a
+    # failure of the task and must not stop the list behind it. The player's words on
+    # 2026-12-10, after eight of ten teams were written and the log said "stopped": this
+    # is not a reason to stop. Nothing read, or read and not written, still fails.
+    return dict(passed=everything, reason=reason, input_sent=inputs > 0, clicks_sent=inputs, asked=count,
                 recorded=recorded, failed=failed, shown_at_start=shown_at_start, restored=restored,
                 settings=outcome, message=message, **extra)

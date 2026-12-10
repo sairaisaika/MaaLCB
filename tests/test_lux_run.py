@@ -50,6 +50,13 @@ def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUI
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
     monkeypatch.setattr(runner, 'one_shot_click', click)
+
+    def swipe(device, observer, parts, **kw):
+        pressed.append(('drag', list(parts[:4])))
+        if len(queue) > 1:
+            queue.pop(0)
+        return dict(passed=True, settled=record(*queue[0]))
+    monkeypatch.setattr(runner, 'one_shot_swipe', swipe)
     monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
     journal = Journal()
     folder = tmp_path / 'pi-test'
@@ -104,10 +111,35 @@ def test_the_saved_teams_row_is_pressed_when_the_page_shows_another_team(monkeyp
     result, pressed, _ = walk(monkeypatch, tmp_path, [
         ('PRE_BATTLE_TEAM', rows(other)), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
     assert pressed == [[148, 506, 94, 28], list(lux_run.BACK)] and result['passed']
-    # A team whose row is not in view is not guessed at.
+    # A team whose row never comes into view is not guessed at: the list is dragged both
+    # ways, and when it stops moving the task ends without pressing any row.
     far, pressed, _ = walk(monkeypatch, tmp_path / 'b', [('PRE_BATTLE_TEAM', rows(TEAM_PAGE))],
                            build=SimpleNamespace(slot=9), task='thread') if (tmp_path / 'b').mkdir() is None else None
-    assert not far['passed'] and far['reason'] == 'lux_saved_team_not_reachable_on_the_team_page' and pressed == []
+    assert not far['passed'] and far['reason'] == 'lux_saved_team_not_reachable_on_the_team_page'
+    assert far['search'] == 'team_list_search_stalled'
+    assert pressed and all(step[0] == 'drag' for step in pressed)
+    assert {tuple(step[1]) for step in pressed} == {(185, 716, 185, 488), (185, 488, 185, 716)}
+
+
+def test_a_team_list_left_scrolled_away_is_dragged_back_to_the_saved_team(monkeypatch, tmp_path):
+    # Live pi-20261210-044528 frame-0013: the page showed team 7 and the rows #7..#10
+    # (the order reader had just walked ten teams); team 2 was wanted.
+    away = [('TEAMS #7', (334, 170, 116, 28), .99), ('TEAMS#7', (148, 460, 90, 22), .93),
+            ('TEAMS#9', (150, 518, 90, 20), 1.0), ('TEAMS #8', (152, 569, 88, 22), .95),
+            ('TEAMS#10', (146, 625, 98, 22), 1.0)] + TEAM_PAGE[4:]
+    nearer = [('TEAMS #7', (334, 170, 116, 28), .99), ('TEAMS#3', (148, 460, 90, 22), .99),
+              ('TEAMS#4', (150, 518, 90, 20), 1.0), ('TEAMS#5', (152, 569, 88, 22), .99),
+              ('TEAMS#6', (146, 625, 98, 22), 1.0)] + TEAM_PAGE[4:]
+    there = [('TEAMS #7', (334, 170, 116, 28), .99)] + TEAM_PAGE[1:]
+    result, pressed, journal = walk(monkeypatch, tmp_path, [
+        ('PRE_BATTLE_TEAM', rows(away)), ('PRE_BATTLE_TEAM', rows(nearer)), ('PRE_BATTLE_TEAM', rows(there)),
+        ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))])
+    assert result['passed']
+    # Two drags towards the top of the list (finger moves down), then the row, then the way out.
+    assert pressed == [('drag', [185, 488, 185, 716]), ('drag', [185, 488, 185, 716]), [148, 506, 94, 28],
+                       list(lux_run.BACK)]
+    assert [fields['direction'] for event, fields in journal.rows
+            if event == 'lux_intent' and fields.get('label') == 'team_list_drag'] == ['up', 'up']
 
 
 def test_too_few_modules_stops_before_enter_is_pressed(monkeypatch, tmp_path):

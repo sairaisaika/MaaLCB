@@ -1332,8 +1332,9 @@ def write_loop_result(directory, result):
         result = dict(result, workspace_retention=dict(
             used_bytes=used, target_bytes=workspace.BUDGET_BYTES,
             over_target=used > workspace.BUDGET_BYTES))
-        if used > workspace.BUDGET_BYTES:
-            print(f'MaaLimbus 证据维护提醒：项目占用 {used / 1e9:.3f} GB，目标 3 GB。', flush=True)
+        # Not announced here: this is written before the tidy at the end of the task
+        # list, which moves the frames out (2026-12-10: 3.6 GB said here, 2.96 GB two
+        # minutes later). The tidy says so itself when the folder is still over the line.
     # The same writer the journal and the frame document use (D196): a run's summary is
     # evidence too, and a field it cannot represent must not cost the file.
     from maalimbus.documents import write_document

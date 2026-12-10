@@ -16,7 +16,7 @@ import re
 import time
 from pathlib import Path
 
-from . import lux_pages, runner, service_notice, startup_wait
+from . import lux_pages, runner, service_notice, startup_wait, team_navigation
 from .daily_ledger import DailyLedger
 from .daily_pages import MIRROR_RUN_OPEN, mirror_run_open
 from .lux_task import target as menu_target
@@ -25,7 +25,7 @@ from .vision import Text, find
 LEDGER = 'user-daily-ledger.json'
 TASKS = ('experience', 'thread')
 #: Inputs one start may send before the fight: menu, tab, stage, level, team row, and room for a re-read.
-STEPS = 14
+STEPS = 26
 SECONDS = 150.0
 #: The back arrow at the stage list's top left prints no text (1920x1080 frame).
 BACK = (100, 46, 84, 44)
@@ -167,6 +167,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
                                      deadline=deadline, rounds=3, interval=1)
 
     waits = 0
+    browsing = {}
     for _ in range(STEPS):
         record = runner.observe(observer, deadline)
         scene = record.get('scene')
@@ -191,6 +192,27 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             shown = shown_team(texts, size)
             if shown != build.slot:
                 row = team_row(texts, size, build.slot)
+                if shown is not None and row is None:
+                    # The saved team's row is out of view: the list keeps where it was
+                    # last scrolled to. Live pi-20261210-044528: after "read the team
+                    # orders" had walked ten teams the list showed #7..#10, team 2 was
+                    # wanted, and the stage stopped a whole scheduled list (ten Mirror
+                    # runs behind it). The list is dragged the way the Mirror task and
+                    # the order reader drag it (team_navigation.browse).
+                    step = team_navigation.browse(texts, size, build.slot, browsing)
+                    if step.get('start'):
+                        x, y, w, h = step['start']
+                        journal.record('lux_intent', task=task, label='team_list_drag', slot=build.slot, shown=shown,
+                                       direction=step.get('direction'), rows=step.get('rows'))
+                        sent += 1
+                        runner.one_shot_swipe(device, observer, [x + w // 2, y + h // 2, step['to'][0], step['to'][1], 600],
+                                              label='lux_team_list', journal=journal, deadline=deadline, rounds=2,
+                                              interval=1.0)
+                        continue
+                    if step.get('reason') in ('team_list_search_stalled', 'team_list_search_budget_exhausted',
+                                              'saved_team_slot_invalid'):
+                        return stop('lux_saved_team_not_reachable_on_the_team_page', shown=shown, wanted=build.slot,
+                                    search=step.get('reason'), rows=step.get('rows'))
                 if shown is None or row is None:
                     waits += 1
                     if waits > 3:

@@ -201,7 +201,8 @@ def test_a_team_that_cannot_be_read_is_skipped_by_name_and_the_others_are_still_
     screen = TeamScreen({1: ORDER_A, 2: partial, 3: ORDER_B, 4: ORDER_B}, ignore_press={4})
     screen.counter[2] = (5, 12)
     result, settings = run_task(tmp_path, screen, 4)
-    assert not result['passed'] and result['reason'] == 'team_orders_partly_read'
+    # Two of four were read and written: the task passes and names the two it could not read.
+    assert result['passed'] and result['reason'] == 'team_orders_partly_read'
     assert [one['slot'] for one in result['recorded']] == [1, 3]
     assert [(one['slot'], one['reason']) for one in result['failed']] == [
         (2, 'team_order_numbers_unread'), (4, 'team_order_row_press_did_not_select')]
