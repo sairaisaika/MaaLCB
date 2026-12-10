@@ -63,3 +63,18 @@ def test_active_run_rejects_new_queue_without_changing_either_file(tmp_path):
     with pytest.raises(ValueError,match='active run'):
         preferences.set_mirror_queue('single',[2])
     assert original==(path.read_bytes(),preferences.path.read_bytes())
+
+
+@pytest.mark.parametrize('abandoned_later,expected',[(False,2),(True,1)])
+def test_leaving_a_one_team_queue_starts_after_the_team_that_was_just_paid(tmp_path,abandoned_later,expected):
+    # Live 2026-12-10: single team 2, then rotation 1-5; the first rotation run was team 2 again.
+    preferences,profiles,value=setup(tmp_path)
+    path=tmp_path/'user-run-ledger.json'
+    receipt={'id':'paid','team':2,'settled_at':'2026-12-10T13:08:23+00:00'}
+    left={'id':'left','team':2,'abandoned_at':'2026-12-10T14:00:00+00:00' if abandoned_later
+          else '2026-12-05T08:17:20+00:00'}
+    write_json(path,dict(version=1,team_slots=[2],rotation=0,completed_runs=1,active=None,
+                         receipts=[receipt],abandoned=[left]))
+    preferences.set_mirror_queue('rotation',[1,2,3,4,5])
+    actual=read_json(path)
+    assert actual['team_slots']==[1,2,3,4,5] and actual['rotation']==expected

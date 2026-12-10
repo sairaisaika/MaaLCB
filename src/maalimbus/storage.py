@@ -156,6 +156,28 @@ class RunStore:
     def team_slot(self):
         return self.slots[self.data['rotation']]
 
+    def reload_between_runs(self):
+        """Take the ledger as the file holds it, when no run is open.
+
+        A store opened while a run was still unpaid keeps that run's queue; the payout and
+        the settings applied before the next entry (`set_mirror_queue`) write the file, not
+        this copy. Live pi-20261210-080756: the task opened on an unpaid run of team 2, the
+        player's new rotation 1-7 was written after the payout, and `start` wrote the old
+        copy's `[2]` back over it, so the next run took team 2 again.
+        """
+        if self.data.get('active') is not None or not self.path.exists():
+            return
+        data = read_json(self.path)
+        slots = data.get('team_slots')
+        rotation = data.get('rotation')
+        if (data.get('version') != 1 or data.get('active') is not None
+                or not isinstance(slots, list) or not slots or len(set(slots)) != len(slots)
+                or any(type(s) is not int or not 1 <= s <= 40 for s in slots)
+                or type(rotation) is not int or not 0 <= rotation < len(slots)):
+            raise ValueError('The ledger holds no usable rotation between runs')
+        self.slots = list(slots)
+        self.data = data
+
     def point_at(self, slot):
         """Aim the rotation at one saved-team slot, changing nothing else.
 

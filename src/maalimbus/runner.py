@@ -3861,6 +3861,18 @@ class MirrorRunner:
             return None
         return _completed_runs(self.store) - self.run_baseline
 
+    def _run_is_open(self):
+        """Whether the run named by `run_id` is still the ledger's open run, for the task log.
+
+        After a payout the scope stays on the paid run until the next entry; its packs still
+        say floor 5, and every step on the way home and into the next run was logged as
+        "第 5 层第 n 步" (live pi-20261210-080756, steps 2-17).
+        """
+        if getattr(self, 'store', None) is None:
+            return True
+        active = (self.store.data or {}).get('active') or {}
+        return active.get('id') == getattr(self, 'run_id', None)
+
     def _run_count_reached(self):
         """The player's own number of complete runs, once this window delivered it.
 
@@ -6717,6 +6729,8 @@ class MirrorRunner:
                 hook=getattr(self,'on_new_run',None)
                 if hook is not None:
                     hook()
+                # The payout and the queue the player set are in the file, not in this copy.
+                self.store.reload_between_runs()
             self.run_id=self.store.start()
             team['wanted']=self.store.team_slot
             self.result['run_ledger']=dict(path=str(self.store.path),run=self.run_id,
@@ -8491,7 +8505,7 @@ class MirrorRunner:
                                       waiting=bool(result.get('waiting')),
                                       stopped=result.get('stopped'), hint=shown,
                                       floor=themes.current_floor(getattr(self, 'run_id', None))
-                                      if themes is not None else None)
+                                      if themes is not None and self._run_is_open() else None)
                 if narration:
                     try:
                         print('MaaLimbus ' + narration, flush=True)

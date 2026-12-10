@@ -107,11 +107,28 @@ class TaskPreferences:
                 revised=deepcopy(ledger)
                 revised['team_slots']=list(queue)
                 revised['rotation']=queue.index(next_slot) if next_slot in queue else 0
+                if len(old)==1 and next_slot in queue and _last_run_was_paid_with(ledger,next_slot):
+                    # A one-team queue never moves its cursor, so "the next team" there is
+                    # the team that just ran. Moving to a rotation then began with that team
+                    # once more (live 2026-12-10: team 2 after team 2); it starts after it.
+                    revised['rotation']=(revised['rotation']+1)%len(queue)
                 revised.setdefault('queue_changes',[]).append(dict(previous=old,selected=list(queue),
                     previous_rotation=rotation,rotation=revised['rotation'],source='native_mirror_settings'))
                 write_json(ledger_path,revised)
         self.save(value)
         return value
+
+
+def _last_run_was_paid_with(ledger,slot):
+    """Whether the ledger's latest finished run was receipted, and ran with `slot`.
+
+    An abandoned run keeps its team for the retry, so a later abandoned entry answers no.
+    """
+    receipts=[r for r in ledger.get('receipts') or [] if isinstance(r,dict)]
+    if not receipts or receipts[-1].get('team')!=slot:return False
+    paid=str(receipts[-1].get('settled_at') or '')
+    left=[str(r.get('abandoned_at') or '') for r in ledger.get('abandoned') or [] if isinstance(r,dict)]
+    return bool(paid) and all(at<=paid for at in left)
 
 
 def collect_mirror_queue(get_node):
