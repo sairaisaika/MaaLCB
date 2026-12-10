@@ -36,7 +36,7 @@ def test_the_runner_rereads_then_continues_at_every_receipt_check():
     source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
     assert 'MISMATCH_REREADS = 2' in source
     assert source.count("self.note('mismatch_accepted_and_continued'") >= 2
-    assert source.count('return self._accept_shop_mismatch(') == 4
+    assert source.count('return self._accept_shop_mismatch(') == 7
     for reason in ('shop_receipt_successor_not_proven', 'shop_skill_receipt_successor_not_proven'):
         assert "stopped=self._record(page,record,frame,candidates,None,'%s')" % reason not in source
     assert "stopped='unverified_floor_gift_receipt'" not in source
@@ -55,3 +55,26 @@ def test_a_shop_action_whose_successor_never_matched_is_closed_unproven(tmp_path
     assert tx.data['pending'] is None and tx.data['bought'] == []
     assert tx.data['visits']['v1']['accepted_unproven'][0]['pending']['name'] == 'Gift'
     assert record['reason'] == 'shop_receipt_successor_not_proven'
+
+
+def test_a_purchase_whose_coins_do_not_add_up_is_reread_then_closed_unproven():
+    # Live pi-20261210-112638 (12:03) stopped on "Exact shop purchase currency delta not
+    # proven"; the purchase, refresh and unreadable-balance paths now go on.
+    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    for reason in ('shop_purchase_delta_unproven', 'shop_refresh_delta_unproven',
+                   'shop_purchase_balance_unreadable'):
+        assert "'%s'" % reason in source
+    assert "raise ValueError('Shop purchase balance remained unreadable; preserve pending')" not in source
+
+
+def test_closing_unproven_forgets_the_balance_so_it_is_read_again(tmp_path):
+    from maalimbus.shop_transaction import ShopTransaction
+    path = tmp_path / 'shop.json'
+    write_json(path, dict(version=1, scope='run', current_visit='v1', bought=[],
+                          visits={'v1': dict(entry='f0', refreshes=0, closed=False)},
+                          pending=None))
+    tx = ShopTransaction(path)
+    tx.data['pending'] = dict(kind='purchase', name='Gift', price=150, stage='confirm_intent', coins=900)
+    tx.data['coins_proven'] = 900
+    tx.accept_unproven('run', 'v1', 'frame-9.json', 'shop_purchase_delta_unproven')
+    assert 'coins_proven' not in tx.data and tx.held_coins() == ()

@@ -881,6 +881,9 @@ class ShopTransaction:
             return None
         data = copy.deepcopy(self.data)
         data['pending'] = None
+        # Whether coins were spent is unknown, so the balance is read again from the
+        # screen rather than carried from before the action (as retire does).
+        data.pop('coins_proven', None)
         row = data['visits'].get(visit) if isinstance(data.get('visits'), dict) else None
         if row is None and isinstance(data.get('visits'), list) and isinstance(visit, int)                 and 0 <= visit < len(data['visits']):
             row = data['visits'][visit]

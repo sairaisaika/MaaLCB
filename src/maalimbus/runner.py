@@ -6089,8 +6089,24 @@ class MirrorRunner:
                             # nothing is booked by waiting, and an unchanged page still stops.
                             key=f'{kind}:{d["current_visit"]}'
                             waits=state.setdefault('shop_settle_waits',{})
-                            if kind!='refresh' or waits.get(key,0)>=3:
+                            if kind=='purchase':
+                                # The player's rule (2026-12-10): a mismatch is read twice
+                                # more, then the purchase is closed as unproven and the run
+                                # goes on. Live pi-20261210-112638 stopped here on
+                                # "Exact shop purchase currency delta not proven".
+                                pkey='shop_purchase_delta:'+str(d['pending'].get('before',{}).get('png_sha256'))
+                                waits[pkey]=waits.get(pkey,0)+1
+                                if waits[pkey]<=MISMATCH_REREADS:
+                                    self.note('mismatch_reread',page=page,reason=str(error),
+                                              attempt=waits[pkey],input_sent=False)
+                                    return self._result(page,None,False,None,waiting=True)
+                                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                                  'shop_purchase_delta_unproven',str(error))
+                            if kind!='refresh':
                                 raise
+                            if waits.get(key,0)>=3:
+                                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                                  'shop_refresh_delta_unproven',str(error))
                             waits[key]=waits.get(key,0)+1
                             self.note('shop_refresh_settling',page=page,kind=kind,
                                       reason='the_refresh_successor_frame_is_mid_change',
@@ -6104,7 +6120,8 @@ class MirrorRunner:
                                       item=d['pending']['name'],attempt=waits[key],input_sent=False)
                             if waits[key]<=settings.transaction_waits:
                                 return self._result(page,None,False,None,waiting=True)
-                            raise ValueError('Shop purchase balance remained unreadable; preserve pending')
+                            return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                                                              'shop_purchase_balance_unreadable',None)
                         self.note('shop_receipt_verified',kind=kind,input_sent=False)
                     d=shop_tx.data
                     if on_shelf:
