@@ -712,6 +712,8 @@ stateDiagram-v2
 
 
 
+**2026-12-10 价格或标记对不上只记录（用户决定）**：精确扣款就是收据。已购买那格的标记或价格对不上（没有标记、标记在别的列、标记下的价格比付的高）时，`reconcile_purchase` 不再停下这一局：购买照常结算，收据写 `shelf_evidence=exact_currency_delta`，并在 `successor_note` 里写 `the_bought_card_did_not_corroborate_the_exact_currency_delta` 和看到的那一格；`shop_outcomes.sync` 跳过这类收据，不拿它做训练样本，也不因它丢掉同一局别的样本。标记下的价格比付的低（折扣礼物，如 Prestige Card 打 7 折）仍算 `own_purchased_badge`。扣款对不上仍保留待定、不结算。
+
 **2026-11-17 购买执行教师统一（源码，待安装）**：`shop_transaction.purchase_execution_witness` 供实际 Purchased 分支、`shop_outcomes.sync` 和训练加载器共同复核。精确扣款、唯一未购买的原商品、后继同名同价商品自己的 Purchased 标记足以证明执行；其他槽位 OCR 不一致不再挡住采标签。没有自己的标记则仍须完整剩余货架；实际流水线允许的问句绑定 currency-only 恢复不自动进入训练。旧完整货架样本保持原内容地址和人工 review；新教师名称单独说明 own-badge 证据。5 笔实际保留购买均只读通过，交易字节不变、零设备输入/样本复制（`build/shop-shared-execution-teacher-real-verification.json`）；115 相关测试通过、55 历史材料跳过。购买执行、后来通层/领奖相关结果与藏品因果强度是三个不同标签；当前没有策略晋级或新模型质量验收。
 
 ```mermaid

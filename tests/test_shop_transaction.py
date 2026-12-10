@@ -553,13 +553,35 @@ def test_a_discount_gift_reprices_its_own_card_under_the_badge(tmp_path):
     assert tx.data['pending'] is None
 
 
-def test_a_badge_over_a_higher_price_than_was_paid_is_no_receipt(tmp_path):
+def test_a_bought_card_row_that_disagrees_is_recorded_and_the_run_goes_on(tmp_path):
+    """The player, 2026-12-10: a wrong price is recorded, it does not stop the run.
+
+    The exact coin delta is the receipt. A badge over a higher price than was paid
+    does not corroborate it, so the receipt says so and is not a learning witness.
+    """
     tx, before = setup(tmp_path)
     reserve(tx, before)
     tx.reserve_confirm('scope', 'floor1:shop1',
                        frame(tmp_path, 'dialog', question(), 'SHOP_PURCHASE'))
     after = frame(tmp_path, 'after', discounted(80, ('Scalpel', 'Oracle'), 20, bought_at=30))
-    with pytest.raises(ValueError, match='Own Purchased badge not proven'):
+    assert tx.reconcile_purchase('scope', 'floor1:shop1', after) is True
+    bought = tx.data['bought'][-1]
+    assert bought['name'] == 'Oracle' and bought['price'] == 20 and tx.data['pending'] is None
+    assert bought['shelf_evidence'] == 'exact_currency_delta'
+    note = bought['successor_note']
+    assert note['reason'] == 'the_bought_card_did_not_corroborate_the_exact_currency_delta'
+    assert note['error'] == 'Own Purchased badge not proven'
+    assert note['observed'] == [dict(name='Oracle', price=30, purchased=True)]
+
+
+def test_a_wrong_coin_delta_still_keeps_the_purchase_pending(tmp_path):
+    # Only the shelf's corroboration is relaxed: coins that do not add up are not a receipt.
+    tx, before = setup(tmp_path)
+    reserve(tx, before)
+    tx.reserve_confirm('scope', 'floor1:shop1',
+                       frame(tmp_path, 'dialog', question(), 'SHOP_PURCHASE'))
+    after = frame(tmp_path, 'after', discounted(70, ('Scalpel', 'Oracle'), 20))
+    with pytest.raises(ValueError, match='Exact shop purchase currency delta not proven'):
         tx.reconcile_purchase('scope', 'floor1:shop1', after)
     assert tx.data['pending'] is not None
 

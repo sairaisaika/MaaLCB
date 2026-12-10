@@ -84,6 +84,10 @@ def sync(transaction,root,ledger=None):
         run=runs[0] if runs else None
     result=[]
     for receipt in data.get('bought',[]):
+        # A receipt the shelf did not corroborate stands on the coin delta alone; it is
+        # a purchase, but not a strong enough witness to teach from.
+        if receipt.get('shelf_evidence')=='exact_currency_delta':
+            continue
         before,btexts,bsize=_verify(receipt['before'])
         after,atexts,asize=_verify(receipt['successor'])
         coins=_coins(btexts,bsize);price=receipt['price']

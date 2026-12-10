@@ -974,12 +974,25 @@ class ShopTransaction:
             raise ValueError('Exact currency delta has no reserved shop Confirm; preserve pending')
         baseline = _baseline(pending) or pending['shelf']
         bought=[o for o in shelf if _same_title(o['name'], pending['name'])]
+        witness_note=None
         if bought:
             # Actual native shop retains and reorders the card, with Purchased
             # above its art. The badge must belong to this title and price, where the
             # title may differ only by the typeface's confusable glyphs (see _same_title).
-            purchase_execution_witness(baseline,shelf,pending['name'],pending['price'],
-                                       pending['coins'],coins)
+            # The exact coin delta above is the receipt. The bought card's own row only
+            # corroborates it: a row that disagrees (no badge, another price) is recorded
+            # on the receipt and the run goes on. The player, 2026-12-10, after a discount
+            # gift repriced its own card and stopped a run: a wrong price is to be
+            # recorded, not to stop the run.
+            try:
+                purchase_execution_witness(baseline,shelf,pending['name'],pending['price'],
+                                           pending['coins'],coins)
+                witness_note=None
+            except ValueError as error:
+                witness_note=dict(reason='the_bought_card_did_not_corroborate_the_exact_currency_delta',
+                                  error=str(error)[:120],
+                                  observed=[dict(name=o['name'],price=o['price'],
+                                                 purchased=bool(o.get('purchased'))) for o in bought])
             # The card's own Purchased badge plus the exact coin delta above is the
             # receipt, so the *other* slots do not have to be re-read: the shelf keeps
             # and reorders its cards, and one faint badge below the reader's floor used
@@ -1014,6 +1027,8 @@ class ShopTransaction:
                                           'never_saw', offers=unheld[:6],
                                    expected=[offer['name'] for offer in baseline][:6])
                               if unheld else None)
+            if witness_note is not None:
+                successor_note=dict(witness_note,**({'shelf':successor_note} if successor_note else {}))
         else:
             # Without the card's own badge the *exact currency delta* proven above is the
             # receipt: the account paid exactly the reserved price for exactly the
@@ -1037,8 +1052,8 @@ class ShopTransaction:
         data['bought'].append(dict(name=pending['name'], price=pending['price'],
                                    visit=visit, before=pending['before'],
                                    question=pending.get('question'), successor=proof,
-                                   shelf_evidence=('own_purchased_badge' if bought else
-                                                   'removed_offer' if successor_note is None else
+                                   shelf_evidence=('own_purchased_badge' if bought and witness_note is None
+                                                   else 'removed_offer' if successor_note is None else
                                                    'exact_currency_delta'),
                                    successor_note=successor_note,
                                    decision_context=pending.get('decision_context'),

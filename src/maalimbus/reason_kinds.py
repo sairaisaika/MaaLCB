@@ -34,6 +34,11 @@ RULES = (
 
 # Names that match a rule by accident and are known to belong elsewhere.
 EXCEPTIONS = {
+    # Shop receipts (shop_transaction.reconcile_purchase, 2026-12-10). Not stops: the exact
+    # coin delta settled the purchase and the shelf's disagreement is written on the
+    # receipt. The player: a wrong price is recorded, it does not stop the run.
+    'the_bought_card_did_not_corroborate_the_exact_currency_delta': 'unreadable_text',
+    'the_successor_shelf_could_not_corroborate_the_exact_currency_delta': 'unreadable_text',
     # "Prepare recognition pictures" (asset_fetch.py): some file could not be fetched or
     # was not the recorded file. Nothing unverified was written.
     'lix_bitmaps_incomplete': 'missing_control',

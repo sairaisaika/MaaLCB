@@ -40,7 +40,7 @@ def test_the_narrowing_still_reads_one_source():
 UNMAPPED_FAILURE_BASELINE = 26
 # After the role split (intent / outcome / failure) the honest denominator is
 # "failures that have no class": 81 on 2026-10-23, down from 187 unmapped names.
-UNCLASSIFIED_FAILURE_BASELINE = 81
+UNCLASSIFIED_FAILURE_BASELINE = 80
 
 
 def test_the_unmapped_reason_vocabulary_only_shrinks():

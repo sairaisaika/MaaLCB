@@ -69,6 +69,8 @@ def test_currency_only_live_recovery_is_not_automatically_a_training_example(tmp
     # Live recovery records a currency-only receipt; teachers still lack their
     # own Purchased badge or a complete remaining shelf and must not label it.
     tx.reconcile_purchase('scope','floor1:shop1',frame(tmp_path,'after',shelf(names=('Unknown',),coins=80)))
+    assert tx.data['bought'][-1]['shelf_evidence']=='exact_currency_delta'
     before=tx.path.read_bytes()
-    with pytest.raises(ValueError):sync(tx,tmp_path/'review')
+    # Skipped, not raised: one such receipt no longer costs the run's other samples.
+    assert sync(tx,tmp_path/'review')==[]
     assert tx.path.read_bytes()==before and not list((tmp_path/'review').glob('*/sample.json'))
