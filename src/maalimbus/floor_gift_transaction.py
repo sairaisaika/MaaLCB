@@ -543,6 +543,13 @@ class FloorGiftTransaction:
         d=self.data;p=d.get('pending')
         expected=[n for n in d['selected'] if same_name(n,title)]
         seen=[r['title'] for r in d['receipts']]
+        if not expected and on_notice_page and title:
+            # A misread of one pick's own name is that pick, not the first one in order
+            # (live pi-20261210-082542 frame-0405: 'Nightvision Goggles' printed and read
+            # as 'lightvision Coggles' was booked to 'Contaminated Needle & Thread', and
+            # the run stopped when the next notice named the Needle).
+            close=closest_pick(title,[n for n in d['selected'] if n not in seen])
+            if close is not None:expected=[close]
         printed=(p or {}).get('granted')
         if not expected and printed and same_name(printed,title):
             # The notice prints the name the game substituted for the next unclaimed
@@ -601,14 +608,19 @@ class FloorGiftTransaction:
             before=retained_notice_name(p['proof'])
             after=retained_notice_name(proof)
             seen_titles=[r['title'] for r in d['receipts']]
-            owned=[n for n in d['selected'] if n not in seen_titles and n!=p['title']
-                   and (d.get('picked_owned') or {}).get(n) is True]
-            if (len(owned)==1 and same_name(before,p['printed']) and same_name(after,title)
+            others=[n for n in d['selected'] if n not in seen_titles and n!=p['title']]
+            owned=[n for n in others if (d.get('picked_owned') or {}).get(n) is True]
+            # The earlier notice answered the one other pick still open, whether the game
+            # substituted it (an owned pick) or the name was misread (2026-12-10: only
+            # owned picks were moved, and a misread of an unowned pick stopped the run).
+            other=owned if len(owned)==1 else others
+            if (len(other)==1 and same_name(before,p['printed']) and same_name(after,title)
                     and fresh.get('scene')=='GIFT_GET'):
                 d.setdefault('attribution_revisions',[]).append(dict(previous_title=p['title'],
-                    title=owned[0],printed=before,notice=p['proof'],successor=str(proof),
-                    reason='independent_next_notice_and_unique_owned_pick'))
-                p['title']=owned[0]
+                    title=other[0],printed=before,notice=p['proof'],successor=str(proof),
+                    reason=('independent_next_notice_and_unique_owned_pick' if len(owned)==1
+                            else 'independent_next_notice_and_unique_other_pick')))
+                p['title']=other[0]
         seen=[r['title'] for r in d['receipts']]+[p['title']]
         remaining=[n for n in d['selected'] if n not in seen]
         granted=(title or '').strip() or None
@@ -650,6 +662,22 @@ class FloorGiftTransaction:
         write_json(self.path,d)
         self.data=d
         return label
+
+
+def closest_pick(printed, picks, *, least=.8, margin=.15):
+    """The one pick whose name the printed notice is a misread of, or None.
+
+    Letters only, case ignored; the best must be at least ``least`` alike and lead the
+    next by ``margin``, so a substituted gift with an unrelated name matches nothing.
+    """
+    import difflib
+    def normalized(value):return ''.join(c.casefold() for c in str(value) if c.isalnum())
+    text=normalized(printed)
+    if not text or not picks:return None
+    scored=sorted(((difflib.SequenceMatcher(None,text,normalized(n)).ratio(),n) for n in picks),reverse=True)
+    best=scored[0]
+    if best[0]<least or (len(scored)>1 and best[0]-scored[1][0]<margin):return None
+    return best[1]
 
 
 def refusal_map_floor(page, settled, themes, scope, catalog):

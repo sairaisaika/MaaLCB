@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "note": "One score per owned gift: base by kind plus per_tier times the tier. A gift under cut is fusion fodder. Economic gifts (no keyword badge) weigh economy until the final floor, then economy_final_floor, which puts them under the cut line. Edit and re-test; see src/maalimbus/gift_score.py.",
+  "team_keyword": 100,
+  "other_keyword": 0,
+  "economy": 90,
+  "economy_final_floor": 0,
+  "per_tier": 10,
+  "cut": 50
+}

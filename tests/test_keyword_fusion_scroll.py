@@ -234,16 +234,23 @@ def test_all_five_ring_slots_are_counted():
         assert fusion_grid.ring_loaded(image) == loaded
 
 
-def test_keywordless_gifts_are_fodder_only_at_the_final_floor_shop():
-    # Player, 2026-12-10: economic gifts are material at the last shop. They carry no
-    # badge; before floor 5 every badge-less gift is kept, and an unsure badge never spends.
+def test_economic_gifts_fall_under_the_cut_line_on_the_final_floor():
+    # Player, 2026-12-10: one score, one cut line. Economic gifts (no badge) weigh most
+    # until the last floor, then drop under the line and are spent; an unsure badge
+    # scores None and is never spent.
+    from maalimbus import gift_score
+    from pathlib import Path
+    policy = gift_score.load(Path(__file__).resolve().parents[1] / 'assets/resource/base')
     cells = [loose(2, 'none'), loose(2, 'none'), loose(2, 'none'), loose(2, None)]
-    assert fusion_grid.next_cell(cells, [], TEAM) is None
-    assert fusion_grid.next_cell(cells, [], TEAM, keywordless=True)['keyword'] == 'none'
-    assert len(fusion_grid.spare(cells, TEAM, keywordless=True)) == 3
+    assert fusion_grid.next_cell(cells, [], TEAM, policy=policy) is None
+    assert fusion_grid.next_cell(cells, [], TEAM, final_floor=True, policy=policy)['keyword'] == 'none'
+    assert len(fusion_grid.spare(cells, TEAM, final_floor=True, policy=policy)) == 3
+    assert gift_score.of_cell(loose(3, 'Burn'), TEAM, policy=policy) > gift_score.of_cell(loose(2, 'Burn'), TEAM, policy=policy)
+    assert not gift_score.is_fodder(loose(1, 'Burn'), TEAM, final_floor=True, policy=policy)
+    assert gift_score.is_fodder(loose(3, 'Sinking'), TEAM, policy=policy)
 
 
 def test_the_runner_passes_the_final_floor_to_the_fusion():
     from pathlib import Path
     source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
-    assert 'keywordless_fodder=self._final_floor_shop(state),' in source
+    assert 'final_floor=self._final_floor_shop(state),' in source and 'score_policy=_gift_score_policy(),' in source

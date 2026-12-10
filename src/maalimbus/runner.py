@@ -2452,6 +2452,12 @@ def _on_axis(box, party, axis, *, share=0.5):
     return cos >= share
 
 
+def _gift_score_policy():
+    """The gift score table (gift_score), read from the installed assets."""
+    from . import gift_score
+    return gift_score.load(ROOT / 'assets/resource/base')
+
+
 def candidates_of(directory, record, *, header_only=False, fallback_party=None,
                   previous_party=None, mode='box'):
     """Ordered click boxes for a MAP page, the step the game marks first.
@@ -5948,7 +5954,9 @@ class MirrorRunner:
                 explicit_priorities=shop_weights.overlay(explicit_priorities,players)
                 final=self._final_floor_shop(state)
                 if final:
-                    explicit_priorities=shop_weights.demote_economy(explicit_priorities,economic)
+                    explicit_priorities=shop_weights.demote_economy(
+                        explicit_priorities,economic,
+                        weight=_gift_score_policy()['economy_final_floor'])
                 said=(self.run_id,final,tuple(sorted(players.items())),len(unread))
                 if said!=getattr(self,'_shop_weights_said',None):
                     self._shop_weights_said=said
@@ -6401,10 +6409,10 @@ class MirrorRunner:
             systems=state.get('shop_keywords') or (),
             enabled=settings.shop_fusion in ('recipes','keyword') and not settings.observe_only,
             keyword_fusion=settings.shop_fusion=='keyword',
-            # On floor 5 nothing is left for an economic gift to pay back, so the
-            # keyword-less gifts (where the economic ones are) become fodder too
-            # (player, 2026-12-10). The grid sees a badge, not a name.
-            keywordless_fodder=self._final_floor_shop(state),
+            # What is fodder is a score under the cut line (gift_score); the final
+            # floor only changes what an economic gift weighs (player, 2026-12-10).
+            final_floor=self._final_floor_shop(state),
+            score_policy=_gift_score_policy(),
             load_image=lambda:cv2.imread(str(frame_file(directory).with_suffix('.png'))))
         if _fusion_note is not None:
             self.note('shop_fusion',input_sent=False,**_fusion_note)

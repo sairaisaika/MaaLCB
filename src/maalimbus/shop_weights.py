@@ -74,11 +74,12 @@ def summary(weights, problems):
     return line + '。'
 
 
-def demote_economy(priorities, economic):
-    """The floor-5 shop: economic gifts lose their priority (player, 2026-12-10).
+def demote_economy(priorities, economic, weight=0):
+    """The floor-5 shop: economic gifts weigh what gift-score.json gives the final floor.
 
     Before floor 5 an economic gift is worth more than anything, because it pays back
     over the floors still to come; on floor 5 nothing is left for it to pay back, so it
-    drops to 0 and the team's own system, best tier first, is bought instead.
+    drops (``economy_final_floor``, 0 as shipped) and the team's own system, best tier
+    first, is bought instead (player, 2026-12-10).
     """
-    return {name: (0 if name in economic else weight) for name, weight in priorities.items()}
+    return {name: (weight if name in economic else value) for name, value in priorities.items()}

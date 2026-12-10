@@ -266,22 +266,15 @@ def _fits(tiers):
     return False
 
 
-def spare(cells, team_keywords, keywordless=False):
-    """The cells keyword fusion may spend: another keyword's gift, not yet in the ring.
-
-    A gift with no badge (the economic gifts among them) is kept, except on the
-    final floor's shop, where ``keywordless`` makes it fodder too. A badge read as
-    unsure (None) is never spent.
-    """
-    team = {str(k).casefold() for k in team_keywords or ()}
-    if team & {'slash', 'pierce', 'blunt'}:
-        team.add('damage')      # one tan badge stands for all three damage types
-    allowed = lambda k: k is not None and (k != 'none' or keywordless)
-    return [c for c in cells if c.get('tier') and not c.get('selected')
-            and allowed(c.get('keyword')) and str(c['keyword']).casefold() not in team]
+def spare(cells, team_keywords, *, final_floor=False, policy=None):
+    """The cells keyword fusion may spend: those scoring under the cut line
+    (gift_score), not yet in the ring. An unsure badge scores None and is kept."""
+    from . import gift_score
+    return [c for c in cells if not c.get('selected')
+            and gift_score.is_fodder(c, team_keywords, final_floor=final_floor, policy=policy)]
 
 
-def next_cell(cells, loaded, team_keywords, keywordless=False):
+def next_cell(cells, loaded, team_keywords, *, final_floor=False, policy=None):
     """The next gift to load, given the tiers already in the ring, or None.
 
     The list is longer than its window, so the plan is made a gift at a time and the
@@ -293,7 +286,7 @@ def next_cell(cells, loaded, team_keywords, keywordless=False):
     with one spare II left in view), so it is not loaded.
     """
     loaded = list(loaded or ())
-    choices = spare(cells, team_keywords, keywordless)
+    choices = spare(cells, team_keywords, final_floor=final_floor, policy=policy)
     threes = [c for c in choices if c['tier'] == 3]
     twos = [c for c in choices if c['tier'] == 2]
     if not loaded:

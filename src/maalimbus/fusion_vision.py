@@ -409,7 +409,8 @@ def _keyword_fusion(reading, memory, leave):
         return dict(action='click', target=reading['fuse'], expect=('FUSION_CONFIRM', 'FUSION'),
                     reason='the_keyword_fusion_is_loaded_and_its_forecast_reads_90_percent_or_more')
     cell = fusion_grid.next_cell(reading['grid'], plan['loaded'], memory.get('team_keywords') or (),
-                                 keywordless=memory.get('keywordless_fodder', False))
+                                 final_floor=memory.get('final_floor', False),
+                                 policy=memory.get('score_policy'))
     if cell is not None:
         if plan['taps'] >= MAX_TAPS:
             return leave('a_gift_tapped_for_the_keyword_fusion_did_not_load')
@@ -445,7 +446,7 @@ def _records(record):
 
 
 def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, load_image=None,
-         keyword_fusion=False, keywordless_fodder=False):
+         keyword_fusion=False, final_floor=False, score_policy=None):
     """What one frame binds for fusion: ``(box or None, note or None)``.
 
     On the shop, when the visit has nothing left to buy or refresh and has not looked
@@ -481,7 +482,8 @@ def bind(name, record, shop, memory, *, visit=None, systems=(), enabled=True, lo
     if keyword_fusion:
         memory['keyword_fusion'] = True
         memory['team_keywords'] = [str(system) for system in systems or ()]
-        memory['keywordless_fodder'] = bool(keywordless_fodder)
+        memory['final_floor'] = bool(final_floor)
+        memory['score_policy'] = score_policy
     records = _records(record)
     if name == 'FUSION':
         reading = read_panel(records, size, load_image() if load_image else None)

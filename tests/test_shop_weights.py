@@ -87,6 +87,6 @@ def test_the_floor_5_demotion_puts_the_team_system_first():
 def test_the_runner_demotes_only_on_the_final_floor_and_says_so_once_per_change():
     source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
     at = source.index('final=self._final_floor_shop(state)')
-    assert source.index('explicit_priorities=shop_weights.demote_economy(explicit_priorities,economic)', at) \
+    assert source.index("weight=_gift_score_policy()['economy_final_floor'])", at) \
         < source.index('names=shop_wanted(profile,catalog,explicit_priorities', at)
     assert "if said!=getattr(self,'_shop_weights_said',None):" in source
