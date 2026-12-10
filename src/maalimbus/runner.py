@@ -2455,6 +2455,9 @@ def _on_axis(box, party, axis, *, share=0.5):
 
 #: A mismatch is read this many more times before the run goes on (player, 2026-12-10).
 MISMATCH_REREADS = 2
+#: Gift page readings a fresh frame can settle (the post-fight fade, a dim button).
+GIFT_PAGE_REREADABLE = frozenset(('single_free_gift_identity_or_controls_missing',
+                                  'single_free_gift_selection_ambiguous'))
 
 
 def _gift_score_policy():
@@ -6331,6 +6334,26 @@ class MirrorRunner:
                                                    image=picture,
                                                    select_box=self.controls.get('gift_pick.select_button'))
                     except ValueError as error:
+                        if str(error) in GIFT_PAGE_REREADABLE:
+                            # A page still under the post-fight fade reads short; read it
+                            # again (MISMATCH_REREADS) before refusing it by name.
+                            for attempt in range(MISMATCH_REREADS):
+                                time.sleep(1.0)
+                                again = self._observe(phase='gift_reread')
+                                self.note('gift_page_reread', reason=str(error), attempt=attempt + 1,
+                                          page=again.get('scene'), frame=again.get('frame'), input_sent=False)
+                                if again.get('scene') != 'GIFT_PICK':
+                                    break
+                                try:
+                                    return floor_gifts.observe(
+                                        [Text(t['text'], tuple(t['box']), t['score']) for t in again.get('ocr', [])],
+                                        again.get('size') or size, self.floor_gift_catalog,
+                                        image=_gift_picture(directory, self.observer),
+                                        select_box=self.controls.get('gift_pick.select_button'))
+                                except ValueError as later:
+                                    if str(later) not in GIFT_PAGE_REREADABLE:
+                                        raise
+                            raise
                         if 'picture_missing' not in str(error):
                             raise
                         again = self._observe(phase='gift_picture')

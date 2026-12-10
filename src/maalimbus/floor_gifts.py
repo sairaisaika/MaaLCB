@@ -9,7 +9,7 @@ import re
 
 from .gift_vision import normalized
 from .reward_vision import gift_cards, counter_state, GIFT_COUNTER_BAND, button_mean
-from .vision import find
+from .vision import Text, find
 
 
 #: Penalty per enemy level a trial adds; see Trial.penalty.
@@ -281,6 +281,15 @@ def single_free_page_is_priced(records, size, catalog):
                for r in records)
 
 
+def _in_select_band(select_box, size):
+    """The configured Select box lies in the band the word Select is read from."""
+    if not select_box or len(select_box) != 4:
+        return False
+    cx = (select_box[0] + select_box[2] / 2) / size[0]
+    cy = (select_box[1] + select_box[3] / 2) / size[1]
+    return .84 <= cx <= .94 and .77 <= cy <= .84
+
+
 def observe_single_free(records, size, catalog, box, image, select_box):
     """One centered free gift: button state replaces the absent pick counter.
 
@@ -295,6 +304,12 @@ def observe_single_free(records, size, catalog, box, image, select_box):
     titles = find(records, r'.+', (.40,.245,.60,.30), size,.9)
     select = find(records, r'^Select$', (.84,.77,.94,.84), size,.9)
     refuse = find(records, r'^Refuse Gift$', (.68,.77,.80,.84), size,.9)
+    if not select and len(titles)==1 and len(refuse)==1 and _in_select_band(select_box, size):
+        # Select is dim until a card is picked, and right after a fight the whole page
+        # is still under the fade: OCR read the title, the description and Refuse Gift
+        # but not Select (pi-20261210-090140 frame-0936, Burial Curse, floor 5). The
+        # configured button sits where Select belongs, so it stands in for the word.
+        select = [Text('Select', tuple(select_box), 0.0)]
     if len(titles)!=1 or len(select)!=1 or len(refuse)!=1:
         raise ValueError('single_free_gift_identity_or_controls_missing')
     canonical = identity_of(catalog, titles[0].text)
