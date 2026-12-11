@@ -93,6 +93,11 @@ WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING', 'LUXCAVATION', 'L
 #: 4 s interval reach it.
 REWARD_FADE_SECONDS = 6.0
 
+#: How many times a battle board that its fixed buttons name (gear and MAX) but whose
+#: captions and controls are not read is read again before the run stops: there is no
+#: proven control on it to press (2026-12-10).
+TURN_REREADS = 3
+
 
 def resolve_overlay(page, *, overlay_hit):
     """Return the page the tutorial overlay covers, while its control is visible.

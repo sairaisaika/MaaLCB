@@ -80,7 +80,7 @@ from .team_vision import (CARD_COUNT, assignment_numbers, card_states, participa
                             selected_saved_team, saved_team_header)
 from .vision import Text, inset_box, node_preview
 from . import click_trace
-from .window import (ANY, CLICK, NODE, SWIPE, WAIT_PAGES, plan_step, resolve_overlay,
+from .window import (ANY, CLICK, NODE, SWIPE, WAIT_PAGES, TURN_REREADS, plan_step, resolve_overlay,
                      step_result)
 
 #: repository root: the loop resolves the pipeline, the anchors and the templates
@@ -4833,6 +4833,7 @@ class MirrorRunner:
             state.pop('battle_unknown_since', None)
             state.pop('battle_chrome_since', None)
             state.pop('battle_chrome_noted', None)
+            state.pop('board_unread_reads', None)
             # D81: the last page the reader could name, kept so that an unknown page can
             # say what it followed.  Only a name is stored; the unreadable page is the
             # absence of one, and asking which page it is belongs to the page vocabulary.
@@ -5584,6 +5585,21 @@ class MirrorRunner:
                             # held, up to BATTLE_CHROME_SECONDS from the first such frame.
                             from .battle_chrome import kind as chrome_kind
                             held = chrome_kind(record.get('chrome'))
+                            if held == 'board':
+                                # Gear and MAX: the planning board is on screen but neither
+                                # its captions nor its controls are read, so nothing on it
+                                # can be pressed.  Read again TURN_REREADS times, then stop
+                                # (2026-12-10).  A board whose controls are read is played
+                                # whether or not TURN is read: what counts is that the
+                                # press moves the battle on.
+                                state['board_unread_reads'] = int(state.get('board_unread_reads', 0)) + 1
+                                if state['board_unread_reads'] > TURN_REREADS:
+                                    self.note('battle_stayed_unreadable', page=page, cutscene=False,
+                                              chrome=held, reads=state['board_unread_reads'],
+                                              rounds=state['transition_seen'])
+                                    self._end_session(BATTLE_UNREADABLE, reads=state['board_unread_reads'])
+                                    return self._result(page, None, False, BATTLE_UNREADABLE, done=True)
+                                held = None
                             if held is not None:
                                 state.setdefault('battle_chrome_since', time.monotonic())
                                 spent = time.monotonic() - float(state['battle_chrome_since'])

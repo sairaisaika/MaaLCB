@@ -135,13 +135,35 @@ def test_a_still_board_still_ends_on_the_base_clock(tmp_path, monkeypatch):
 
 
 class _ChromeBoard(_Board):
-    """A still unreadable board whose fixed buttons say it is a battle (wiki 9.3.18)."""
+    """An unreadable fight whose fixed buttons say it is a battle (wiki 9.3.18)."""
+
+    chrome = {'gear': .99, 'max': .2}  # gear without MAX: the fight is resolving
 
     def observe(self, deadline=None):
         record = super().observe(deadline)
         if self.reads > 1:
-            record['chrome'] = {'gear': .99, 'max': .99}
+            record['chrome'] = dict(self.chrome)
         return record
+
+
+class _UnreadBoard(_ChromeBoard):
+    chrome = {'gear': .99, 'max': .99}  # gear and MAX: the planning board itself
+
+
+def test_an_unread_board_is_read_three_more_times_then_stops(tmp_path, monkeypatch):
+    """The user's rule (2026-12-10): TURN does not move; three re-reads, then a failure."""
+    monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
+    events = tmp_path / 'events.jsonl'
+    loop = runner.MirrorRunner(runner.FakeDevice(),
+                               settings={'rounds': 1, 'interval': 0,
+                                         'battle_unreadable_seconds': 30.0},
+                               directory=tmp_path, journal=_Journal(events))
+    loop.observer = _UnreadBoard(tmp_path, moving=True)
+    loop.run(steps=3, interval=0, round_limit=200)
+    rows = [json.loads(line) for line in events.read_text(encoding='utf-8').splitlines() if line.strip()]
+    ended = [row for row in rows if row['event'] == 'battle_stayed_unreadable']
+    assert ended and ended[0]['reads'] == runner.TURN_REREADS + 1
+    assert not [row for row in rows if row['event'] == 'battle_held_by_its_buttons']
 
 
 def test_the_battle_buttons_hold_the_clock_but_not_forever(tmp_path, monkeypatch):
@@ -158,7 +180,7 @@ def test_the_battle_buttons_hold_the_clock_but_not_forever(tmp_path, monkeypatch
     rows = [json.loads(line) for line in events.read_text(encoding='utf-8').splitlines() if line.strip()]
     held = [row for row in rows if row['event'] == 'battle_held_by_its_buttons']
     ended = [row for row in rows if row['event'] == 'battle_stayed_unreadable']
-    assert len(held) == 1 and held[0]['chrome'] == 'board'
+    assert len(held) == 1 and held[0]['chrome'] == 'resolving'
     assert ended, 'the hold is bounded'
     started = held[0]['ts'] if 'ts' in held[0] else None
     assert ended[0]['waited'] >= 30
