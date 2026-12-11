@@ -2314,8 +2314,14 @@ class MainTaskAction(CustomAction):
                         try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
                         except (OSError,UnicodeError):pass
                         return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
-                    def lux_battle(slot):
-                        loop_params=dict(run_store='',stop_page='LUXCAVATION',team=slot,budget=1500,
+                    try:
+                        battles=int(context.get_node_data('Lux'+task.title()+'Count')['attach']['count'] or 1)
+                    except (KeyError,TypeError,ValueError,AttributeError):
+                        battles=1   # a pipeline packaged before the count existed
+                    battles=max(1,min(battles,lux_run.MOST_BATTLES))
+                    def lux_battle(slot,battles=1):
+                        # Each consecutive fight is a whole battle for the loop's step budget.
+                        loop_params=dict(run_store='',stop_page='LUXCAVATION',team=slot,budget=1500*battles,
                                          directory=str(directory),
                                          battle_scope='lux-%s-%s'%(task,server_day(now)))
                         selected=SimpleNamespace(custom_action_param=json.dumps(loop_params),node_name='MirrorLoop')
@@ -2333,7 +2339,7 @@ class MainTaskAction(CustomAction):
                                     runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                         deadline=time.monotonic()+lux_run.SECONDS+240))
                         result=lux_run.run(data_directory(ROOT),directory,observer,device,journal,task,build,
-                                           lux_battle,now=now,rebind=lux_rebind,restart=lux_restart)
+                                           lux_battle,now=now,rebind=lux_rebind,restart=lux_restart,battles=battles)
                     finally:
                         drive_menu_native.LUX_WANTED['on']=False
                     result['saved_team']=dict(slot=build.slot,keywords=sorted(build.keywords),deployment=list(build.deployment))
@@ -2344,7 +2350,9 @@ class MainTaskAction(CustomAction):
                             print('MaaLimbus 游戏正停在一局没打完的镜牢里，%s这次不打，也不算失败；等「自动镜牢」把这局打完再打。'%(
                                 '经验本' if task=='experience' else '纺锤本'),flush=True)
                         elif result.get('passed'):
-                            print('MaaLimbus %s已通关一次，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
+                            fought=int(result.get('battles') or 1)
+                            print('MaaLimbus %s已通关%s，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本',
+                                  '一次' if fought==1 else '（连续 %d 场）'%fought),flush=True)
                         elif result.get('notice'):
                             # Maintenance, a client update: the dailies' own sentence for it.
                             from maalimbus import daily_tasks as _daily_say

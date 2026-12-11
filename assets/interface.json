@@ -166,7 +166,8 @@
       "description": "$main_experience_description",
       "default_check": false,
       "option": [
-        "experience_team"
+        "experience_team",
+        "experience_count"
       ]
     },
     {
@@ -176,7 +177,8 @@
       "description": "$main_thread_description",
       "default_check": false,
       "option": [
-        "thread_team"
+        "thread_team",
+        "thread_count"
       ]
     },
     {
@@ -35038,6 +35040,124 @@
         }
       ]
     },
+    "experience_count": {
+      "label": "$lux_consecutive_battles",
+      "description": "$lux_consecutive_battles_description",
+      "type": "select",
+      "default_case": "1",
+      "cases": [
+        {
+          "name": "1",
+          "label": "1",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "2",
+          "label": "2",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 2
+              }
+            }
+          }
+        },
+        {
+          "name": "3",
+          "label": "3",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 3
+              }
+            }
+          }
+        },
+        {
+          "name": "4",
+          "label": "4",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 4
+              }
+            }
+          }
+        },
+        {
+          "name": "5",
+          "label": "5",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 5
+              }
+            }
+          }
+        },
+        {
+          "name": "6",
+          "label": "6",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "7",
+          "label": "7",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 7
+              }
+            }
+          }
+        },
+        {
+          "name": "8",
+          "label": "8",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 8
+              }
+            }
+          }
+        },
+        {
+          "name": "9",
+          "label": "9",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 9
+              }
+            }
+          }
+        },
+        {
+          "name": "10",
+          "label": "10",
+          "pipeline_override": {
+            "LuxExperienceCount": {
+              "attach": {
+                "count": 10
+              }
+            }
+          }
+        }
+      ]
+    },
     "thread_team": {
       "label": "$lux_saved_team",
       "type": "select",
@@ -35479,6 +35599,124 @@
             "LuxThreadTeam": {
               "attach": {
                 "slot": 40
+              }
+            }
+          }
+        }
+      ]
+    },
+    "thread_count": {
+      "label": "$lux_consecutive_battles",
+      "description": "$lux_consecutive_battles_description",
+      "type": "select",
+      "default_case": "1",
+      "cases": [
+        {
+          "name": "1",
+          "label": "1",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 1
+              }
+            }
+          }
+        },
+        {
+          "name": "2",
+          "label": "2",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 2
+              }
+            }
+          }
+        },
+        {
+          "name": "3",
+          "label": "3",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 3
+              }
+            }
+          }
+        },
+        {
+          "name": "4",
+          "label": "4",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 4
+              }
+            }
+          }
+        },
+        {
+          "name": "5",
+          "label": "5",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 5
+              }
+            }
+          }
+        },
+        {
+          "name": "6",
+          "label": "6",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 6
+              }
+            }
+          }
+        },
+        {
+          "name": "7",
+          "label": "7",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 7
+              }
+            }
+          }
+        },
+        {
+          "name": "8",
+          "label": "8",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 8
+              }
+            }
+          }
+        },
+        {
+          "name": "9",
+          "label": "9",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 9
+              }
+            }
+          }
+        },
+        {
+          "name": "10",
+          "label": "10",
+          "pipeline_override": {
+            "LuxThreadCount": {
+              "attach": {
+                "count": 10
               }
             }
           }

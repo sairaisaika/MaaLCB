@@ -24,8 +24,16 @@ from .vision import Text, find
 
 LEDGER = 'user-daily-ledger.json'
 TASKS = ('experience', 'thread')
-#: Inputs one start may send before the fight: menu, tab, stage, level, team row, and room for a re-read.
-STEPS = 26
+#: Inputs one start may send before the fight: menu, tab, stage, level, team row, and room for a re-read,
+#: plus the consecutive-battle count (open the chooser, set it, read it back).
+STEPS = 34
+#: The game's own bounds of the consecutive-battle count.
+MOST_BATTLES = 10
+#: Presses of the count chooser that do not reach the wanted count before the walk
+#: enters with the count the caption shows (the player's rule: never stop over it).
+COUNT_TRIES = 4
+#: Between two presses of the chooser's plus or minus.
+COUNT_GAP = 0.35
 SECONDS = 150.0
 #: The back arrow at the stage list's top left prints no text (1920x1080 frame).
 BACK = (100, 46, 84, 44)
@@ -81,7 +89,12 @@ def choose(texts, size, task):
         return dict(action='wait', reason='lux_stage_cards_not_read')
     card = cards[-1]
     have = lux_pages.modules(texts, size)
-    if card['cost'] is not None and have is not None and have < card['cost']:
+    # The printed cost is for every fight the consecutive-battle count asks for; the
+    # stage is out of reach only when one fight is (count_plan lowers the count).
+    shown = lux_pages.consecutive(texts, size, near=card['box'])
+    one_fight = (card['cost'] / shown['count'] if card['cost'] is not None and shown and shown['count']
+                 else card['cost'])
+    if one_fight is not None and have is not None and have < one_fight:
         return dict(action='stop', reason='not_enough_enkephalin_modules_for_the_stage',
                     modules=have, cost=card['cost'])
     return dict(action='click', box=card['box'], level=card['level'], cost=card['cost'], modules=have,
@@ -104,9 +117,51 @@ def won(result):
     return bool(back and any(step.get('page_before') == 'BATTLE_VICTORY' for step in steps))
 
 
+def count_plan(texts, size, decision, wanted, page):
+    """What the consecutive-battle count asks before this Enter, or None when it is right.
+
+    ``dict(action='enter', count, note)`` -- press Enter now, the caption reads `count`;
+    ``dict(action='open', box)`` -- open the chooser; ``dict(action='press', box, times,
+    target)`` -- press a chooser control; ``dict(action='wait')`` -- read again.
+    `wanted` is lowered to what the modules on hand pay for: each fight costs the
+    printed cost divided by the count the caption shows.
+    """
+    caption = lux_pages.consecutive(texts, size, near=decision['box'] if page == 'LUXCAVATION' else None)
+    if caption is None:
+        return dict(action='enter', count=None, note='consecutive_caption_not_read') if wanted == 1 else dict(action='wait')
+    shown = caption['count']
+    have = decision.get('modules')
+    if have is None:
+        have = lux_pages.modules(texts, size)
+    cost = decision.get('cost')
+    target = max(1, min(int(wanted), MOST_BATTLES))
+    if cost and shown and have is not None:
+        per_fight = cost / shown
+        target = max(1, min(target, int(have // per_fight) if per_fight else target))
+    if shown == target:
+        return dict(action='enter', count=shown, note=None if target == wanted else 'fewer_fights_the_modules_pay_for')
+    chooser = lux_pages.stepper(texts, size, caption['box'])
+    if chooser is None:
+        return dict(action='open', box=caption['box'], shown=shown, target=target)
+    if target == 1:
+        return dict(action='press', box=chooser['one'], times=1, target=target, shown=shown, control='one')
+    if target == MOST_BATTLES:
+        return dict(action='press', box=chooser['ten'], times=1, target=target, shown=shown, control='ten')
+    step = target - chooser['value']
+    if step == 0:
+        # The chooser already reads it and the caption has not caught up: read again.
+        return dict(action='wait')
+    return dict(action='press', box=chooser['plus'] if step > 0 else chooser['minus'], times=abs(step),
+                target=target, shown=shown, control='plus' if step > 0 else 'minus')
+
+
 def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1, rebind=None,
-        restart=None):
+        restart=None, battles=1):
     """Play one clear of `task` if today still owes one. Returns the task's result.
+
+    `battles` (1-10) is the game's consecutive-battle count for that one Enter: the
+    stage is fought that many times in a row, the fights need no input of their own,
+    and the day is booked once.
 
     `rebind`, when given, returns a fresh `(observer, device)` for the one press after
     the fight: the pair made before it does not outlive the loop that fought.
@@ -173,6 +228,8 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
 
     waits = 0
     browsing = {}
+    counting = dict(tries=0)
+    fights = 1
     for _ in range(STEPS):
         record = runner.observe(observer, deadline)
         scene = record.get('scene')
@@ -228,7 +285,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
                 continue
             journal.record('lux_battle_handed_to_the_loop', task=task, team=build.slot, stage=entered,
                            input_sent=False)
-            result = battle(build.slot)
+            result = battle(build.slot) if fights == 1 else battle(build.slot, battles=fights)
             clicks = sent + int((result or {}).get('clicks_sent') or 0)
             if not won(result):
                 DailyLedger(config / LEDGER).fail(task, now, (result or {}).get('reason') or 'lux_battle_not_won')
@@ -236,7 +293,8 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
                 return dict(base, passed=False, reason=(result or {}).get('reason') or 'lux_battle_not_won',
                             input_sent=True, clicks_sent=clicks, stage=entered, battle=_brief(result))
             done = DailyLedger(config / LEDGER).book(task, now, proof=directory.name)
-            journal.record('lux_clear_booked', task=task, done_today=done, stage=entered, input_sent=False)
+            journal.record('lux_clear_booked', task=task, done_today=done, stage=entered, battles=fights,
+                           input_sent=False)
             # Leave the stage list for Drive: the next task may be one that only waits on
             # this page (the Mirror loop does). The clear is booked whatever this does.
             # Live 2026-12-01 (pi-20261201-190312 and -191217): both clears were booked and
@@ -255,7 +313,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             clicks = sent + int((result or {}).get('clicks_sent') or 0)
             return dict(base, passed=True, reason='lux_stage_cleared', verified_clear=True, input_sent=True,
                         clicks_sent=clicks, stage=entered, done_today=done, page_after=left_for,
-                        battle=_brief(result))
+                        battles=fights, battle=_brief(result))
         if scene in ('LUXCAVATION', 'LUX_LEVEL_SELECT'):
             decision = choose(texts, size, task)
             if decision is None or decision['action'] == 'wait':
@@ -267,6 +325,35 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             if decision['action'] == 'stop':
                 return stop(decision['reason'], modules=decision.get('modules'), cost=decision.get('cost'))
             if decision.get('level') is not None:
+                # This Enter starts the fight: the consecutive-battle count is set first.
+                plan = count_plan(texts, size, decision, battles, scene)
+                if plan['action'] == 'wait' or (plan['action'] != 'enter' and counting['tries'] >= COUNT_TRIES):
+                    if plan['action'] == 'wait' and counting['tries'] < COUNT_TRIES:
+                        counting['tries'] += 1
+                        time.sleep(1.0)
+                        continue
+                    # The count could not be set: enter with what the caption shows.
+                    shown = lux_pages.consecutive(texts, size, near=decision['box'] if scene == 'LUXCAVATION' else None)
+                    plan = dict(action='enter', count=shown['count'] if shown else None,
+                                note='the_count_chooser_did_not_answer')
+                if plan['action'] in ('open', 'press'):
+                    counting['tries'] += 1
+                    journal.record('lux_count_intent', task=task, wanted=battles, **{k: v for k, v in plan.items()
+                                                                                    if k != 'action'}, step=plan['action'])
+                    if plan['action'] == 'open':
+                        press(plan['box'], 'consecutive_battle_chooser')
+                    else:
+                        press(plan['box'], 'consecutive_battle_' + plan['control'])
+                        x, y, w, h = plan['box']
+                        for _extra in range(plan['times'] - 1):
+                            time.sleep(COUNT_GAP)
+                            device.click(int(x + w / 2), int(y + h / 2))
+                            sent += 1
+                    continue
+                fights = plan['count'] or 1
+                if plan.get('note') or fights != battles:
+                    journal.record('lux_count_settled', task=task, wanted=battles, count=plan['count'],
+                                   note=plan.get('note'), input_sent=False)
                 entered = dict(level=decision['level'], cost=decision.get('cost'), modules=decision.get('modules'))
             press(decision['box'], decision['reason'], **{k: decision[k] for k in ('level', 'cost') if k in decision})
             continue

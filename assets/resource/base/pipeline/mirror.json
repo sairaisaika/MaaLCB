@@ -1291,11 +1291,27 @@
     },
     "next": []
   },
+  "LuxExperienceCount": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "count": 1
+    },
+    "next": []
+  },
   "LuxThreadTeam": {
     "recognition": "DirectHit",
     "action": "DoNothing",
     "attach": {
       "slot": null
+    },
+    "next": []
+  },
+  "LuxThreadCount": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "count": 1
     },
     "next": []
   },

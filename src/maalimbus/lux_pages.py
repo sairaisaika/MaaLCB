@@ -113,6 +113,68 @@ def levels(records, size):
     return rows
 
 
+#: "Consecutive Battle ×3": how many fights one Enter plays (live 2026-12-11 frames read
+#: "×1", "x1" and "1"). EXP prints it on each card; Level Select prints one above its list.
+CONSECUTIVE = r'^Consecutive\s*Battle\s*[x×X]?\s*(\d{1,2})$'
+
+
+#: Where the chooser's minus and plus sit between an edge label and the middle number.
+SIGN_FROM_EDGE = .30
+
+
+def consecutive(records, size, near=None):
+    """``dict(count, box)`` of the consecutive-battle caption, or None.
+
+    `near` is the box of the Enter about to be pressed: on the EXP page each card has
+    its own caption, and the one in that card's column is meant.
+    """
+    hits = find(records, CONSECUTIVE, (.20, .30, .97, .40) if near is not None else (.36, .20, .64, .30), size, .8)
+    if near is not None:
+        hits = _column(near, hits, size)
+    if len(hits) != 1:
+        return None
+    return dict(count=int(re.search(CONSECUTIVE, hits[0].text).group(1)), box=list(hits[0].box))
+
+
+def stepper(records, size, caption):
+    """The count chooser the caption opens: ``dict(value, one, ten, minus, plus)``.
+
+    It prints one row under the caption, ``1« [-] 10 [+] »10`` (the player's screenshot,
+    2026-12-11): the number in the middle is the count, the edges set 1 and 10. The
+    plus and minus signs are read when the reader sees them; it does not see them in
+    the player's screenshot (OCR'd at game scale, 2026-12-11: "1", "10", "10"), where
+    each sits 30% of the way from its edge label to the middle number (minus at x 1545
+    between 1503 and 1648, plus at 1752 between 1795 and 1648, both about 40 px wide).
+    Every box is only a proposal: the
+    walk presses Enter only once the caption itself reads the count it wanted.
+    Returns None while the row is not in view.
+    """
+    x, y, w, h = caption
+    centre = x + w / 2
+    band = lambda t: (y + h <= t.box[1] + t.box[3] / 2 <= y + h + .12 * size[1]
+                      and abs(t.box[0] + t.box[2] / 2 - centre) <= .14 * size[0])
+    row = [t for t in records if band(t) and t.score >= .5]
+    digits = sorted((t for t in row if re.fullmatch(r'[«»<>]*\s*\d{1,2}\s*[«»<>]*', t.text)),
+                    key=lambda t: t.box[0])
+    if len(digits) < 3:
+        return None
+    left, right = digits[0], digits[-1]
+    middle = min(digits[1:-1], key=lambda t: abs(t.box[0] + t.box[2] / 2 - centre))
+    value = int(re.sub(r'\D', '', middle.text))
+    def centre_of(t):
+        return (t.box[0] + t.box[2] / 2, t.box[1] + t.box[3] / 2)
+    def sign(pattern, edge):
+        lo, hi = sorted((centre_of(edge)[0], centre_of(middle)[0]))
+        found = [t for t in row if re.fullmatch(pattern, t.text.strip()) and lo < centre_of(t)[0] < hi]
+        if len(found) == 1:
+            return list(found[0].box)
+        cx = centre_of(edge)[0] + (centre_of(middle)[0] - centre_of(edge)[0]) * SIGN_FROM_EDGE
+        cy = centre_of(middle)[1]
+        return [int(cx - 12), int(cy - 12), 24, 24]
+    return dict(value=value, value_box=list(middle.box), one=list(left.box), ten=list(right.box),
+                minus=sign(r'[-−—–_]', left), plus=sign(r'[+＋]', right))
+
+
 def modules(records, size):
     """The Enkephalin Module count of the status bar at the bottom left, or None."""
     hits = find(records, r'^\d{1,4}$', (.22, .86, .26, .91), size, .9)

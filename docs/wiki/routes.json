@@ -6348,7 +6348,7 @@
     },
     {
       "id": "luxcavation-daily",
-      "title": "经验本／纺锤本每天一次：选关、进关、打一场、记账 / one Luxcavation clear a day",
+      "title": "经验本／纺锤本每天一次：选关、设连续战斗次数、进关、打、记账 / one Luxcavation entry a day, 1-10 consecutive fights",
       "aliases": [
         "经验本",
         "纺锤本",
@@ -6365,7 +6365,11 @@
         "LUX_LEVEL_SELECT",
         "battle_scope",
         "Level Select",
-        "Skip Battle"
+        "Skip Battle",
+        "连续战斗",
+        "Consecutive Battle",
+        "lux_count_intent",
+        "lux_count_settled"
       ],
       "sources": [
         {
@@ -6403,12 +6407,13 @@
       ],
       "tests": [
         "tests/test_lux_run.py",
-        "tests/test_lux_pages.py"
+        "tests/test_lux_pages.py",
+        "tests/test_lux_consecutive.py"
       ],
       "checks": [
-        "python -m pytest -q tests/test_lux_run.py tests/test_lux_pages.py"
+        "python -m pytest -q tests/test_lux_run.py tests/test_lux_pages.py tests/test_lux_consecutive.py"
       ],
-      "boundary": "只打一场并只在确认过胜利页后记账；战斗本身由镜牢循环的战斗处理完成（无局账本，单独的部署记录）；Skip Battle 和每天多次尚未实现；模块不够时不进关。"
+      "boundary": "每天进关一次，按设置连续打 1–10 场（游戏的 Consecutive Battle，模块不够时减到付得起的场数；调不到时按页面显示的次数进关），只在确认过胜利页后记账一次；战斗本身由镜牢循环的战斗处理完成（无局账本，单独的部署记录）；次数选择器按玩家截图在游戏比例下 OCR 核对过、尚未实机验证；Skip Battle 尚未实现；一场都付不起时不进关。"
     },
     {
       "id": "small-dailies",
