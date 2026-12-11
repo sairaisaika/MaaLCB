@@ -317,6 +317,15 @@ def start_button(records, size, image=None):
         # search band were never read either (they stand in as fixed points, and a
         # fixed point cannot say where a *moving* dial is).
         if hud.get('turn') is None:
+            # When the toggle captions *were* read, the dial they place wins over a free
+            # ring: live pi-20261210-184035 frame-0523 (seven sinners, TURN unread, an
+            # enemy counter standing in for WAVE) read Win/Rate/Damage, and the free ring
+            # was the seventh sinner's portrait frame at (1290,944); START was pressed
+            # there 212 times until the_exempt_input_repeated_without_progress, while
+            # dial_beside_caption put the dial at (1385,822).
+            if buttons is not None and not buttons.get('positional'):
+                captured=dial_beside_caption(records,size,image)
+                if captured is not None:return captured
             ring = submit_dial(image)
             if ring is not None:return ring
         if buttons is not None:
