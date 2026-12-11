@@ -973,6 +973,10 @@
           "symbol": "dial_control"
         },
         {
+          "path": "src/maalimbus/battle_chrome.py",
+          "symbol": "kind"
+        },
+        {
           "path": "src/maalimbus/evidence_capacity.py",
           "symbol": "EvidenceCapacity.admit"
         },
