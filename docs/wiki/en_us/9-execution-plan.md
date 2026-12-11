@@ -1505,7 +1505,51 @@ stop/recovery path instead of guessing.
 **2026-11-17 capture retention refinement (source)**: HUD/UNKNOWN/LOADING oscillation is one storage segment, retaining each scene's first example, recent frames and input/unknown-exploration boundaries. This does not merge gameplay states. Only older successfully closed controller sessions may compact ordinary intermediate input boundaries, retaining their last causal pair; failed/uncertain sessions remain conservative. Confirmed Null-input read-only probes may compact repeated non-map captures only with complete task-stop/no-input proof. JSON/hash history and explicit business/model/review/report/source references remain protected.64 related tests passed. An actual read-only plan still found only about13MB eligible because legacy pending review records pin many captures; these policies do not magically reclaim that protected evidence. No new capture deletion was applied by this refinement.
 
 
+<a id="stable-anchors"></a>
+
+## 9.3.18 Fixed UI chrome is the primary anchor; when unreadable, ask whether the picture moves; the last rung is a restart and resume (studied 2026-12-10, not yet implemented)
+
+**Problem.** This round's stops (control bands too narrow, the seven-sinner dial replaced by a portrait frame, the enemy counter read as "REMY 9/25") are one kind: page identity rests on hand-written OCR text rules, and every new game variant falls outside them. The user asked for more stable recognition, and for a way to infer the state, or return to a fixed one, by acting when reading fails.
+
+**Corpus.** Local evidence in two folders (two teams, several floors and days): 15,994 frames with OCR, 1,559 with screenshots. The scripts stay in the local scratchpad (`anchors.py`, `unknown_battle.py`, `gear_probe.py`, `column_probe.py`) and count by the program's own page names.
+
+**Finding 1: UNKNOWN is mostly inside battles.** Of 3,391 UNKNOWN frames (about 22%), 2,296 sit between two BATTLE_HUD frames and 341 between BATTLE_HUD and BATTLE_RESULT. They are not unreadable pictures but combat resolution: the HUD folds away, leaving the pause and settings icons top right, burning letterbox bars, the action-order chain at the bottom, and skill names and damage numbers. The rest are skill close-ups and the victory animation, with no UI at all.
+
+**Finding 2: text anchors differ greatly in stability.**
+
+| Page | Anchor | Present | Position spread (normalised) | Note |
+|---|---|---|---|---|
+| BATTLE_HUD | MAX (speed button, top right) | 99.5% | 0.0008 | does not move with the team |
+| BATTLE_HUD | Win / Rate / Damage | 99% | 0.03 | shifts with the number of sinners |
+| BATTLE_HUD | TURN | 93% | 0.0006 | |
+| BATTLE_HUD | WAVE | 50% | 0.0007 | the enemy-count variant has no WAVE |
+| MAP | Exploring Floor # | 80% | 0.003 | covered by node icons when the map is dragged |
+| SHOP | Leave / Enhance / Gifts | 100% | ≤0.001 | very stable |
+| LOADING | Combat Tips | 100% | 0.012 | |
+
+**Finding 3: fixed icons beat any text and do not depend on the team.** Every screenshot scaled to 1280×720, template-matched near a fixed spot (bar .8):
+
+| Anchor | Pages it marks | False hits elsewhere |
+|---|---|---|
+| Settings gear (battle, top right) | BATTLE_HUD 185/185, BATTLE_PLANNING 4/4, mid-battle UNKNOWN 85% | 0% on every non-battle page |
+| Pause icon (battle, top right) | 68% of combat resolution | BATTLE_HUD 0% (tells planning from resolution) |
+| Map's right column of four icons | MAP 324/324 | only under overlays drawn on the map (GIFT_GET 17%, UNKNOWN_DIALOG 50%, where the map is indeed underneath) |
+
+The 15% of mid-battle frames without the gear are skill close-ups and the victory animation: no UI, and transient.
+
+**Design (four levels; the rule "no game control while unsure" stays).**
+
+1. **Chrome first, text second.** Fixed icons say which kind of page this is (battle, map, shop, ...); OCR reads only content (turn number, items, prices). Battles split into sub-states: gear + MAX without pause is planning; gear + pause is resolution; no UI right after a battle frame is a close-up. A missing TURN/WAVE no longer makes the page UNKNOWN.
+2. **No templates in the repository.** The icons are game art, so the `local-assets.json` own-capture rule applies: the program cuts each icon from a frame it already named on several kinds of evidence (TURN + WAVE + controls), records SHA-256 and size, and keeps it locally; without a template it falls back to today's text rules.
+3. **When unreadable, ask whether the picture moves.** A changing picture (`image_sha256` changing) is an animation playing: wait. A still, unreadable picture is stuck and goes to the next level. Combat resolution uses this instead of the 30-second hard limit.
+4. **A fixed way back to a known state.** Today's recovery ladder only moves the view. A last rung is added: with no transaction in flight (transactions already have `retire_after_restart`), close the game, open it, title → Drive → resume the Mirror run, land on MAP or SHOP and continue. All 7 resumes in the local evidence landed on MAP/SHOP. The dailies already do this through `game_restart.restart`; the Mirror loop does not yet. At most 2 per run. **Not verified:** what the game does with a battle interrupted by a restart (refight or back to the map); one live check is needed.
+
+**Probing by action (safe, reversible actions only).** The gear is 100% in battle and 0% elsewhere, so battles need no probe; nor does the map. Only a frame with no chrome and a still picture gets one tap on empty space (the existing `overlay_dismissal`); if that fails, level 4. No blind back key: there is no evidence of what it does on each page.
+
+**Acceptance.** Replay on the same corpus: share of mid-battle UNKNOWN frames named as a battle sub-state; zero non-battle pages named battle; map naming rate from 80% to near 100%. Live: a full rotation without `the_battle_stayed_unreadable`; the restart-and-resume succeeds live at least once, with the battle handling checked.
+
 <a id="feature-9-4-3"></a>
+
 ### 9.4.3 Supplier map classifier compatibility plan (not runtime integration)
 
 ```mermaid

@@ -1486,7 +1486,51 @@ flowchart LR
 **2026-11-17 capture retention refinement (source)**: HUD/UNKNOWN/LOADING oscillation is one storage segment, retaining each scene's first example, recent frames and input/unknown-exploration boundaries. This does not merge gameplay states. Only older successfully closed controller sessions may compact ordinary intermediate input boundaries, retaining their last causal pair; failed/uncertain sessions remain conservative. Confirmed Null-input read-only probes may compact repeated non-map captures only with complete task-stop/no-input proof. JSON/hash history and explicit business/model/review/report/source references remain protected.64 related tests passed. An actual read-only plan still found only about13MB eligible because legacy pending review records pin many captures; these policies do not magically reclaim that protected evidence. No new capture deletion was applied by this refinement.
 
 
+<a id="stable-anchors"></a>
+
+## 9.3.18 识别以固定界面骨架为主锚；读不出时看画面在不在动，最后一级是重启续跑（2026-12-10 研究，待实现）
+
+**问题。** 本轮的停点（控件区间太窄、七人编队转盘被头像金框顶替、敌人计数被读成「REMY 9/25」）是同一类：页面身份靠手写的 OCR 文字规则，游戏一出新变体就落到规则外。用户要求找更稳定的识别部分，并让读不出时也能靠操作推断或回到固定状态。
+
+**语料。** 本机两个目录的证据（两支队伍、多层、多日）：15,994 帧带 OCR，1,559 帧带截图。脚本留在本机 scratchpad（`anchors.py`、`unknown_battle.py`、`gear_probe.py`、`column_probe.py`），按程序自己给的页名统计。
+
+**发现一：UNKNOWN 主要在战斗中。** 3,391 帧 UNKNOWN（约 22%）里 2,296 帧前后都是 BATTLE_HUD，341 帧在 BATTLE_HUD 与 BATTLE_RESULT 之间。它们不是读不清，而是战斗结算画面：HUD 整个收起，只剩右上角的暂停与设置两个图标、上下燃烧的黑边、底部的出手顺序链，以及技能名、伤害数字。其余是技能特写和胜利动画（无任何界面元素）。
+
+**发现二：文字锚的稳定度差别很大。**
+
+| 页面 | 锚 | 出现率 | 位置离散（归一化） | 备注 |
+|---|---|---|---|---|
+| BATTLE_HUD | MAX（右上加速钮） | 99.5% | 0.0008 | 位置不随队伍变 |
+| BATTLE_HUD | Win / Rate / Damage | 99% | 0.03 | 随出战人数平移 |
+| BATTLE_HUD | TURN | 93% | 0.0006 | |
+| BATTLE_HUD | WAVE | 50% | 0.0007 | 敌人计数变体没有 WAVE |
+| MAP | Exploring Floor # | 80% | 0.003 | 拖动地图时被节点图标盖住 |
+| SHOP | Leave / Enhance / Gifts | 100% | ≤0.001 | 很稳 |
+| LOADING | Combat Tips | 100% | 0.012 | |
+
+**发现三：固定图标比任何文字都稳，而且与队伍无关。** 把所有截图缩到 1280×720，在固定位置附近做模板匹配（阈值 .8）：
+
+| 锚 | 命中页面 | 其他页面误中 |
+|---|---|---|
+| 设置齿轮（战斗右上） | BATTLE_HUD 185/185，BATTLE_PLANNING 4/4，战斗中 UNKNOWN 85% | 所有非战斗页 0% |
+| 暂停图标（战斗右上） | 战斗结算中 68% | BATTLE_HUD 0%（可区分计划与结算） |
+| 地图右侧四图标列 | MAP 324/324 | 只在盖在地图上的弹层里出现（GIFT_GET 17%、UNKNOWN_DIALOG 50%，此时地图确实在底下） |
+
+战斗中仍匹配不到齿轮的 15% 是技能特写、胜利动画：没有任何界面，是暂态。
+
+**设计（分四级，不改变「不确定不按游戏控件」的原则）。**
+
+1. **骨架识别为主，文字为辅。** 每个页面先用固定图标定「在哪一类页面」（战斗 / 地图 / 商店……），OCR 只读内容（回合数、物品、价格）。战斗再分子状态：齿轮+MAX 无暂停＝计划；齿轮+暂停＝结算；无界面且紧接在战斗后＝特写。读不到 TURN/WAVE 不再让页面变 UNKNOWN。
+2. **模板不进仓库。** 图标属于游戏美术，沿用 `local-assets.json` 的 own-capture 规则：程序在已经用多条证据（TURN+WAVE+控件）确认的帧上自己裁出图标，记 SHA-256 与尺寸存本机；没有模板时退回现在的文字规则。
+3. **读不出时看画面在不在动。** 画面持续变化（`image_sha256` 在变）＝动画在播，等；画面不动且读不出＝卡住，才进入下一级。战斗结算态改用这条，不再用 30 秒硬上限。
+4. **固定回到已知状态。** 现有恢复阶梯只动视角。新增最后一级：在没有进行中的交易时（交易已有 `retire_after_restart`），关游戏、开游戏、标题 → Drive → 镜牢续跑，落到 MAP 或 SHOP 再继续。本机证据里 7 次续跑全部落在 MAP/SHOP。日常任务早已这样用 `game_restart.restart`，镜牢循环还没有。每局限 2 次。**未验证：** 战斗中重启后游戏如何处理这场战斗（重打还是回地图），需要一次实机确认。
+
+**操作探测（只用于安全、可逆的动作）。** 齿轮在战斗中 100%、在其他页 0%，战斗不需要探测；地图同理。只有既无骨架又画面静止时，才点一次空白处（已有 `overlay_dismissal`），仍不行就走第 4 级。不使用盲按返回键：它在不同页面的效果没有证据。
+
+**验收。** 用同一语料回放：战斗中 UNKNOWN 帧被命名为战斗子状态的比例；非战斗页误判为战斗为 0；地图帧命名率从 80% 升到接近 100%。实机：一次完整轮换中不再出现 `the_battle_stayed_unreadable`；重启续跑在实机上至少成功一次并核实战斗处理方式。
+
 <a id="feature-9-4-3"></a>
+
 ### 9.4.3 Supplier map classifier compatibility plan (not runtime integration)
 
 ```mermaid
