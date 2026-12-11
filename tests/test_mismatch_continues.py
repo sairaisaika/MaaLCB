@@ -53,6 +53,21 @@ def test_a_pick_whose_notice_never_came_is_closed_off_the_notice_page(tmp_path):
     assert not tx.data['completed']
 
 
+def test_a_new_shelf_closes_this_runs_own_unpaid_commit(tmp_path):
+    """Live 2026-12-11 00:53: the floor-1 debt refused the floor-3 shelf."""
+    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    assert "'a_new_floor_gift_shelf_replaced_it'" in source
+    path = tmp_path / 'tx.json'
+    write_json(path, dict(schema=2, scope='run', commit_sent=True, selected=PICKS, offer='floor-1',
+                          picked_owned={n: False for n in PICKS}, completed=False,
+                          receipts=[dict(title=PICKS[0], receipt='frame-1.json', successor='frame-2.json')],
+                          pending=dict(kind='commit', proof='frame-2.json')))
+    tx = FloorGiftTransaction(path)
+    tx.accept_unproven_receipt('GIFT_PICK', None, 'frame-9.json', 'a_new_floor_gift_shelf_replaced_it')
+    # What prepare() refuses a new shelf on: a pending input or an open record.
+    assert not tx.data['pending'] and tx.data['completed']
+
+
 def test_the_runner_rereads_then_continues_at_every_receipt_check():
     source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
     assert 'MISMATCH_REREADS = 2' in source

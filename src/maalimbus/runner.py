@@ -6543,6 +6543,15 @@ class MirrorRunner:
                     retired=self.floor_gift_transaction.retire_stale_commit(self.run_id)
                     if retired:
                         self.note('floor_gift_stale_commit_retired',input_sent=False,**retired)
+                    elif (self.floor_gift_transaction.data or {}).get('offer')!=self.floor_gift_transaction.signature(floor_offers):
+                        # This run's own commit whose last notice never came, met on a
+                        # different shelf: that notice cannot come any more. Live
+                        # 2026-12-11 00:53: the floor-1 gift owed since a stopped list
+                        # refused the floor-3 shelf. It is booked unproven and closed.
+                        booked=self.floor_gift_transaction.accept_unproven_receipt(
+                            page,None,frame_file(directory),'a_new_floor_gift_shelf_replaced_it')
+                        self.note('mismatch_accepted_and_continued',reason='floor_gift_previous_transaction_unresolved',
+                                  reads=[],chosen=None,booked=booked,input_sent=False)
                 elif pending and pending.get('kind')=='receipt':
                     # The notice that pick produced was never booked before the attempt that
                     # made it ended. A fresh floor gift page proves that receipt's successor
