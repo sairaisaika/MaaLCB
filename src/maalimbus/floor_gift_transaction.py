@@ -51,6 +51,12 @@ def _adopted_title(proof):
     return str(below[0]['text']).strip() if below else None
 
 
+
+#: A floor gift page that arrives with a pick this run never made and no Owned card to
+#: explain it.  The runner may clear such a pick once its outline names the card
+#: (floor_gifts.picked_by_outline); otherwise the run stops on this name.
+UNATTRIBUTED_PICK = 'floor_gift_selected_without_scoped_evidence'
+
 class FloorGiftTransaction:
     def __init__(self, path):
         self.path = path
@@ -188,7 +194,7 @@ class FloorGiftTransaction:
                 # A page may arrive with a card the game already selected -- marked
                 # Owned -- and that is the baseline, not this run's pick (D136).  A
                 # selection with no owned card behind it is still unattributed evidence.
-                raise ValueError('floor_gift_selected_without_scoped_evidence')
+                raise ValueError(UNATTRIBUTED_PICK)
             history = (d.get('history',[])+[d]) if d else []
             if d: history[-1] = {k:v for k,v in d.items() if k!='history'}
             # `screen_before` is the number of cards the game had already selected when

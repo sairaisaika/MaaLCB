@@ -614,3 +614,48 @@ def exploration_rank(offers,team,selected):
             already_owned=60 if offer.owned else 0,synergy=-40 if preferred else 0),
             score_source='bounded_exploration_rule',score_direction='lower_is_better')
     return sorted(rows,key=lambda row:(row['score'],row['title']))
+
+
+#: The four-card round's selection outline: an orange frame drawn on both sides of a
+#: picked card, 180..195 px either side of its title's centre, y 300..800 (measured on
+#: pi-20261210-204830 frame-0979 and checked against the printed counter on 23 stored
+#: four-card pages: 0, 1 and 2 picks, 23 of 23 agree).  A neighbour's frame only ever
+#: lights one side.
+OUTLINE_SIDES = (180, 195)
+OUTLINE_ROWS = (300, 800)
+
+
+def _outline_lit(orange, centre):
+    """1 picked, 0 not, None when the two sides disagree."""
+    y0, y1 = OUTLINE_ROWS
+    near, far = OUTLINE_SIDES
+    if centre - far < 0 or centre + far > orange.shape[1]:
+        return None
+    left = float(orange[y0:y1, centre - far:centre - near].max(axis=1).mean())
+    right = float(orange[y0:y1, centre + near:centre + far].max(axis=1).mean())
+    if left >= .8 and right >= .8:
+        return 1
+    if left <= .15 and right <= .15:
+        return 0
+    return None
+
+
+def picked_by_outline(image, offers):
+    """The four-card round's picked offers, read from their outlines, or None.
+
+    None when the layout is not the four-card round, a picture is missing, or any card's
+    two sides disagree: nothing is inferred from a half-lit card.
+    """
+    if image is None or len(offers) != 4 or tuple(image.shape[1::-1]) != (1920, 1080):
+        return None
+    import cv2
+    hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
+    orange = ((hsv[..., 0] >= 5) & (hsv[..., 0] <= 22) & (hsv[..., 1] >= 150) & (hsv[..., 2] >= 200))
+    picked = []
+    for offer in offers:
+        state = _outline_lit(orange, int(offer.box[0] + offer.box[2] / 2))
+        if state is None:
+            return None
+        if state:
+            picked.append(offer)
+    return picked

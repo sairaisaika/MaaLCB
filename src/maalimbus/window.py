@@ -1140,6 +1140,12 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
         return _plan(page, CLICK, target=box, expect=('SHOP_LEAVE', 'MAP', 'UNKNOWN'),
                      reason='leaving_the_shop_is_the_only_budget_safe_input')
     if page == 'GIFT_PICK':
+        if (gift or {}).get('clear'):
+            # A pick this run never made, named by its outline (floor_gifts.
+            # picked_by_outline): pressing the card again clears it, and the page is
+            # read again before anything else is pressed.
+            return _plan(page, CLICK, target=gift['clear'], expect=('GIFT_PICK',),
+                         reason='an_unattributed_gift_pick_is_pressed_again_to_clear_it')
         if (gift or {}).get('refuse_owned'):
             box=(gift or {}).get('refuse_target')
             if not box:return _refuse(page,'owned_gift_refuse_control_missing')

@@ -6565,10 +6565,29 @@ class MirrorRunner:
                           selected=d['selected'],selection_source=floor_offers[0].selection_source,
                           proof=str(frame_file(directory)))
             except (ValueError,FileNotFoundError) as error:
-                stopped=self._record(page,record,frame,candidates,None,str(error))
-                return self._result(page,None,False,stopped,done=True)
+                from .floor_gift_transaction import UNATTRIBUTED_PICK
+                picked=None
+                if str(error)==UNATTRIBUTED_PICK and floor_offers:
+                    # Live pi-20261210-204830 21:42: a stray press selected a card this
+                    # run never ranked, and every later run met that page and stopped.
+                    # When the outlines name exactly the picks the counter shows, the
+                    # first one is pressed again to clear it (at most twice per page);
+                    # the next read must show the counter lower before anything else.
+                    picked=floor_gifts.picked_by_outline(_gift_picture(directory,self.observer),floor_offers)
+                    if (picked is None or len(picked)!=int(gift.get('chosen') or 0)
+                            or int(state.get('gift_clears',0))>=2):
+                        picked=None
+                if not picked:
+                    stopped=self._record(page,record,frame,candidates,None,str(error))
+                    return self._result(page,None,False,stopped,done=True)
+                state['gift_clears']=int(state.get('gift_clears',0))+1
+                gift['clear']=list(picked[0].box)
+                self.note('floor_gift_unattributed_pick_cleared',title=picked[0].title,
+                          picked=[o.title for o in picked],chosen=gift.get('chosen'),
+                          attempt=state['gift_clears'],input_sent=False)
         else:
             state['gift_picks'] = 0
+            state.pop('gift_clears', None)
         floor_receipt=None
         receipt_booked=False
         floor_tx=self.floor_gift_transaction
