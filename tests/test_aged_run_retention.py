@@ -12,6 +12,15 @@ import time
 from maalimbus import capture_retention as retention, workspace
 from maalimbus.storage import write_json
 from test_capture_retention import run
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _developer_mode_on(monkeypatch):
+    """These tests describe the developer-mode tidy; the default (off) is tested in
+    test_developer_mode.py."""
+    from maalimbus import capture_retention as _retention
+    monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 
 def runs(root, count):

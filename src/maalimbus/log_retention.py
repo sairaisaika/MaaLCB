@@ -25,6 +25,8 @@ from . import capture_retention, workspace
 
 DAYS = 14
 EAGER_DAYS = 3
+#: Outside developer mode (capture_retention.DEVELOPER_SWITCH) run logs leave after a day.
+LEAN_DAYS = 1
 #: The newest task folders of each runtime folder always stay.
 KEEP_RECENT = 5
 #: The pass runs at the end of a task, at most this often, and for at most this long.
@@ -36,7 +38,13 @@ SWITCH = 'evidence_logs_eager'
 
 def days(application_root):
     """How old a task folder must be before its logs leave, by the player's setting."""
+    if not capture_retention.developer_mode(application_root):
+        return LEAN_DAYS
     return EAGER_DAYS if capture_retention.storage_switch(application_root, SWITCH) else DAYS
+
+
+def _mode(application_root):
+    return 'developer' if capture_retention.developer_mode(application_root) else 'lean'
 
 
 def _stamp(application_root):
@@ -44,11 +52,18 @@ def _stamp(application_root):
 
 
 def due(application_root, now=None):
-    """Whether the last complete pass is older than `EVERY_SECONDS`."""
+    """Whether the last complete pass is older than `EVERY_SECONDS`, or ran in the other mode.
+
+    Turning developer mode off makes the next task's end clean what it kept, rather
+    than up to a day later.
+    """
     now = time.time() if now is None else now
     try:
-        return now - _stamp(application_root).stat().st_mtime >= EVERY_SECONDS
-    except OSError:
+        stamp = _stamp(application_root)
+        if stamp.read_text(encoding='utf-8').split()[1:] != [_mode(application_root)]:
+            return True
+        return now - stamp.stat().st_mtime >= EVERY_SECONDS
+    except (OSError, UnicodeError):
         return True
 
 
@@ -171,14 +186,16 @@ def tidy(application_root, current=None, *, now=None, stop=None, seconds=SECONDS
         stamp = _stamp(application_root)
         try:
             stamp.parent.mkdir(parents=True, exist_ok=True)
-            stamp.write_text(time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), encoding='utf-8')
+            stamp.write_text(time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()) + ' ' + _mode(application_root),
+                             encoding='utf-8')
         except OSError:
             pass
         # A host that only runs short tasks never reaches the screenshot tidy, which is
         # where the archive is trimmed; trim it here as well, by the same setting.
         policy = capture_retention.archive_policy(application_root)
-        if policy is not None and summary['moved']:
-            trimmed, trimmed_bytes = capture_retention.trim_archive(archive, *policy)
+        if policy is not None and (summary['moved'] or not capture_retention.developer_mode(application_root)):
+            trimmed, trimmed_bytes = capture_retention.trim_archive(
+                archive, *policy, keep_runs=capture_retention.archive_keep_runs(application_root))
             summary.update(archive_trimmed=trimmed, archive_trimmed_bytes=trimmed_bytes)
     summary['seconds'] = round(time.monotonic() - started, 1)
     return summary

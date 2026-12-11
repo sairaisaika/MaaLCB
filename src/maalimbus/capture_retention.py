@@ -1211,6 +1211,18 @@ ARCHIVE_KEEP_RUNS=2
 #: tidy as soon as the project is over its line. "Keep everything" still keeps.
 EAGER_SWITCH='evidence_capture_eager'
 EAGER_ARCHIVE=(1,2_000_000_000)
+#: Developer mode (Settings -> Storage, off by default). The player, 2026-12-10: a player
+#: does not know what to delete and will not ask an AI to find out, so nothing is kept
+#: for diagnosis unless a developer turns this on, and even then not without limit.
+#: Off: the archive keeps nothing (`LEAN_ARCHIVE`, no run protected), the screenshot tidy
+#: aims under `LEAN_LINE`, every task's end may tidy, and run logs leave after
+#: `log_retention.LEAN_DAYS`. Turning it off cleans what it kept at the next tidy. On:
+#: the three Storage choices apply, and "keep everything" is capped at
+#: `DEVELOPER_ARCHIVE_CAP`.
+DEVELOPER_SWITCH='developer_mode'
+LEAN_ARCHIVE=(0,0)
+LEAN_LINE=1_000_000_000
+DEVELOPER_ARCHIVE_CAP=(30,30_000_000_000)
 
 
 def storage_switch(application_root,name):
@@ -1225,8 +1237,30 @@ def storage_switch(application_root,name):
     return value.get('value') is True or value.get('caseName') in ('Yes','yes','on')
 
 
+def developer_mode(application_root):
+    """Whether the player turned developer mode on (off unless ticked)."""
+    return storage_switch(application_root,DEVELOPER_SWITCH)
+
+
+def eager(application_root):
+    """Whether every task's end may tidy: always outside developer mode."""
+    return not developer_mode(application_root) or storage_switch(application_root,EAGER_SWITCH)
+
+
+def archive_keep_runs(application_root):
+    """How many newest archived runs always stay: none outside developer mode."""
+    return ARCHIVE_KEEP_RUNS if developer_mode(application_root) else 0
+
+
+def settle_line(application_root):
+    """The size the screenshot tidy aims under: lower outside developer mode."""
+    return workspace.BUDGET_BYTES if developer_mode(application_root) else LEAN_LINE
+
+
 def archive_policy(application_root):
-    """`(days, max_bytes)` from the player's setting, or None when the archive is kept whole."""
+    """`(days, max_bytes)` for the archive: lean outside developer mode, capped inside."""
+    if not developer_mode(application_root):
+        return LEAN_ARCHIVE
     path=Path(application_root)/'config/mxu-MaaLimbus.json'
     choice=ARCHIVE_DEFAULT
     try:
@@ -1237,12 +1271,15 @@ def archive_policy(application_root):
     except (OSError,ValueError):
         pass
     policy=ARCHIVE_POLICIES[choice]
-    if policy is not None and storage_switch(application_root,EAGER_SWITCH):
+    if policy is None:
+        # "Keep all" keeps, as before, but no longer without limit.
+        return DEVELOPER_ARCHIVE_CAP
+    if storage_switch(application_root,EAGER_SWITCH):
         return (min(policy[0],EAGER_ARCHIVE[0]),min(policy[1],EAGER_ARCHIVE[1]))
     return policy
 
 
-def trim_archive(archive,days,max_bytes,*,now=None):
+def trim_archive(archive,days,max_bytes,*,now=None,keep_runs=None):
     """Delete archived run folders older than `days`, then the oldest past `max_bytes`.
 
     Only folders that hold archived frames are touched, whole; manifests, move and
@@ -1266,7 +1303,8 @@ def trim_archive(archive,days,max_bytes,*,now=None):
         runs.append(dict(path=folder,age=now-max(f.stat().st_mtime for f in frames),
                          files=len(files),bytes=sum(f.stat().st_size for f in files)))
     runs.sort(key=lambda r:r['age'],reverse=True)          # oldest first
-    protected=runs[-ARCHIVE_KEEP_RUNS:] if ARCHIVE_KEEP_RUNS else []
+    keep_runs=ARCHIVE_KEEP_RUNS if keep_runs is None else keep_runs
+    protected=runs[-keep_runs:] if keep_runs else []
     total=sum(r['bytes'] for r in runs)
     doomed=[]
     for run in runs:
@@ -1337,7 +1375,7 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
     root,runtimes=roots(application_root)
     if seconds is None:seconds=SETTLE_SECONDS
     if type(seconds) not in (int,float) or seconds<0:raise ValueError('Invalid settle time bound')
-    line=workspace.BUDGET_BYTES if budget is None else budget
+    line=settle_line(application_root) if budget is None else budget
     if type(line) is not int or not 0<line<=workspace.BUDGET_BYTES:raise ValueError('Invalid workspace cap')
     if headroom is None:headroom=SETTLE_HEADROOM
     if type(headroom) is not int or not 0<=headroom<line:raise ValueError('Invalid settle headroom')
@@ -1389,7 +1427,7 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
     archive=root.parent/(root.name+ARCHIVE_SUFFIX)
     policy=archive_policy(application_root)
     if policy is not None:
-        trimmed,trimmed_bytes=trim_archive(archive,*policy)
+        trimmed,trimmed_bytes=trim_archive(archive,*policy,keep_runs=archive_keep_runs(application_root))
         summary.update(archive_trimmed=trimmed,archive_trimmed_bytes=trimmed_bytes,
                        archive_days=policy[0],archive_max_bytes=policy[1])
     archive_bytes=workspace.size(archive)

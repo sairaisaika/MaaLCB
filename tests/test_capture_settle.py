@@ -17,6 +17,14 @@ from maalimbus.storage import write_json
 from test_capture_retention import run
 
 
+@pytest.fixture(autouse=True)
+def _developer_mode_on(monkeypatch):
+    """These tests describe the developer-mode tidy; the default (off) is tested in
+    test_developer_mode.py."""
+    from maalimbus import capture_retention as _retention
+    monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
+
+
 def project(tmp_path, monkeypatch, *, over=0):
     """One run of 14 frames; the warning line sits `over` bytes below the folder's size."""
     root = tmp_path / 'project'

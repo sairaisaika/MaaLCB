@@ -69,7 +69,7 @@ Want it to go online by itself every day, or to convert Enkephalin whenever it i
 - 🔋 **Stamina watch**: an alarm clock that goes online when Enkephalin is nearly full, converts it into modules and sets its next time; nothing goes to waste.
 - 🖼️ **Recognition pictures at one press**: one task fetches most of them; the few small ones left are cut by the program the first time it meets them in your game.
 - 🩹 **Finds its way back**: on a page it does not know it restarts the game once and returns to the main screen; on a maintenance or update notice it says so and stops, pressing nothing.
-- 🧹 **Tidies its screenshots**: waiting frames are reclaimed as it goes and old ones move to an archive, so your disk does not fill up.
+- 🧹 **Cleans up after itself**: by default nothing is kept for troubleshooting; screenshots and logs are cleared once used. Only "Developer mode" (Settings → Storage) keeps them, for 30 days and 30 GB at most, and turning it off clears them at the end of the next task.
 - 📝 **A log you can read**: every step names the page it saw and what it did, and a stop states its reason.
 
 On the way 🚧: the Japanese client, "Skip Battle" for the EXP and Thread stages, in-app updates.

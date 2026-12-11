@@ -71284,6 +71284,34 @@
         }
       }
     },
+    "developer_mode": {
+      "type": "switch",
+      "label": "$developer_mode",
+      "description": "$developer_mode_description",
+      "default_case": "No",
+      "cases": [
+        {
+          "name": "Yes",
+          "pipeline_override": {
+            "Global_developer_mode": {
+              "attach": {
+                "developer": true
+              }
+            }
+          }
+        },
+        {
+          "name": "No",
+          "pipeline_override": {
+            "Global_developer_mode": {
+              "attach": {
+                "developer": false
+              }
+            }
+          }
+        }
+      ]
+    },
     "evidence_archive_keep": {
       "type": "select",
       "label": "$evidence_archive_keep",
@@ -71536,6 +71564,7 @@
     "global_team_40_systems",
     "global_team_40_order",
     "global_team_40_stars",
+    "developer_mode",
     "evidence_archive_keep",
     "evidence_logs_eager",
     "evidence_capture_eager"
@@ -71564,6 +71593,7 @@
       "label": "$storage",
       "description": "$storage_description",
       "option": [
+        "developer_mode",
         "evidence_archive_keep",
         "evidence_capture_eager",
         "evidence_logs_eager"

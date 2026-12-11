@@ -184,6 +184,14 @@
     },
     "next": []
   },
+  "Global_developer_mode": {
+    "recognition": "DirectHit",
+    "action": "DoNothing",
+    "attach": {
+      "developer": false
+    },
+    "next": []
+  },
   "Global_evidence_capture_eager": {
     "recognition": "DirectHit",
     "action": "DoNothing",

@@ -11,6 +11,15 @@ import time
 from pathlib import Path
 
 from maalimbus import capture_retention as cr
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _developer_mode_on(monkeypatch):
+    """These tests describe the developer-mode tidy; the default (off) is tested in
+    test_developer_mode.py."""
+    from maalimbus import capture_retention as _retention
+    monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,7 +59,7 @@ def test_the_setting_chooses_the_policy(tmp_path):
     (tmp_path / 'config').mkdir()
     (tmp_path / 'config/mxu-MaaLimbus.json').write_text(json.dumps({'globalOptionValues': {
         'evidence_archive_keep': {'type': 'select', 'caseName': 'keep'}}}), encoding='utf-8')
-    assert cr.archive_policy(tmp_path) is None
+    assert cr.archive_policy(tmp_path) == cr.DEVELOPER_ARCHIVE_CAP
 
 
 def test_the_build_keeps_two_rollback_copies_and_clears_its_leftovers(tmp_path, monkeypatch):

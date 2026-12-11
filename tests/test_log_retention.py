@@ -8,6 +8,15 @@ import os
 import time
 
 from maalimbus import capture_retention as cr, log_retention as lr
+import pytest
+
+
+@pytest.fixture(autouse=True)
+def _developer_mode_on(monkeypatch):
+    """These tests describe the developer-mode tidy; the default (off) is tested in
+    test_developer_mode.py."""
+    from maalimbus import capture_retention as _retention
+    monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 NOW = 2_000_000_000.0
 DAY = 86400
@@ -102,7 +111,7 @@ def test_the_screenshot_switch_shortens_the_archive_and_keep_still_keeps(tmp_pat
     assert cr.archive_policy(tmp_path) == (1, 2_000_000_000)
     setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': True},
             evidence_archive_keep={'type': 'select', 'caseName': 'keep'})
-    assert cr.archive_policy(tmp_path) is None
+    assert cr.archive_policy(tmp_path) == cr.DEVELOPER_ARCHIVE_CAP
     setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': False})
     assert cr.archive_policy(tmp_path) == cr.ARCHIVE_POLICIES['3d'] and not cr.storage_switch(tmp_path, 'evidence_capture_eager')
 
@@ -124,7 +133,7 @@ def test_both_switches_are_in_the_storage_settings():
     from pathlib import Path
     data = json.loads((Path(__file__).resolve().parents[1] / 'assets/interface.json').read_text(encoding='utf-8'))
     storage = next(s for s in data['setting'] if s['name'] == 'storage')
-    assert storage['option'] == ['evidence_archive_keep', 'evidence_capture_eager', 'evidence_logs_eager']
-    for name in ('evidence_capture_eager', 'evidence_logs_eager'):
+    assert storage['option'] == ['developer_mode', 'evidence_archive_keep', 'evidence_capture_eager', 'evidence_logs_eager']
+    for name in ('developer_mode', 'evidence_capture_eager', 'evidence_logs_eager'):
         assert data['option'][name]['type'] == 'switch' and data['option'][name]['default_case'] == 'No'
         assert name in data['global_option']

@@ -1414,13 +1414,15 @@ def settle_evidence(directory, *, between_runs=False):
             used=workspace.size(capture_retention.roots(ROOT)[0])
             # With "tidy screenshots more often" ticked the slack is gone: any task's
             # end tidies once the project is over its line.
-            slack=0 if capture_retention.storage_switch(ROOT,capture_retention.EAGER_SWITCH) else SMALL_TASK_SLACK
-            small=(frames<SMALL_TASK_FRAMES and used<=workspace.BUDGET_BYTES*(1+slack))
+            # Outside developer mode every task's end may tidy (capture_retention.eager).
+            slack=0 if capture_retention.eager(ROOT) else SMALL_TASK_SLACK
+            line=capture_retention.settle_line(ROOT)
+            small=(frames<SMALL_TASK_FRAMES and used<=line*(1+slack))
         except (OSError,ValueError):
             small=False
         if small:
             return dict(kind='capture_settle',skipped='the_task_wrote_few_frames',frames=frames,moved=0,
-                        moved_bytes=0,used_bytes=used,over_line=used>workspace.BUDGET_BYTES,archive_notice=False)
+                        moved_bytes=0,used_bytes=used,over_line=used>line,archive_notice=False)
     try:
         print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
               '正在整理诊断截图（通常一两分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+
