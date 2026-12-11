@@ -26,5 +26,9 @@ def test_wave_and_the_controls_identify_the_battle_without_turn():
     assert hud is not None and hud['turn'] is None
 
 
-def test_the_controls_alone_are_not_a_battle():
-    assert battle_hud(records(ROWS[2:]), SIZE) is None
+def test_all_four_controls_name_the_board_but_three_do_not():
+    """Wiki 9.3.18: MAX in its band plus Win/Rate/Damage appear on no other named page
+    in 15,994 local frames; with neither corner caption all four are required."""
+    hud = battle_hud(records(ROWS[2:]), SIZE)
+    assert hud is not None and hud['turn'] is None and hud['wave'] is None
+    assert battle_hud(records(ROWS[3:]), SIZE) is None

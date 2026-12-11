@@ -1546,6 +1546,8 @@ The 15% of mid-battle frames without the gear are skill close-ups and the victor
 
 **Probing by action (safe, reversible actions only).** The gear is 100% in battle and 0% elsewhere, so battles need no probe; nor does the map. Only a frame with no chrome and a still picture gets one tap on empty space (the existing `overlay_dismissal`); if that fails, level 4. No blind back key: there is no evidence of what it does on each page.
 
+**Two steps landed first (the same evening).** At 20:25 the run stopped again on a floor-4 battle (pi-20261210-200329: seven sinners, neither TURN nor the enemy counter read, some frames reading MAX, Win, Rate and Damage). Per finding 2, MAX appears in the corpus only on battle pages (1,792 frames) or UNKNOWN (126), never on another named page, so all four controls read now name the battle board (turn None; Win Rate and Start as usual); 5 of the 14 UNKNOWN frames before the stop are named that way. The board's 30-second unreadable clock also earns another window while the picture keeps changing, at most 3 (`BOARD_EXTENSIONS`); a still picture still ends at 30 s. The other 9 frames did not even read MAX and need level 1's icon templates.
+
 **Acceptance.** Replay on the same corpus: share of mid-battle UNKNOWN frames named as a battle sub-state; zero non-battle pages named battle; map naming rate from 80% to near 100%. Live: a full rotation without `the_battle_stayed_unreadable`; the restart-and-resume succeeds live at least once, with the battle handling checked.
 
 <a id="feature-9-4-3"></a>

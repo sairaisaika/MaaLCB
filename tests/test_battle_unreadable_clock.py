@@ -86,3 +86,49 @@ def test_a_frame_without_the_board_captions_is_not_a_battle(tmp_path, monkeypatc
     # 事件在后续轮次改名为 battle_frame_unreadable（runner.note 的调用点）；断言跟着实现走。
     assert any(row['event'] == 'battle_frame_unreadable' for row in rows)
     assert not [row for row in rows if row.get('reason') == runner.BATTLE_UNREADABLE]
+
+
+class _Board:
+    """A battle, then a board whose captions the OCR keeps half-losing."""
+
+    def __init__(self, directory, moving):
+        self.directory = directory
+        self.moving = moving
+        self.reads = 0
+
+    def observe(self, deadline=None):
+        self.reads += 1
+        if self.reads == 1:
+            return _Pages(None).observe()
+        sha = 'board-%d' % self.reads if self.moving else 'board-still'
+        return {'scene': 'UNKNOWN', 'image_sha256': sha, 'size': [1920, 1080],
+                'ocr': [{'text': 'MAX', 'box': [1634, 37, 62, 42], 'score': 0.99},
+                        {'text': 'Win', 'box': [1662, 796, 38, 21], 'score': 0.99}],
+                'frame': None}
+
+
+def _board_rows(tmp_path, monkeypatch, moving):
+    monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
+    clock = iter(range(10**6))
+    monkeypatch.setattr(runner.time, 'monotonic', lambda: float(next(clock)))
+    events = tmp_path / 'events.jsonl'
+    loop = runner.MirrorRunner(runner.FakeDevice(),
+                               settings={'rounds': 1, 'interval': 0,
+                                         'battle_unreadable_seconds': 30.0},
+                               directory=tmp_path, journal=_Journal(events))
+    loop.observer = _Board(tmp_path, moving)
+    loop.run(steps=3, interval=0, round_limit=400)
+    return [json.loads(line) for line in events.read_text(encoding='utf-8').splitlines() if line.strip()]
+
+
+def test_a_board_whose_picture_keeps_changing_earns_bounded_extra_windows(tmp_path, monkeypatch):
+    """Wiki 9.3.18: live pi-20261210-200329 ended a moving turn-4 board after 31.5 s."""
+    rows = _board_rows(tmp_path, monkeypatch, moving=True)
+    windows = [row for row in rows if row['event'] == 'battle_board_still_moving']
+    assert 1 <= len(windows) <= runner.BOARD_EXTENSIONS
+
+
+def test_a_still_board_still_ends_on_the_base_clock(tmp_path, monkeypatch):
+    rows = _board_rows(tmp_path, monkeypatch, moving=False)
+    assert not [row for row in rows if row['event'] == 'battle_board_still_moving']
+    assert [row for row in rows if row.get('reason') == runner.BATTLE_UNREADABLE]

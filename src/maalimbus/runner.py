@@ -1996,6 +1996,8 @@ CONTROLS = ('enter', 'battle', 'start', 'confirm', 'cancel', 'select', 'proceed'
 
 
 BATTLE_UNREADABLE = 'the_battle_stayed_unreadable'
+#: How many extra 30 s windows a battle board with a changing picture earns (wiki 9.3.18).
+BOARD_EXTENSIONS = 3
 # D217: a fight whose animation never gives the board back is its own ending.
 # D218: a screen that repeats its pixels is the emulator, not a phase of the game.
 FROZEN_PICTURE = 'the_emulator_stopped_producing_new_frames'
@@ -5542,8 +5544,33 @@ class MirrorRunner:
                                 state['cutscene_shot'] = shot
                                 state['battle_cutscene_since'] = time.monotonic()
                                 state['cutscene_extensions'] = int(state.get('cutscene_extensions', 0)) + 1
+                        if key not in state:
+                            state['board_extensions'] = 0
+                            state['board_changes'] = 0
                         state.setdefault(key, time.monotonic())
+                        if not cutscene:
+                            shot = record.get('image_sha256')
+                            if shot and state.get('board_shot') != shot:
+                                if state.get('board_shot') is not None:
+                                    state['board_changes'] = int(state.get('board_changes', 0)) + 1
+                                state['board_shot'] = shot
                         stuck = time.monotonic() - float(state[key])
+                        if (not cutscene and stuck >= float(getattr(settings, 'battle_unreadable_seconds', 30.0))
+                                and int(state.get('board_changes', 0)) >= 2
+                                and int(state.get('board_extensions', 0)) < BOARD_EXTENSIONS):
+                            # Wiki 9.3.18: a board whose captions the OCR keeps losing is
+                            # still a live fight while its picture keeps changing.  Live
+                            # pi-20261210-200329 ended a turn-4 board after 31.5 s and 129
+                            # rounds of changing frames.  A window in which the picture
+                            # changed earns another window, at most BOARD_EXTENSIONS
+                            # times; a still picture ends on the base clock as before.
+                            state['board_extensions'] = int(state.get('board_extensions', 0)) + 1
+                            self.note('battle_board_still_moving', page=page,
+                                      waited=round(stuck, 1), changes=state['board_changes'],
+                                      window=state['board_extensions'])
+                            state[key] = time.monotonic()
+                            state['board_changes'] = 0
+                            stuck = 0.0
                         if cutscene:
                             base = float(getattr(settings, 'cutscene_seconds', 90.0))
                             span = float(getattr(settings, 'cutscene_seconds_max', 300.0))

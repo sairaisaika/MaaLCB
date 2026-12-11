@@ -63,3 +63,12 @@ def test_an_enemy_counter_read_with_its_label_still_names_the_battle():
     hud = bv.battle_hud(rows, SIZE)
     assert hud is not None and hud['turn'] is None
     assert bv.battle_hud([Text('REMY 9/25', (28, 31, 116, 44), .8)], SIZE) is None
+
+
+def test_the_four_hud_controls_name_the_board_without_any_corner_caption():
+    """Live pi-20261210-200329 frame-0293: MAX, Win, Rate, Damage; no TURN, no counter."""
+    rows = [Text('MAX', (1634, 37, 62, 42), .99), Text('Win', (1662, 796, 38, 21), .99),
+            Text('Rate', (1658, 815, 42, 22), .99), Text('Damage', (1642, 861, 76, 26), .99)]
+    hud = bv.battle_hud(rows, SIZE)
+    assert hud is not None and hud['turn'] is None and hud['wave'] is None
+    assert bv.battle_hud(rows[:3], SIZE) is None

@@ -705,6 +705,19 @@ def battle_hud(records, size):
         if len(values)==1 and int(values[0].text)>0:
             return dict(wave=None,turn=values[0].text,wave_box=None,turn_box=turn[0].box,
                         diagnostics=['Win','Rate','Damage'],scope='regular HUD identity; wave absent, no turn submission or victory claim')
+    if not wave and not turn:
+        # Both corner captions lost, the speed button and the toggles still read.
+        # Study 2026-12-10 (wiki 9.3.18, 15,994 local frames, two teams): `MAX` in its
+        # top-right band is on 99.5% of battle boards at a position spread of 0.0008,
+        # and on no other named page (1,792 battle frames, 126 UNKNOWN, 0 elsewhere).
+        # Live pi-20261210-200329 frames 0293/0295 read MAX, Win, Rate and Damage with
+        # neither TURN nor the enemy counter, and the run ended on
+        # the_battle_stayed_unreadable.  All four controls are required here.
+        if hud_controls(records, size) >= 4:
+            return dict(wave=None, turn=None, wave_box=None, turn_box=None,
+                        diagnostics=['Win', 'Rate', 'Damage', 'MAX'],
+                        scope='HUD identity from its own four controls; wave and turn '
+                              'captions unreadable, no turn submission or victory claim')
     if len(wave) != 1 or len(turn) != 1:
         return None
     corner = [t for t in records
