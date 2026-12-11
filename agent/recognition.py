@@ -859,9 +859,17 @@ class LimbusRecognition(CustomRecognition):
             # Optional shadow cannot change recognition, intents or device input.
             neural_sinners=dict(status='unavailable',error_type=type(error).__name__,
                                 input_authorized=False,training_eligible=False)
+        # The battle's fixed buttons (wiki 9.3.18), once cut from this player's own board:
+        # they hold the unreadable-battle clock while the captions are lost.
+        from maalimbus import battle_chrome
+        try:
+            chrome=battle_chrome.read(ROOT,image)
+        except (OSError,ValueError) as error:
+            chrome=None;self.journal.record('battle_chrome_failed',error_type=type(error).__name__)
+        extra_chrome={} if chrome is None else {'chrome':chrome}
         name = self.journal.frame(image, records, scene,local_ocr=local,
             reward_cost=reward_cost,reward_cost_provenance=reward_cost_provenance,
-            neural_sinners=neural_sinners,overlay_dismissal=overlay_dismissal)
+            neural_sinners=neural_sinners,overlay_dismissal=overlay_dismissal,**extra_chrome)
         if scene in ('PRE_BATTLE_TEAM','DEPLOYMENT','TEAM_LIBRARY') or neural_sinners.get('status')=='shadow':
             try:
                 from maalimbus.semantic_labels import persist_frame_proposals

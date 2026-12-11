@@ -52,13 +52,13 @@ def rows(origin):
 def test_the_manifest_lists_every_bitmap_once_and_only_bitmaps():
     manifest = local_assets.load(ROOT)
     paths = [row['path'] for row in manifest['files']]
-    assert len(paths) == len(set(paths)) == 360
+    assert len(paths) == len(set(paths)) == 362
     for row in manifest['files']:
         assert row['path'].startswith('image/%s/' % row['group']) and row['path'].endswith('.png')
         assert row['group'] in manifest['groups'] and len(row['sha256']) == 64
         assert row['origin'] in ('lix', 'own-capture') and ('source' in row) == (row['origin'] == 'lix')
     assert {name: sum(row['group'] == name for row in manifest['files']) for name in manifest['groups']} == dict(
-        gifts=332, themes=5, battle=4, navigation=10, reward=4, event=4, map=1)
+        gifts=332, themes=5, battle=6, navigation=10, reward=4, event=4, map=1)
 
 
 def test_the_catalogs_and_the_manifest_name_the_same_icons():

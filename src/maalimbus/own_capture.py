@@ -60,6 +60,8 @@ LIBRARY_BACK = ('image/navigation/team-library-back.png', (75, 38))
 #: there at 0.998; the first rule cut 51x35 at 1920 and was 0.537 alike.
 TUTORIAL_NEXT = ('image/navigation/tutorial_next.png', (51, 35))
 TUTORIAL_NEXT_CUT = (-5, -12, 76, 52)
+#: The battle board's fixed buttons (battle_chrome): cut from a board whose TURN is read.
+from .battle_chrome import GEAR as BATTLE_GEAR, MAX as BATTLE_MAX
 ODDS_Y, ODDS_X0, ODDS_STEP, ODDS_SIZE = 897, 69.0, 103.6, (100, 35)
 THEME_CLIP = 'image/navigation/theme-card-clip.png'
 THEME_CLIPS = tuple((475 + round(315.67 * index), 254, 23, 53) for index in range(4))
@@ -77,7 +79,7 @@ SELF_MATCH = .90
 AUTOMATIC = frozenset(
     [path for pair in REWARD.values() for path, _ in pair]
     + [STAR_CHECKED, OWNED[0], ALL[0], DETAILS_BACK[0], TUTORIAL_BACK[0], LIBRARY_BACK[0],
-       TUTORIAL_NEXT[0], THEME_CLIP]
+       TUTORIAL_NEXT[0], THEME_CLIP, BATTLE_GEAR[0], BATTLE_MAX[0]]
     + ['image/event/odds_%s.png' % tier for tier in ('very_high', 'high', 'normal', 'very_low')])
 #: Pictures a task starts without. The two empty-box pictures only add a score to the
 #: record: conversion_state decides "unchecked" from the ticked picture not matching and
@@ -118,6 +120,14 @@ def _arrow(crop):
     columns = light.any(axis=0)
     rows = light.any(axis=1)
     return int(columns.sum()) >= crop.shape[1] * .55 and int(rows.sum()) >= crop.shape[0] * .35
+
+
+def _yellow(crop):
+    """Share of saturated yellow pixels: the speed button's MAX letters."""
+    import cv2
+    hsv = cv2.cvtColor(crop, cv2.COLOR_BGR2HSV)
+    mask = (hsv[..., 0] >= 18) & (hsv[..., 0] <= 35) & (hsv[..., 1] >= 120) & (hsv[..., 2] >= 140)
+    return float(mask.mean()) if mask.size else 0.0
 
 
 def odds_tier(crop):
@@ -286,6 +296,17 @@ def offer(root, texts, image, *, scene=None):
         if rect is not None:
             keep(STAR_CHECKED, _cut(image, rect), rect, 'grace confirmation')
 
+    # The battle board, named by its own captions with the turn read: its gear button and
+    # its speed button. The MAX button is kept only when it shows its yellow letters.
+    if (BATTLE_GEAR[0] in missing or BATTLE_MAX[0] in missing) and scene == 'BATTLE_HUD':
+        from .battle_vision import battle_hud
+        hud = battle_hud(texts, SIZE)
+        if hud is not None and hud.get('turn') is not None:
+            keep(BATTLE_GEAR[0], _cut(image, BATTLE_GEAR[1]), BATTLE_GEAR[1], 'battle board')
+            speed = _cut(image, BATTLE_MAX[1])
+            if _yellow(speed) >= .08:
+                keep(BATTLE_MAX[0], speed, BATTLE_MAX[1], 'battle board')
+
     # The event's check row: one caption per identity slot, told apart by its colour.
     tiers = {'image/event/odds_%s.png' % tier: tier for tier in ('very_high', 'high', 'normal', 'very_low')}
     if any(path in missing for path in tiers) and (scene == 'EVENT_CHECK' or find(texts, r'^Predicted', EVERYWHERE, SIZE, .8)):
@@ -367,7 +388,7 @@ def gate(root):
 #: The pages as the task log calls them.
 PAGES = {'reward dialog': '镜牢领奖框', 'grace confirmation': '星光加护确认框', 'event check': '事件判定',
          'theme packs': '主题包选择', 'identity inventory': '人格列表', 'identity details': '人格详情',
-         'tutorial': '教学卡片', 'team library': '编队库'}
+         'tutorial': '教学卡片', 'team library': '编队库', 'battle board': '战斗面板'}
 
 
 def say(written):

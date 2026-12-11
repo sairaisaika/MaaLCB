@@ -1914,7 +1914,7 @@ def observe(observer, deadline=None, *, battle_hint=False):
         except (OSError,ValueError):
             details=None
         if isinstance(details,dict):
-            for key in ('image_sha256','size','ocr','local_ocr'):
+            for key in ('image_sha256','size','ocr','local_ocr','chrome'):
                 if not record.get(key) and key in details:record[key]=details[key]
         return record
     if not record.get('image_sha256'):
@@ -1928,6 +1928,8 @@ def observe(observer, deadline=None, *, battle_hint=False):
         local = details.get('local_ocr')
         if local and not record.get('local_ocr'):
             record['local_ocr'] = local
+        if details.get('chrome') and not record.get('chrome'):
+            record['chrome'] = details['chrome']
     return record
 
 
@@ -1998,6 +2000,10 @@ CONTROLS = ('enter', 'battle', 'start', 'confirm', 'cancel', 'select', 'proceed'
 BATTLE_UNREADABLE = 'the_battle_stayed_unreadable'
 #: How many extra 30 s windows a battle board with a changing picture earns (wiki 9.3.18).
 BOARD_EXTENSIONS = 3
+#: How long the battle's own buttons (battle_chrome: the framed gear, with or without
+#: MAX) keep an unreadable fight alive.  The longest stored resolution between two
+#: named boards is under a minute; four minutes bounds a fight whose OCR never returns.
+BATTLE_CHROME_SECONDS = 240.0
 # D217: a fight whose animation never gives the board back is its own ending.
 # D218: a screen that repeats its pixels is the emulator, not a phase of the game.
 FROZEN_PICTURE = 'the_emulator_stopped_producing_new_frames'
@@ -4823,6 +4829,8 @@ class MirrorRunner:
         state['frame_sha'] = sha or previous
         if not page_vocabulary.is_unreadable(page):
             state.pop('battle_unknown_since', None)
+            state.pop('battle_chrome_since', None)
+            state.pop('battle_chrome_noted', None)
             # D81: the last page the reader could name, kept so that an unknown page can
             # say what it followed.  Only a name is stored; the unreadable page is the
             # absence of one, and asking which page it is belongs to the page vocabulary.
@@ -5554,6 +5562,29 @@ class MirrorRunner:
                                 if state.get('board_shot') is not None:
                                     state['board_changes'] = int(state.get('board_changes', 0)) + 1
                                 state['board_shot'] = shot
+                        if not cutscene:
+                            # Wiki 9.3.18: the battle's fixed buttons say "still a
+                            # battle" when its captions do not.  The framed gear matched
+                            # every stored board and 83% of the unreadable frames inside
+                            # a fight, and no other page.  While it shows, the clock is
+                            # held, up to BATTLE_CHROME_SECONDS from the first such frame.
+                            from .battle_chrome import kind as chrome_kind
+                            held = chrome_kind(record.get('chrome'))
+                            if held is not None:
+                                state.setdefault('battle_chrome_since', time.monotonic())
+                                spent = time.monotonic() - float(state['battle_chrome_since'])
+                                if spent < BATTLE_CHROME_SECONDS:
+                                    if not state.get('battle_chrome_noted'):
+                                        state['battle_chrome_noted'] = True
+                                        self.note('battle_held_by_its_buttons', page=page,
+                                                  chrome=held, scores=record.get('chrome'))
+                                    state[key] = time.monotonic()
+                                    # The surrounding transition window is held with it,
+                                    # or its 90 s / 40 rounds would end the same fight
+                                    # through the unreadable-page path instead.
+                                    state['transition_since'] = time.monotonic()
+                                    state['transition_seen'] = min(int(state['transition_seen']), rounds_cap)
+                                    waited = 0.0
                         stuck = time.monotonic() - float(state[key])
                         if (not cutscene and stuck >= float(getattr(settings, 'battle_unreadable_seconds', 30.0))
                                 and int(state.get('board_changes', 0)) >= 2

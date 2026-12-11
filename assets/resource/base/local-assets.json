@@ -4102,6 +4102,34 @@
    "origin": "lix",
    "source": "lalc_backend/img/general/mirror/theme_pack_detail.png",
    "group": "themes"
+  },
+  {
+   "path": "image/battle/battle-gear.png",
+   "sha256": "6b6baa60fa2981009f6eff24c02eed46e8ae885d41cbf9ffb7fcc87658b53a95",
+   "size": [
+    72,
+    66
+   ],
+   "origin": "own-capture",
+   "frame_size": [
+    1920,
+    1080
+   ],
+   "group": "battle"
+  },
+  {
+   "path": "image/battle/battle-max.png",
+   "sha256": "fa90a34f151d8f2c908e75a0cc768b37766ae0131f2a4c60490ea9ef769ad4c5",
+   "size": [
+    62,
+    34
+   ],
+   "origin": "own-capture",
+   "frame_size": [
+    1920,
+    1080
+   ],
+   "group": "battle"
   }
  ]
 }

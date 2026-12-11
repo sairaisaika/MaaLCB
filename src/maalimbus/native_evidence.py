@@ -79,7 +79,7 @@ def observation_frame(directory,event):
         raise ValueError('Native observation FrameRef conflicts with its original bytes')
     completed=dict(event,frame=reference.frame_id,image_sha256=reference.png_sha256,
                    size=list(reference.size),frame_ref=encoded)
-    for key in ('ocr','local_ocr'):
+    for key in ('ocr','local_ocr','chrome'):
         if key in raw:completed[key]=raw[key]
     return completed,reference,raw
 
