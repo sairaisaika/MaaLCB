@@ -76,3 +76,42 @@ def kind(chrome):
     if not isinstance(gear, (int, float)) or gear < BAR:
         return None
     return 'board' if isinstance(speed, (int, float)) and speed >= BAR else 'resolving'
+
+
+#: The plans that press the board's two controls (window.plan_step, BATTLE_HUD).
+ASSIGN_REASONS = ('win_rate_is_the_proven_auto_assign_control',
+                  'damage_is_the_proven_auto_assign_control')
+START_REASON = 'start_button_submits_the_assigned_turn'
+#: How many times an unread board is pressed at the spots of this fight's last read
+#: board before the run stops (2026-12-10).
+BOARD_PRESSES = 2
+
+
+def remember(spots, plan):
+    """Keep where this fight's read board had its assignment and Start controls.
+
+    Within one fight the team does not change, so neither do these two controls; a
+    later board whose controls are not read is pressed at the same spots.
+    """
+    reason, target = plan.get('reason'), plan.get('target')
+    if not target:
+        return
+    if reason in ASSIGN_REASONS:
+        spots['assign'] = list(target)
+    elif reason == START_REASON:
+        spots['start'] = list(target)
+
+
+def remembered_presses(spots):
+    """[assignment box, Start box] when both were seen in this fight, else None."""
+    spots = spots or {}
+    if spots.get('assign') and spots.get('start'):
+        return [spots['assign'], spots['start']]
+    return None
+
+
+def forget_outside_battle(state, page):
+    """A named page outside the battle ends the fight the spots belonged to."""
+    from .pages import BATTLE_PAGES
+    if page not in BATTLE_PAGES:
+        state.pop('battle_spots', None)

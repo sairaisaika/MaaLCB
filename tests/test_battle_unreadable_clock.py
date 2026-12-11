@@ -187,3 +187,47 @@ def test_the_battle_buttons_hold_the_clock_but_not_forever(tmp_path, monkeypatch
     # Nothing ended the fight before the hold ran out: no window was spent early.
     assert not [row for row in rows if row['event'] == 'battle_stayed_unreadable'
                 and row is not ended[0]]
+
+
+SPOTS = {'assign': [1662, 796, 90, 21], 'start': [1700, 900, 86, 79]}
+
+
+def test_an_unread_board_is_pressed_at_the_fights_remembered_spots(tmp_path, monkeypatch):
+    """The user's rule (2026-12-10): what counts is whether the press moves the fight on.
+
+    A board that stays unread is pressed at the spots this fight's read board had,
+    BOARD_PRESSES times at most, and the run stops only after that.
+    """
+    from maalimbus.battle_chrome import BOARD_PRESSES
+    monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
+    events = tmp_path / 'events.jsonl'
+    device = runner.FakeDevice()
+    loop = runner.MirrorRunner(device, settings={'rounds': 1, 'interval': 0,
+                                                 'battle_unreadable_seconds': 30.0},
+                               directory=tmp_path, journal=_Journal(events))
+    loop.state['battle_spots'] = dict(SPOTS)
+    loop.observer = _UnreadBoard(tmp_path, moving=True)
+    loop.run(steps=3, interval=0, round_limit=200)
+    rows = [json.loads(line) for line in events.read_text(encoding='utf-8').splitlines() if line.strip()]
+    pressed = [row for row in rows if row['event'] == 'battle_pressed_at_remembered_spots']
+    assert [row['attempt'] for row in pressed] == list(range(1, BOARD_PRESSES + 1))
+    assert pressed[0]['points'] == [[1707, 806], [1743, 939]]
+    assert [row for row in rows if row['event'] == 'battle_stayed_unreadable']
+
+
+def test_spots_are_kept_per_fight():
+    from maalimbus import battle_chrome
+    spots = {}
+    battle_chrome.remember(spots, {'reason': 'win_rate_is_the_proven_auto_assign_control',
+                                   'target': (1662, 796, 90, 21)})
+    assert battle_chrome.remembered_presses(spots) is None
+    battle_chrome.remember(spots, {'reason': 'start_button_submits_the_assigned_turn',
+                                   'target': (1700, 900, 86, 79)})
+    battle_chrome.remember(spots, {'reason': 'confirm_grants_the_picked_encounter_reward',
+                                   'target': (1, 2, 3, 4)})
+    assert battle_chrome.remembered_presses(spots) == [SPOTS['assign'], SPOTS['start']]
+    state = {'battle_spots': spots}
+    battle_chrome.forget_outside_battle(state, 'BATTLE_HUD')
+    assert 'battle_spots' in state
+    battle_chrome.forget_outside_battle(state, 'MAP')
+    assert 'battle_spots' not in state

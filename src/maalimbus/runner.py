@@ -4834,6 +4834,9 @@ class MirrorRunner:
             state.pop('battle_chrome_since', None)
             state.pop('battle_chrome_noted', None)
             state.pop('board_unread_reads', None)
+            state.pop('board_presses', None)
+            from .battle_chrome import forget_outside_battle
+            forget_outside_battle(state, page)
             # D81: the last page the reader could name, kept so that an unknown page can
             # say what it followed.  Only a name is stored; the unreadable page is the
             # absence of one, and asking which page it is belongs to the page vocabulary.
@@ -5587,12 +5590,35 @@ class MirrorRunner:
                             held = chrome_kind(record.get('chrome'))
                             if held == 'board':
                                 # Gear and MAX: the planning board is on screen but neither
-                                # its captions nor its controls are read, so nothing on it
-                                # can be pressed.  Read again TURN_REREADS times, then stop
+                                # its captions nor its controls are read.  Read again
+                                # TURN_REREADS times, then press this fight's remembered
+                                # spots (BOARD_PRESSES times at most), then stop
                                 # (2026-12-10).  A board whose controls are read is played
                                 # whether or not TURN is read: what counts is that the
                                 # press moves the battle on.
                                 state['board_unread_reads'] = int(state.get('board_unread_reads', 0)) + 1
+                                from .battle_chrome import BOARD_PRESSES, remembered_presses
+                                presses = remembered_presses(state.get('battle_spots'))
+                                if (state['board_unread_reads'] > TURN_REREADS and presses
+                                        and int(state.get('board_presses', 0)) < BOARD_PRESSES):
+                                    # The user's rule (2026-12-10): what counts is whether
+                                    # the press moves the fight on.  Press the assignment
+                                    # and Start where this fight's last read board had
+                                    # them; MAX vanishing (gear alone: the fight resolving)
+                                    # is the proof, and resets both counts below.
+                                    state['board_presses'] = int(state.get('board_presses', 0)) + 1
+                                    state['board_unread_reads'] = 0
+                                    points = []
+                                    for box in presses:
+                                        x, y, w, h = box
+                                        point = (x + w // 2, y + h // 2)
+                                        self.device.click(*point)
+                                        self.artifacts['clicks_sent'] += 1
+                                        points.append(list(point))
+                                        time.sleep(0.6)
+                                    self.note('battle_pressed_at_remembered_spots', page=page,
+                                              points=points, attempt=state['board_presses'])
+                                    return self._result(page, tuple(points[-1]), True, None)
                                 if state['board_unread_reads'] > TURN_REREADS:
                                     self.note('battle_stayed_unreadable', page=page, cutscene=False,
                                               chrome=held, reads=state['board_unread_reads'],
@@ -5600,6 +5626,10 @@ class MirrorRunner:
                                     self._end_session(BATTLE_UNREADABLE, reads=state['board_unread_reads'])
                                     return self._result(page, None, False, BATTLE_UNREADABLE, done=True)
                                 held = None
+                            elif held == 'resolving':
+                                # MAX gone: the fight moved on, the board counts start over.
+                                state.pop('board_unread_reads', None)
+                                state.pop('board_presses', None)
                             if held is not None:
                                 state.setdefault('battle_chrome_since', time.monotonic())
                                 spent = time.monotonic() - float(state['battle_chrome_since'])
@@ -7610,6 +7640,8 @@ class MirrorRunner:
                     self.note('deployment_identity_witness_unavailable',reason=str(error),input_sent=False)
             write_json(self.deployment_transaction.path,deployment)
         state.setdefault('clicks', {})[page] = dict(reason=plan.get('reason'), at=time.monotonic())
+        from .battle_chrome import remember as remember_battle_spot
+        remember_battle_spot(state.setdefault('battle_spots', {}), plan)
         delay = random.randint(350, 750)
         if plan['action'] == NODE:
             self.note('window_intent', page=page, node=plan['node'],
