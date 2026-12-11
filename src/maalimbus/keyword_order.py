@@ -53,10 +53,15 @@ def parse(text):
 
 
 def ordered(ticked, text=''):
-    """The team's keywords in priority order: the text's order, then the rest as listed."""
-    named = parse(text or '')
-    ticked = [k for k in LISTED if k in set(ticked)]
-    return named + tuple(k for k in ticked if k not in named)
+    """The ticked keywords in priority order: the text's order, then the rest as listed.
+
+    The checkboxes say which keywords the team has; the text only orders them. A keyword
+    the text names but the boxes do not tick is left out (live 2026-12-11: team 2 was
+    re-ticked as 充震 with 烧充震 still written below, and its run kept picking Burn gifts).
+    """
+    chosen = set(ticked)
+    named = tuple(k for k in parse(text or '') if k in chosen)
+    return named + tuple(k for k in LISTED if k in chosen and k not in named)
 
 
 def priority(team):

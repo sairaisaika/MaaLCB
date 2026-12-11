@@ -20,8 +20,10 @@ def test_empty_keeps_the_listed_order_and_bad_text_is_named():
         keyword_order.parse('烧 烧伤')
 
 
-def test_a_written_keyword_that_was_not_ticked_still_counts():
-    assert keyword_order.ordered(['Tremor'], '充能') == ('Charge', 'Tremor')
+def test_a_written_keyword_that_was_not_ticked_is_left_out():
+    # Live 2026-12-11: team 2 ticked 充 and 震 and still had 烧充震 written below.
+    assert keyword_order.ordered(['Tremor', 'Charge'], '烧充震') == ('Charge', 'Tremor')
+    assert keyword_order.ordered(['Tremor'], '充能') == ('Tremor',)
 
 
 def test_priority_prefers_the_saved_order():
