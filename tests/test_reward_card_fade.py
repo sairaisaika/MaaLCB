@@ -72,11 +72,24 @@ def test_the_fading_reward_page_is_not_confirmed_twice(tmp_path, monkeypatch):
               ('REWARD_CARD', REWARD)]
     rows = _rows(tmp_path, monkeypatch, script, steps=5)
     assert len(_confirms(rows)) == 1
-    assert [row for row in rows if row['event'] == 'reward_card_leaving_after_confirm']
+    assert [row for row in rows if row['event'] == 'window_page_retry'
+            and row.get('reason') == 'no_new_reward_page_after_its_confirm']
 
 
 def test_a_reward_page_that_never_left_may_be_confirmed_again(tmp_path, monkeypatch):
     """Without a page in between, the first Confirm may simply have missed."""
     rows = _rows(tmp_path, monkeypatch, [('REWARD_CARD', REWARD)], steps=3)
     assert len(_confirms(rows)) >= 2
-    assert not [row for row in rows if row['event'] == 'reward_card_leaving_after_confirm']
+    assert not [row for row in rows if row.get('reason') == 'no_new_reward_page_after_its_confirm']
+
+
+def test_the_wait_ends_and_the_page_is_confirmed_again():
+    from maalimbus import window
+    reward = {'chosen': 1, 'required': 1,
+              'last_click': {'reason': 'confirm_grants_the_picked_encounter_reward', 'page': 'REWARD_CARD',
+                             'left': True, 'back_for': window.REWARD_FADE_SECONDS + .1}}
+    controls = {'reward_card.confirm_button': (1130, 766, 164, 45), 'reward_card.card_01': (700, 300, 260, 400)}
+    plan = window.plan_step('REWARD_CARD', controls=controls, reward=reward)
+    assert plan['reason'] == 'confirm_grants_the_picked_encounter_reward'
+    reward['last_click']['back_for'] = 1.2
+    assert window.plan_step('REWARD_CARD', controls=controls, reward=reward)['reason'] ==         'no_new_reward_page_after_its_confirm'

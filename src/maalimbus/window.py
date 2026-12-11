@@ -87,6 +87,12 @@ FORBIDDEN_CONTROLS = ('resume.halt_button', 'reward_card.cancel_button',
 #: BATTLE_DEFEAT and that page is the one with a plan and a bounded retry count.
 WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING', 'LUXCAVATION', 'LUX_LEVEL_SELECT')
 
+#: How long a confirmed reward page that has already handed over to the next page is
+#: re-read before it may be confirmed again (pi-20261210-204830: it faded within about
+#: two seconds; one still there after this is not fading).  Two bounded re-reads at the
+#: 4 s interval reach it.
+REWARD_FADE_SECONDS = 6.0
+
 
 def resolve_overlay(page, *, overlay_hit):
     """Return the page the tutorial overlay covers, while its control is visible.
@@ -1395,6 +1401,18 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
             return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
                          reason='the_reward_card_must_be_picked_before_confirm',
                          detail={'chosen': chosen, 'required': required})
+        clicked = state.get('last_click') or {}
+        if (clicked.get('left')
+                and clicked.get('reason') == 'confirm_grants_the_picked_encounter_reward'
+                and (clicked.get('back_for') or 0.0) < REWARD_FADE_SECONDS):
+            # Live pi-20261210-204830 frames 0975-0979: Confirm, the gift notice, its
+            # own Confirm, then this page again at 1/1 while it faded out.  A second
+            # Confirm 1.2 s later landed on the floor gift page already under it
+            # (1203,790 is its third card) and selected that card.  A confirmed page
+            # that has handed over is re-read, not pressed (a `no_` refusal spends the
+            # bounded re-read); one that is still here after REWARD_FADE_SECONDS is
+            # confirmed again.  A page that never handed over may be pressed again.
+            return _refuse(page, 'no_new_reward_page_after_its_confirm')
         box = controls.get('reward_card.confirm_button')
         if box is None:
             return _refuse(page, 'reward_card_confirm_not_anchored')

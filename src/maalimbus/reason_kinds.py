@@ -60,6 +60,8 @@ EXCEPTIONS = {
     'weight_outside_0_100': 'bad_saved_state',
     'named_twice': 'bad_saved_state',
     'no_gifts_of_other_keywords_make_an_upgrade': 'no_candidate',
+    # The confirmed reward page fading out after it handed over (wiki 9.3.18).
+    'no_new_reward_page_after_its_confirm': 'unreadable_text',
     'a_gift_tapped_for_the_keyword_fusion_did_not_load': 'attempts_exhausted',
     'the_ring_holds_more_gifts_than_the_plan': 'bad_saved_state',
     # A plan step, not a failure: the word "loading" reads as a loader state.

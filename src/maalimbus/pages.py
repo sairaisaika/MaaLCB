@@ -256,7 +256,10 @@ def dispatch_sites(source):
 #: existing one or be argued for by editing this table deliberately.
 INLINE_RUNNER = {
     'TITLE': 1,
-    '?': 14,
+    # The 15th: the generic per-page press memory (runner `state['clicks']`) asks
+    # whether the screen now shows another page than the one pressed; it names no page
+    # (wiki 9.3.18, the 21:42 reward page that was confirmed twice).
+    '?': 15,
     'BATTLE_DEFEAT': 1,
     'BATTLE_HUD': 4,
     'BATTLE_PLANNING': 1,

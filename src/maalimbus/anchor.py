@@ -59,6 +59,9 @@ NON_ANCHOR = {
     'no_candidate_node_observed': PAGE_UNREADABLE,
     'no_event_check_candidate_observed': PAGE_UNREADABLE,
     'no_event_choice_observed': PAGE_UNREADABLE,
+    # Wiki 9.3.18 (21:42): a confirmed reward page that has handed over and shows
+    # again is that page fading out; it is re-read, never pressed, for a bounded time.
+    'no_new_reward_page_after_its_confirm': PAGE_UNREADABLE,
     'page_is_observe_only': HELD,
     # D120: a named loader answers with its own wait reason; it is held, never a control.
     'the_game_is_loading_the_next_scene': HELD,
