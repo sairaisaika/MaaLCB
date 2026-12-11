@@ -538,7 +538,8 @@ DISPATCH_FACTS = {
                     'refusals': ('the_picker_asked_for_a_sinner_no_proven_loss_names',)},
     'REWARD_CARD': {'actions': ('CLICK',),
                     'expects': ('*',),
-                    'refusals': ('reward_card_box_not_anchored', 'reward_card_confirm_not_anchored')},
+                    'refusals': ('no_new_reward_page_after_its_confirm', 'reward_card_box_not_anchored',
+                                 'reward_card_confirm_not_anchored')},
     'RUN_CLAIM': {'actions': ('CLICK',), 'expects': ('*',), 'refusals': ('run_claim_button_not_anchored',)},
     'RUN_REWARD_BONUS': {'actions': ('CLICK',), 'expects': ('*',), 'refusals': ('run_reward_bonus_confirm_not_anchored',)},
     'RUN_REWARD_CONFIRM': {'actions': ('CLICK',), 'expects': ('*',), 'refusals': ('run_reward_confirm_not_anchored',)},
@@ -1293,6 +1294,8 @@ REFUSALS = {
     'resume_button_not_anchored': 'missing_control',
     'reward_card_box_not_anchored': 'missing_control',
     'reward_card_confirm_not_anchored': 'missing_control',
+    # The confirmed reward page fading out after it handed over (wiki 9.3.18, 21:42).
+    'no_new_reward_page_after_its_confirm': 'unreadable_text',
     'run_claim_button_not_anchored': 'missing_control',
     'run_reward_bonus_cancel_not_anchored': 'missing_control',
     'run_reward_bonus_confirm_not_anchored': 'missing_control',
