@@ -1720,7 +1720,7 @@ class GlobalSettingsAction(CustomAction):
             write_run_log(directory,result)
             return False
 
-    def apply(self, context, running_team=None):
+    def apply(self, context, running_team=None, queue=True):
         """Let MainTask handle expected preparation failures without poisoning callbacks.
 
         With a run in progress (`running_team`), only that team keeps its loadout and the
@@ -1747,7 +1747,9 @@ class GlobalSettingsAction(CustomAction):
                                             device_input=False)
             return True
         changed = apply_builds(directory, edits)
-        choice = collect_mirror_queue(context.get_node_data)
+        # The Mirror queue is the Mirror task's own choice; a Luxcavation task that takes
+        # the teams' settings leaves it alone (queue=False).
+        choice = collect_mirror_queue(context.get_node_data) if queue else None
         if choice is not None:
             TaskPreferences(directory).set_mirror_queue(*choice)
             mode,queue=choice
@@ -2273,6 +2275,18 @@ class MainTaskAction(CustomAction):
                     from maalimbus import lux_run
                     from maalimbus.daily_ledger import server_day
                     from maalimbus.storage import ProfileStore
+                    # The team's settings are copied into its saved record here as well,
+                    # not only when a Mirror task starts: live 2026-12-11 00:10 the EXP
+                    # stage ran before the Mirror task in the list and deployed team 2's
+                    # old order, though "read team orders" had written the new one at 00:05.
+                    # A Mirror run in progress keeps its own loadout, as on the Mirror path.
+                    try:
+                        ledger=data_directory(ROOT)/'user-run-ledger.json'
+                        active=read_json(ledger).get('active') if ledger.exists() else None
+                        GlobalSettingsAction(self.recognition).apply(
+                            context,running_team=None if active is None else active.get('team'),queue=False)
+                    except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
+                        journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
                     try:
                         choice=context.get_node_data('Lux'+task.title()+'Team')['attach']['slot']
                         profiles=ProfileStore(data_directory(ROOT)/'user-team-profiles.json').load()

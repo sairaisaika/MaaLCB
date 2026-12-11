@@ -188,3 +188,33 @@ def test_manual_next_start_can_recheck_identity_after_expected_refusal(tmp_path,
     assert action.run(context,args)
     result=read_json(tmp_path/'agent-result.json')
     assert result['passed'] and not result['input_sent'] and owner.callback_failure is None
+
+
+@pytest.mark.parametrize('task',['experience','thread'])
+def test_lux_takes_the_teams_settings_before_reading_its_saved_team(tmp_path,monkeypatch,task):
+    """Live 2026-12-11 00:10: the EXP stage ran before the Mirror task and deployed team 2's
+    old order, though the settings already held the new one (written at 00:05)."""
+    from maalimbus.storage import write_json
+    monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)
+    monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
+    monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:pytest.fail('no device in this test'))
+    write_json(tmp_path/'user-run-ledger.json',dict(active={'id':'run','team':7}))
+    calls=[]
+    def apply(self,context,running_team=None,queue=True):
+        calls.append((running_team,queue))
+        ProfileStore(tmp_path/'user-team-profiles.json').save([Team(2,frozenset({'Charge'}))])
+        return True
+    monkeypatch.setattr(recognition.GlobalSettingsAction,'apply',apply)
+    seen=[]
+    real=ProfileStore.load
+    monkeypatch.setattr(ProfileStore,'load',lambda self:(seen.append(len(calls)),real(self))[1])
+    monkeypatch.setattr(recognition,'MirrorLoopAction',lambda *a:pytest.fail('stop before the fight'))
+    owner=SimpleNamespace(callback_failure=None,journal=None)
+    context=SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace()),
+        get_node_data=lambda name:dict(attach=dict(slot=2)))
+    args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='LuxTask')
+    try:
+        recognition.MainTaskAction(owner).run(context,args)
+    except BaseException:
+        pass
+    assert calls==[(7,False)] and seen and seen[0]==1
