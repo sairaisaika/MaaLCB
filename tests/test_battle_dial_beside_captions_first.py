@@ -53,3 +53,13 @@ def test_the_live_frame_when_it_is_still_on_this_machine():
     box = bv.start_button(rows, record['size'], cv2.imread(str(path.with_suffix('.png'))))
     cx, cy = box[0] + box[2] / 2, box[1] + box[3] / 2
     assert 1340 <= cx <= 1430 and 780 <= cy <= 870
+
+
+def test_an_enemy_counter_read_with_its_label_still_names_the_battle():
+    """Live pi-20261210-194218 frame-0037: "REMY 9/25" as one token, TURN unread."""
+    rows = [Text('REMY 9/25', (28, 31, 116, 44), .8), Text('MAX', (1634, 37, 66, 44), .99),
+            Text('Win', (1492, 796, 38, 21), .99), Text('Rate', (1486, 813, 46, 26), .99),
+            Text('Damage', (1472, 861, 74, 26), .99)]
+    hud = bv.battle_hud(rows, SIZE)
+    assert hud is not None and hud['turn'] is None
+    assert bv.battle_hud([Text('REMY 9/25', (28, 31, 116, 44), .8)], SIZE) is None

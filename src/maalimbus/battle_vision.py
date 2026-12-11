@@ -669,7 +669,15 @@ def battle_hud(records, size):
         # the window then waited the battle out and stopped. The counter shares the
         # corner with TURN and no other page draws a counter there, so the missing
         # digit is allowed.
+        # The enemy-count variant draws a red "ENEMY" label beside its counter and the
+        # OCR can return both as one token: live pi-20261210-194218 frame-0037 read
+        # "REMY 9/25" [28,31,116,44] with Win/Rate/Damage/MAX clean, and the battle sat
+        # UNKNOWN until the_battle_stayed_unreadable.  A short letters-only prefix is the
+        # label, not another page's text; that merged token scored 0.80, so it has its
+        # own bar, and without TURN it still needs two of the HUD's controls below.
         wave = find(records, r'^\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), size, .85)
+        if not wave:
+            wave = find(records, r'^[A-Za-z]{2,6}\s*\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), size, .75)
     turn = find(records, r'^TURN$', (.0, .06, .06, .13), size, .85)
     if len(wave) == 1 and not turn:
         # The TURN caption is drawn in the same corner and this OCR drops it often: live
