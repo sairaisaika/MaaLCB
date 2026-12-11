@@ -243,7 +243,10 @@ def test_when_the_settings_cannot_be_written_the_lines_are_handed_to_the_player(
         assert result['settings']['reason'] == why and result['recorded'][0]['in_settings'] is False
         # Nothing is lost: the line to paste is in the message.
         assert '队伍 1：10 8 7 3' in result['message'] and '粘贴' in result['message']
-        assert settings.calls == ([] if why == 'mxu_web_service_is_off' else [(12711, 'GET')])
+        # A port that does not answer has its following ports asked (only read, never
+        # written): the client may have moved on when the configured one was taken.
+        assert settings.calls == ([] if why == 'mxu_web_service_is_off' else
+                                  [(port, 'GET') for port in range(12711, 12716)])
     # A configuration the writer does not recognise is not sent back at all.
     odd = Settings(tmp_path)
     odd.config = dict(something='else')
@@ -286,3 +289,53 @@ def test_the_record_mode_and_its_show_and_delete_are_gone():
         assert not [key for key in text if key.startswith('read_team_action') or key == 'mirror_team_order_record']
     source = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
     assert '_team_order_choice' not in source and 'mxu_settings.write_orders(client,lines)' in source
+
+
+def test_one_unread_badge_is_the_number_the_other_eleven_leave_out():
+    """Live pi-20261210-224929: teams 5, 7 and 8 each lost only the badge "7"."""
+    team5 = [5, 6, 10, 4, 1, 3, 12, 2, 9, None, 8, 11]
+    assert team_order_task.completed(team5, (12, 12)) == ([5, 6, 10, 4, 1, 3, 12, 2, 9, 7, 8, 11], 12)
+    assert team_order_task.completed(team5, None)[0][9] == 7
+    eleven = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, None]
+    assert team_order_task.completed(eleven, (11, 12)) == ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 11)
+    assert team_order_task.completed([1, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, None], (12, 12)) is None
+    assert team_order_task.completed([5, 6, 10, 4, 1, 3, 12, 2, None, None, 8, 11], (12, 12)) is None
+
+
+def test_the_client_is_found_on_a_following_port(tmp_path):
+    """Live 2026-12-10: 12711 held by a dead listener, the client served on 12712."""
+    import json
+    from maalimbus import mxu_settings
+    saved = {'settings': {'webServerEnabled': True, 'webServerPort': 12711},
+             'instances': [{'id': 'abc'}], 'globalOptionValues': {}}
+    (tmp_path / 'mxu-MaaLimbus.json').write_text(json.dumps(saved), encoding='utf-8')
+    asked = []
+
+    def ask(port, method='GET', body=None, timeout=None):
+        asked.append((port, method))
+        if port == 12711:
+            raise TimeoutError('timed out')
+        if port == 12712:
+            return {'ok': True} if method == 'PUT' else json.loads(json.dumps(saved))
+        return {'instances': [{'id': 'someone-else'}], 'globalOptionValues': {}}
+
+    result = mxu_settings.write_orders(tmp_path, {1: '1 2 3'}, ask=ask)
+    assert result == dict(written=[1], reason='mxu_settings_written')
+    assert (12712, 'PUT') in asked
+
+
+def test_another_client_on_a_following_port_is_not_written(tmp_path):
+    import json
+    from maalimbus import mxu_settings
+    saved = {'settings': {'webServerEnabled': True, 'webServerPort': 12711},
+             'instances': [{'id': 'abc'}], 'globalOptionValues': {}}
+    (tmp_path / 'mxu-MaaLimbus.json').write_text(json.dumps(saved), encoding='utf-8')
+
+    def ask(port, method='GET', body=None, timeout=None):
+        if port == 12711:
+            raise TimeoutError('timed out')
+        assert method == 'GET'
+        return {'instances': [{'id': 'someone-else'}], 'globalOptionValues': {}}
+
+    result = mxu_settings.write_orders(tmp_path, {1: '1 2 3'}, ask=ask)
+    assert result['reason'] == 'mxu_web_service_did_not_answer' and result['written'] == []

@@ -30,6 +30,13 @@ from .storage import SINNERS
 NAMES = {'zh': ('李箱', '浮士德', '堂吉诃德', '良秀', '默尔索', '鸿璐', '希斯克利夫', '以实玛利', '罗佳', '辛克莱', '奥提斯', '格里高尔'),
          'en': tuple(sinner.replace(' ', '') for sinner in SINNERS)}
 TIMEOUT = 8
+#: A configured port that does not answer may have been taken when the client started,
+#: and the client then serves on a following one (live 2026-12-10: 12711 was held by a
+#: listener whose process had exited, and the client served on 12712).  The following
+#: ports are asked briefly, and one is used only if it serves this client's own
+#: configuration (the same instances as the saved file).
+NEXT_PORTS = 4
+PROBE_TIMEOUT = 2
 
 
 def service(config_directory):
@@ -63,12 +70,43 @@ def order_text(positions, picked=12, language='zh'):
     return ' '.join(str(int(position)) for position in list(positions)[:picked])
 
 
-def _ask(port, method='GET', body=None):
+def _ask(port, method='GET', body=None, timeout=TIMEOUT):
     request = urllib.request.Request('http://127.0.0.1:%d/api/config' % port, method=method,
                                      data=None if body is None else json.dumps(body).encode('utf-8'),
                                      headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         return json.loads(response.read().decode('utf-8'))
+
+
+def _instances(config):
+    return sorted(str(row.get('id')) for row in (config.get('instances') or []) if isinstance(row, dict))
+
+
+def _saved_instances(config_directory):
+    for path in sorted(Path(config_directory).glob('mxu-*.json')):
+        try:
+            return _instances(json.loads(path.read_text(encoding='utf-8')))
+        except (OSError, ValueError, AttributeError):
+            return []
+    return []
+
+
+def _find(config_directory, port, ask):
+    """``(port, config)`` of the client that answers with its own configuration."""
+    try:
+        return port, ask(port)
+    except (OSError, urllib.error.URLError, ValueError) as error:
+        first = error
+    saved = _saved_instances(config_directory)
+    probe = (lambda other: _ask(other, timeout=PROBE_TIMEOUT)) if ask is _ask else ask
+    for other in range(port + 1, min(port + 1 + NEXT_PORTS, 65536)):
+        try:
+            config = probe(other)
+        except (OSError, urllib.error.URLError, ValueError):
+            continue
+        if saved and isinstance(config, dict) and _instances(config) == saved:
+            return other, config
+    raise first
 
 
 def write_orders(config_directory, orders, *, ask=_ask):
@@ -82,7 +120,7 @@ def write_orders(config_directory, orders, *, ask=_ask):
     if port is None:
         return dict(written=[], reason='mxu_web_service_is_off')
     try:
-        config = ask(port)
+        port, config = _find(config_directory, port, ask)
         values = config.get('globalOptionValues') if isinstance(config, dict) else None
         if not isinstance(values, dict) or not isinstance(config.get('instances'), list):
             return dict(written=[], reason='mxu_configuration_not_recognised')

@@ -92,6 +92,15 @@ def completed(numbers, participants):
     read = [number for number in values if type(number) is int]
     if len(read) == 12:
         return values, 12
+    if len(read) == 11 and sorted(set(read)) == sorted(read) and all(1 <= n <= 12 for n in read):
+        # Twelve cards carry 1..12 once each, so one unread card can only be the one
+        # number the other eleven leave out.  Live pi-20261210-224929: teams 5, 7 and 8
+        # each lost exactly the badge "7" to the OCR, and the rest read cleanly.  (A
+        # team of eleven gives the unpicked card 12 either way.)
+        missing = (set(range(1, 13)) - set(read)).pop()
+        filled = [number if type(number) is int else missing for number in values]
+        picked = participants[0] if participants and missing == 12 and participants[0] == 11 else 12
+        return filled, picked
     picked = participants[0] if participants else None
     if type(picked) is not int or not 1 <= picked < 12 or sorted(read) != list(range(1, picked + 1)):
         return None
