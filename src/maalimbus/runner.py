@@ -7295,8 +7295,22 @@ class MirrorRunner:
                     recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
                     owned=owned_gifts,unrecorded_bonus=bonus,levels=levels) if profile else (None,[])
                 if not theme_choice or len(headers)!=1:
+                    # The packs slide in after the header: live 2026-12-11 00:23 a resumed
+                    # run read the floor-3 header while the cards were still fading in, no
+                    # pack name was read, and the run stopped on its first look. The page is
+                    # read again (MISMATCH_REREADS + 1 more looks) before it is refused.
+                    # The count holds while no input is sent (state['step'] counts inputs):
+                    # any press in between, such as a later visit, starts it again at 1.
+                    last_step,reads=self.state.get('theme_unproven_reads') or (None,0)
+                    reads=reads+1 if last_step==self.state['step'] else 1
+                    self.state['theme_unproven_reads']=(self.state['step'],reads)
+                    if profile is not None and reads<=MISMATCH_REREADS+1:
+                        self.note('mismatch_reread',page=page,reason='theme_candidates_profile_or_floor_not_proven',
+                                  attempt=reads,packs=len(choices),headers=len(headers),input_sent=False)
+                        return self._result(page,None,False,None,waiting=True)
                     stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
                     return self._result(page,None,False,stopped,done=True)
+                self.state.pop('theme_unproven_reads',None)
                 import re
                 theme_choice['floor']=int(re.search(r'[1-5]',headers[0].text).group())
                 x,y,w,h=theme_choice['box'];scale=image.shape[1]/1280
