@@ -270,6 +270,22 @@ def faint_counter(texts, size, expected):
     return value if value in wanted else None
 
 
+def faint_reading(texts, size):
+    """The counter's value when exactly one faint token sits on it, else None.
+
+    Not evidence on its own: the shop entry asks for the same faint value on two reads
+    of the page before it takes it (live 2026-12-11 01:49: the Super Shop printed its
+    1740 coins at OCR 0.87 and the run stopped on its first look).
+    """
+    sx, sy = _scales(size)
+    if any(t.score >= .9 and PRICE_PATTERN.fullmatch(t.text) and _inside(t.box, CURRENCY_X, CURRENCY_Y, sx, sy)
+           for t in texts):
+        return None
+    faint = [t for t in texts if COUNTER_FAINT <= t.score < .9 and PRICE_PATTERN.fullmatch(t.text)
+             and _inside(t.box, CURRENCY_X, CURRENCY_Y, sx, sy)]
+    return currency(faint, size) if len(faint) == 1 else None
+
+
 def _coins(texts, size, expected=()):
     sx, sy = _scales(size)
     candidates = [t for t in texts if t.score >= .9 and PRICE_PATTERN.fullmatch(t.text)
@@ -474,7 +490,7 @@ class ShopTransaction:
         self._bound(scope, visit)
         return self.data['visits'][visit]['refreshes']
 
-    def begin_visit(self, scope, visit, frame_path, learning_context=None):
+    def begin_visit(self, scope, visit, frame_path, learning_context=None, agreed_coins=None):
         if not isinstance(scope, str) or not scope or not isinstance(visit, str) or not visit:
             raise ValueError('Shop requires explicit run scope and visit')
         if self.data and self.data['scope'] != scope:
@@ -490,7 +506,9 @@ class ShopTransaction:
         # next step on the same page.)
         reentry = bool(self.data and self.data.get('scope') == scope
                        and visit in self.data.get('visits', {}) and not self.data.get('pending'))
-        entered_with = _coins(texts, size, self.held_coins() if reentry else ())
+        # `agreed_coins`: the same faint counter read on two looks at this page.
+        entered_with = _coins(texts, size, self.held_coins() if reentry else
+                              (() if agreed_coins is None else (agreed_coins,)))
         if self.data:
             if self.data['pending']:
                 raise ValueError('Unresolved shop intent; never reset visit')

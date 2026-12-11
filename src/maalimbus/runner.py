@@ -6249,8 +6249,27 @@ class MirrorRunner:
                     if on_shelf:
                         visit=(d['current_visit'] if d and not d['visits'][d['current_visit']].get('closed')
                                else str(len(d['visits'])+1 if d else 1))
-                        shop_tx.begin_visit(self.run_id,visit,frame_file(directory),
-                            learning_context=dict(keywords=keywords,wanted=sorted(names),reserve_coins=settings.shop_reserve_coins))
+                        # A faint counter on the first look is read again; the same faint
+                        # value on two looks opens the visit (shop_transaction.faint_reading).
+                        from .shop_transaction import faint_reading
+                        entry_looks=state.get('shop_entry_faint') or {}
+                        if entry_looks.get('visit')!=(self.run_id,visit):
+                            entry_looks=state['shop_entry_faint']=dict(visit=(self.run_id,visit),looks=[])
+                        faint_looks=entry_looks['looks']
+                        try:
+                            shop_tx.begin_visit(self.run_id,visit,frame_file(directory),
+                                learning_context=dict(keywords=keywords,wanted=sorted(names),reserve_coins=settings.shop_reserve_coins),
+                                agreed_coins=faint_looks[-1] if len(faint_looks)>=2 and faint_looks[-1]==faint_looks[-2] else None)
+                        except ValueError as error:
+                            reading=faint_reading([Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
+                                                  record.get('size') or (1920,1080))
+                            if str(error)!='Unique high-confidence shop currency not proven' or len(faint_looks)>MISMATCH_REREADS:
+                                raise
+                            faint_looks.append(reading)
+                            self.note('mismatch_reread',page=page,reason=str(error),attempt=len(faint_looks),
+                                      read=reading,input_sent=False)
+                            return self._result(page,None,False,None,waiting=True)
+                        state.pop('shop_entry_faint',None)
                     else:
                         if not d or not d.get('pending') or d['pending']['kind']!='purchase' or d['pending']['stage']!='card_intent':
                             raise ValueError('shop_purchase_question_has_no_unsent_matching_intent')
