@@ -2000,6 +2000,10 @@ CONTROLS = ('enter', 'battle', 'start', 'confirm', 'cancel', 'select', 'proceed'
 BATTLE_UNREADABLE = 'the_battle_stayed_unreadable'
 #: How many extra 30 s windows a battle board with a changing picture earns (wiki 9.3.18).
 BOARD_EXTENSIONS = 3
+#: How long a reward page already confirmed, and already handed over to the next page,
+#: is waited out before it may be confirmed again (pi-20261210-204830: it faded within
+#: about two seconds; a page still there after this is not fading).
+REWARD_FADE_SECONDS = 8.0
 #: How long the battle's own buttons (battle_chrome: the framed gear, with or without
 #: MAX) keep an unreadable fight alive.  The longest stored resolution between two
 #: named boards is under a minute; four minutes bounds a fight whose OCR never returns.
@@ -4835,6 +4839,14 @@ class MirrorRunner:
             # say what it followed.  Only a name is stored; the unreadable page is the
             # absence of one, and asking which page it is belongs to the page vocabulary.
             state['last_named_page'] = page
+            confirmed = state.get('reward_confirm')
+            if confirmed is not None and page != 'REWARD_CARD':
+                # The confirmed reward page has handed over to another page; a later
+                # sight of it is that page leaving, not a page to confirm again.
+                if page in ('GIFT_GET', 'LOADING'):
+                    confirmed['left'] = True
+                else:
+                    state.pop('reward_confirm', None)
             state.pop('battle_cutscene', None)
             state.pop('battle_cutscene_paused', None)
             state.pop('transition_since', None)
@@ -7554,6 +7566,26 @@ class MirrorRunner:
                 except (OSError,ValueError,TypeError,RuntimeError,cv2.error) as error:
                     self.note('deployment_identity_witness_unavailable',reason=str(error),input_sent=False)
             write_json(self.deployment_transaction.path,deployment)
+        if plan.get('reason') == 'the_reward_card_must_be_picked_before_confirm':
+            # An unpicked reward page is a new page, whatever came before it.
+            state.pop('reward_confirm', None)
+        if plan.get('reason') == 'confirm_grants_the_picked_encounter_reward':
+            # Live pi-20261210-204830 frames 0975-0979: Confirm, the gift notice, its
+            # own Confirm, then the reward page again at 1/1 while it faded out.  A
+            # second Confirm 1.2 s later landed on the floor gift page that was already
+            # under it (1203,790 is its third card), selected that card, and the run
+            # stopped on floor_gift_selected_without_scoped_evidence.  Once the page
+            # has handed over, the same confirmed page is waited out; only if it stays
+            # REWARD_FADE_SECONDS is it confirmed again.
+            confirmed = state.get('reward_confirm')
+            if confirmed is not None and confirmed.get('left'):
+                confirmed.setdefault('seen_again', time.monotonic())
+                held = time.monotonic() - float(confirmed['seen_again'])
+                if held < REWARD_FADE_SECONDS:
+                    self.note('reward_card_leaving_after_confirm', page=page,
+                              waited=round(held, 1), input_sent=False)
+                    return self._result(page, None, False, None, waiting=True)
+            state['reward_confirm'] = dict(sent=time.monotonic())
         delay = random.randint(350, 750)
         if plan['action'] == NODE:
             self.note('window_intent', page=page, node=plan['node'],
