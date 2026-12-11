@@ -25,7 +25,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 基于图像识别，一键打镜牢、清日常！
 
-绝赞开发中 🎉……第一个阶段性正式版 [v0.2.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.2.0) 已发布
+绝赞开发中 🎉……最新正式版 [v0.3.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.3.0) 已发布
 
 [简体中文](README.md) | [English](README_en.md)
 

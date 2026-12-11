@@ -25,7 +25,7 @@ A little helper for Limbus Company
 
 Image recognition that plays the Mirror Dungeon and clears your dailies at one press!
 
-Under active development 🎉… the first stage release [v0.2.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.2.0) is out
+Under active development 🎉… the latest stable release [v0.3.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.3.0) is out
 
 [简体中文](README.md) | [English](README_en.md)
 
