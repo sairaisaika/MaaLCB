@@ -6011,6 +6011,7 @@ class MirrorRunner:
             state['defeat_row_sent'] = False
             state['defeat_accept_sent'] = False
         shop = None
+        shop_gave_up = False
         shop_tx=self.shop_transaction
         notice_ack=None
         skill_chooser=False
@@ -6263,12 +6264,28 @@ class MirrorRunner:
                         except ValueError as error:
                             reading=faint_reading([Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
                                                   record.get('size') or (1920,1080))
-                            if str(error)!='Unique high-confidence shop currency not proven' or len(faint_looks)>MISMATCH_REREADS:
+                            if str(error)!='Unique high-confidence shop currency not proven':
                                 raise
-                            faint_looks.append(reading)
-                            self.note('mismatch_reread',page=page,reason=str(error),attempt=len(faint_looks),
-                                      read=reading,input_sent=False)
-                            return self._result(page,None,False,None,waiting=True)
+                            if len(faint_looks)>=MISMATCH_REREADS:
+                                # The reading seen most often is tried once more; if it
+                                # still does not open the visit, the catch below leaves
+                                # the shop without its own re-reads (already spent here).
+                                seen=[value for value in faint_looks+[reading] if value is not None]
+                                state.setdefault('shop_settle_waits',{})['shop_refused:'+str(error)]=MISMATCH_REREADS
+                                if not seen:
+                                    raise
+                                chosen=max(set(seen),key=lambda value:(seen.count(value),len(seen)-seen[::-1].index(value)))
+                                shop_tx.begin_visit(self.run_id,visit,frame_file(directory),
+                                    learning_context=dict(keywords=keywords,wanted=sorted(names),reserve_coins=settings.shop_reserve_coins),
+                                    agreed_coins=chosen)
+                                self.note('mismatch_resolved_by_majority',reason=str(error),reads=faint_looks+[reading],
+                                          chosen=chosen,input_sent=False)
+                                state['shop_settle_waits'].pop('shop_refused:'+str(error),None)
+                            else:
+                                faint_looks.append(reading)
+                                self.note('mismatch_reread',page=page,reason=str(error),attempt=len(faint_looks),
+                                          read=reading,input_sent=False)
+                                return self._result(page,None,False,None,waiting=True)
                         state.pop('shop_entry_faint',None)
                     else:
                         if not d or not d.get('pending') or d['pending']['kind']!='purchase' or d['pending']['stage']!='card_intent':
@@ -6283,186 +6300,218 @@ class MirrorRunner:
                                   visit=visit,input_sent=False)
                     state['shop_held_back']=held
             except (ValueError,OSError) as error:
-                stopped=self._record(page,record,frame,candidates,None,str(error))
-                return self._result(page,None,False,stopped,done=True)
-            learning=[]
-            if (on_shelf and settings.shop_policy=='learned' and
-                    not settings.observe_only and self.store is not None):
-                learning=self._shop_review_samples(visit,names,keywords)
-            active = ((self.store.data or {}).get('active') or {}) if self.store else {}
-            visit_cap = carry_cap_for_visit(settings.shop_carry_cap_coins, settings.shop_reserve_coins,
-                                            active=active, scope=self.run_id,
-                                            observed_floor=state['floor_now'])
-            shop = shop_state(record, names,
-                              # A read-only window asks the shop record nothing but its data.
-                              known_coins=(shop_tx.held_coins() if shop_tx is not None
-                                           and not settings.observe_only else ()),
-                              bought=[entry['name'] for entry in state['shop_bought']]
-                                     +list(state.get('shop_held_back') or ()),
-                              refreshes_used=state['shop_refreshes'],
-                              refresh_limit=settings.shop_refreshes,reserve_coins=settings.shop_reserve_coins,
-                              free_refresh_only=bool(settings.shop_free_refresh_only),
-                              policy=settings.shop_policy,learning=learning,
-                              blocked=sorted(profile.block) if profile else (),
-                              carry_cap_coins=visit_cap,
-                              gift_names=gift_vocabulary,
-                              value_context=dict(floor=state['floor_now'],keywords=keywords))
-            if on_shelf and shop and self.store is not None and gift_facts is not None:
-                try:
-                    self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
-                except Exception as error:  # learning is an extra: it never ends a run
-                    self.note('unknown_gift_learning_skipped', error=type(error).__name__,
-                              detail=str(error)[:200], input_sent=False)
-            if on_shelf and not settings.observe_only and shop and settings.shop_skill_mode!='off':
-                from .shop_skill_policy import choose_skill_service
-                from .shop_skill_vision import named_skill_services
-                deployment=self.deployment_transaction.data if self.deployment_transaction else None
-                current=shop['buy'] or {}
-                if current.get('why')!='gift_plan':
-                    attempted=shop_tx.data['visits'][visit].get('skill_service_attempts', ())
-                    service=choose_skill_service(named_skill_services(record['ocr'],record['size']),
-                                                 shop['currency'],settings.shop_reserve_coins,
-                                                 deployment,self.run_id,attempted,profile.block if profile else (),
-                                                 mode=settings.shop_skill_mode)
-                    if service is not None:
-                        shop['buy']=service
-            if on_shelf and settings.shop_skill_mode != 'off' and record.get('frame_ref'):
-                from .native_image_archive import read_png
-                from .shop_skill_vision import identity_skill_search
-                if any(row['text'].strip().casefold() == 'id skill search' for row in record['ocr']):
+                # The player's rule (2026-12-10, again 2026-12-11): a shop reading that
+                # does not fit never ends the run. The page is read twice more; then
+                # whatever the shop left pending is booked unproven and this visit buys
+                # nothing more -- the plan leaves (or cancels a question), which spends
+                # nothing. Live 2026-12-11 01:49 stopped here on a Super Shop counter.
+                # A record this run cannot own (no scope, another run's scope) is no
+                # reading: no input is sent without the run's own shop record.
+                if isinstance(error,OSError) or 'scope' in str(error):
+                    stopped=self._record(page,record,frame,candidates,None,str(error))
+                    return self._result(page,None,False,stopped,done=True)
+                waits=state.setdefault('shop_settle_waits',{})
+                key='shop_refused:'+str(error)
+                waits[key]=waits.get(key,0)+1
+                if waits[key]<=MISMATCH_REREADS:
+                    self.note('mismatch_reread',page=page,reason=str(error),attempt=waits[key],input_sent=False)
+                    return self._result(page,None,False,None,waiting=True)
+                waits.pop(key,None)
+                accepted=None
+                if shop_tx is not None and (shop_tx.data or {}).get('pending'):
                     try:
-                        png = read_png(Path(directory) / (record['frame'] + '.png'))
-                        if hashlib.sha256(png).hexdigest() == record['image_sha256']:
-                            pixels = cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_COLOR)
-                            search = identity_skill_search(record['ocr'], pixels)
-                            if search is not None:
-                                self.note('shop_identity_skill_search_observed', frame=record['frame'],
-                                          image_sha256=record['image_sha256'], **search, input_sent=False)
-                    except (OSError, ValueError, cv2.error):
-                        pass  # The optional read cannot change the shop's plan.
-            if on_shelf and shop:
-                # A revive planned at this shop is booked from the shop's own counter: the
-                # Heal Sinner service is paid for with the run's in-run currency, so the
-                # step back onto the panel has to show it lower by exactly the price the
-                # modal printed.  The receipt is consumed once, and a panel that does not
-                # prove it is recorded instead of believed.
-                receipt=state.pop('revive_receipt',None)
-                if receipt:
-                    before=receipt.get('coins_before'); cost=receipt.get('cost')
-                    after=shop.get('currency')
-                    proof=dict(source='shop_currency_delta',
-                               image_sha256=record.get('image_sha256'))
-                    if (self.deployment_transaction is not None and isinstance(before,int)
-                            and isinstance(after,int) and isinstance(cost,int)
-                            and before-after==cost):
-                        self.deployment_transaction.book_revive(
-                            receipt['card'],cost,before,after,proof=proof)
-                        self.note('shop_revive_booked',card=receipt['card'],cost=cost,
-                                  coins_before=before,coins_after=after,proof=proof,
-                                  reason='the_shop_s_own_counter_moved_by_the_price_the_modal_printed',
+                        accepted=shop_tx.accept_unproven(self.run_id,shop_tx.data.get('current_visit'),
+                                                         frame_file(directory),str(error))
+                    except (ValueError,OSError,KeyError,TypeError) as unbooked:
+                        accepted=dict(unbooked=str(unbooked))
+                self.note('mismatch_accepted_and_continued',page=page,reason=str(error),
+                          accepted=accepted,leaving_the_shop=True,input_sent=False)
+                shop_gave_up=True
+                from .shop_vision import native_purchase_dialog
+                dialog=native_purchase_dialog([Text(t['text'],tuple(t['box']),t['score'])
+                                               for t in record.get('ocr',[])],record.get('size') or (1920,1080))
+                if dialog is not None:
+                    shop={'cancel':list(dialog['cancel'].box),
+                          'cancel_reason':'a_shop_reading_that_did_not_fit_buys_nothing_more'}
+            if not shop_gave_up:
+                learning=[]
+                if (on_shelf and settings.shop_policy=='learned' and
+                        not settings.observe_only and self.store is not None):
+                    learning=self._shop_review_samples(visit,names,keywords)
+                active = ((self.store.data or {}).get('active') or {}) if self.store else {}
+                visit_cap = carry_cap_for_visit(settings.shop_carry_cap_coins, settings.shop_reserve_coins,
+                                                active=active, scope=self.run_id,
+                                                observed_floor=state['floor_now'])
+                shop = shop_state(record, names,
+                                  # A read-only window asks the shop record nothing but its data.
+                                  known_coins=(shop_tx.held_coins() if shop_tx is not None
+                                               and not settings.observe_only else ()),
+                                  bought=[entry['name'] for entry in state['shop_bought']]
+                                         +list(state.get('shop_held_back') or ()),
+                                  refreshes_used=state['shop_refreshes'],
+                                  refresh_limit=settings.shop_refreshes,reserve_coins=settings.shop_reserve_coins,
+                                  free_refresh_only=bool(settings.shop_free_refresh_only),
+                                  policy=settings.shop_policy,learning=learning,
+                                  blocked=sorted(profile.block) if profile else (),
+                                  carry_cap_coins=visit_cap,
+                                  gift_names=gift_vocabulary,
+                                  value_context=dict(floor=state['floor_now'],keywords=keywords))
+                if on_shelf and shop and self.store is not None and gift_facts is not None:
+                    try:
+                        self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
+                    except Exception as error:  # learning is an extra: it never ends a run
+                        self.note('unknown_gift_learning_skipped', error=type(error).__name__,
+                                  detail=str(error)[:200], input_sent=False)
+                if on_shelf and not settings.observe_only and shop and settings.shop_skill_mode!='off':
+                    from .shop_skill_policy import choose_skill_service
+                    from .shop_skill_vision import named_skill_services
+                    deployment=self.deployment_transaction.data if self.deployment_transaction else None
+                    current=shop['buy'] or {}
+                    if current.get('why')!='gift_plan':
+                        attempted=shop_tx.data['visits'][visit].get('skill_service_attempts', ())
+                        service=choose_skill_service(named_skill_services(record['ocr'],record['size']),
+                                                     shop['currency'],settings.shop_reserve_coins,
+                                                     deployment,self.run_id,attempted,profile.block if profile else (),
+                                                     mode=settings.shop_skill_mode)
+                        if service is not None:
+                            shop['buy']=service
+                if on_shelf and settings.shop_skill_mode != 'off' and record.get('frame_ref'):
+                    from .native_image_archive import read_png
+                    from .shop_skill_vision import identity_skill_search
+                    if any(row['text'].strip().casefold() == 'id skill search' for row in record['ocr']):
+                        try:
+                            png = read_png(Path(directory) / (record['frame'] + '.png'))
+                            if hashlib.sha256(png).hexdigest() == record['image_sha256']:
+                                pixels = cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_COLOR)
+                                search = identity_skill_search(record['ocr'], pixels)
+                                if search is not None:
+                                    self.note('shop_identity_skill_search_observed', frame=record['frame'],
+                                              image_sha256=record['image_sha256'], **search, input_sent=False)
+                        except (OSError, ValueError, cv2.error):
+                            pass  # The optional read cannot change the shop's plan.
+                if on_shelf and shop:
+                    # A revive planned at this shop is booked from the shop's own counter: the
+                    # Heal Sinner service is paid for with the run's in-run currency, so the
+                    # step back onto the panel has to show it lower by exactly the price the
+                    # modal printed.  The receipt is consumed once, and a panel that does not
+                    # prove it is recorded instead of believed.
+                    receipt=state.pop('revive_receipt',None)
+                    if receipt:
+                        before=receipt.get('coins_before'); cost=receipt.get('cost')
+                        after=shop.get('currency')
+                        proof=dict(source='shop_currency_delta',
+                                   image_sha256=record.get('image_sha256'))
+                        if (self.deployment_transaction is not None and isinstance(before,int)
+                                and isinstance(after,int) and isinstance(cost,int)
+                                and before-after==cost):
+                            self.deployment_transaction.book_revive(
+                                receipt['card'],cost,before,after,proof=proof)
+                            self.note('shop_revive_booked',card=receipt['card'],cost=cost,
+                                      coins_before=before,coins_after=after,proof=proof,
+                                      reason='the_shop_s_own_counter_moved_by_the_price_the_modal_printed',
+                                      input_sent=False)
+                        else:
+                            self.note('shop_revive_receipt_not_proven',card=receipt.get('card'),
+                                      cost=cost,coins_before=before,coins_after=after,proof=proof,
+                                      reason='the_shop_s_counter_did_not_show_the_revive_price',
+                                      input_sent=False)
+                    # A key slot the deployment page's own proof could not field comes back
+                    # before the visit spends anything else: the operator's standing rule is
+                    # that a Sinner in the first seven slots of the saved order must be
+                    # revived, and the shop's Heal Sinner service is the only way back.  The
+                    # card list is the deployment transaction's own proof, never a guess at
+                    # a portrait, and the click box is the service's own two label tokens.
+                    from .shop_revive import heal_sinner,key_losses,saved_order,unavailable_sinners
+                    store_state=self.deployment_transaction.data if self.deployment_transaction is not None else None
+                    lost=key_losses(unavailable_sinners(store_state),saved_order(store_state))
+                    service=heal_sinner([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],
+                                        record.get('size')) if lost else None
+                    if service is not None:
+                        shop['revive']={'box':list(service.box),'cost':service.cost,
+                                        'cost_box':list(service.cost_box) if service.cost_box else None,
+                                        'cards':lost}
+                        state['revive_receipt']=dict(card=lost[0],cost=service.cost,
+                                                     coins_before=shop.get('currency'))
+                        self.note('shop_revive_planned',cards=lost,cost=service.cost,
+                                  coins_before=shop.get('currency'),
+                                  reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
                                   input_sent=False)
+                self.note('shop_policy',mode=settings.shop_policy,refresh_limit=settings.shop_refreshes,
+                          reserve_coins=settings.shop_reserve_coins,
+                          carry_cap_coins=visit_cap,
+                          decision=shop.get('policy_trace'),input_sent=False)
+                if page=='SHOP' and shop:
+                    chosen=shop.get('buy') or {};offers=shop.get('offers') or []
+                    from .shop_vision import wanted_offers,Offer
+                    # Reuse the exact matching/order function that chose the purchase.
+                    matches=wanted_offers([Offer(o['index'],o['name'],(),o['price'],None,tuple(o['click']) if o.get('click') else None) for o in offers],names,
+                        [entry['name'] for entry in state['shop_bought']])
+                    ranks={o.index:len(matches)-n for n,o in enumerate(matches)}
+                    rows=[]
+                    for offer in offers:
+                        price=offer['price'];eligible=offer['index'] in ranks
+                        affordable=price is not None and shop['currency'] is not None and price<=shop['currency']-settings.shop_reserve_coins
+                        rows.append(dict(name=offer['name'],price=price,manual_weight=(explicit_priorities if profile else {}).get(offer['name'],0),
+                            score=ranks.get(offer['index']),status='可购买' if eligible and affordable else '不在候选队列' if not eligible else '超过可用金币',
+                            chosen=chosen.get('index')==offer['index']))
+                    self.note('shop_decision_ranking',ranking=rows,currency=shop['currency'],reserve=settings.shop_reserve_coins,
+                        refresh_limit=settings.shop_refreshes,refreshes_used=state['shop_refreshes'],
+                        carry_cap_coins=visit_cap,reason=shop['reason'],learning=shop.get('policy_trace'),input_sent=False)
+                if page=='SHOP_PURCHASE' and shop:
+                    from .shop_vision import (matching_purchase_question, native_purchase_dialog,
+                                              purchase_dialog_answer)
+                    texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']]
+                    pending=shop_tx.data.get('pending') if shop_tx is not None else None
+                    # The gate below decides whether this frame can answer the dialog at
+                    # all, and its three conditions live in two different objects (the
+                    # ledger's pending record and this frame's OCR). Write which one was
+                    # missing, so a cancelled purchase says why instead of looking like a
+                    # shop that refused to buy (D418).
+                    self.note('shop_pending_at_dialog',
+                              present=pending is not None,
+                              keys=sorted(pending) if isinstance(pending, dict) else None,
+                              has_name=bool(pending and pending.get('name')),
+                              has_price=bool(pending and pending.get('price')),
+                              visit=shop_tx.data.get('current_visit') if shop_tx is not None else None)
+                    if pending and pending.get('name') and pending.get('price'):
+                        answer=purchase_dialog_answer(texts,pending['name'],pending['price'],record['size'],
+                                                      coins=pending.get('coins'))
+                        if answer is None:
+                            shop['confirm']=matching_purchase_question(texts,pending['name'],pending['price'],record['size'],coins=pending.get('coins'))
+                            if shop['confirm'] is None:
+                                # The generic "Purchase E.G.O Gifts?" question prints no item
+                                # name and no price, so a matcher that looks for both finds
+                                # nothing and the loop cancels a purchase it had reserved
+                                # (-185214: ten rounds of buy -> this dialog -> cancel). The
+                                # dialog's own Purchase control is still the answer (D419).
+                                dialog=native_purchase_dialog(texts,record['size'])
+                                if dialog and dialog.get('purchase') is not None:
+                                    shop['confirm']=dialog['purchase']
+                                    self.note('shop_generic_dialog_confirm',
+                                              text=getattr(dialog['purchase'],'text',None),
+                                              box=list(getattr(dialog['purchase'],'box',()) or ()))
+                        elif answer[0]=='purchase':
+                            shop['confirm']=answer[1]
+                        else:
+                            # The modal's own Cancel answers a question this project did not
+                            # reserve, so the shelf is re-read on the next frame instead of
+                            # the run ending over one unreadable band or a drifted counter.
+                            shop['cancel']=answer[1]
+                            shop['cancel_reason']='the_dialog_does_not_name_the_reserved_gift_at_its_price'
                     else:
-                        self.note('shop_revive_receipt_not_proven',card=receipt.get('card'),
-                                  cost=cost,coins_before=before,coins_after=after,proof=proof,
-                                  reason='the_shop_s_counter_did_not_show_the_revive_price',
-                                  input_sent=False)
-                # A key slot the deployment page's own proof could not field comes back
-                # before the visit spends anything else: the operator's standing rule is
-                # that a Sinner in the first seven slots of the saved order must be
-                # revived, and the shop's Heal Sinner service is the only way back.  The
-                # card list is the deployment transaction's own proof, never a guess at
-                # a portrait, and the click box is the service's own two label tokens.
-                from .shop_revive import heal_sinner,key_losses,saved_order,unavailable_sinners
-                store_state=self.deployment_transaction.data if self.deployment_transaction is not None else None
-                lost=key_losses(unavailable_sinners(store_state),saved_order(store_state))
-                service=heal_sinner([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],
-                                    record.get('size')) if lost else None
-                if service is not None:
-                    shop['revive']={'box':list(service.box),'cost':service.cost,
-                                    'cost_box':list(service.cost_box) if service.cost_box else None,
-                                    'cards':lost}
-                    state['revive_receipt']=dict(card=lost[0],cost=service.cost,
-                                                 coins_before=shop.get('currency'))
-                    self.note('shop_revive_planned',cards=lost,cost=service.cost,
-                              coins_before=shop.get('currency'),
-                              reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
-                              input_sent=False)
-            self.note('shop_policy',mode=settings.shop_policy,refresh_limit=settings.shop_refreshes,
-                      reserve_coins=settings.shop_reserve_coins,
-                      carry_cap_coins=visit_cap,
-                      decision=shop.get('policy_trace'),input_sent=False)
-            if page=='SHOP' and shop:
-                chosen=shop.get('buy') or {};offers=shop.get('offers') or []
-                from .shop_vision import wanted_offers,Offer
-                # Reuse the exact matching/order function that chose the purchase.
-                matches=wanted_offers([Offer(o['index'],o['name'],(),o['price'],None,tuple(o['click']) if o.get('click') else None) for o in offers],names,
-                    [entry['name'] for entry in state['shop_bought']])
-                ranks={o.index:len(matches)-n for n,o in enumerate(matches)}
-                rows=[]
-                for offer in offers:
-                    price=offer['price'];eligible=offer['index'] in ranks
-                    affordable=price is not None and shop['currency'] is not None and price<=shop['currency']-settings.shop_reserve_coins
-                    rows.append(dict(name=offer['name'],price=price,manual_weight=(explicit_priorities if profile else {}).get(offer['name'],0),
-                        score=ranks.get(offer['index']),status='可购买' if eligible and affordable else '不在候选队列' if not eligible else '超过可用金币',
-                        chosen=chosen.get('index')==offer['index']))
-                self.note('shop_decision_ranking',ranking=rows,currency=shop['currency'],reserve=settings.shop_reserve_coins,
-                    refresh_limit=settings.shop_refreshes,refreshes_used=state['shop_refreshes'],
-                    carry_cap_coins=visit_cap,reason=shop['reason'],learning=shop.get('policy_trace'),input_sent=False)
-            if page=='SHOP_PURCHASE' and shop:
-                from .shop_vision import (matching_purchase_question, native_purchase_dialog,
-                                          purchase_dialog_answer)
-                texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']]
-                pending=shop_tx.data.get('pending') if shop_tx is not None else None
-                # The gate below decides whether this frame can answer the dialog at
-                # all, and its three conditions live in two different objects (the
-                # ledger's pending record and this frame's OCR). Write which one was
-                # missing, so a cancelled purchase says why instead of looking like a
-                # shop that refused to buy (D418).
-                self.note('shop_pending_at_dialog',
-                          present=pending is not None,
-                          keys=sorted(pending) if isinstance(pending, dict) else None,
-                          has_name=bool(pending and pending.get('name')),
-                          has_price=bool(pending and pending.get('price')),
-                          visit=shop_tx.data.get('current_visit') if shop_tx is not None else None)
-                if pending and pending.get('name') and pending.get('price'):
-                    answer=purchase_dialog_answer(texts,pending['name'],pending['price'],record['size'],
-                                                  coins=pending.get('coins'))
-                    if answer is None:
-                        shop['confirm']=matching_purchase_question(texts,pending['name'],pending['price'],record['size'],coins=pending.get('coins'))
-                        if shop['confirm'] is None:
-                            # The generic "Purchase E.G.O Gifts?" question prints no item
-                            # name and no price, so a matcher that looks for both finds
-                            # nothing and the loop cancels a purchase it had reserved
-                            # (-185214: ten rounds of buy -> this dialog -> cancel). The
-                            # dialog's own Purchase control is still the answer (D419).
-                            dialog=native_purchase_dialog(texts,record['size'])
-                            if dialog and dialog.get('purchase') is not None:
-                                shop['confirm']=dialog['purchase']
-                                self.note('shop_generic_dialog_confirm',
-                                          text=getattr(dialog['purchase'],'text',None),
-                                          box=list(getattr(dialog['purchase'],'box',()) or ()))
-                    elif answer[0]=='purchase':
-                        shop['confirm']=answer[1]
-                    else:
-                        # The modal's own Cancel answers a question this project did not
-                        # reserve, so the shelf is re-read on the next frame instead of
-                        # the run ending over one unreadable band or a drifted counter.
-                        shop['cancel']=answer[1]
-                        shop['cancel_reason']='the_dialog_does_not_name_the_reserved_gift_at_its_price'
-                else:
-                    # A question nobody reserved (the operator's own click, or a run that
-                    # died mid-dialog): nothing may authorize a purchase this project did
-                    # not plan, so the modal's own Cancel is the only input offered here.
-                    dialog=native_purchase_dialog(texts,record['size'])
-                    if dialog is not None:
-                        shop['cancel']=list(dialog['cancel'].box)
-                        shop['cancel_reason']='a_purchase_question_this_run_never_reserved'
-            self.note('shop_offers', currency=shop['currency'] if shop else None,
-                      reason=shop['reason'] if shop else 'shop_page_not_read',
-                      buy=shop['buy'] if shop else None,
-                      refresh=shop['refresh'] if shop else None,
-                      confirm=shop['confirm'] if shop else None,
-                      offers=shop['offers'] if shop else [])
+                        # A question nobody reserved (the operator's own click, or a run that
+                        # died mid-dialog): nothing may authorize a purchase this project did
+                        # not plan, so the modal's own Cancel is the only input offered here.
+                        dialog=native_purchase_dialog(texts,record['size'])
+                        if dialog is not None:
+                            shop['cancel']=list(dialog['cancel'].box)
+                            shop['cancel_reason']='a_purchase_question_this_run_never_reserved'
+                self.note('shop_offers', currency=shop['currency'] if shop else None,
+                          reason=shop['reason'] if shop else 'shop_page_not_read',
+                          buy=shop['buy'] if shop else None,
+                          refresh=shop['refresh'] if shop else None,
+                          confirm=shop['confirm'] if shop else None,
+                          offers=shop['offers'] if shop else [])
         reward = reward_state(record) if page == 'REWARD_CARD' else None
         if reward is not None:
             clicked = (state.get('clicks') or {}).get(page) or {}
