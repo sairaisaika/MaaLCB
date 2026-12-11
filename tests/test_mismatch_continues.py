@@ -32,6 +32,27 @@ def test_an_unproven_receipt_is_booked_with_a_label_and_the_floor_goes_on(tmp_pa
     assert tx.data['completed'] and tx.data['pending'] is None
 
 
+def test_a_pick_whose_notice_never_came_is_closed_off_the_notice_page(tmp_path):
+    """Live 2026-12-11: a lost second notice cost two re-reads on every later step."""
+    path = tmp_path / 'tx.json'
+    write_json(path, dict(schema=2, scope='run', commit_sent=True, selected=PICKS,
+                          picked_owned={n: False for n in PICKS}, completed=False,
+                          receipts=[dict(title=PICKS[0], receipt='frame-1.json', successor='frame-2.json')],
+                          pending=dict(kind='commit', proof='frame-2.json')))
+    tx = FloorGiftTransaction(path)
+    booked = tx.accept_unproven_receipt('PRE_BATTLE_TEAM', 'Lv.65 Jeong', 'frame-9.json',
+                                        'floor_gift_receipt_intent_missing')
+    assert booked['title'] == PICKS[1] and booked['accepted_unproven']['page'] == 'PRE_BATTLE_TEAM'
+    assert tx.data['completed'] and tx.data['pending'] is None
+    # On a notice page the same pending commit still waits for its notice.
+    write_json(path, dict(schema=2, scope='run', commit_sent=True, selected=PICKS,
+                          picked_owned={n: False for n in PICKS}, completed=False, receipts=[],
+                          pending=dict(kind='commit', proof='frame-2.json')))
+    tx = FloorGiftTransaction(path)
+    assert tx.accept_unproven_receipt('GIFT_GET', None, 'frame-9.json', 'x') is None
+    assert not tx.data['completed']
+
+
 def test_the_runner_rereads_then_continues_at_every_receipt_check():
     source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
     assert 'MISMATCH_REREADS = 2' in source

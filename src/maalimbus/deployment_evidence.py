@@ -69,7 +69,7 @@ def selection_commit(before,after,scope,order,sequence):
         raise ValueError('Selection commit needs distinct same-recorder frames')
     a,ac=_proof(before);b,bc=_proof(after)
     if (ac[1]!=bc[1] or not 0<=ac[0]<bc[0]<=bc[1]<=12
-            or ac[0]+1!=bc[0] or bc[0]!=len(sequence)):
+            or ac[0]>=bc[0] or bc[0]!=len(sequence)):
         raise ValueError('Selection counter increment differs')
     return dict(version=1,kind='deployment_selection_commit',scope=scope,order=order,
                 sequence=sequence,before=a,after=b,count_before=list(ac),count_after=list(bc),

@@ -2465,6 +2465,8 @@ def _on_axis(box, party, axis, *, share=0.5):
 
 #: A mismatch is read this many more times before the run goes on (player, 2026-12-10).
 MISMATCH_REREADS = 2
+#: Seconds between presses sent in one step (the rest of a saved deployment order).
+BURST_GAP = 0.45
 #: Gift page readings a fresh frame can settle (the post-fight fade, a dim button).
 GIFT_PAGE_REREADABLE = frozenset(('single_free_gift_identity_or_controls_missing',
                                   'single_free_gift_selection_ambiguous'))
@@ -4262,13 +4264,11 @@ class MirrorRunner:
                 message+=('；自动事实标签就绪='+str(fields['automatic_labels_ready'])+
                     '；人工标签保留='+str(fields.get('manual_labels_preserved')))
             message+='；模型是否参与排序见商店评分记录'
-        elif name=='pre_battle_identity_report':
-            states=fields.get('slot_states') or {}
-            message=('编队身份独立核对：测得'+str(states.get('measured'))+'/12，解析出'
-                     +str(len(fields.get('resolved') or []))+'位，未解析'
-                     +str(len(fields.get('unresolved') or []))+'格。')
+        # The pre-battle identity report is a measurement for the developer study and
+        # steers nothing; it stays in the event file and is not printed (the player,
+        # 2026-12-11: a line every pick that said nothing they could act on).
         if message:
-            try:print('MaaLimbus '+message+'。',flush=True)
+            try:print('MaaLimbus '+message.rstrip('。')+'。',flush=True)
             except (OSError,UnicodeError):pass
 
     def locale_dictionary(self):
@@ -5937,6 +5937,10 @@ class MirrorRunner:
                 if pending and self.deployment_transaction.data['scope']==self.run_id:
                     if pending['kind']=='clear' and team['participants'][0]==0:
                         self.deployment_transaction.observe(tuple(team['participants']))
+                    elif pending['kind']=='card' and pending.get('then'):
+                        landed=self.deployment_transaction.observe_burst(tuple(team['participants']),team['states'])
+                        self.note('deployment_burst_booked',landed=landed,
+                                  participants=list(team['participants']),input_sent=False)
                     elif (pending['kind']=='card' and team['participants'][0]==pending['before']+1
                           and team['states'][pending['card']-1] in ('selected','backup')):
                         self.deployment_transaction.observe(tuple(team['participants']))
@@ -7535,7 +7539,9 @@ class MirrorRunner:
                 self.note('deployment_reset_reopen_intent',proof=proof,
                           attempt=self.deployment_transaction.data['pending']['reopen_count'])
             else:
-                self.deployment_transaction.intent(kind,tuple(team['participants']),(plan.get('detail') or {}).get('card_index'))
+                detail=plan.get('detail') or {}
+                self.deployment_transaction.intent(kind,tuple(team['participants']),detail.get('card_index'),
+                                                   then=detail.get('then') or ())
         point = None
         if page == 'SHOP_PURCHASE' and plan.get('reason') == (
                 'the_dialogs_own_cancel_answers_a_question_this_project_did_not_reserve'):
@@ -7804,6 +7810,12 @@ class MirrorRunner:
             _bracket('begin')
             if not map_dispatch.is_node_action(plan) or self._map_click_allowed(point):
                 self.device.click(*point)
+                # A plan may name further presses for the same step (the rest of a
+                # saved deployment order); they go out in order, one settle read after.
+                for extra in (plan.get('detail') or {}).get('then_points') or ():
+                    time.sleep(BURST_GAP)
+                    self.device.click(int(extra[0]), int(extra[1]))
+                    self.artifacts['clicks_sent'] += 1
                 if plan.get('control_id')=='resume.resume_button' and state.get('map_resume_attempted'):
                     state['map_resume_return_pending']=True
                 if event_result_page:
@@ -8248,8 +8260,16 @@ class MirrorRunner:
                         retry=self._unread_deployment_retry(state,page,plan.get('reason'))
                         if retry is not None:
                             return retry
-                    self.deployment_transaction.observe(count)
-                    if plan['reason']=='team_card_joins_the_next_unpicked_identity':
+                    pending=self.deployment_transaction.data.get('pending') or {}
+                    burst=pending.get('then')
+                    if burst and count is not None and tuple(count)!=(pending['before']+1+len(burst),pending['capacity']):
+                        # Fewer cards than pressed: the next read of the page books the
+                        # ones its card states show (DeploymentTransaction.observe_burst).
+                        self.note('deployment_burst_short',pressed=[pending['card']]+list(burst),
+                                  participants=list(count),input_sent=False)
+                    else:
+                        self.deployment_transaction.observe(count)
+                    if plan['reason']=='team_card_joins_the_next_unpicked_identity' and not self.deployment_transaction.data.get('pending'):
                         from .deployment_evidence import selection_commit
                         try:
                             before_path=Path(directory)/(Path(record['frame']).stem+'.json')

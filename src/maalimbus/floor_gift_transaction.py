@@ -601,6 +601,23 @@ class FloorGiftTransaction:
         closed instead of being owed.
         """
         d=copy.deepcopy(self.data);p=d.get('pending')
+        if p and p.get('kind')=='commit' and page!='GIFT_GET':
+            # A pick whose notice never came, read on a page that is no gift notice:
+            # no notice is coming any more. Live 2026-12-11 00:43: the floor-1 gift's
+            # second notice was lost to a stopped list, and every later step on floor 3
+            # re-read the screen twice (about 5 s a step) for a debt nothing could pay.
+            seen=[r['title'] for r in d['receipts']]
+            left=[n for n in d['selected'] if n not in seen]
+            record=None
+            for name in left:
+                record=dict(title=name,receipt=None,successor=str(proof),
+                            accepted_unproven=dict(reason=reason,page=page,printed=title))
+                d['receipts'].append(record)
+            d['completed']=True
+            d['pending']=None
+            write_json(self.path,d)
+            self.data=d
+            return record
         if not p or p.get('kind')!='receipt':
             return None
         record=dict(title=p['title'],receipt=p['proof'],successor=str(proof),

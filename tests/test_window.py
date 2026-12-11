@@ -114,7 +114,10 @@ def test_pre_battle_team_joins_the_next_unpicked_card_before_battling():
     assert plan['target'] == CONTROLS['pre_battle.card_01']
     assert plan['reason'] == 'team_card_joins_the_next_unpicked_identity'
     assert plan['advance'] is True
-    assert plan['detail'] == {'card_index': 1}
+    # The rest of the order goes out in the same step (player, 2026-12-11).
+    assert plan['detail']['card_index'] == 1 and plan['detail']['then'] == list(range(2, 13))
+    box = CONTROLS['pre_battle.card_02']
+    assert plan['detail']['then_points'][0] == [box[0] + box[2] // 2, box[1] + box[3] // 2]
     # A click on a card only changes pixels, so it is proven by the frame moving.
     assert successor_ok(plan, 'PRE_BATTLE_TEAM') is False
     assert step_result(plan, sent=True, before='PRE_BATTLE_TEAM',
@@ -127,7 +130,11 @@ def test_pre_battle_team_joins_the_next_unpicked_card_before_battling():
     states = ['selected'] * 6 + ['backup'] + [None] * 5
     plan = plan_step('PRE_BATTLE_TEAM', controls=CONTROLS, team={'states': states})
     assert plan['target'] == CONTROLS['pre_battle.card_08']
-    assert plan['detail'] == {'card_index': 8}
+    assert plan['detail']['card_index'] == 8 and plan['detail']['then'] == [9, 10, 11, 12]
+    # The burst ends at the first card it cannot press in order.
+    states = [None, None, 'selected'] + [None] * 9
+    plan = plan_step('PRE_BATTLE_TEAM', controls=CONTROLS, team={'states': states})
+    assert plan['detail']['card_index'] == 1 and plan['detail']['then'] == [2]
 
 
 def test_pre_battle_team_battles_once_every_card_is_in_the_team():

@@ -1378,14 +1378,26 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
             unavailable=set((team or {}).get('unavailable') or [])
             if (len(set(order))!=len(order) or set(order) != set(range(1, len(states) + 1))-unavailable):
                 return _refuse(page, 'saved_deployment_order_invalid')
-            for card in order:
+            for position, card in enumerate(order):
                 index = card - 1
                 state = states[index]
                 box = controls.get('pre_battle.card_%02d' % (index + 1))
                 if state is None and box is not None:
+                    # The cards sit where they sit, so the rest of the saved order is
+                    # pressed in the same step and read once (the player, 2026-12-11:
+                    # one read per pick made twelve picks take two minutes). The run
+                    # stops at the first card it cannot press in order; the settle read
+                    # books what the board shows (DeploymentTransaction.observe_burst).
+                    then, points = [], []
+                    for later in order[position + 1:]:
+                        later_box = controls.get('pre_battle.card_%02d' % later)
+                        if states[later - 1] is not None or later_box is None:
+                            break
+                        then.append(later)
+                        points.append([later_box[0] + later_box[2] // 2, later_box[1] + later_box[3] // 2])
                     return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
                                  reason='team_card_joins_the_next_unpicked_identity',
-                                 detail={'card_index': index + 1})
+                                 detail={'card_index': index + 1, 'then': then, 'then_points': points})
         box = controls.get('pre_battle.battle_button')
         if box is None:
             return _refuse(page, 'battle_button_not_anchored')

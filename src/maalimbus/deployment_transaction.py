@@ -72,8 +72,9 @@ class DeploymentTransaction:
         expected={card:position for position,card in enumerate(order[:count[0]],1)}
         contradicted=bool(numbers and any(value is not None and expected.get(card)!=value
                             for card,value in enumerate(numbers,1)))
-        uncertain=not d['sequence'] and count[0]>0 and not inherited and not contradicted
-        return dict(reset_required=not d['sequence'] and count[0]>0 and not inherited and contradicted,
+        owed=bool(d.get('reset_owed')) and count[0]>0
+        uncertain=not d['sequence'] and count[0]>0 and not inherited and not contradicted and not owed
+        return dict(reset_required=owed or (not d['sequence'] and count[0]>0 and not inherited and contradicted),
                     reset_reopen_required=reopening,
                     order_verified=(d['sequence']==list(order)[:count[1]] and count[0]==count[1]) or inherited,
                     inherited_order=inherited,assignment=numbers,order_uncertain=uncertain,
@@ -181,17 +182,48 @@ class DeploymentTransaction:
         write_json(self.path,d)
         return dict(scope=d.get('scope'),kind=pending.get('kind'),reason=reason)
 
-    def intent(self,kind,count,card=None):
+    def intent(self,kind,count,card=None,then=()):
         d=self.data
         if d['pending']:raise ValueError('Deployment input already pending')
         if kind=='card' and card!=d['order'][len(d['sequence'])]:raise ValueError('Deployment click violates saved order')
-        d['pending']=dict(kind=kind,before=count[0],capacity=count[1],card=card);write_json(self.path,d)
+        then=list(then or ())
+        start=len(d['sequence'])+1
+        if then and (kind!='card' or then!=d['order'][start:start+len(then)]):
+            raise ValueError('Deployment click violates saved order')
+        d['pending']=dict(kind=kind,before=count[0],capacity=count[1],card=card)
+        if then:d['pending']['then']=then
+        write_json(self.path,d)
     def observe(self,count):
-        d=self.data;p=d['pending'];want=0 if p['kind']=='clear' else p['before']+1
+        d=self.data;p=d['pending'];want=0 if p['kind']=='clear' else p['before']+1+len(p.get('then') or ())
         if count!=(want,p['capacity']):raise ValueError('Deployment successor participant count not proven')
-        if p['kind']=='clear':d['sequence']=[]
-        else:d['sequence'].append(p['card'])
+        if p['kind']=='clear':d['sequence']=[];d.pop('reset_owed',None)
+        else:d['sequence'].extend([p['card']]+list(p.get('then') or ()))
         d['pending']=None;write_json(self.path,d)
+    def observe_burst(self,count,states):
+        """Book the pressed run of cards that the board shows as picked.
+
+        A burst presses several cards in one step; when the count says fewer landed,
+        the board's own card states name which ones did. Only a leading run of the
+        pressed cards is booked, because the saved order is a sequence: a gap means
+        the later picks hold the wrong positions and the page has to be cleared.
+        """
+        d=self.data;p=d.get('pending') or {}
+        pressed=[p.get('card')]+list(p.get('then') or ())
+        if p.get('kind')!='card' or not p.get('then') or not states or len(states)!=p.get('capacity'):
+            raise ValueError('Deployment burst outcome not proven')
+        landed=[card for card in pressed if states[card-1] in ('selected','backup')]
+        if tuple(count)!=(p['before']+len(landed),p['capacity']):
+            raise ValueError('Deployment burst outcome not proven')
+        d.setdefault('partial_bursts',[]).append(dict(pressed=pressed,landed=landed))
+        if landed!=pressed[:len(landed)]:
+            # A card in the middle did not land, so the later ones hold the wrong
+            # positions. Nothing is booked; the page is cleared and picked again.
+            d['dropped_sequences']=d.get('dropped_sequences',[])+[list(d['sequence'])+landed]
+            d.update(sequence=[],pending=None,reset_owed=True);write_json(self.path,d)
+            return None
+        d['sequence'].extend(landed)
+        d['pending']=None;write_json(self.path,d)
+        return landed
     def confirm_clear(self,scope):
         d=self.data;p=d.get('pending') if d else None
         if not d or d['scope']!=scope or not p or p['kind']!='clear' or p.get('confirm_sent'):
