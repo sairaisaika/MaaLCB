@@ -77,7 +77,8 @@ def test_an_unfinished_old_run_is_not_aged(tmp_path, monkeypatch):
     root = tmp_path / 'project'
     folders = runs(root, 6)
     open_run = run(root, 'pi-00-open')
-    stamp = time.time() - 5000
+    # Quiet for less than ABANDONED_FOLDER_SECONDS: possibly still being written.
+    stamp = time.time() - 600
     os.utime(open_run / 'events.jsonl', (stamp, stamp))
     groups = retention.diagnostic_groups(root, run(root, 'pi-99'))
     moving = {png for members in groups for png, record, data in members}
@@ -155,3 +156,32 @@ def test_a_run_folder_with_no_image_left_is_not_opened_again(tmp_path, monkeypat
     # A caller that asks about records as well (`raw_only=False`) still gets every one.
     cold = retention.diagnostic_groups(root, current, raw_only=False)
     assert len({png for members in cold for png, record, data in members if png.parent == folders[0]}) == 14
+
+
+def test_a_folder_left_by_a_closed_client_is_tidied_while_its_run_goes_on(tmp_path, monkeypatch):
+    """Live 2026-12-10: a shop loop was ended by closing the client; its folder held
+    6,265 frames (6.9 GB), had no ending, and belonged to the Mirror run that went on in a
+    later folder, so no tidy would touch it. Quiet past ABANDONED_FOLDER_SECONDS, its
+    images leave; what the program's state still names stays.
+    """
+    root = tmp_path / 'project'
+    runs(root, 6)
+    data = tmp_path / 'private'
+    data.mkdir()
+    (root / 'config').mkdir()
+    write_json(root / 'config/user-data-root.json', dict(version=1, directory=str(data)))
+    left = run(root, 'pi-50-left')
+    with (left / 'events.jsonl').open('a', encoding='utf-8') as handle:
+        handle.write(json.dumps(dict(event='page_checkpoint', run_scope='b' * 32)) + chr(10))
+    stamp = time.time() - retention.ABANDONED_FOLDER_SECONDS - 60
+    os.utime(left / 'events.jsonl', (stamp, stamp))
+    write_json(data / 'user-run-ledger.json', dict(active=dict(id='b' * 32, team=1)))
+    pinned = left / 'frame-0007.json'
+    write_json(data / 'user-shop-run.json', dict(pending=dict(before=dict(path=str(pinned)))))
+    groups = retention.diagnostic_groups(root, run(root, 'pi-99'))
+    moving = {png: data_ for members in groups for png, record, data_ in members}
+    from_left = {png for png in moving if png.parent == left}
+    assert left / 'frame-0001.png' in from_left and left / 'frame-0014.png' in from_left
+    assert moving[left / 'frame-0001.png']['_retention'] == 'abandoned_task_folder'
+    # The frame a pending transaction still names stays where it is.
+    assert left / 'frame-0007.png' not in from_left

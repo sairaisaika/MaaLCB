@@ -7,7 +7,6 @@ import os
 from dataclasses import asdict
 from pathlib import Path
 import tempfile
-import time
 import uuid
 
 from .policies import Team
@@ -51,7 +50,6 @@ def write_json(path, data):
 LOG_LISTS = frozenset(('accepted_unproven', 'unverified_attempts'))
 VOLATILE_KEYS = frozenset(('frame', 'last_frame', 'repeats', 'successor', 'utc'))
 HEAL_PARSE_LIMIT = 64 * 1024 * 1024
-OVERSIZE_FOLDER = 'oversize-state'
 # What the reader healed in this process, for the loop to write into its journal.
 HEALED = []
 
@@ -94,10 +92,14 @@ def compact_log_lists(value):
 
 
 def _heal_oversize(path, limit):
-    """Archive an oversized state file and replace it with its compacted form.
+    """Rewrite an oversized state file in its compacted form, in place.
 
-    Returns the compacted data, or None when compaction does not bring it under the limit
-    (the file is then left exactly as it was). The original is moved, never deleted.
+    No copy is kept: the merged rows differ only in the frame they were seen on, and
+    the first row keeps the count and the last frame, so nothing the program reads is
+    lost, while a kept copy would be one more file a player has no way to know to
+    delete (the player, 2026-12-10). Returns the compacted data, or None when the file
+    is not swollen by repeated log rows or compaction does not bring it under the limit;
+    the file is then left exactly as it was.
     """
     size = path.stat().st_size
     if size > HEAL_PARSE_LIMIT:
@@ -113,14 +115,8 @@ def _heal_oversize(path, limit):
     payload = json.dumps(data, ensure_ascii=False, indent=2).encode('utf-8')
     if len(payload) > limit:
         return None
-    archive = path.parent / OVERSIZE_FOLDER
-    archive.mkdir(parents=True, exist_ok=True)
-    stamp = time.strftime('%Y%m%d-%H%M%S')
-    moved = archive / f'{path.stem}.{stamp}{path.suffix}'
-    os.replace(path, moved)
     write_json(path, data)
-    HEALED.append(dict(path=str(path), archived=str(moved), bytes_before=size,
-                       bytes_after=len(payload)))
+    HEALED.append(dict(path=str(path), bytes_before=size, bytes_after=len(payload)))
     return data
 
 

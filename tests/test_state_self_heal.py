@@ -25,7 +25,7 @@ def shop_record(copies, padding=0):
                 visits={'3': dict(accepted_unproven=rows)}, pending=None)
 
 
-def test_an_oversized_file_of_repeated_log_rows_is_archived_compacted_and_read(tmp_path):
+def test_an_oversized_file_of_repeated_log_rows_is_compacted_in_place_and_read(tmp_path):
     path = tmp_path / 'user-shop-run.json'
     write_json(path, shop_record(400, padding=2000))
     assert path.stat().st_size > 512 * 1024
@@ -36,9 +36,9 @@ def test_an_oversized_file_of_repeated_log_rows_is_archived_compacted_and_read(t
     assert rows[0]['last_frame'] == 'frame-399.json'
     assert data['bought'] == [dict(name='Keenbranch')]
     assert path.stat().st_size < 512 * 1024
-    archived = list((tmp_path / storage.OVERSIZE_FOLDER).iterdir())
-    assert len(archived) == 1 and archived[0].stat().st_size > 512 * 1024
-    assert storage.HEALED and storage.HEALED[-1]['archived'] == str(archived[0])
+    # Nothing is left behind for a player to find and delete.
+    assert [p.name for p in tmp_path.iterdir()] == ['user-shop-run.json']
+    assert storage.HEALED and storage.HEALED[-1]['bytes_after'] < 512 * 1024
     storage.HEALED.clear()
 
 
@@ -56,7 +56,7 @@ def test_a_file_that_is_large_for_another_reason_is_still_refused_untouched(tmp_
     with pytest.raises(ValueError, match='exceeds'):
         read_json(path, limit=512 * 1024)
     assert path.read_bytes() == before
-    assert not (tmp_path / storage.OVERSIZE_FOLDER).exists()
+    assert [p.name for p in tmp_path.iterdir()] == ['user-other.json']
 
 
 def test_a_crashed_mirror_loop_is_resumed_a_bounded_number_of_times():

@@ -564,6 +564,13 @@ AGED_AFTER_RUNS=5
 #: Stop, a crash) counts as finished once its journal has been quiet this long. Measured
 #: 2026-11-28: 64 of 141 folders had no closing event and held 1.3 GB nothing could move.
 STALE_RUN_SECONDS=6*3600
+#: A task folder with no ending whose journal has been quiet this long was left by a
+#: task that is no longer running (the client was closed under it). Its images may
+#: leave like an aged run's, even while its Mirror run continues in a later folder;
+#: what the program's state still names stays. Live 2026-12-10: a shop loop killed by
+#: closing the client left 6,265 frames (6.9 GB) that no tidy would touch while the run
+#: went on.
+ABANDONED_FOLDER_SECONDS=30*60
 
 
 def _finished(run, rows):
@@ -573,6 +580,15 @@ def _finished(run, rows):
     import time
     try:
         return time.time()-(run/'events.jsonl').stat().st_mtime>STALE_RUN_SECONDS
+    except OSError:
+        return False
+
+
+def _quiet_for(run,seconds):
+    """Whether the run's journal has not been written for `seconds`."""
+    import time
+    try:
+        return time.time()-(run/'events.jsonl').stat().st_mtime>seconds
     except OSError:
         return False
 
@@ -606,6 +622,10 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
     try:
         rows=[json.loads(line) for line in events.read_text(encoding='utf8').splitlines()]
         if any(not isinstance(row,dict) for row in rows):return []
+        if (not current and not any(row.get('event') in CLOSED_EVENTS for row in rows)
+                and _quiet_for(run,ABANDONED_FOLDER_SECONDS)):
+            return [(p,dict(json.loads(p.read_text(encoding='utf8')),_retention='abandoned_task_folder'))
+                    for p in records if not raw_only or p.with_suffix('.png').is_file()]
         if aged and not current and _finished(run,rows) and not (_scopes(rows) & _active_scopes(run)):
             # An older finished run: every frame may leave for the archive (moved with
             # its record, never deleted). Before 2026-11-28 only a few kinds of frame of
@@ -900,8 +920,8 @@ def _plan(application_root,directory,additional_bytes,*,recent=8,budget=None,pre
                 discarded_by_run[png.parent]=_discarded_capacity_plans(png.parent,trace)
             if png.stem in discarded_by_run[png.parent]:
                 row['diagnostic_role']='discarded_noninput_plan'
-            if data.get('_retention')=='aged_closed_run':
-                row['diagnostic_role']='aged_closed_run'
+            if data.get('_retention') in ('aged_closed_run','abandoned_task_folder'):
+                row['diagnostic_role']=data['_retention']
             selected.append(row)
         result['files'].extend(selected);freed+=sum(row['bytes'] for row in selected)
         overhead=8192+4096*len(result['files'])
