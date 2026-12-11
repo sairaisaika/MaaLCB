@@ -218,3 +218,22 @@ def test_lux_takes_the_teams_settings_before_reading_its_saved_team(tmp_path,mon
     except BaseException:
         pass
     assert calls==[(7,False)] and seen and seen[0]==1
+
+
+@pytest.mark.parametrize('task',['claim','mail','stamina'])
+def test_every_game_task_takes_the_teams_settings_once_at_its_entry(tmp_path,monkeypatch,task):
+    """One entry copies the settings for every game task, not each task on its own."""
+    from maalimbus import daily_tasks
+    monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
+    monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
+    monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:object())
+    calls=[]
+    monkeypatch.setattr(recognition.GlobalSettingsAction,'apply',
+                        lambda self,context,running_team=None,queue=True:calls.append((running_team,queue)) or True)
+    monkeypatch.setitem(daily_tasks.RUNNERS,task,lambda *a,**k:dict(task=task,passed=True,reason='done',
+                                                                    input_sent=False,clicks_sent=0))
+    action=recognition.MainTaskAction(SimpleNamespace(callback_failure=None,journal=None))
+    context=SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace()),get_node_data=lambda name:{})
+    args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='DailyTask')
+    assert action.run(context,args)
+    assert calls==[(None,False)]

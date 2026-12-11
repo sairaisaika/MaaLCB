@@ -2000,6 +2000,29 @@ class MainTaskAction(CustomAction):
         super().__init__()
         self.recognition=recognition
 
+    def take_team_settings(self,context,journal):
+        """Copy every team's settings into the saved team records, once, for any game task.
+
+        The settings the player edits are the one source of a team's systems, deployment
+        order and starlight; a dozen readers (the Mirror loop, the Luxcavation stages,
+        rewards, starlight, the shop) read the saved record.  Until 2026-12-11 only the
+        Mirror task copied the settings over, so a task earlier in the list read a stale
+        record: live 00:10 the EXP stage deployed team 2's old order although "read team
+        orders" had written the new one at 00:05.  The copy now happens here, at the one
+        entry every game task passes.  A team with a Mirror run in progress keeps its
+        loadout and the Mirror queue stays the Mirror task's own choice (queue=False);
+        the Mirror task still settles both itself.
+        """
+        try:
+            ledger=data_directory(ROOT)/'user-run-ledger.json'
+            active=read_json(ledger).get('active') if ledger.exists() else None
+            GlobalSettingsAction(self.recognition).apply(
+                context,running_team=None if active is None else active.get('team'),queue=False)
+        except (ValueError,KeyError,OSError,RuntimeError,TypeError,AttributeError) as error:
+            # A context without option nodes (a pipeline packaged before the settings
+            # existed) leaves the saved records as they are; the task still runs.
+            journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
+
     @guarded_callback(False)
     @workspace.live_writes()
     def run(self,context,argv):
@@ -2098,6 +2121,7 @@ class MainTaskAction(CustomAction):
             else:
                 if not InputPreflight(self.recognition).run(context,argv):
                     return reject('Actual controller identity failed')
+                self.take_team_settings(context,journal)
                 if task=='mirror':
                     # The schedule answers before anything looks at the game: a start on a
                     # day that is not chosen, or after the day's runs are booked, ends here.
@@ -2275,18 +2299,6 @@ class MainTaskAction(CustomAction):
                     from maalimbus import lux_run
                     from maalimbus.daily_ledger import server_day
                     from maalimbus.storage import ProfileStore
-                    # The team's settings are copied into its saved record here as well,
-                    # not only when a Mirror task starts: live 2026-12-11 00:10 the EXP
-                    # stage ran before the Mirror task in the list and deployed team 2's
-                    # old order, though "read team orders" had written the new one at 00:05.
-                    # A Mirror run in progress keeps its own loadout, as on the Mirror path.
-                    try:
-                        ledger=data_directory(ROOT)/'user-run-ledger.json'
-                        active=read_json(ledger).get('active') if ledger.exists() else None
-                        GlobalSettingsAction(self.recognition).apply(
-                            context,running_team=None if active is None else active.get('team'),queue=False)
-                    except (ValueError,KeyError,OSError,RuntimeError,TypeError) as error:
-                        journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
                     try:
                         choice=context.get_node_data('Lux'+task.title()+'Team')['attach']['slot']
                         profiles=ProfileStore(data_directory(ROOT)/'user-team-profiles.json').load()
