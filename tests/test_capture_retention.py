@@ -212,8 +212,11 @@ def test_parametrized_frame_stems_bind_to_their_function_run(tmp_path):
 
 def test_unknown_python_syntax_cannot_silently_drop_source_pins(tmp_path):
     run(tmp_path);source=tmp_path/'tests/test_fixture.py';source.parent.mkdir()
-    source.write_text('def unfinished(')
+    source.write_text("SAVED = 'evidence/runtime/current/frame-0005.png'\ndef unfinished(")
     with pytest.raises(SyntaxError):retention._reference_keep(tmp_path)
+    # A module that names no frame of a run has no pin to drop, readable or not.
+    source.write_text('def unfinished(')
+    assert retention._reference_keep(tmp_path) is not None
 
 
 def test_saved_administrative_plan_does_not_pin_its_own_deletion_targets(tmp_path):

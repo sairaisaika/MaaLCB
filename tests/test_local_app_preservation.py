@@ -1,5 +1,7 @@
 import importlib.util
 from pathlib import Path
+import re
+import shutil
 import pytest
 from maalimbus.storage import write_json
 
@@ -55,14 +57,29 @@ def helpers_at(root):
     return root
 
 
-def test_the_packaging_step_ships_the_input_helpers():
+def test_the_packaging_step_ships_the_input_helpers(tmp_path):
     # Live 2026-10-12: the assembled app shipped the MaaFramework DLLs but no
     # MaaAgentBinary, so MXU's agent_path named a missing directory, Maatouch failed
     # to initialize and every click fell back to `adb shell input tap`, which the game
     # ignores. The staging step must copy the helpers next to MaaFramework.dll.
-    source=Path(module.__file__).read_text(encoding='utf-8')
-    assert "staged/'maafw'/'MaaAgentBinary'" in source
-    assert "raise ValueError(" in source and 'MaaAgentBinary' in source
+    app=tmp_path/'app';(app/'maafw').mkdir(parents=True)
+    (app/'maafw/MaaFramework.dll').write_bytes(b'dll')
+    source=helpers_at(tmp_path/'MaaAgentBinary')
+    with pytest.raises(ValueError,match='touch helpers'):
+        module.add_input_helpers(app,source)            # maatouch alone is half of it
+    shutil.rmtree(app/'maafw/MaaAgentBinary')
+    (source/'minitouch/x86_64').mkdir(parents=True);(source/'minitouch/x86_64/minitouch').write_bytes(b'#!')
+    module.add_input_helpers(app,source)
+    assert (app/'maafw/MaaAgentBinary/maatouch/universal/maatouch').is_file()
+    with pytest.raises(ValueError,match='MaaAgentBinary'):
+        module.add_input_helpers(app,None)
+
+
+def test_both_assemblers_ship_the_helpers_through_the_same_step():
+    """GitHub issue 1: only the local assembler did, so every published package lacked them."""
+    for name in ('make_local_app.py','build_windows_package.py'):
+        source=(Path(module.__file__).parent/name).read_text(encoding='utf-8')
+        assert re.search(r'^    add_input_helpers\(',source,re.M),name
 
 
 def test_agent_binaries_prefers_the_explicit_path(tmp_path):

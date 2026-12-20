@@ -1112,7 +1112,9 @@ class InputPreflight(CustomAction):
         helpers=input_helpers.report(ROOT)
         self.recognition.journal.record('input_helpers', **helpers)
         missing=input_helpers.warning(helpers)
-        if missing:
+        # Only an Android device is pressed through these helpers. A player on the Windows
+        # window was told to repair the installation over them (GitHub issue 1).
+        if missing and info.get('type')=='adb':
             # The fallback is otherwise silent: MaaFramework reports the click as
             # succeeded while the game ignores it, so the run looks healthy and stops on
             # the first page that does not move. Name it once, before any input is sent.
@@ -2087,7 +2089,7 @@ class MainTaskAction(CustomAction):
                     result=dict(passed=True,reason='existing_windows_game_verified',input_sent=False)
                 else:
                     from maalimbus.game_launch import open_game
-                    result=open_game(context.tasker.controller,data_directory(ROOT),journal)
+                    result=open_game(context.tasker.controller,data_directory(ROOT),journal,stop=stop_requested)
                     if (result.get('passed') and result.get('input_sent') is True
                             and result.get('reason') in ('game_foreground_after_native_launch',
                                                          'game_foreground_after_recovery')):

@@ -74,6 +74,11 @@ def main():
         if BattleCaptureObserver.successor_size!=(1920,1080) or dial_control(battle) is None:
             raise RuntimeError('Frozen battle capture calibration contract failed')
         Library.open(ROOT / 'maafw', agent_server=True)
+        # A package without the touch helpers clicks through `adb shell input tap`, which the
+        # game ignores: v0.3.0 was published like that (GitHub issue 1) and passed this test.
+        from maalimbus import input_helpers
+        helpers=input_helpers.report(ROOT)
+        if input_helpers.warning(helpers):raise RuntimeError(input_helpers.warning(helpers))
         for locale in ('en', 'jp'):
             LimbusRecognition(locale)
         # Game bitmaps are supplied locally and never packaged. A catalog is loaded only when
@@ -96,6 +101,7 @@ def main():
                           'runner_root': str(runner.ROOT),
                           'private_state_directory': str(data_directory(ROOT)),
                           'device_controller': False, 'locales': ['en', 'jp'],
+                          'input_helpers': input_helpers.line(helpers),
                           'local_game_assets': {'complete': not absent, 'missing_groups': sorted(absent),
                                                 'catalogs_loaded': sorted({'gifts','themes'}-set(absent)),
                                                 'guide': local_assets.GUIDE},

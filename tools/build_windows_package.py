@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT/'src'))
 sys.path.insert(0, str(ROOT/'tools'))
 from frozen_notices import collect as collect_frozen_notices
 from native_dependency_notices import collect as collect_native_notices
+from make_local_app import add_input_helpers, agent_binaries, packaged_pretasks
 from maalimbus.archives import extract_checked
 from maalimbus.release_package import export_assets
 from maalimbus.mxu_distribution import validate_artifact
@@ -207,6 +208,8 @@ def main():
     app.mkdir()
     shutil.copyfile(args.mxu_client/'mxu.exe' if custom_proof else stage/'mxu/mxu.exe', app/'MaaLimbus.exe')
     shutil.copytree(stage/'maa/bin', app/'maafw')
+    # The framework's own archive carries the helpers beside `bin`, under the same pinned hash.
+    add_input_helpers(app, agent_binaries(stage/'maa/share/MaaAgentBinary'))
     # A release is built from committed, reviewed files only. The working tree may hold
     # game bitmaps a user imported locally, untracked notes or local state; none of that
     # is a release input, so resources are read from the commit, not from the folder.
@@ -221,7 +224,6 @@ def main():
         shutil.copytree(freeze(ROOT/entry, name, stage/name), app/target)
     interface = json.loads((ROOT/'assets/interface.json').read_text(encoding='utf-8'))
     interface['agent'] = {'child_exec': './agent/MaaLimbusAgent.exe', 'child_args': []}
-    from make_local_app import packaged_pretasks
     packaged_pretasks(interface)
     interface['license'] = './LICENSE'
     interface['icon'] = 'assets/' + interface['icon']

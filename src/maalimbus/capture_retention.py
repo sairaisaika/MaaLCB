@@ -85,6 +85,10 @@ def _source_references(body,root,*,python=False):
         nearby=text[max(0,match.start()-100):match.end()+300]
         keep([match[1]],re.findall(r'frame-\d+',nearby))
     if not python:return found
+    # A module can only pin a frame it names, of a run it names. 595 of the repository's
+    # 756 modules hold no such text at all, and reading their syntax anyway made this
+    # scan 10 s of every tidy (2026-12-20).
+    if 'frame-' not in text or 'runtime' not in text:return found
     tree=ast.parse(text)
     def path_suffix(node):
         # Only static syntax: ROOT / 'evidence' / 'runtime' is a path, not
@@ -112,12 +116,24 @@ def _source_references(body,root,*,python=False):
         return None
     def literals(node):
         return [n.value for n in ast.walk(node) if isinstance(n,ast.Constant) and isinstance(n.value,str)]
+    # What one expression names by itself, read once: the same sub-tree is asked about for
+    # its module, its function and every assignment around it.
+    named={}
+    def own_runs(node):
+        hit=named.get(node)
+        if hit is None:
+            direct=set();names=[]
+            for n in ast.walk(node):
+                if isinstance(n,ast.Name):names.append(n.id);continue
+                if not isinstance(n,(ast.Constant,ast.BinOp,ast.Call)):continue
+                suffix=path_suffix(n)
+                if suffix is not None and 'runtime' in suffix:direct.update(re.findall(pattern,suffix))
+            hit=named[node]=(direct,names)
+        return hit
     def runs(node,aliases):
-        values={name for value in literals(node) for name in re.findall(pattern,value)}
-        for n in ast.walk(node):
-            suffix=path_suffix(n)
-            if suffix is not None:values.update(re.findall(pattern,suffix))
-            if isinstance(n,ast.Name):values.update(aliases.get(n.id,()))
+        direct,names=own_runs(node)
+        values=set(direct)
+        for name in names:values.update(aliases.get(name,()))
         return values
     def assigned(node):
         targets=node.targets if isinstance(node,ast.Assign) else [node.target]
@@ -1326,20 +1342,21 @@ def trim_archive(archive,days,max_bytes,*,now=None,keep_runs=None):
     return len(gone),sum(g['bytes'] for g in gone)
 
 
-def _plan_unless_stopped(stop,*args,**kwargs):
-    """`_plan`, or None when `stop` answers true while it is still working.
+def unless_stopped(stop,read,*args,**kwargs):
+    """`read(...)`, or None when `stop` answers true while it is still working.
 
-    Planning reads and hashes but writes nothing, and takes one to three minutes on a
-    real installation (134 s profiled 2026-11-30 for a 4.8 GB project). It runs on a
-    helper thread so a pressed Stop is answered within half a second; a plan nobody
-    waits for is simply dropped.
+    Only for work that reads and hashes but writes nothing: planning took one to three
+    minutes on a real installation (134 s profiled 2026-11-30 for a 4.8 GB project), and
+    choosing the old run logs 151 s beside the emulator (pi-20261220-005640, where ten
+    presses of Stop were not answered). It runs on a helper thread so a pressed Stop is
+    answered within half a second; a result nobody waits for is simply dropped.
     """
-    if stop is None:return _plan(*args,**kwargs)
+    if stop is None:return read(*args,**kwargs)
     import contextvars,threading
     box={}
     context=contextvars.copy_context()      # verified_reads() is a context variable
     def work():
-        try:box['plan']=context.run(_plan,*args,**kwargs)
+        try:box['value']=context.run(read,*args,**kwargs)
         except BaseException as error:box['error']=error
     thread=threading.Thread(target=work,name='capture-settle-plan',daemon=True)
     thread.start()
@@ -1347,7 +1364,7 @@ def _plan_unless_stopped(stop,*args,**kwargs):
         thread.join(.5)
         if thread.is_alive() and stop():return None
     if 'error' in box:raise box['error']
-    return box['plan']
+    return box['value']
 
 
 def settle(application_root,directory,*,headroom=None,recent=8,budget=None,seconds=None,stop=None):
@@ -1409,7 +1426,7 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
                     over_line=used>line,archive_notice=False)
     if used>target:
         with verified_reads():
-            current=_plan_unless_stopped(stop,application_root,directory,0,recent=recent,budget=target)
+            current=unless_stopped(stop,_plan,application_root,directory,0,recent=recent,budget=target)
             if current is None:
                 return dict(summary,skipped='stop_requested',interrupted=True,after_bytes=used,reached=False,
                             over_line=used>line,archive_notice=False)

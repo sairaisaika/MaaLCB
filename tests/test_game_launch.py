@@ -27,22 +27,46 @@ def test_existing_game_does_not_restart_or_touch_current_run(tmp_path):
     assert result['passed'] and not result['input_sent'] and controller.starts==[]
 
 
-def test_an_unproven_start_is_repaired_once_and_then_refuses_another(tmp_path):
-    """Close and start once more, as MaaEnd's start-game repair does; never a third start."""
+def test_an_unproven_start_is_repaired_once_and_a_later_task_starts_again(tmp_path):
+    """Close and start once more per call; the next task is not refused its own start.
+
+    Until 2026-12-20 the second task raised "refuse a second start", and so did every one
+    after it, until the player had opened the game by hand.
+    """
     controller=Controller()
     def missing(info):raise RuntimeError('not the game')
     result=open_game(controller,tmp_path,Journal(),check_any=lambda *args:'launcher',check_game=missing,rounds=2,interval=0)
     assert not result['passed'] and result['pending'] and result['recovered']
+    assert result['front']=='launcher'          # what stood in front instead is named
     assert len(controller.starts)==2 and controller.stops==['com.ProjectMoon.LimbusCompany']
     saved=read_json(tmp_path/'user-open-game-transaction.json')
     assert not saved['completed'] and saved['recovered']
-    with pytest.raises(ValueError,match='second start'):
-        open_game(controller,tmp_path,Journal(),check_any=lambda *args:'launcher',check_game=missing)
-    assert len(controller.starts)==2 and len(controller.stops)==1
-    result=open_game(controller,tmp_path,Journal(),
-        check_any=lambda *args:'focus com.ProjectMoon.LimbusCompany/activity',check_game=lambda info:'verified game')
-    assert result['passed'] and not result['input_sent']
+    again=open_game(controller,tmp_path,Journal(),check_any=lambda *args:'launcher',
+                    check_game=lambda info:'verified game',rounds=2,interval=0)
+    assert again['passed'] and again['reason']=='game_foreground_after_native_launch'
+    assert len(controller.starts)==3 and len(controller.stops)==1
     assert read_json(tmp_path/'user-open-game-transaction.json')['completed']
+
+
+def test_stop_ends_the_wait_and_sends_no_repair(tmp_path):
+    controller=Controller();looks=[]
+    def missing(info):
+        looks.append(1);raise RuntimeError('not the game')
+    result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',check_game=missing,
+                     interval=0,stop=lambda:bool(looks))
+    assert result['reason']=='stop_requested' and not result['passed']
+    assert len(looks)==1 and len(controller.starts)==1 and not hasattr(controller,'stops')
+
+
+def test_a_look_that_times_out_is_one_missed_look(tmp_path):
+    import subprocess
+    controller=Controller();looks=[]
+    def slow_then_there(info):
+        looks.append(1)
+        if len(looks)<3:raise subprocess.TimeoutExpired('adb',8)
+        return 'foreground'
+    result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',check_game=slow_then_there,interval=0)
+    assert result['passed'] and len(controller.starts)==1
 
 
 def test_actual_controller_identity_required_before_start(tmp_path):
@@ -106,11 +130,9 @@ def test_a_pending_launch_from_an_earlier_call_gets_its_one_repair(tmp_path):
     assert second['passed'] and second['recovered'] and len(controller.starts)==2 and len(controller.stops)==1
 
 
-def test_without_repair_an_unproven_start_stays_pending_and_is_refused(tmp_path):
+def test_without_repair_an_unproven_start_stays_pending(tmp_path):
     controller=Controller()
     def missing(info):raise RuntimeError('not the game')
     result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',check_game=missing,
                      rounds=1,interval=0,recover=False)
     assert result['pending'] and len(controller.starts)==1 and not hasattr(controller,'stops')
-    with pytest.raises(ValueError,match='second start'):
-        open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',check_game=missing,recover=False)

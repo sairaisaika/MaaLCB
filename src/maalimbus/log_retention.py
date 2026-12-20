@@ -128,6 +128,19 @@ def _move_folder(folder, root):
     """Move every file of `folder` to the same path in the archive; ``(files, bytes)``."""
     target = root.parent / (root.name + capture_retention.ARCHIVE_SUFFIX) / folder.relative_to(root)
     files = size = 0
+    if not target.exists():
+        # The archive has nothing of this task yet: the folder moves in one rename. A long
+        # Mirror run's folder holds thousands of records, and one rename each took seconds.
+        for path in folder.rglob('*'):
+            if path.is_file():
+                files += 1
+                size += path.stat().st_size
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            os.rename(folder, target)
+            return files, size
+        except OSError:
+            files = size = 0            # a file is open somewhere: move what can be moved
     for path in sorted(p for p in folder.rglob('*') if p.is_file()):
         place = target / path.relative_to(folder)
         place.parent.mkdir(parents=True, exist_ok=True)
@@ -167,7 +180,10 @@ def tidy(application_root, current=None, *, now=None, stop=None, seconds=SECONDS
     root, _ = capture_retention.roots(application_root)
     age = days(application_root)
     summary = dict(kind='log_retention', days=age, moved=0, files=0, moved_bytes=0, left=0)
-    chosen = candidates(application_root, current, age_days=age, now=now)
+    chosen = capture_retention.unless_stopped(stop, candidates, application_root, current, age_days=age, now=now)
+    if chosen is None:
+        # Stop was pressed while the folders were being chosen; nothing was moved.
+        return dict(summary, interrupted=True, seconds=round(time.monotonic() - started, 1))
     archive = root.parent / (root.name + capture_retention.ARCHIVE_SUFFIX)
     for index, (folder, old) in enumerate(chosen):
         if (stop is not None and stop()) or time.monotonic() - started > seconds:

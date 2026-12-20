@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT/'src'))
 from maalimbus.update_install import plain_path,plain_tree,closed_app,self_test,private_hashes,PRIVATE,metadata
 from maalimbus.controller_lease import ControllerLease
 from maalimbus.mxu_distribution import validate_artifact
+from maalimbus import input_helpers
 
 # The MXU release this app is assembled from; a renamed copy must match. MXU
 # v2.5.1 was pinned first, but it never raised its window on this machine (the
@@ -67,6 +68,33 @@ def agent_binaries(explicit=None, *, prepared=PREPARED):
         if (candidate/'maatouch/universal/maatouch').is_file():
             return candidate
     return None
+
+
+def add_input_helpers(app, source):
+    """Put the touch helpers beside the framework; refuse to go on without them.
+
+    MaaFramework's ADB input units push a helper binary to the device, and the
+    application points `agent_path` at `maafw/MaaAgentBinary`. Shipping the DLLs
+    without that directory makes every unit except AdbShell fail to initialize, and
+    MaaFramework then falls back to `adb shell input tap` silently: the controller
+    reports the click as succeeded while the game ignores it, so the run stops on the
+    first page that does not move. Live 2026-10-12: the packaged app's own maafw.log
+    shows `AdbShellInput::click [x=125] [y=527]` + `Controller.Action.Succeeded` for a
+    DUNGEON_TEAM slot that never changed, while a source run of the same plan used
+    `MaatouchInput`.
+
+    Both assemblers call this one. Until 2026-12-20 only the local one did, and the
+    published v0.2.0 and v0.3.0 packages went out without the helpers (GitHub issue 1).
+    """
+    if source is None:
+        raise ValueError(
+            'Missing MaaAgentBinary (maatouch/minitouch): the packaged application would '
+            'fall back to `adb shell input tap`, which the game ignores. Pass '
+            '--agent-binaries or install the MaaFw wheel that ships them.')
+    shutil.copytree(source, Path(app)/'maafw'/'MaaAgentBinary')
+    state = input_helpers.report(app)
+    if not (state['packaged'] and state['maatouch'] and state['minitouch']):
+        raise ValueError('The package would not carry its touch helpers: '+input_helpers.line(state))
 
 
 def packaged_pretasks(interface):
@@ -195,22 +223,7 @@ def main():
         shutil.copyfile(mxu_source,staged/'sources/MXU-MaaLimbus-source.zip')
         shutil.copyfile(args.mxu_proof,staged/'sources/MXU-build-proof.json')
     shutil.copytree(args.maafw, staged/'maafw')
-    # MaaFramework's ADB input units push a helper binary to the device, and the
-    # application points `agent_path` at `maafw/MaaAgentBinary`. Shipping the DLLs
-    # without that directory makes every unit except AdbShell fail to initialize, and
-    # MaaFramework then falls back to `adb shell input tap` silently: the controller
-    # reports the click as succeeded while the game ignores it, so the run stops on the
-    # first page that does not move. Live 2026-10-12: the packaged app's own maafw.log
-    # shows `AdbShellInput::click [x=125] [y=527]` + `Controller.Action.Succeeded` for a
-    # DUNGEON_TEAM slot that never changed, while a source run of the same plan used
-    # `MaatouchInput`.
-    helpers = agent_binaries(args.agent_binaries)
-    if helpers is None:
-        raise ValueError(
-            'Missing MaaAgentBinary (maatouch/minitouch): the packaged application would '
-            'fall back to `adb shell input tap`, which the game ignores. Pass '
-            '--agent-binaries or install the MaaFw wheel that ships them.')
-    shutil.copytree(helpers, staged/'maafw'/'MaaAgentBinary')
+    add_input_helpers(staged, agent_binaries(args.agent_binaries))
     for name in ('assets', 'docs', 'THIRD_PARTY_NOTICES'):
         shutil.copytree(ROOT/name, staged/name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     for name in ('README.md', 'README_en.md', 'LICENSE'):

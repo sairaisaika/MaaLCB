@@ -105,6 +105,24 @@ def test_a_pass_out_of_time_leaves_no_stamp_and_a_stop_ends_it(tmp_path, monkeyp
     assert done['moved'] == 3 and done['left'] == 0
 
 
+def test_stop_is_answered_while_the_folders_are_still_being_chosen(tmp_path, monkeypatch):
+    """Live 2026-12-20: the choice took 151 s beside the emulator and no press of Stop was heard."""
+    import threading
+    root = project(tmp_path, monkeypatch)
+    task(root, 'pi-old', 20)
+    for i in range(1, 6):
+        task(root, 'pi-new-%d' % i, 0.01 * i)
+    release = threading.Event()
+    monkeypatch.setattr(lr, 'candidates', lambda *a, **k: release.wait(20) and [])
+    began = time.monotonic()
+    try:
+        result = lr.tidy(root, now=NOW, stop=lambda: True)
+    finally:
+        release.set()
+    assert result['interrupted'] and result['moved'] == 0 and time.monotonic() - began < 5
+    assert lr.due(root, now=time.time()), 'an interrupted pass goes on at the next task'
+
+
 def test_the_screenshot_switch_shortens_the_archive_and_keep_still_keeps(tmp_path):
     (tmp_path / 'config').mkdir()
     setting(tmp_path, evidence_capture_eager={'type': 'switch', 'value': True})
