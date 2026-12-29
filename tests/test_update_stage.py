@@ -15,7 +15,8 @@ from maalimbus.release.update_stage import select_assets, stage_release, StageEr
 
 def fixture(extra=None):
     files={name:b'public fixture' for name in ('MaaLimbus.exe','interface.json','LICENSE',
-        'build-info.json','agent/MaaLimbusAgent.exe','runner/MaaLimbusRunner.exe')}
+        'build-info.json','agent/MaaLimbusAgent.exe','runner/MaaLimbusRunner.exe',
+        'launcher/MaaLimbusLauncher.exe','maafw/MaaAgentBinary/maatouch/universal/maatouch')}
     if extra:files.update(extra)
     files['package-manifest.json']=json.dumps({name:hashlib.sha256(data).hexdigest()
         for name,data in files.items()}).encode()
@@ -41,7 +42,7 @@ def test_valid_staging_preserves_existing_install_and_does_not_execute(tmp_path)
     install=tmp_path/'install';install.mkdir();(install/'config.json').write_text('keep')
     release,payloads=fixture()
     result=stage_release(release,tmp_path/'updates',transport=offline(payloads))
-    assert result['status']=='staged' and result['files']==6
+    assert result['status']=='staged' and result['files']==8
     assert result['installed'] is False and result['executed'] is False
     assert (install/'config.json').read_text()=='keep'
     assert not list(Path(result['stage']).glob('*.part'))

@@ -58,8 +58,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_reserve",
-          "line": 1187,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1188,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -567,7 +567,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_released_poll_diagnostics",
           "line": 536,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -597,7 +597,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_source_references",
           "line": 133,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -621,13 +621,13 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "plan",
           "line": 970,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1181,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1182,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -1093,7 +1093,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "input_free_home_history",
           "line": 301,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/documents.py",
@@ -1175,7 +1175,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "storage_diagnostic",
           "line": 287,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "tools/restore_report_snapshot.py",
@@ -1466,13 +1466,13 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reference_inventory",
           "line": 43,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
           "line": 385,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "tools/frozen_image_bundle.py",
@@ -1490,7 +1490,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_older_selection_diagnostics",
           "line": 452,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
@@ -1507,14 +1507,14 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "prune_discarded_plan",
-          "line": 1145,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1146,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_discarded_capacity_plans",
           "line": 473,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -1538,7 +1538,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_delete_rows",
           "line": 1074,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/mirror/steps/watch.py",
@@ -1562,7 +1562,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_source_references",
           "line": 133,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -1597,8 +1597,8 @@
         {
           "path": "src/maalimbus/device/native_agent.py",
           "symbol": "native_temp",
-          "line": 11,
-          "sha256": "1588c04acaaf9fa50b635aee7e6e2c0c87e0975606a5fc904db10a8dcdc26401"
+          "line": 47,
+          "sha256": "8ec2925cea66ea26fb6fd99d4c67facb54e6b19f21589631f74edc3bc23720f1"
         },
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
@@ -2063,8 +2063,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1181,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1182,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         }
       ]
     },
@@ -2280,7 +2280,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
           "line": 385,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
@@ -2640,8 +2640,8 @@
         {
           "path": "src/maalimbus/mirror/frames.py",
           "symbol": "frame_for",
-          "line": 118,
-          "sha256": "bd577eb9b2187207a67bc50de4d4d53f8f3321fbaebc59ece6b671471ddbec54"
+          "line": 127,
+          "sha256": "3cedb912a5d06f8f3ef4aec86c1854705dfdb8e62c9d8a57f935be27b8c379c5"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -3109,7 +3109,7 @@
       "title": "完整更新峰值容量与中断恢复 / bounded update and crash recovery",
       "aliases": [
         "update capacity",
-        "replacement_pending",
+        "replacing",
         "rollback_failed",
         "更新容量",
         "更新断电",
@@ -3129,10 +3129,6 @@
           "symbol": "validate_install"
         },
         {
-          "path": "tools/verify_update_recovery.py",
-          "symbol": "verify"
-        },
-        {
           "path": "tools/launch_app.py",
           "symbol": "main"
         }
@@ -3149,13 +3145,13 @@
       "checks": [
         "python tools/run_tests.py -q tests/test_update_session.py tests/test_startup_update.py tests/test_launcher_prepare.py"
       ],
-      "boundary": "Installed launcher and actual frozen-helper recovery of three synthetic fixture files verified; latest source project cap3GB; installed components need rebuild and one stable external sibling session cap 1GB. Full production candidate/public download/GUI and desktop-shortcut interruption recovery remain unverified.",
+      "boundary": "Interruption at every move and while undoing, damaged backup and untouched player files are tested with real files. A real update from a public release on a desktop has not been seen.",
       "locations": [
         {
           "path": "src/maalimbus/release/update_session.py",
           "symbol": "UpdateSession",
-          "line": 31,
-          "sha256": "77dac38e8a6fcc36a039ec9e2e7e3309ab9dd04fae9f5681f9edd9c79eee1d2c"
+          "line": 58,
+          "sha256": "d9c25a4677c47661c48c1d01d2cf1903d71f7a2110b1ea48a42d63b7943e505b"
         },
         {
           "path": "src/maalimbus/release/archives.py",
@@ -3166,20 +3162,14 @@
         {
           "path": "src/maalimbus/release/update_install.py",
           "symbol": "validate_install",
-          "line": 107,
-          "sha256": "a8797d3c9c2eb5c6e5dcf5e7a5143fe9d83ba7c2133d7f811a27d12a0b42c7eb"
-        },
-        {
-          "path": "tools/verify_update_recovery.py",
-          "symbol": "verify",
-          "line": 25,
-          "sha256": "f5b658a92317954a431788301246006a3d351587669f69c9d0b7c06dc95dc1aa"
+          "line": 106,
+          "sha256": "ff9c4e4f4f7a004464a061e414cd834b1986ed9b880462df64acb4be1b0c1168"
         },
         {
           "path": "tools/launch_app.py",
           "symbol": "main",
-          "line": 35,
-          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
+          "line": 36,
+          "sha256": "9474070d372db76042a12077c8ffb2ec5b33b423e329b352da78bfca924b8790"
         }
       ]
     },
@@ -3241,14 +3231,14 @@
         {
           "path": "src/maalimbus/release/software_update.py",
           "symbol": "check_and_arm",
-          "line": 53,
-          "sha256": "7e232878ac960baec1a2e184946ebca24e4db6493acacbf1f1b4142924716409"
+          "line": 66,
+          "sha256": "da8b7835d39e713f75864dfb9c87962eef67b6a59bc7f79a75cb72f81fc96c36"
         },
         {
           "path": "src/maalimbus/release/startup_update.py",
           "symbol": "update_channel",
-          "line": 60,
-          "sha256": "4abe01f9cb0101e31f289632ef5d582560f3758acb0a03eef8fafac9273b42e0"
+          "line": 61,
+          "sha256": "6b7373486ce222a0231f635987452b25ff55c255fcb0b9bdefb3add38aaaeb65"
         },
         {
           "path": "src/maalimbus/release/releases.py",
@@ -3260,7 +3250,7 @@
           "path": "tools/launch_app.py",
           "symbol": "wait_until_closed",
           "line": 17,
-          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
+          "sha256": "9474070d372db76042a12077c8ffb2ec5b33b423e329b352da78bfca924b8790"
         }
       ]
     },
@@ -3471,7 +3461,7 @@
           "path": "src/maalimbus/release/launcher_cache.py",
           "symbol": "stage_launcher",
           "line": 23,
-          "sha256": "206fcbd8b7d3cf320c19e0710296b61940155b315365a06b44b6cbaadb7e228f"
+          "sha256": "28ad23f7671212518774815b4311136218c73df3a95a5e708255e937ff3c62e7"
         },
         {
           "path": "tools/refreeze_agent.py",
@@ -3482,8 +3472,8 @@
         {
           "path": "tools/launch_app.py",
           "symbol": "main",
-          "line": 35,
-          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
+          "line": 36,
+          "sha256": "9474070d372db76042a12077c8ffb2ec5b33b423e329b352da78bfca924b8790"
         }
       ]
     },
@@ -3791,31 +3781,31 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "plan",
           "line": 970,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "apply",
           "line": 1061,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1181,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1182,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_completed_battle_inputs",
           "line": 313,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_older_hud_diagnostics",
           "line": 346,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/hud_evidence.py",
@@ -3845,7 +3835,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_unfinished_retirements",
           "line": 848,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/viewport_evidence.py",
@@ -3857,7 +3847,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
           "line": 385,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
@@ -3961,20 +3951,20 @@
         {
           "path": "src/maalimbus/device/native_agent.py",
           "symbol": "native_temp",
-          "line": 11,
-          "sha256": "1588c04acaaf9fa50b635aee7e6e2c0c87e0975606a5fc904db10a8dcdc26401"
+          "line": 47,
+          "sha256": "8ec2925cea66ea26fb6fd99d4c67facb54e6b19f21589631f74edc3bc23720f1"
         },
         {
           "path": "src/maalimbus/device/native_agent.py",
           "symbol": "tcp_compatibility",
-          "line": 47,
-          "sha256": "1588c04acaaf9fa50b635aee7e6e2c0c87e0975606a5fc904db10a8dcdc26401"
+          "line": 66,
+          "sha256": "8ec2925cea66ea26fb6fd99d4c67facb54e6b19f21589631f74edc3bc23720f1"
         },
         {
           "path": "agent/main.py",
           "symbol": "main",
-          "line": 84,
-          "sha256": "82364c42be7580ff8cf1620b478653e62bb970f7fefda2f89b82f72416adaa4b"
+          "line": 88,
+          "sha256": "466be95cdd96268463dbb0be30c0c8a201b9acb2abf6b7846ba167f71a0ba4bd"
         },
         {
           "path": "src/maalimbus/common/controller_lease.py",
@@ -7555,20 +7545,20 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "settle",
-          "line": 1438,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1439,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "retire_capture",
           "line": 1031,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_delete_rows",
           "line": 1074,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "agent/recognition.py",
@@ -9023,7 +9013,7 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "archive_reference_keep",
           "line": 277,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -9250,19 +9240,19 @@
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "diagnostic_groups",
           "line": 884,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
           "line": 385,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_reserve",
-          "line": 1187,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1188,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/viewport_evidence.py",
@@ -9309,14 +9299,14 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "prune_discarded_plan",
-          "line": 1145,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1146,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_discarded_capacity_plans",
           "line": 473,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -9905,14 +9895,14 @@
         {
           "path": "src/maalimbus/release/asset_fetch.py",
           "symbol": "fetch",
-          "line": 66,
-          "sha256": "02a3295449b33f884916d7b5e44ad7db1b4114051e61ecb961cf42a3a8ed6b36"
+          "line": 70,
+          "sha256": "09b0992e4611d108d54173baa4d2e41526e1a66a58dc836e57381dde5a64a808"
         },
         {
           "path": "src/maalimbus/release/asset_fetch.py",
           "symbol": "address",
-          "line": 46,
-          "sha256": "02a3295449b33f884916d7b5e44ad7db1b4114051e61ecb961cf42a3a8ed6b36"
+          "line": 50,
+          "sha256": "09b0992e4611d108d54173baa4d2e41526e1a66a58dc836e57381dde5a64a808"
         },
         {
           "path": "src/maalimbus/release/own_capture.py",
@@ -10109,8 +10099,8 @@
         {
           "path": "agent/main.py",
           "needle": "if sys.argv[1:2] == ['--pretask']:",
-          "line": 97,
-          "sha256": "82364c42be7580ff8cf1620b478653e62bb970f7fefda2f89b82f72416adaa4b"
+          "line": 101,
+          "sha256": "466be95cdd96268463dbb0be30c0c8a201b9acb2abf6b7846ba167f71a0ba4bd"
         },
         {
           "path": "tools/make_local_app.py",
@@ -11200,26 +11190,26 @@
         {
           "path": "src/maalimbus/evidence/log_retention.py",
           "symbol": "tidy",
-          "line": 174,
-          "sha256": "55b929cadbfa1a82e9d259197fd6a89ab27df6b40620685f61abfc092048cadf"
+          "line": 175,
+          "sha256": "61cb8127cafe6ad0dd09dcf13820d465fdded077d33c792ea5494e1080110ed4"
         },
         {
           "path": "src/maalimbus/evidence/log_retention.py",
           "symbol": "candidates",
           "line": 78,
-          "sha256": "55b929cadbfa1a82e9d259197fd6a89ab27df6b40620685f61abfc092048cadf"
+          "sha256": "61cb8127cafe6ad0dd09dcf13820d465fdded077d33c792ea5494e1080110ed4"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "storage_switch",
-          "line": 1312,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1313,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "archive_policy",
-          "line": 1344,
-          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
+          "line": 1345,
+          "sha256": "0064ee3d95633b00681108cd22dfb12d49bcbba73482aaf22b7c24458b1d0846"
         },
         {
           "path": "agent/recognition.py",

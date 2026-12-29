@@ -6,7 +6,7 @@ import shutil
 import tempfile
 
 from .update_install import plain_path,plain_tree
-from ..common.workspace import require_space
+from ..common.workspace import require_disk_space
 
 
 def _snapshot(folder):
@@ -24,7 +24,7 @@ def stage_launcher(source,app):
     """Preserve active/versioned helpers; reserve peak before one atomic copy.
 
     Different versions have separate identities so updating cannot overwrite a
-    running helper. The global workspace cap still includes every old version.
+    running helper.
     Existing damaged caches refuse instead of being silently replaced in use.
     """
     source=plain_path(source);app=plain_path(app)
@@ -34,9 +34,8 @@ def stage_launcher(source,app):
     if cached.exists():
         if _snapshot(cached)!=snapshot:raise ValueError('Cached launcher bytes changed')
         return cached
-    root=app.parent.parent if app.parent.name=='dist' else app.parent
     needed=sum((source/name).stat().st_size for name in snapshot)
-    require_space(root,needed+4096)
+    require_disk_space(app.parent,needed+4096)
     with tempfile.TemporaryDirectory(prefix='.maalimbus-launcher-stage-',dir=app.parent) as staging:
         staged=Path(staging)/'bundle'
         shutil.copytree(source,staged)

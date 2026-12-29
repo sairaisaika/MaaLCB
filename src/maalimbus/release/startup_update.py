@@ -1,5 +1,6 @@
 """Software startup update check; no game controller or game input."""
 import json
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -88,7 +89,7 @@ def startup_update(app, work, *, client_factory=ReleaseClient, stage=stage_relea
     app, work = Path(app), Path(work)
     original_metadata=metadata(app)
     current = original_metadata['version']
-    result = dict(status='disabled', installed=False, game_input_sent=False,
+    result = dict(status='disabled', installed=False, game_input_sent=False, at=time.time(),
                   version_before=current, version_after=current)
     if update_enabled(app):
         channel = update_channel(app) if channel is None else channel
@@ -96,12 +97,11 @@ def startup_update(app, work, *, client_factory=ReleaseClient, stage=stage_relea
         check = _client(client_factory, app, channel).check()
         result.update(status=check['status'], requested=check['requested'], retry_at=check['retry_at'])
         release = check.get('release')
-        tag = release.get('tag_name', '') if isinstance(release, dict) else ''
+        result['available_version'] = tag = release.get('tag_name', '') if isinstance(release, dict) else ''
         if check['status'] in ('available', 'cached') and versions.newer(tag, current):
             try:
                 extra = {} if channel == 'stable' else dict(channel=channel)
-                staged = stage(release, work/'stages', timeout=60,
-                               cache=cache_path(app, channel), **extra)
+                staged = stage(release, work/'stages', cache=cache_path(app, channel), **extra)
                 if not isinstance(staged,dict):raise StageError('Invalid update stage result')
                 if staged.get('status')=='staged' and not isinstance(staged.get('stage'),str):
                     raise StageError('Validated update stage path missing')
@@ -122,12 +122,12 @@ def startup_update(app, work, *, client_factory=ReleaseClient, stage=stage_relea
                         proof = install(Path(staged['stage']), app)
                         result.update(status=proof['status'], installed=proof['installed'],
                                       install_proof=proof)
-                        if (proof['status']=='aborted_before_replace' and
+                        if (proof['status']=='failed' and
                                 proof.get('local_app_preserved') is True and
                                 proof.get('replacement_started') is False and
                                 metadata(app)==original_metadata):
                             result.update(status='update_unavailable',local_app_preserved=True,
-                                          reason='update_capacity_or_preparation_failed')
+                                          reason='preparation_failed')
                         elif proof['status'] not in ('installed', 'rolled_back'):
                             raise StageError('Update requires inspection before launch')
                         result['version_after'] = metadata(app)['version']

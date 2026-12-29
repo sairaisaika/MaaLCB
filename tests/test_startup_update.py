@@ -124,7 +124,7 @@ def test_install_exception_still_blocks_unproven_application(tmp_path):
 def test_capacity_preparation_fallback_requires_exact_local_preservation(tmp_path,preserved):
     app=app_fixture(tmp_path)
     def install(*a):
-        return dict(status='aborted_before_replace',installed=False,
+        return dict(status='failed',installed=False,
                     local_app_preserved=preserved,replacement_started=False)
     kwargs=dict(client_factory=client(),stage=lambda *a,**kw:dict(status='staged',stage='fixture'),
                 install=install)

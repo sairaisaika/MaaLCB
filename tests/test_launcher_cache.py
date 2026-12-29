@@ -41,9 +41,9 @@ def test_bad_cached_bytes_are_not_overwritten(tmp_path):
 def test_no_room_fails_before_copy(tmp_path,monkeypatch):
     source,app=setup(tmp_path)
     def reject(root,needed):
-        assert root==tmp_path and needed==len(b'executable')+len(b'runtime')+4096
+        assert root==app.parent and needed==len(b'executable')+len(b'runtime')+4096
         raise ValueError('Workspace budget exceeded')
-    monkeypatch.setattr(launcher_cache,'require_space',reject)
+    monkeypatch.setattr(launcher_cache,'require_disk_space',reject)
     with pytest.raises(ValueError,match='budget exceeded'):launcher_cache.stage_launcher(source,app)
     assert not list(app.parent.glob('.maalimbus-launcher-*'))
 

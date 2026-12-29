@@ -3,7 +3,9 @@ import json
 import sys
 from pathlib import Path
 
-from maalimbus.mirror import runner
+import pytest
+
+from maalimbus.mirror import frames, runner
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
 from recognition import Journal  # noqa: E402
@@ -107,3 +109,32 @@ def test_a_row_from_somewhere_else_is_not_missed_between_two_of_the_journal(tmp_
     journal.record('map_observed', frame='frame-0003')
     assert [row['frame'] for row in runner.events(tmp_path, 'map_observed')] == [
         'frame-0001', 'frame-0002', 'frame-0003']
+
+
+def test_a_row_of_another_thread_behind_this_one_is_not_lost(tmp_path):
+    path = tmp_path / 'events.jsonl'
+    path.write_bytes(b'')
+    tail = frames._JournalTail(path)
+    assert tail.read('seen') == []
+    rows = [json.dumps(dict(event='seen', n=n)) for n in (1, 2)]
+    size = len(rows[0]) + 1
+    path.write_bytes(('\n'.join(rows) + '\n').encode())
+    tail.appended(size, 2 * size, rows[1])       # handed over first: refused, it is not next
+    tail.appended(0, size, rows[0])
+    assert [row['n'] for row in tail.read('seen')] == [1, 2]
+
+
+def test_a_broken_line_is_reported_every_time(tmp_path):
+    path = tmp_path / 'events.jsonl'
+    path.write_text('{"event": "seen", broken\n{"event": "seen", "n": 2}\n', encoding='utf-8')
+    tail = frames._JournalTail(path)
+    for _ in range(2):
+        with pytest.raises(ValueError):
+            tail.read('seen')
+
+
+def test_the_newest_picture_is_the_highest_number_after_9999(tmp_path):
+    for number in (9998, 9999, 10000, 10001):
+        (tmp_path / f'frame-{number}.json').write_text(json.dumps(dict(image_sha256=str(number), size=[number, 1])))
+    assert frames.frame_file(tmp_path).name == 'frame-10001.json' and frames.frame_sha(tmp_path) == '10001'
+    assert frames.frame_details(tmp_path)['size'] == [10001, 1]

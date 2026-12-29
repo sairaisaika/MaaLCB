@@ -719,163 +719,63 @@ flowchart LR
 | 启动器 | `tools/launch_app.py`：`:37` 自我复制到 `.maalimbus-launcher-<hex>`；`:60-61` `work = app.parent/'.maalimbus-startup'` + `ControllerLease(work/'launcher.lock')`；`:67` `startup_update(app, work, install=installer)`；`:72` `Popen(app/'MaaLimbus.exe')` |
 | 更新判定 | `src/maalimbus/release/startup_update.py`：`:28` `check_project_update()` 写 `config/user-update-check-result.json`；`:32-44` `update_enabled()` 读 `config/mxu-MaaLimbus.json` 的 `globalOptionValues.software_auto_update`（默认 `True`）；`:47-82` `startup_update()`，`:60` 版本正则 `v?\d+\.\d+\.\d+`，`:81` 写 `build/startup-update-result.json` |
 | 远端查询 | `src/maalimbus/release/releases.py`：GitHub `releases/latest`，2 MiB 上限，ETag `If-None-Match`，`User-Agent: MaaLimbus/0.1.0` |
-| 暂存 | `src/maalimbus/release/update_stage.py`（204 行） |
-| 安装 | `src/maalimbus/release/update_install.py`（176 行） |
+| 暂存 | `src/maalimbus/release/update_stage.py` |
+| 安装 | `src/maalimbus/release/update_install.py` |
 | 路径解析 | `src/maalimbus/common/runtime_paths.py`：`:8-16` `application_root()`（冻结态取 `exe.parents[1]`）；`:23-40` `data_directory()` 读 `config/user-data-root.json`（拒绝符号链接/junction/链式）；`:43-51` `ledger_path()` |
 | 控制权与启动器锁 | `src/maalimbus/common/controller_lease.py`：Windows 游戏控制权现为 session named mutex；旧 controller.lock 路径只作诊断标识；其他具名文件锁仍使用 msvcrt |
-| 命令行入口 | `tools/check_update.py`（`:18` `--check`；`:26` `--stage` → `stage_release(...)` 到 `build/updates`）、`tools/install_update.py`（`:17` `install_staged(args.stage, args.install, ROOT/'build/controller.lock')`） |
+| 命令行入口 | `tools/check_update.py`（`:18` `--check`；`:26` `--stage` → `stage_release(...)` 到 `build/updates`） |
 
 ### 6.4.2 状态流转
 
-```mermaid
-flowchart TD
-  S0["MXU 软件更新面板<br/>SoftwareUpdatePanel.tsx"] -->|invoke limbus_project_update_check| S1
-  S1["limbus_update.rs<br/>launcher --app app --check-only"] --> S2
-  S2["check_project_update()<br/>ReleaseClient.check()"] --> S3{"GitHub /releases/latest<br/>tag 匹配 v?d+.d+.d+"}
-  S3 -- 不匹配 --> F1["仅写 unsupported_release_tag 检查结果；不安装"]
-  S3 -- 匹配 --> MANUAL["仅写 current / update_available；不下载、不安装"]
-  AUTO["独立的软件启动入口"] --> S4{"startup_update()<br/>software_auto_update 启用？"}
-  S4 -- 否 --> S12
-  S4 -- 是 --> NEW{"合法且较新版本？"}
-  NEW -- 否 --> S12
-  NEW -- 是 --> S5["stage_release(work/stages)<br/>新会话目录"]
-  S5 --> S6{"校验<br/>SHA256SUMS · manifest · 目录白名单<br/>· 700MB / 64KiB 限额 · HTTPS 重定向白名单"}
-  S6 -- 安装前失败 --> F2["update_unavailable / download_deferred<br/>旧应用未改，不调用安装器"]
-  S6 -- 通过 --> S7["status = staged<br/>stage-result.json installed = false"]
-  S7 --> S8["install_staged()<br/>journal = .maalimbus-update-32hex/"]
-  S8 --> S9["status = preparing → swap_pending"]
-  S9 --> S10["install.rename(backup)<br/>candidate.rename(install)"]
-  S10 --> S11{"装后校验<br/>manifest · PI version · agent --self-test<br/>· 私有文件哈希"}
-  S11 -- 通过 --> OK["status = installed<br/>build/startup-update-result.json"]
-  S11 -- 失败 --> RB["status = rolled_back<br/>backup.rename(install)"]
-  RB -.-> FAIL["status = rollback_failed<br/>需人工恢复"]
-  OK --> S12["Popen app/MaaLimbus.exe"]
-  RB --> S12
-  F2 --> S12
-```
+流程图见 [6.4.5](#feature-6-4-5)。
 
-`update_stage.py` 的校验规则（`select_assets`，`:27-41`）：
+规则：
 
-- 只接受**已发布的稳定版本**，tag 必须匹配 `v?\d+\.\d+\.\d+`（`:27`）
-- app 压缩包必须**恰好一个**：`MaaLCB-win-x64-<tag>.zip`（`:32-35`）
-- 校验文件必须**恰好一个**：`SHA256SUMS` 或 `<zip>.sha256`（`:37-40`）
-- 限额：压缩包 ≤ 700,000,000 B、校验文件 ≤ 65,536 B（`:41`）
-- HTTPS 重定向白名单：`github.com`、`release-assets.githubusercontent.com`、`objects.githubusercontent.com`（`:58-60`）
-
-`verify_package`（`:125-134`）要求 manifest 至少含这六个键：`MaaLimbus.exe`、`interface.json`、`LICENSE`、`build-info.json`、`agent/MaaLimbusAgent.exe`、`runner/MaaLimbusRunner.exe`；并且**拒绝**首段路径为 `config` / `evidence` / `build` / `logs` 的条目（`:134`）——即包不许夹带私有运行数据。
-
-`update_install.py` 的关键约束：
-
-- `PRIVATE = ('config', 'evidence', 'logs', 'build')`（`:14`）——这四个目录在换包时按私有数据处理，不参与替换
-- `metadata()`（`:32-42`）校验 `interface.json` 的 `name == MaaLimbus`、`interface_version == 2`、版本号正则、GitHub URL
-- `closed_app()`（`:49-73`）用 PowerShell `Get-CimInstance Win32_Process` 检查 `maalimbus.exe` / `maalimbusagent.exe` / `maalimbusrunner.exe` 是否仍在运行，并排除 `external_launcher_pid`（`:64`）
-- `self_test()`（`:76-85`）跑 `agent --self-test`
-- `install_staged()`（`:94-176`）：journal = `install.parent/('.maalimbus-update-'+uuid4hex)`（`:124`），`candidate/` 与 `backup/`（`:126`）；拒绝降级（`:115-116`）；存在未了结的历史 journal 时拒绝启动（`:117-122`）
-- 状态机：`preparing` / `swap_pending` / `installed` / `failed` / `rolled_back` / `rollback_failed`
+- 只移动旧包清单和新包清单里的文件；其余（设置、运行记录、识别图、玩家自己的文件）原地不动。
+- `MaaLimbus.exe` 最先移走、最后放回，所以装到一半的目录不会被误开。
+- 空间按硬盘实际剩余算，下载前先看够不够；没有总容量上限，运行记录多大都不影响更新。
+- 同一版本取不到时一小时内不再取，装不上时一天内不再装。
+- 发布包必须包含 `MaaLimbus.exe`、`interface.json`、`LICENSE`、`build-info.json`、Agent、Runner、启动器和触控助手，
+  缺一个就不接受；`config`、`evidence`、`logs`、`build` 不许出现在包里。
 
 ### 6.4.3 实测证据
 
-仓库内保留了两份**离线验证产物**，它们是本章「更新链路可用」这一断言的全部依据：
-
-**暂存验证**（`build/update-stage-verification.json`，由 `tools/verify_update_stage.py` 产出，1005 B）：
-
-- `scope: "retained development ZIP and derived stable release metadata; offline transport"`、`network_requested: false` —— 这是一次**离线重放**，全程没有访问网络。
-- 结果块：`status: staged`、`version: v0.1.2`、`installed: false`、`executed: false`、`created_at: 2026-10-10T03:34:38.127635+00:00`
-- 暂存目录：`build/update-replay/update-519b040d520d422e9497633b834d878b/`
-- 包指纹：`files: 827`、`sha256: 9b968cb94eaf119a5903571f99dfd49ad7c17679a66aa72f621a3a597aaf1c11`
-- 来源包提交：`source_package_commit: c12960bfb6e52d0b22903e905a8541949396cea7`
-- 该次**未覆盖**的三项：`pending: ["installed process exit", "backup and rollback installation", "installed version/configuration verification"]`
-- `public_release_verified: false`、`verified_clear: false`
-
-**安装验证**（`build/update-install-verification.json`，由 `tools/verify_update_install.py` 产出，1646 B）：
-
-- `scope: "isolated retained development package; real filesystem swap and Agent self-test"`、`network_requested: false`
-- 基线：`baseline_application: <源码目录>\dist\MaaLimbus`，`version_before: v0.1.1` → `version_after: v0.1.2`
-- 正常路径：`install.status: installed`、`rolled_back: false`、`verification.agent_self_test: true`、`private_files: 1`；备份落在 `build/update-install-verification-87058ed37d204bb1b10e4091972201c9/.maalimbus-update-099b3a0b49584997b4ce0c0d13b583ae/backup`
-- 故障注入路径：把故障注入到「安装后校验」，得到 `rollback.status: rolled_back`、`rolled_back: true`、`reason: installation_or_verification_failed` —— 回滚路径不是纸面设计，而是被实际执行过一次
-- 两份产物共同声明：`desktop_install_changed: false`、`public_release_verified: false`、`game_input_sent: false`、`ui_verified: false`；安装侧 `pending: ["MXU UI restart/version verification"]`
-
-**历史运行快照（2026-10-13）**：`dist/MaaLimbus/config/user-update-check-result.json` 与 `dist/MaaLimbus/build/startup-update-result.json` 当时都是
-`status = unsupported_release_tag`、`current_version = v0.1.2`、`available_version = maalimbus`、`newer_available = false`、`requested = false`、`installed = false`。
-
-该次原因：`update_stage.py:27` 要求 tag 匹配 `v?\d+\.\d+\.\d+`，而历史 release 的 `tag_name` 是字面量 `maalimbus`，因此该次检查拒绝安装。不要把这段历史快照当作当前 GitHub 状态。
-
-该历史缓存快照记录过 `etag`、`failures: 0`、`retry_at`、GitHub release id `404282926`、`tag_name: "maalimbus"`、`published_at: 2026-10-06T03:30:13Z`、`assets: []`。当前缓存已更新，不能把这些旧值当作现在的文件内容。
-
-一个部署陷阱：`dist/MaaLimbus/config/user-data-root.json` 是
-`{"version": 1, "directory": "D:\\fgoa\\MaaLimbus\\config"}` —— 这个便携包的私有状态被**绑定到了源码树的 `config/`**，而不是包内的 `dist/MaaLimbus/config/`。所以包内那份 `config/` 与仓库根那份会分叉；`dist/MaaLimbus/config/` 下有 14 个 `user-*.json` 事务文件，其中包含 `user-launch.json`（实测内容：`{"graces":"2,4,5,7","grace_budget":100,"gift_keyword":"charge","gift_search":"refuse","update":true,"update_stage":true}`）。
+`tests/test_update_session.py` 用真实文件验证：在每一次移动处中断，下一次启动都恢复到逐字节相同的旧版本；
+撤销途中再中断也能恢复；备份损坏时不改任何文件；玩家文件在安装后逐字节不变。
 
 ### 6.4.4 诚实边界
 
-以下事实必须写清楚，否则读者会高估更新链路的成熟度：
-
-1. **没有一次针对真实 Release 的安装被验证过**（`public_release_verified: false`）。
-2. **没有一次真实桌面 UI 的更新流程被验证过**（`ui_verified: false`，`desktop_install_changed: false`，`pending: ["MXU UI restart/version verification"]`）。
-3. 历史 `maalimbus` tag 不符合版本正则；2026-11-16 的 `v0.2.0` 合法但没有上传 Windows ZIP/校验资产，仍不能据此证明公开安装完成。
-4. `docs/loop/deployment.md`（75 行）**不是**部署文档。它讲的是游戏内「出战顺序」Prepare deployment 任务；真正的打包文档是 `docs/setup/windows-package.md`（83 行）。命名容易误导，跨页引用时请以文件名而非直觉为准。
-5. `build-info.json` 的 `application_root` 是装配时刻的 staging 路径，包被替换后会陈旧。
-
+- 从公开 Release 下载并在桌面上完成一次真实更新，尚未见过。
+- v0.3.0 及更早版本的更新器找不到新名字的包，需要手动换一次。
+- 哈希证明内容一致，不证明发布者是谁。
 
 <a id="feature-6-4-5"></a>
 
 ### 6.4.5 更新事务与失败回滚
 
-**2026-11-16 现场更新**：实际新启动器查询到当时公开的 v0.2.0（属于更早的开发仓库，不在本仓库），没有上传的安装资产；首次 requested=True，立即复查 requested=False，两次均未下载安装。安装目录声明 v0.2.0，源码 interface 仍声明 v0.1.2；经过正常打包路径转换后，两份 PI 只有 version 字段不同。发布前须统一版本事实源。安装前 stage 验证失败现在返回 update_unavailable 并保留旧软件；安装尝试后的不明确失败仍 blocked。78 项更新/安装窄测试通过、1 跳过。实际新 frozen launcher 在隔离旧版本 metadata 与留存真实 Release metadata 上，经正常 startup 更新入口核实回退：install_attempted=False、无网络请求、未开 GUI、实际私有状态不变，见 `build/resume-20261116-frozen-startup-fallback-verification.json`。这不是公开新包安装或 GUI 重启证明。
-
-较新离线 candidate 的 stage/install、配置保留、缓存与回滚已有隔离实证；不能替代公开 GitHub 下载或实际 GUI 重启版本证明。unsupported_release_tag 不会继续安装。历史“GUI 活跃、不替换 dist”只描述当时的文档会话；2026-11-16 已在 GUI 退出后独立替换 Agent 和 launcher，未公开发布。
-
-**容量实现（新 launcher 已安装；完整生产更新另验）**：正常外置 launcher 已接 `UpdateSession.stage/install/recover`。项目按用户最新要求严格限 3,000,000,000 bytes；按安装目标固定一个项目外的临时会话，自身限 1,000,000,000 bytes。默认位置是项目的同级目录，不依赖 OS TEMP：实际 frozen 验证发现 TEMP 不可写时会回退到 helper 工作目录，既使备份定位不一致，也污染不可变缓存；现已消除这个依赖。下载按发布大小预留，ZIP 全部路径/类型/大小校验通过后、写第一个展开文件前预留总展开大小；包校验成功即删除下载归档。安装前预留项目净增长（含私有目录副本）以及临时目录中候选+完整旧版备份的峰值。逐文件 SHA256 核备份、fsync `replacement_pending` 后，才移除关闭的旧应用并复制新版。这是可恢复复制，**不是跨卷原子 rename**。安装后核公开文件、Agent 自检和四类私有目录哈希；失败恢复旧版。容量或准备失败只有证明本地全部旧文件未变才能继续打开旧软件。
-
-正常成功后删除本会话 stage，保留一个 rollback；下一次新更新在确认上次已终结后清掉旧 rollback，不累积版本历史。中断后的**外置 helper 再入**先恢复，再读可能缺失的 app metadata；备份损坏则保留当前文件和备份并报告 `rollback_failed`。若应用内的启动器文件也因中断而缺失，需要从保留的外置 helper 恢复；尚未证明桌面快捷方式能自动处理这种断电情况。旧同卷 `install_staged` 工具仍用于独立验证，现也会在项目内 candidate 复制前检查峰值容量。102 项更新/启动/容量测试通过、1 项 Windows symlink 权限跳过，包含压缩膨胀、私有状态写坏、备份/替换中断、损坏备份与恢复再失败。实际安装后的 frozen helper 另恢复了模拟中断应用的全部 3 份文件，再以缓存继续启动检查（`build/resume-20261116-frozen-update-recovery-verification.json`）；helper 连续复用、真实私有配置不变，项目约 1.88 GB（`build/resume-20261116-stable-launcher-frozen-verification.json`）。这些是模拟包/隔离文件证据，不是完整生产 candidate、公开下载或 GUI 重启验收。
-
 ```mermaid
-stateDiagram-v2
-  [*] --> staging: 单会话有界下载与展开
-  staging --> preparing: 新包已核且两处容量足够
-  staging --> staging_failed: 下载或校验失败
-  preparing --> backup_verified: 完整旧版逐文件 hash 一致
-  preparing --> aborted_before_replace: 未动旧版
-  backup_verified --> replacement_pending: durable intent
-  replacement_pending --> installed: 复制、自检、私有 hash 通过
-  replacement_pending --> rolled_back: 失败或外置 helper 再入
-  replacement_pending --> rollback_failed: 备份或恢复未证实
-  rollback_failed --> rolled_back: 同一已核备份恢复
-  installed --> staging: 下次更新先退役旧备份
-  rolled_back --> staging: 下次更新先退役旧备份
+flowchart TD
+  A["任务清单开始<br/>software_update.once_per_list"] --> B{"有新版本且开着自动更新？"}
+  B -->|否| Z["保持现在的版本"]
+  B -->|是| W["等 MaaLCB 完全关闭<br/>launch_app --after-exit"]
+  W --> S["下载并校验<br/>UpdateSession.stage"]
+  S -->|失败| Z
+  S --> R["status = replacing<br/>先写下要移动的文件和哈希"]
+  R --> X["旧文件移到备份，新文件移进来"]
+  X --> V{"版本、哈希、自检"}
+  V -->|通过| I["status = installed"]
+  V -->|不通过| U["旧文件放回<br/>status = rolled_back"]
+  X -.->|断电| C["双击修复文件<br/>UpdateSession.recover"]
+  C --> U
+  U -.->|对不上| F["status = rollback_failed<br/>什么都不改，留着备份"]
 ```
 
-```mermaid
-sequenceDiagram
-  participant C as Startup or manual check / 启动或手动检查
-  participant H as GitHub/cache
-  participant S as Stage verifier / 暂存校验
-  participant I as Installer / 安装器
-  participant A as Application files / 应用文件
-  C->>H: ETag or deadline-bound request / ETag 或限时请求
-  H-->>C: Metadata, cached result or rate-limit / 元数据缓存或限流
-  alt Manual check only / 仅手动检查
-    C-->>C: Persist check result, no download/install / 只写检查结果
-  else Startup with newer version and auto-update / 启动且启用自动更新并有新版
-    C->>S: Download bounded asset, verify archive / 有界下载并核归档
-    alt Stage fails before install / 安装前暂存失败
-      S-->>C: Missing asset or validation failure / 资产缺失或校验失败
-      C-->>C: Keep unchanged local app usable / 保留未改的旧软件
-    else Verified candidate / 候选已核
-      S-->>C: Candidate is not installed proof / 候选不等于已安装
-      C->>I: Only after application/controller exit / 应用与控制器退出后
-      I->>A: Backup and preserve private configuration / 备份并保留私有配置
-      I->>A: Persist intent, copy replacement and self-test / 写意图、复制替换并自检
-      alt Post-swap verification fails / 替换后失败
-        I->>A: Restore backup or block ambiguity / 恢复备份或阻止不明确状态
-      else Verification passes / 核验通过
-        I-->>C: Installed result / 安装结果
-      end
-    end
-  end
-  Note over C,A: Public delivery and actual GUI restart need separate evidence / 公开分发与真实 GUI 重启另验
-```
+事务记录是安装目录旁 `MaaLimbus-update-<编号>/transaction.json`，状态为
+`staging`、`replacing`、`installed`、`rolled_back`、`failed`、`rollback_failed`。移动之前先写入 `before`
+（旧文件与哈希）和 `added`（原来没有的新文件）。撤销时先证明每个旧文件都在（备份里或原处）且哈希相同，
+全部成立才动手；所以它可以重复执行。成功后备份保留到下一次更新。
 
-源码落点：`src/maalimbus/release/update_session.py` 的 `UpdateSession`；`src/maalimbus/release/startup_update.py`；`src/maalimbus/release/update_stage.py`；`src/maalimbus/release/update_install.py` 的共享 `validate_install`；`tools/launch_app.py`。
+使用说明见 [软件更新](../../setup/updater.md)。
 
 ### 6.4.6 Bounded public reference source cache
 

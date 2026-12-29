@@ -9,12 +9,27 @@ from maalimbus.device.native_agent import native_temp,tcp_compatibility
 
 
 @pytest.fixture
-def short_root():
-    # pytest's descriptive nested path exceeds Windows AF_UNIX sun_path, and so does
-    # the system temp directory under a long account name; see scratch_roots.
-    from scratch_roots import short_root as root
-    with root('ma-') as path:
-        yield path
+def short_root(tmp_path):
+    return tmp_path
+
+
+@pytest.mark.parametrize('folder', ['边狱公司自动化/MaaLCB-win-x64-v0.4.0', 'a'*60+'/'+'b'*60])
+def test_an_ordinary_long_or_chinese_folder_starts(tmp_path, folder):
+    app=tmp_path/folder;app.mkdir(parents=True)
+    with native_temp(app) as scratch:
+        assert scratch.is_relative_to(app) and len(str(scratch).encode('utf-8'))>80
+
+
+def test_a_folder_that_cannot_be_written_uses_the_users_own(tmp_path,monkeypatch):
+    monkeypatch.setenv('LOCALAPPDATA',str(tmp_path/'local'))
+    app=tmp_path/'app';app.mkdir();(app/'build').write_bytes(b'a file where the folder should be')
+    with native_temp(app) as scratch:
+        assert scratch.is_relative_to(tmp_path/'local/MaaLimbus/t')
+    (tmp_path/'local/MaaLimbus').rename(tmp_path/'local/away');(tmp_path/'local/MaaLimbus').write_bytes(b'')
+    before=os.environ.get('TEMP')
+    with pytest.raises(OSError):
+        with native_temp(app):pass
+    assert os.environ.get('TEMP')==before
 
 
 def test_private_temp_is_writable_unique_and_restores_environment(short_root,monkeypatch):

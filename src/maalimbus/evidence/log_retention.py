@@ -142,7 +142,8 @@ def _move_folder(folder, root):
             return files, size
         except OSError:
             files = size = 0            # a file is open somewhere: move what can be moved
-    for path in sorted(p for p in folder.rglob('*') if p.is_file()):
+    # The journal last: without it an interrupted folder would never be chosen again.
+    for path in sorted((p for p in folder.rglob('*') if p.is_file()), key=lambda p: (p.name == 'events.jsonl', p)):
         place = target / path.relative_to(folder)
         place.parent.mkdir(parents=True, exist_ok=True)
         amount = path.stat().st_size
@@ -190,7 +191,11 @@ def tidy(application_root, current=None, *, now=None, stop=None, seconds=SECONDS
         if (stop is not None and stop()) or time.monotonic() - started > seconds:
             summary['left'] = len(chosen) - index
             break
-        files, size = _move_folder(folder, root)
+        try:
+            files, size = _move_folder(folder, root)
+        except OSError:
+            summary['held'] = summary.get('held', 0) + 1    # a file is open; the next pass goes on
+            continue
         archive.mkdir(parents=True, exist_ok=True)
         with (archive / 'log-moves.jsonl').open('a', encoding='utf-8') as handle:
             handle.write(json.dumps(dict(utc=time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
@@ -199,6 +204,7 @@ def tidy(application_root, current=None, *, now=None, stop=None, seconds=SECONDS
         summary['moved'] += 1
         summary['files'] += files
         summary['moved_bytes'] += size
+    summary['left'] += summary.get('held', 0)
     if not summary['left']:
         stamp = _stamp(application_root)
         try:

@@ -120,3 +120,14 @@ def test_without_a_pressed_stop_nothing_changes(tmp_path, monkeypatch, capsys):
         path = recognition.write_loop_result(folder, dict(passed=False, reason='window_no_progress', clicks_sent=1))
     assert 'stopped_on_request' not in json.loads(Path(path).read_text(encoding='utf-8'))
     assert '没有完成：' in capsys.readouterr().out
+
+
+def test_a_stop_after_the_plan_deletes_no_archived_run(tmp_path, monkeypatch):
+    from maalimbus.evidence import capture_retention
+    answers = iter([False])
+    root = tmp_path / 'project'
+    run = root / 'evidence/runtime/pi-1'
+    run.mkdir(parents=True)
+    monkeypatch.setattr(capture_retention, 'trim_archive', lambda *a, **k: pytest.fail('deleted after Stop'))
+    summary = capture_retention.settle(root, run, stop=lambda: next(answers, True))
+    assert summary['interrupted']

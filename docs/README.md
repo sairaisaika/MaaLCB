@@ -17,8 +17,7 @@
 |  | [Shop learning and current live evidence](shop/shop-value-learning.md) |
 | 安装、更新、打包 / install, update, package | [本地游戏素材 / Local game assets](setup/local-assets.md) |
 |  | [Windows 开发包](setup/windows-package.md) |
-|  | [Software startup updater](setup/startup-updater.md) |
-|  | [GitHub 更新暂存](setup/update-staging.md) |
+|  | [软件更新](setup/updater.md) |
 |  | [原生客户端与窗口控制](setup/native-control.md) |
 |  | [README 与许可参考对照](setup/readme-license-reference.md) |
 | 任务与定时 / tasks and schedule | [Tasks and saved builds](settings/task-settings.md) |

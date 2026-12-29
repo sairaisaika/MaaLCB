@@ -94,7 +94,7 @@ The table links to related topics by subject; consult each linked document for d
 | 商店设置 / Shop settings | [`docs/shop/shop-settings.md`](../shop/shop-settings.md) — 决定一次商店访问如何被限界、携带上限与解析器的三项镜牢设置。 |
 | 商店的死位复活 / The shop's revive of a dead key slot | [`docs/shop/shop-revive.md`](../shop/shop-revive.md) — `Heal Sinner` 三步弹窗（三选项 → 选中罪人 → 复活通告）各自的文字证明、弹窗右下角那颗换词按钮、以及「按币值差记账」的收据契约。 |
 | 打包与分发 / Packaging and distribution | [`docs/setup/windows-package.md`](../setup/windows-package.md) — Windows 开发包的实际构成与它的未验收边界。 |
-| 更新链 / Update chain | [`docs/setup/update-staging.md`](../setup/update-staging.md) — `tools/check_update.py --stage` 的下载与暂存语义；[`docs/setup/startup-updater.md`](../setup/startup-updater.md) — 桌面快捷方式启动器的自更新流程。 |
+| 更新链 / Update chain | [`docs/setup/updater.md`](../setup/updater.md) — 更新换哪些文件、每种失败的结果、断电怎么修。 |
 | 框架一致性 / Framework conformance | [`docs/specs/maaframework-conformance.md`](../specs/maaframework-conformance.md) — 与 MaaFramework 上游协议的逐项对照**及其缺口段**，是「哪些协议特性本项目根本没断言」的集中来源。 |
 | 黑盒学习 / Black-box learning | [`docs/learning/learning.md`](../learning/learning.md) — 图像哈希、按真实运行分组的训练数据准备与当前样本不足的诚实结论。 |
 | 许可与上游对照 / License and upstream cross-check | [`docs/setup/readme-license-reference.md`](../setup/readme-license-reference.md) — 针对指定上游提交核对 README、LICENSE、构建指南与标准接口设计。 |

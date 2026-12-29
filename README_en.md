@@ -53,7 +53,7 @@ Something wrong? [Issues](https://github.com/sairaisaika/MaaLCB/issues) are welc
 4. **The first time**: tick "Prepare recognition pictures (run this first)" and press Start; it is done in about a minute. If you only use the small dailies (Enkephalin, rewards, mail) you can skip it.
 5. Tick the tasks you want, press "Start", done ✨
 
-**Updating**: from now on the program checks, downloads and installs new versions itself; your settings and pictures stay.
+**Updating**: from now on the program checks, downloads and installs new versions itself; your settings and pictures stay. If the power goes out halfway, the folder holds a file named 更新没有完成-双击修复.cmd: double-click it and the old version comes back.
 
 **Coming from v0.3.0 or older** you move by hand once (the old version cannot install this one, and it lacks the files that press buttons in the emulator, so it "starts but never clicks"):
 

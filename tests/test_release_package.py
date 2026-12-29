@@ -14,6 +14,8 @@ def candidate(root, *, dirty=False, private_source=False):
         'MaaLimbus.exe': b'mxu', 'LICENSE': b'license',
         'agent/MaaLimbusAgent.exe': b'agent', 'runner/MaaLimbusRunner.exe': b'runner',
         'launcher/MaaLimbusLauncher.exe': b'launcher',
+        'maafw/MaaAgentBinary/maatouch/universal/maatouch': b'touch',
+        'launcher/MaaLimbusLauncher.exe': b'launcher',
         'interface.json': json.dumps(dict(name='MaaLimbus', interface_version=2,
             version='v0.1.1', github='https://github.com/sairaisaika/MaaLCB')).encode(),
         'build-info.json': json.dumps(dict(source_dirty=dirty, source_commit='a'*40)).encode(),

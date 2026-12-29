@@ -135,3 +135,15 @@ def test_a_file_name_with_spaces_is_encoded_in_the_address():
     manifest = dict(lix=dict(repository='https://github.com/HSLix/LixAssistantLimbusCompany', commit=COMMIT))
     assert asset_fetch.address(manifest, dict(source='img/Sinking/Fragment of Decay.png')).endswith(
         '/img/Sinking/Fragment%20of%20Decay.png')
+
+
+def test_without_a_connection_the_pass_ends_after_a_few_tries(tmp_path, monkeypatch):
+    root, _ = installation(tmp_path)
+    monkeypatch.setattr(asset_fetch, 'GIVE_UP', 1)
+    asked = []
+
+    def nobody(request, timeout=None):
+        asked.append(request)
+        raise urllib.error.URLError('no connection')
+    summary = asset_fetch.fetch(root, opener=nobody)
+    assert len(asked) == 1 and summary['interrupted'] and not summary['complete']

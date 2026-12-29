@@ -1841,7 +1841,7 @@
       "title": "完整更新峰值容量与中断恢复 / bounded update and crash recovery",
       "aliases": [
         "update capacity",
-        "replacement_pending",
+        "replacing",
         "rollback_failed",
         "更新容量",
         "更新断电",
@@ -1861,10 +1861,6 @@
           "symbol": "validate_install"
         },
         {
-          "path": "tools/verify_update_recovery.py",
-          "symbol": "verify"
-        },
-        {
           "path": "tools/launch_app.py",
           "symbol": "main"
         }
@@ -1881,7 +1877,7 @@
       "checks": [
         "python tools/run_tests.py -q tests/test_update_session.py tests/test_startup_update.py tests/test_launcher_prepare.py"
       ],
-      "boundary": "Installed launcher and actual frozen-helper recovery of three synthetic fixture files verified; latest source project cap3GB; installed components need rebuild and one stable external sibling session cap 1GB. Full production candidate/public download/GUI and desktop-shortcut interruption recovery remain unverified."
+      "boundary": "Interruption at every move and while undoing, damaged backup and untouched player files are tested with real files. A real update from a public release on a desktop has not been seen."
     },
     {
       "id": "software-update-channel",

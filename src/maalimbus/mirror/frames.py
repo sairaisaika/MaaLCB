@@ -5,6 +5,7 @@ import cv2
 import hashlib
 import json
 import numpy as np
+import os
 import threading
 from pathlib import Path
 
@@ -41,14 +42,18 @@ class _JournalTail:
         return now.st_size, now.st_mtime_ns
 
     def _take(self, added):
-        self.offset += len(added)
-        self.mark = (self.mark + added)[-self.MARK:]
+        rows = []
         wanted = [json.dumps(kind, ensure_ascii=False).encode() for kind in self.rows]
         for line in added.split(b'\n'):
             if any(kind in line for kind in wanted):
                 record = json.loads(line)
                 if record.get('event') in self.rows:
-                    self.rows[record['event']].append(record)
+                    rows.append(record)
+        # Only a part that could be read counts as read: a broken line is met again.
+        for record in rows:
+            self.rows[record['event']].append(record)
+        self.offset += len(added)
+        self.mark = (self.mark + added)[-self.MARK:]
 
     def _catch_up(self):
         with self.path.open('rb') as file:
@@ -80,7 +85,11 @@ class _JournalTail:
                 with self.lock:
                     if self.seen is not None and self.offset == start:
                         self._take(row)
-                        self.seen = self._stamp()
+                        # Another thread's row may lie behind this one already: then the file
+                        # still counts as changed, and the next question reads the rest.
+                        now = self._stamp()
+                        if now is not None and now[0] == self.offset:
+                            self.seen = now
                 return
 
 
@@ -130,12 +139,24 @@ def frame_for(directory, record):
     return latest_frame(directory)
 
 
+def _newest_first(directory, *endings):
+    """The numbered frame files of a folder, the highest number first.
+
+    By number, not by name: `frame-9999` sorts behind `frame-10000`, so a long task went on
+    reading an old picture. One plain listing: a run's folder holds thousands of files.
+    """
+    found = []
+    for name in os.listdir(directory):
+        stem, ending = os.path.splitext(name)
+        if ending in endings and stem.startswith('frame-') and stem[6:].isdigit():
+            found.append((int(stem[6:]), name))
+    return [Path(directory) / name for _, name in sorted(found, reverse=True)]
+
+
 def latest_frame(directory):
     """The newest readable frame image and its name, or ``(None, None)``."""
     from ..evidence.native_image_archive import read_png
-    paths=set(Path(directory).glob('frame-*.png'))
-    paths.update(p.with_suffix('.png') for p in Path(directory).glob('frame-*.json'))
-    for path in sorted(paths, reverse=True):
+    for path in dict.fromkeys(p.with_suffix('.png') for p in _newest_first(directory, '.png', '.json')):
         try:image=cv2.imdecode(np.frombuffer(read_png(path),dtype=np.uint8),cv2.IMREAD_COLOR)
         except FileNotFoundError:continue
         if image is not None:
@@ -149,7 +170,7 @@ def frame_sha(directory):
     A frame is only stored when the pixels change, so the newest frame's hash is
     the identity of the screen just observed.
     """
-    for path in sorted(Path(directory).glob('frame-*.json'), reverse=True):
+    for path in _newest_first(directory, '.json'):
         try:
             sha = json.loads(path.read_text(encoding='utf-8')).get('image_sha256')
         except (OSError, ValueError):
@@ -165,7 +186,7 @@ def frame_file(directory):
     ``RunStore.record`` hashes the file it is handed, so the ledger's proof is the
     same frame the window just read rather than a page name taken on trust.
     """
-    for path in sorted(Path(directory).glob('frame-*.json'), reverse=True):
+    for path in _newest_first(directory, '.json'):
         try:
             if json.loads(path.read_text(encoding='utf-8')).get('image_sha256'):
                 return path
@@ -181,7 +202,7 @@ def frame_details(directory):
     the token list and frame size that the guide-book and team readers need come
     from the frame record the journal writes next to the image.
     """
-    for path in sorted(Path(directory).glob('frame-*.json'), reverse=True):
+    for path in _newest_first(directory, '.json'):
         try:
             data = json.loads(path.read_text(encoding='utf-8'))
         except (OSError, ValueError):

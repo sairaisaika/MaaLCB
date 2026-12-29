@@ -11,15 +11,13 @@ from maalimbus.device import native_agent
 from maalimbus.common import workspace
 
 
-def test_the_start_up_scratch_is_reserved_as_a_live_write(monkeypatch):
-    from scratch_roots import short_root
+def test_the_start_up_scratch_is_reserved_as_a_live_write(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(workspace, 'size', lambda root: workspace.BUDGET_BYTES + 4_000_000)
     monkeypatch.setattr(native_agent, 'reserve_output',
                         lambda *a, **k: seen.append(workspace._LIVE_WRITES.get()) or workspace.reserve_output(*a, **k))
-    with short_root('mn-') as root:
-        with native_agent.native_temp(root) as scratch:
-            assert scratch.is_dir()
+    with native_agent.native_temp(tmp_path) as scratch:
+        assert scratch.is_dir()
     assert seen == [True]
 
 

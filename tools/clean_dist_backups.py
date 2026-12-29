@@ -5,7 +5,7 @@
 
 - `build/refreeze_agent.py` 每次 refreeze 都把当前 agent 目录改名成 `agent.backup-<sha>`
   再放新的进去，从不清理；
-- launcher 每次启动把自身复制到一个唯一兄弟目录（`docs/setup/startup-updater.md` 写明的行为），
+- launcher 每次启动把自身复制到一个唯一兄弟目录（`docs/setup/updater.md` 写明的行为），
   也从不清理。
 
 清理策略按时间保留最近几份（回滚只需要最近一份），其余删除并汇报可回收空间。

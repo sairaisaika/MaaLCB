@@ -1104,6 +1104,7 @@ def _delete_rows(root,directory,files,manifest_reservation,*,budget,guard=None,r
     workspace.require_disk_space(root,manifest_reservation)
     manifest.parent.mkdir(parents=True,exist_ok=True)
     for row in files:
+        if stop is not None and stop():return 0     # no intent is written yet
         png=_plain(root/row['path'],root);record=_plain(root/row['record'],root)
         if digest(png)!=row['sha256'] or digest(record)!=row['record_sha256']:
             raise ValueError('Capture evidence or references changed; preserve remaining frames')
@@ -1471,6 +1472,9 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
     if Path(directory).resolve().parent not in runtimes:
         return dict(kind='capture_settle',skipped='run_folder_outside_this_installation',moved=0,moved_bytes=0,
                     target_bytes=target,line_bytes=line,over_line=False,archive_notice=False)
+    if stop is not None and stop():
+        return dict(kind='capture_settle',skipped='stop_requested',interrupted=True,moved=0,moved_bytes=0,
+                    target_bytes=target,line_bytes=line,over_line=False,archive_notice=False)
     used=workspace.size(root)
     summary=dict(kind='capture_settle',used_bytes=used,target_bytes=target,line_bytes=line,moved=0,moved_bytes=0,
                  left=0)
@@ -1511,6 +1515,9 @@ def settle(application_root,directory,*,headroom=None,recent=8,budget=None,secon
                                       used_bytes=used,fruitless=not files)
     archive=root.parent/(root.name+ARCHIVE_SUFFIX)
     policy=archive_policy(application_root)
+    if stop is not None and stop():
+        return dict(summary,interrupted=True,after_bytes=used,reached=used<=target,over_line=used>line,
+                    archive_notice=False)
     if policy is not None:
         trimmed,trimmed_bytes=trim_archive(archive,*policy,keep_runs=archive_keep_runs(application_root))
         summary.update(archive_trimmed=trimmed,archive_trimmed_bytes=trimmed_bytes,

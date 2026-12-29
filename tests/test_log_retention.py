@@ -6,6 +6,7 @@ screenshot left, 625 MB of records and journals that nothing ever moved.
 import json
 import os
 import time
+from pathlib import Path
 
 from maalimbus.evidence import capture_retention as cr, log_retention as lr
 import pytest
@@ -155,3 +156,29 @@ def test_both_switches_are_in_the_storage_settings():
     for name in ('developer_mode', 'evidence_capture_eager', 'evidence_logs_eager'):
         assert data['option'][name]['type'] == 'switch' and data['option'][name]['default_case'] == 'No'
         assert name in data['global_option']
+
+
+def test_an_open_file_holds_only_its_own_folder_and_the_next_pass_finishes_it(tmp_path, monkeypatch):
+    root = project(tmp_path, monkeypatch)
+    real, real_replace, held = os.rename, os.replace, [True]
+    monkeypatch.setattr(lr, 'KEEP_RECENT', 1)
+    first, second = task(root, 'pi-1', 30), task(root, 'pi-2', 29)
+    task(root, 'pi-9', 1)
+    (first / 'zz-open.log').write_text('x', encoding='utf-8')
+
+    def rename(source, target):
+        if held[0] and Path(source) == first:
+            raise PermissionError('open')
+        real(source, target)
+
+    def replace(source, target):
+        if held[0] and Path(source).name == 'zz-open.log':
+            raise PermissionError('open')
+        real_replace(source, target)
+    monkeypatch.setattr(lr.os, 'rename', rename)
+    monkeypatch.setattr(lr.os, 'replace', replace)
+    summary = lr.tidy(root, now=NOW)
+    assert summary['held'] == summary['left'] == 1 and not second.exists()
+    assert (first / 'events.jsonl').exists()
+    held[0] = False
+    assert lr.tidy(root, now=NOW)['moved'] == 1 and not first.exists()

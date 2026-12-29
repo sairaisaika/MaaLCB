@@ -1615,7 +1615,7 @@ from a task returning success, a manifest loading, or a process staying alive.
 - Game PID40196 remains HIGH 12288 vs current Python MEDIUM 8192, recorded in
   `build/update-development-preflight.json`. No game input/GUI/UAC was requested;
   no active MaaLimbus Agent/Runner found. Full dungeon acceptance remains pending.
-- See `docs/setup/update-staging.md`. MXU update integration, actual install/rollback,
+- See `docs/setup/updater.md`. MXU update integration, actual install/rollback,
   source/asset distribution audit and public Release remain pending.
 
 ## Experimental native battle planning

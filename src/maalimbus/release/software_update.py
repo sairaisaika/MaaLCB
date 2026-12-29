@@ -15,8 +15,10 @@ reports; it is never replaced by a release package.
 """
 import json
 import subprocess
+import time
 from pathlib import Path
 
+from ..common import workspace
 from .startup_update import check_project_update, update_channel, update_enabled
 
 CHANNEL_NAMES = {'stable': '正式版', 'beta': '公测版'}
@@ -33,6 +35,17 @@ def development_build(app):
     except (OSError, ValueError):
         return False
     return info.get('packaged_app') is False
+
+
+def failed_lately(app, version, now=None):
+    """Whether installing this version failed within the last day (the updater waits too)."""
+    try:
+        last = json.loads((Path(app)/'build/startup-update-result.json').read_text(encoding='utf-8'))
+        return (last.get('available_version') == version
+                and last.get('status') in ('update_unavailable', 'download_deferred', 'rolled_back', 'blocked')
+                and 0 <= (time.time() if now is None else now)-float(last.get('at') or 0) < 24*3600)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return False
 
 
 def start_after_exit_installer(app, *, spawn=subprocess.Popen):
@@ -64,9 +77,13 @@ def check_and_arm(app, *, check=check_project_update, start=start_after_exit_ins
     if development_build(app):
         result['install'] = 'development_build_not_replaced'
         return result, '发现新版本 %s。这是本地开发版，不会自动安装。' % name
+    failed = failed_lately(app, result.get('available_version'))
     result['install'] = start(app)
     if result['install'] != 'install_after_exit_armed':
         return result, '发现新版本 %s，但找不到更新程序，没有安排安装。' % name
+    if failed:
+        return result, ('新版本 %s 上次没有装上，现在的版本没有变。MaaLCB 会自动再试；'
+                        '也可以到 GitHub 的 Releases 页面手动下载。' % name)
     return result, ('发现新版本 %s。MaaLCB 关闭后会自动下载、校验并安装，然后重新打开；'
                     '运行中不会替换任何文件。' % name)
 
@@ -89,9 +106,13 @@ def once_per_list(app, *, write=None, thread=True, installed=None):
 
     def work():
         try:
-            record, line = check_and_arm(app)
+            # A new thread does not inherit this from the task: without it a data folder over
+            # the 3 GB line ended every check in silence (2026-12-20).
+            with workspace.live_writes():
+                record, line = check_and_arm(app)
         except Exception as error:   # an update check never fails a game task
-            record, line = dict(status='check_failed', error=type(error).__name__), None
+            record = dict(status='check_failed', error=type(error).__name__)
+            line = '这次没能检查更新，不影响任务。'
         try:
             (Path(app)/'build').mkdir(exist_ok=True)
             (Path(app)/'build/software-update-check.json').write_text(

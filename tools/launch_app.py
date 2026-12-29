@@ -14,8 +14,9 @@ from maalimbus.release.update_install import closed_app, plain_path, plain_tree,
 from maalimbus.release.update_session import UpdateSession
 
 
-def wait_until_closed(app, *, check=None, sleep=None, limit=7*24*3600, interval=10):
+def wait_until_closed(app, *, check=None, sleep=None, limit=7*24*3600, interval=30):
     """Return once no process of `app` runs; give up after `limit` seconds."""
+    import subprocess
     import time
     from maalimbus.release.update_stage import StageError
     check = check or (lambda target: closed_app(target, external_launcher_pid=os.getpid()))
@@ -25,7 +26,7 @@ def wait_until_closed(app, *, check=None, sleep=None, limit=7*24*3600, interval=
         try:
             check(app)
             return waited
-        except StageError:
+        except (StageError, subprocess.TimeoutExpired):
             if waited >= limit:
                 raise
         sleep(interval)
@@ -144,13 +145,30 @@ def main():
     if args.after_exit:
         # Armed by the Agent while a task list ran (software_update.py): nothing is
         # replaced until the client and every Agent of this installation are gone.
-        wait_until_closed(app)
+        # One waiter is enough: every list arms one, and the client may stay open for days.
+        from maalimbus.common.controller_lease import LeaseUnavailable
+        try:
+            waiter = ControllerLease(app.parent/'.maalimbus-startup/waiter.lock')
+        except LeaseUnavailable:
+            return
+        try:
+            wait_until_closed(app)
+        finally:
+            waiter.close()
+    # The player's disk is the limit here, not this project's own folder budget.
+    from maalimbus.common.workspace import live_writes
+    with live_writes():
+        update_and_open(app, args)
+
+
+def update_and_open(app, args):
+    """Undo an interrupted update, install a newer version, then open the client."""
     work = app.parent/'.maalimbus-startup'
     lease = ControllerLease(work/'launcher.lock')
     try:
         process_check = lambda target: closed_app(target, external_launcher_pid=os.getpid())
         process_check(app)
-        session = UpdateSession(app, work, process_check=process_check)
+        session = UpdateSession(app, work, process_check=process_check, launcher=sys.executable)
         session.recover()
         metadata(app)
         update_result=startup_update(app, work, stage=session.stage, install=session.install)

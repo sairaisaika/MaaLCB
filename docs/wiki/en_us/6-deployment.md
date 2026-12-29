@@ -765,195 +765,59 @@ flowchart LR
 | Install | `src/maalimbus/release/update_install.py` (176 lines) |
 | Path resolution | `src/maalimbus/common/runtime_paths.py`: `:8-16` `application_root()` (frozen: `exe.parents[1]`); `:23-40` `data_directory()` reads `config/user-data-root.json` (rejects symlinks / junctions / chained paths); `:43-51` `ledger_path()` |
 | Controller and launcher exclusion | `src/maalimbus/common/controller_lease.py`: Windows gameplay now uses a session named mutex; the legacy controller.lock path is diagnostic identity only; other named file locks still use msvcrt |
-| CLI entries | `tools/check_update.py` (`:18` `--check`; `:26` `--stage` → `stage_release(...)` into `build/updates`), `tools/install_update.py` (`:17` `install_staged(args.stage, args.install, ROOT/'build/controller.lock')`) |
+| CLI entries | `tools/check_update.py` (`:18` `--check`; `:26` `--stage` → `stage_release(...)` into `build/updates`) |
 
 ### 6.4.2 State Transitions
 
-```mermaid
-flowchart TD
-  S0["MXU software update panel<br/>SoftwareUpdatePanel.tsx"] -->|invoke limbus_project_update_check| S1
-  S1["limbus_update.rs<br/>launcher --app app --check-only"] --> S2
-  S2["check_project_update()<br/>ReleaseClient.check()"] --> S3{"GitHub /releases/latest<br/>tag matches v?d+.d+.d+"}
-  S3 -- no match --> F1["Write unsupported_release_tag check result only; no install"]
-  S3 -- match --> MANUAL["Write current / update_available only; no download/install"]
-  AUTO["Separate software startup entry"] --> S4{"startup_update()<br/>software_auto_update enabled?"}
-  S4 -- no --> S12
-  S4 -- yes --> NEW{"Valid newer version?"}
-  NEW -- no --> S12
-  NEW -- yes --> S5["stage_release(work/stages)<br/>new session directory"]
-  S5 --> S6{"validation<br/>SHA256SUMS · manifest · path allowlist<br/>· 700MB / 64KiB limits · HTTPS redirect allowlist"}
-  S6 -- before-install failure --> F2["update_unavailable / download_deferred<br/>local app unchanged; no installer call"]
-  S6 -- pass --> S7["status = staged<br/>stage-result.json installed = false"]
-  S7 --> S8["install_staged()<br/>journal = .maalimbus-update-32hex/"]
-  S8 --> S9["status = preparing → swap_pending"]
-  S9 --> S10["install.rename(backup)<br/>candidate.rename(install)"]
-  S10 --> S11{"post-install verification<br/>manifest · PI version · agent --self-test<br/>· private-file hashes"}
-  S11 -- pass --> OK["status = installed<br/>build/startup-update-result.json"]
-  S11 -- fail --> RB["status = rolled_back<br/>backup.rename(install)"]
-  RB -.-> FAIL["status = rollback_failed<br/>manual recovery required"]
-  OK --> S12["Popen app/MaaLimbus.exe"]
-  RB --> S12
-  F2 --> S12
-```
+The diagram is in [6.4.5](#feature-6-4-5).
 
-Validation rules in `update_stage.py` (`select_assets`, `:27-41`):
+Rules:
 
-- Only a **published stable release** is accepted, and the tag must match `v?\d+\.\d+\.\d+` (`:27`)
-- **Exactly one** app archive: `MaaLCB-win-x64-<tag>.zip` (`:32-35`)
-- **Exactly one** checksum file: `SHA256SUMS` or `<zip>.sha256` (`:37-40`)
-- Limits: archive ≤ 700,000,000 B and checksum ≤ 65,536 B (`:41`)
-- HTTPS redirect allowlist: `github.com`, `release-assets.githubusercontent.com`,
-  `objects.githubusercontent.com` (`:58-60`)
-
-`verify_package` (`:125-134`) requires the manifest to contain at least these six keys: `MaaLimbus.exe`,
-`interface.json`, `LICENSE`, `build-info.json`, `agent/MaaLimbusAgent.exe`, `runner/MaaLimbusRunner.exe`; and it
-**rejects** any entry whose first path segment is `config` / `evidence` / `build` / `logs` (`:134`) — a package may
-not smuggle private run data.
-
-Key constraints in `update_install.py`:
-
-- `PRIVATE = ('config', 'evidence', 'logs', 'build')` (`:14`) — these four directories are treated as private data
-  during a swap and are not replaced
-- `metadata()` (`:32-42`) validates `interface.json`'s `name == MaaLimbus`, `interface_version == 2`, the version
-  regex, and the GitHub URL
-- `closed_app()` (`:49-73`) uses PowerShell `Get-CimInstance Win32_Process` to check whether `maalimbus.exe` /
-  `maalimbusagent.exe` / `maalimbusrunner.exe` are still running, excluding `external_launcher_pid` (`:64`)
-- `self_test()` (`:76-85`) runs `agent --self-test`
-- `install_staged()` (`:94-176`): journal = `install.parent/('.maalimbus-update-'+uuid4hex)` (`:124`), with
-  `candidate/` and `backup/` (`:126`); downgrades are rejected (`:115-116`); an unresolved prior journal blocks a
-  new install (`:117-122`)
-- State machine: `preparing` / `swap_pending` / `installed` / `failed` / `rolled_back` / `rollback_failed`
+- Only files named by the old or the new package manifest move; settings, run records, pictures and the player's own files stay where they are.
+- `MaaLimbus.exe` leaves first and comes last, so a half exchanged folder cannot be started by accident.
+- Room is the disk's real free space, looked at before the download; there is no total cap, however large the run records are.
+- A version that could not be fetched is left alone for an hour, one that could not be installed for a day.
+- A package must hold `MaaLimbus.exe`, `interface.json`, `LICENSE`, `build-info.json`, the Agent, the Runner, the launcher and the touch helper;
+  `config`, `evidence`, `logs` and `build` may not be in it.
 
 ### 6.4.3 Measured Evidence
 
-Two **offline verification artifacts** are retained in the repository, and they are the entire basis for the claim
-that the update chain works:
-
-**Staging verification** (`build/update-stage-verification.json`, produced by `tools/verify_update_stage.py`,
-1005 B):
-
-- `scope: "retained development ZIP and derived stable release metadata; offline transport"`,
-  `network_requested: false` — this is an **offline replay** that never touched the network.
-- Result block: `status: staged`, `version: v0.1.2`, `installed: false`, `executed: false`,
-  `created_at: 2026-10-10T03:34:38.127635+00:00`
-- Stage directory: `build/update-replay/update-519b040d520d422e9497633b834d878b/`
-- Package fingerprint: `files: 827`,
-  `sha256: 9b968cb94eaf119a5903571f99dfd49ad7c17679a66aa72f621a3a597aaf1c11`
-- Source package commit: `source_package_commit: c12960bfb6e52d0b22903e905a8541949396cea7`
-- Three things it did **not** cover:
-  `pending: ["installed process exit", "backup and rollback installation", "installed version/configuration verification"]`
-- `public_release_verified: false`, `verified_clear: false`
-
-**Install verification** (`build/update-install-verification.json`, produced by `tools/verify_update_install.py`,
-1646 B):
-
-- `scope: "isolated retained development package; real filesystem swap and Agent self-test"`,
-  `network_requested: false`
-- Baseline: `baseline_application: <source checkout>\dist\MaaLimbus`, `version_before: v0.1.1` →
-  `version_after: v0.1.2`
-- Normal path: `install.status: installed`, `rolled_back: false`, `verification.agent_self_test: true`,
-  `private_files: 1`; the backup lands in
-  `build/update-install-verification-87058ed37d204bb1b10e4091972201c9/.maalimbus-update-099b3a0b49584997b4ce0c0d13b583ae/backup`
-- Fault-injected path: with the fault injected into post-install verification, it produced
-  `rollback.status: rolled_back`, `rolled_back: true`, `reason: installation_or_verification_failed` — so the
-  rollback path was actually executed, not merely designed
-- Both artifacts jointly state `desktop_install_changed: false`, `public_release_verified: false`,
-  `game_input_sent: false`, `ui_verified: false`; the install side carries
-  `pending: ["MXU UI restart/version verification"]`
-
-**Historical runtime snapshot (2026-10-13)**: `dist/MaaLimbus/config/user-update-check-result.json` and
-`dist/MaaLimbus/build/startup-update-result.json` then reported
-`status = unsupported_release_tag`, `current_version = v0.1.2`, `available_version = maalimbus`,
-`newer_available = false`, `requested = false`, `installed = false`.
-
-That historical query failed because `update_stage.py:27` requires a tag matching `v?\d+\.\d+\.\d+`, while
-the old release's tag was the literal string `maalimbus`. Do not treat this old snapshot as current GitHub state.
-
-That historical cache snapshot recorded `etag`, `failures: 0`, `retry_at`, release id `404282926`,
-`tag_name: "maalimbus"`, `published_at: 2026-10-06T03:30:13Z` and `assets: []`. The actual cache has since
-been updated; these are not claims about its current contents.
-
-One deployment trap: `dist/MaaLimbus/config/user-data-root.json` is
-`{"version": 1, "directory": "D:\\fgoa\\MaaLimbus\\config"}` — this portable package's private state is **bound to
-the source tree's `config/`**, not to `dist/MaaLimbus/config/` inside the package. The two copies therefore
-diverge. `dist/MaaLimbus/config/` holds 14 `user-*.json` transaction files, including `user-launch.json` (measured:
-`{"graces":"2,4,5,7","grace_budget":100,"gift_keyword":"charge","gift_search":"refuse","update":true,"update_stage":true}`).
+`tests/test_update_session.py` uses real files: interrupted at every single move, the next start restores the old version byte for byte;
+an interrupted undo is undone too; a damaged backup changes nothing; the player's files are unchanged after an install.
 
 ### 6.4.4 Honest Boundaries
 
-These facts must be stated plainly, or readers will overestimate the maturity of the update chain:
-
-1. **No install against a real release has ever been verified** (`public_release_verified: false`).
-2. **No real desktop-UI update flow has ever been verified** (`ui_verified: false`, `desktop_install_changed: false`,
-   `pending: ["MXU UI restart/version verification"]`).
-3. Historical `maalimbus` was not semver; current v0.2.0 is valid but has no uploaded Windows ZIP/checksum assets, so public installation is still unproved.
-4. `docs/loop/deployment.md` (75 lines) is **not** a deployment document. It describes the in-game "deployment order"
-   battle-prep task; the real packaging document is `docs/setup/windows-package.md` (83 lines). The naming misleads, so
-   when cross-referencing, go by filename rather than intuition.
-5. The `application_root` in `build-info.json` is the staging path from assembly time and goes stale once the
-   package is replaced.
-
+- A real update from a public release on a desktop has not been seen yet.
+- The updater of v0.3.0 and older does not find the renamed package; those installations are moved by hand once.
+- Hashes prove equal content, not who published it.
 
 <a id="feature-6-4-5"></a>
 
 ### 6.4.5 Update transaction and failure rollback
 
-**Current check, 2026-11-16**: the actual new launcher queried the then-public v0.2.0 (a release of the earlier development repository, not of this one), with no uploaded installation assets. First requested=True, immediate repeat False; neither downloaded/installed. Installed interface declares v0.2.0 while source interface declares v0.1.2; after normal packaging-path conversion only version differs. Reconcile version authority before release. A pre-install stage validation failure now returns update_unavailable and preserves local software; ambiguous failures after attempted installation remain blocked. Related update/install checks passed 78 with 1 skipped. Actual frozen launcher verified fallback through normal startup handling using isolated older metadata and retained real release metadata: install_attempted=False, no network request, no GUI, actual private state unchanged (`build/resume-20261116-frozen-startup-fallback-verification.json`). This does not prove public newer-package installation or GUI restart.
-
-Isolated offline newer-candidate stage/install, private preservation, cache and rollback have evidence; these do not establish public GitHub delivery or an actual GUI restart version. An unsupported release tag cannot install. The older statement that GUI remained running and dist was untouched described that documentation session only: on 2026-11-16, Agent and launcher were independently replaced while GUI was closed; no public release was published.
-
-**Capacity implementation (new launcher installed; full production update still open)**: the normal external launcher now uses `UpdateSession.stage/install/recover`. The project ceiling is3,000,000,000bytes under the latest user instruction. One fixed external temporary session per installation is capped at 1,000,000,000 bytes. Its default location is a project sibling, independent of OS TEMP: actual frozen verification found TEMP falling back to the helper working directory, splitting backup discovery and contaminating the immutable cache. That dependency has been removed. Reserve declared downloads, then validate every ZIP path/type/size and reserve the entire expanded size before extracting the first file. Delete the archive after package validation. Before replacement reserve project net growth (including private directories) and the temporary candidate plus complete old-app backup. Verify every backup file by SHA256 and fsync `replacement_pending` before removing the closed old installation and copying the new one. This is recoverable copying, **not an atomic cross-volume rename**. Verify public files, installed Agent self-test and four private-directory hashes; restore the old app on failure. Capacity/preparation failure can leave the old app usable only when its complete file snapshot remains unchanged.
-
-Success removes this session's stage and retains one rollback. A subsequent update retires the prior terminal backup instead of accumulating history. An interrupted **external helper reentry** restores before reading possibly missing app metadata. A corrupt backup preserves both the current files and backup and reports `rollback_failed`. If the in-app launcher file itself is missing after interruption, the retained external helper must perform recovery; automatic desktop-shortcut recovery after power loss remains unverified. The legacy same-volume `install_staged` remains an isolated-verification entry and now reserves its project candidate peak. 102 related tests passed, with one Windows symlink-permission skip, covering compressed expansion, private corruption, interruption during backup/replacement, corrupt rollback and another restore failure. The installed frozen helper separately restored all three synthetic interrupted-app files before continuing with retained cache (`build/resume-20261116-frozen-update-recovery-verification.json`); actual private state and helper reuse stayed intact, project about 1.88 GB (`build/resume-20261116-stable-launcher-frozen-verification.json`). These are isolated-file/synthetic-package checks, not a complete production candidate, public download or GUI restart.
-
 ```mermaid
-stateDiagram-v2
-  [*] --> staging: Bounded single-session transfer and extraction
-  staging --> preparing: Candidate verified and both capacities available
-  staging --> staging_failed: Transfer or validation failure
-  preparing --> backup_verified: Complete old snapshot matches
-  preparing --> aborted_before_replace: Old app untouched
-  backup_verified --> replacement_pending: Durable intent
-  replacement_pending --> installed: Copy, self-test and private hashes pass
-  replacement_pending --> rolled_back: Failure or external helper reentry
-  replacement_pending --> rollback_failed: Backup or restore unproven
-  rollback_failed --> rolled_back: Restore from the same verified backup
-  installed --> staging: Retire old backup before next update
-  rolled_back --> staging: Retire old backup before next update
+flowchart TD
+  A["A task list starts<br/>software_update.once_per_list"] --> B{"Newer version, automatic updates on?"}
+  B -->|no| Z["The present version stays"]
+  B -->|yes| W["Wait until MaaLCB is closed<br/>launch_app --after-exit"]
+  W --> S["Download and verify<br/>UpdateSession.stage"]
+  S -->|fails| Z
+  S --> R["status = replacing<br/>what will move, with hashes, is written first"]
+  R --> X["Old files to the backup, new files in"]
+  X --> V{"Version, hashes, self-test"}
+  V -->|pass| I["status = installed"]
+  V -->|fail| U["Old files go back<br/>status = rolled_back"]
+  X -.->|power cut| C["Double-click the repair file<br/>UpdateSession.recover"]
+  C --> U
+  U -.->|no match| F["status = rollback_failed<br/>nothing changes, the backup stays"]
 ```
 
-```mermaid
-sequenceDiagram
-  participant C as Startup or manual check / 启动或手动检查
-  participant H as GitHub/cache
-  participant S as Stage verifier / 暂存校验
-  participant I as Installer / 安装器
-  participant A as Application files / 应用文件
-  C->>H: ETag or deadline-bound request / ETag 或限时请求
-  H-->>C: Metadata, cached result or rate-limit / 元数据缓存或限流
-  alt Manual check only / 仅手动检查
-    C-->>C: Persist check result, no download/install / 只写检查结果
-  else Startup with newer version and auto-update / 启动且启用自动更新并有新版
-    C->>S: Download bounded asset, verify archive / 有界下载并核归档
-    alt Stage fails before install / 安装前暂存失败
-      S-->>C: Missing asset or validation failure / 资产缺失或校验失败
-      C-->>C: Keep unchanged local app usable / 保留未改的旧软件
-    else Verified candidate / 候选已核
-      S-->>C: Candidate is not installed proof / 候选不等于已安装
-      C->>I: Only after application/controller exit / 应用与控制器退出后
-      I->>A: Backup and preserve private configuration / 备份并保留私有配置
-      I->>A: Persist intent, copy replacement and self-test / 写意图、复制替换并自检
-      alt Post-swap verification fails / 替换后失败
-        I->>A: Restore backup or block ambiguity / 恢复备份或阻止不明确状态
-      else Verification passes / 核验通过
-        I-->>C: Installed result / 安装结果
-      end
-    end
-  end
-  Note over C,A: Public delivery and actual GUI restart need separate evidence / 公开分发与真实 GUI 重启另验
-```
+The record is `MaaLimbus-update-<id>/transaction.json` beside the installation, with the states
+`staging`, `replacing`, `installed`, `rolled_back`, `failed` and `rollback_failed`. `before` (old files and hashes) and `added`
+(new names nothing stood at) are written before the first move. An undo first proves that every old file exists, in the backup or in place, with its hash,
+and only then acts, so it can be repeated. After a success the backup stays until the next update.
 
-Source boundaries: `src/maalimbus/release/startup_update.py:1`; `src/maalimbus/release/update_stage.py:1`; `src/maalimbus/release/update_install.py:1`.
+How to use it: [Software updates](../../setup/updater.md).
 
 ### 6.4.6 Bounded public reference source cache
 

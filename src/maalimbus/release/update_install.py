@@ -1,18 +1,17 @@
-"""Closed-app Windows update transaction; retain backup and fail closed on ambiguity."""
+"""What has to hold before and after an update is installed: identity, closed app, valid stage."""
 import base64
 import json
 import os
 
 from ..common import versions
 from pathlib import Path
-import shutil
 import subprocess
-import uuid
 
-from ..common.controller_lease import ControllerLease
-from ..common.storage import INTERFACE_LIMIT, write_json
+from ..common.storage import INTERFACE_LIMIT
 from .update_stage import StageError, file_digest, verify_package
 
+
+#: What a run writes; no package may contain it (`verify_package`).
 PRIVATE = ('config', 'evidence', 'logs', 'build')
 
 
@@ -105,7 +104,7 @@ def private_hashes(app):
 
 
 def validate_install(stage, install, controller_lock):
-    """Shared read-only validation for same-volume and bounded-copy installers."""
+    """Read-only checks of the stage, the installation and where the lock lies."""
     stage, install, controller_lock = map(plain_path, (stage, install, controller_lock))
     if (install == Path(install.anchor) or install == Path.home() or
             not install.is_dir() or (install/'.git').exists() or
@@ -125,73 +124,4 @@ def validate_install(stage, install, controller_lock):
     old = metadata(install)
     if versions.key(new['version']) < versions.key(old['version']):
         raise StageError('Update downgrade rejected')
-    for journal in install.parent.glob('.maalimbus-update-*/install-result.json'):
-        plain_path(journal)
-        prior = json.loads(journal.read_text(encoding='utf-8'))
-        if (Path(prior.get('install', '')).resolve() == install.resolve() and
-                prior.get('status') in ('preparing', 'swap_pending', 'rollback_failed')):
-            raise StageError('Unresolved previous install; inspect retained backup before retry')
     return stage, install, controller_lock, package, record
-
-
-def install_staged(stage, install, controller_lock, *, process_check=closed_app,
-                   validator=self_test, lease_factory=ControllerLease):
-    """Only a validated stage is eligible. Hooks allow isolated fault-injection tests."""
-    stage, install, controller_lock, package, record = validate_install(stage, install, controller_lock)
-    process_check(install)
-    work = install.parent/('.maalimbus-update-'+uuid.uuid4().hex)
-    from ..common.workspace import reserve_output, size
-    reserve_output(work, size(package)+sum(size(install/n) for n in PRIVATE)+1_048_576,
-                   application_root=install)
-    work.mkdir()
-    candidate, backup = work/'candidate', work/'backup'
-    result = {'status': 'preparing', 'installed': False, 'rolled_back': False,
-              'version': record['version'], 'install': str(install), 'backup': str(backup),
-              'game_input_sent': False, 'ui_verified': False}
-    report = work/'install-result.json'
-    write_json(report, result)
-    lease = lease_factory(controller_lock)
-    moved = False
-    try:
-        # The lease is outside the renamed install, and stays held through verification.
-        process_check(install)
-        before = private_hashes(install)
-        shutil.copytree(package, candidate)
-        verify_package(candidate)
-        for name in PRIVATE:
-            if (install/name).exists():
-                shutil.copytree(install/name, candidate/name)
-        if private_hashes(candidate) != before:
-            raise StageError('Private configuration copy mismatch')
-        process_check(install)
-        result['status'] = 'swap_pending'
-        write_json(report, result)
-        install.rename(backup)
-        moved = True
-        candidate.rename(install)
-        metadata(install, record['version'])
-        manifest = json.loads((install/'package-manifest.json').read_text(encoding='utf-8'))
-        if any(file_digest(install/name) != digest.lower() for name, digest in manifest.items()):
-            raise StageError('Installed public file mismatch')
-        proof = validator(install)
-        if not isinstance(proof, dict) or proof.get('agent_self_test') is not True:
-            raise StageError('Installed verification missing')
-        if private_hashes(install) != before:
-            raise StageError('Private configuration changed during verification')
-        result.update(status='installed', installed=True, verification=proof,
-                      private_files=len(before), pending=['MXU UI restart/version verification'])
-    except Exception:
-        result['status'] = 'failed'
-        result['reason'] = 'installation_or_verification_failed'
-        if moved:
-            try:
-                if install.exists():
-                    install.rename(work/'failed-install')
-                backup.rename(install)
-                result.update(status='rolled_back', rolled_back=True)
-            except OSError:
-                result.update(status='rollback_failed', reason='manual_backup_restore_required')
-    finally:
-        lease.close()
-        write_json(report, result)
-    return result

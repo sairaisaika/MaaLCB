@@ -39,6 +39,10 @@ TIMEOUT = 20
 SECONDS = 900.0
 
 
+#: This many files in a row without any answer end the pass.
+GIVE_UP = 5
+
+
 def lix_rows(manifest):
     return [row for row in manifest['files'] if row.get('origin') == 'lix']
 
@@ -77,9 +81,10 @@ def fetch(root, *, opener=urllib.request.urlopen, stop=None, progress=None, seco
     rows = lix_rows(manifest)
     summary = dict(total=len(rows), written=0, already=0, refused=[], failed=[], interrupted=False,
                    repository=manifest['lix']['repository'], commit=manifest['lix']['commit'])
-    started = clock()
+    started, unanswered = clock(), 0
     for index, row in enumerate(rows):
-        if (stop is not None and stop()) or clock() - started > seconds:
+        # Without a connection every file would wait for its own time limit, 15 minutes in all.
+        if (stop is not None and stop()) or clock() - started > seconds or unanswered >= GIVE_UP:
             summary['interrupted'] = True
             break
         target = base / row['path']
@@ -90,8 +95,10 @@ def fetch(root, *, opener=urllib.request.urlopen, stop=None, progress=None, seco
             request = urllib.request.Request(address(manifest, row), headers={'User-Agent': AGENT})
             with opener(request, timeout=TIMEOUT) as response:
                 data = response.read(MAX_BYTES + 1)
+            unanswered = 0
         except (OSError, ValueError, urllib.error.URLError, http.client.HTTPException) as error:
             summary['failed'].append((row['path'], str(error)[:120]))
+            unanswered = 0 if isinstance(error, urllib.error.HTTPError) else unanswered + 1
             continue
         finally:
             if progress is not None:

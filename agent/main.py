@@ -64,6 +64,10 @@ def _self_test(seen):
     from maalimbus.mirror import runner
     from maalimbus.learning.shop_value_shadow import diagnostic
     from maalimbus.common.runtime_paths import data_directory
+    # The scratch folder every start needs, so a folder that cannot give one fails here too.
+    from maalimbus.device.native_agent import native_temp
+    with native_temp(ROOT):
+        pass
     if runner.ROOT != ROOT or not runner.REGISTRY.is_file():
         raise RuntimeError('Runner resolved the wrong installed resource directory')
     print(json.dumps({'passed': True, 'application_root': str(ROOT),
@@ -135,7 +139,14 @@ def main():
     capture_probe=len(sys.argv)==3 and sys.argv[1]=='--capture-profile-probe'
     if len(sys.argv) != 2 and not capture_probe:
         raise SystemExit('Expected Maa Agent socket identifier or --self-test')
-    from maalimbus.device.native_agent import native_temp
+    from maalimbus.device.native_agent import native_temp, writable_scratch
+    try:
+        writable_scratch(ROOT).cleanup()
+    except (OSError, ValueError) as error:
+        print('MaaLimbus 没有启动：程序文件夹和用户文件夹都写不进去，请检查硬盘空间和文件夹权限。'
+              ' / Not started: neither the program folder nor your user folder can be written. (%s)'
+              % type(error).__name__, flush=True)
+        raise SystemExit(1)
     with native_temp(ROOT):
         run_agent(capture_probe=capture_probe)
 

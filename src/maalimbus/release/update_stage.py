@@ -135,7 +135,10 @@ def verify_package(app):
     if not isinstance(manifest, dict) or not manifest or len(manifest) > 20000:
         raise StageError('Invalid package manifest')
     required = {'MaaLimbus.exe', 'interface.json', 'LICENSE', 'build-info.json',
-                'agent/MaaLimbusAgent.exe', 'runner/MaaLimbusRunner.exe'}
+                'agent/MaaLimbusAgent.exe', 'runner/MaaLimbusRunner.exe',
+                'launcher/MaaLimbusLauncher.exe',
+                # Without it no press reaches the emulator (issue 1, v0.3.0).
+                'maafw/MaaAgentBinary/maatouch/universal/maatouch'}
     if not required <= manifest.keys():
         raise StageError('Incomplete Windows package')
     seen = set()
@@ -160,8 +163,8 @@ def verify_package(app):
 def stage_release(release, root, repo='sairaisaika/MaaLCB', *, proxy=None,
                   transport=download, timeout=120, cache=None, reserve=None,
                   discard_archive=False, channel='stable'):
-    if not 1 <= timeout <= 300:
-        raise StageError('Update timeout must be 1..300 seconds')
+    if not 1 <= timeout <= 7200:
+        raise StageError('Update timeout must be 1..7200 seconds')
     if proxy and not re.fullmatch(r'https?://[^\s]+', proxy):
         raise StageError('HTTP(S) proxy required')
     if cache is not None:
