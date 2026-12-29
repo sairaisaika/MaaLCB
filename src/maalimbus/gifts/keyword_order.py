@@ -65,7 +65,11 @@ def ordered(ticked, text=''):
 
 
 def priority(team):
-    """The team's keywords, most important first (the saved order, else alphabetical)."""
+    """The systems a saved team is built around, most important first; none for no team.
+
+    The one answer every choice uses (starting gifts, floor and shop gifts, fusion, theme
+    packs): the order saved from the ticked boxes, else the imported names by alphabet.
+    """
     saved = tuple(getattr(team, 'keyword_order', ()) or ())
     if saved:
         return saved

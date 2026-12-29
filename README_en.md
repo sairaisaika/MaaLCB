@@ -62,7 +62,7 @@ Want it to go online by itself every day, or to convert Enkephalin whenever it i
 - 🎁 **Claiming after a clear**: your call whether to claim! The offer is checked first and "Give Up Rewards" is never pressed; with too few modules it cancels and the rewards wait for later.
 - 🔁 **Several runs & team rotation**: several runs from one Start, with one team or a rotation.
 - 🗓️ **Mirror schedule**: pick the days and the runs per day; once they are done, another Start plays no more.
-- 👥 **Team settings**: just two per team: tick the gift systems and set the deployment order (best: follow the order set in the game).
+- 👥 **Team settings**: just two per team: tick the gift systems and set the deployment order (best: follow the order set in the game). A team you never set up can play too: it deploys in the order set in the game.
 - 🧾 **Resumes where it stopped**: shopping, deployment and claiming are booked before they act, so after a stop the next Start picks up the unfinished step.
 - 📅 **Dailies in one go**: the EXP and Thread stages (one clear each at the highest level unlocked), Enkephalin into modules, pass rewards and mail, nothing missed!
 - ⏰ **Scheduled hosting**: with the client's schedule it starts the emulator and the game every day, does the list and closes them; you just sleep 😴

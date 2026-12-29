@@ -165,9 +165,7 @@ def resolve(directory, slot):
     selected = plan(settings['task'])
     used = 'task'
     if source == 'team':
-        profiles = ProfileStore(directory / 'user-team-profiles.json')
-        team = next((t for t in profiles.load() if t.slot == slot), None) if profiles.path.exists() else None
-        own = from_team(team)
+        own = from_team(ProfileStore(directory / 'user-team-profiles.json').team(slot))
         if own is not None:
             selected, used = own, 'team'
     return dict(graces=','.join(str(card + 1) for card in selected['choices']),

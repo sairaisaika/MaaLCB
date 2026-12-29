@@ -5,6 +5,7 @@ from pathlib import Path
 from ..screen import pages
 from ..mirror import runner
 from .paid_reward_action import prepare
+from ..report.player_log import step_line
 from .reward_receipt_audit import verify
 from ..common.storage import read_json, write_json, RunStore, ProfileStore
 
@@ -117,11 +118,6 @@ def entry_return(config,scope,record):
 STAGE_NAMES={'claim':'点击领取','confirm':'确认领取','receipt':'确认到账回执','pass':'确认通行证升级'}
 
 
-def _say(text):
-    try:print('MaaLimbus 领奖流程 · '+text,flush=True)
-    except (OSError,UnicodeError):pass
-
-
 def finish(config,scope,home,*,journal=None):
     """Only audited inputs, actual receipts and HOME may advance rotation."""
     path=config/'user-reward-claim-transaction.json'
@@ -195,7 +191,7 @@ def _cancel_short_modules(config, directory, observer, journal, deadline, scope,
     RewardClaimTransaction(config/'user-reward-claim-transaction.json').reconcile_claim_refused(
         scope,str(runner.frame_file(directory)),MODULES_SHORT)
     _note(journal,'reward_claim_refused_by_the_game',scope=scope,reason=MODULES_SHORT,inputs_sent=sent)
-    _say('模块不够付这次领奖，游戏没有扣任何东西；按取消，奖励留着下次领')
+    step_line(journal,'领奖流程 · 模块不够付这次领奖，游戏没有扣任何东西；按取消，奖励留着下次领')
     def still_short(current):
         again=modules_short_notice(current)
         if again is None:raise ValueError('The notice about missing modules is gone')
@@ -299,7 +295,7 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
             unreadable=0
             stages+=1
             from ..screen.page_names import name as page_name
-            _say('画面：'+page_name(record.get('scene')))
+            step_line(journal,'领奖流程 · 画面：'+page_name(record.get('scene')))
             if record.get('scene')=='HOME' or entry_return(config,scope,record):
                 result=finish(config,scope,runner.frame_file(directory),journal=journal)
                 result['input_sent']=sent>0
@@ -313,7 +309,7 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
                 _cancel_short_modules(config, directory, observer, journal, deadline, scope, sent, tracked)
             action=action_for(record)
             if action is None:raise ValueError('Reward page or successor not proven')
-            _say('操作：'+STAGE_NAMES.get(action,action))
+            step_line(journal,'领奖流程 · 操作：'+STAGE_NAMES.get(action,action))
             def preflight(current):
                 if action_for(current)!=action:raise ValueError('Fresh reward page changed')
                 frame=runner.frame_file(directory)

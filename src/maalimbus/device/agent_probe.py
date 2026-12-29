@@ -54,7 +54,7 @@ def probe(agent, seconds: float = DEFAULT_SECONDS, *, run=None) -> dict:
     runner = run or subprocess.run
     try:
         done = runner(command, cwd=str(agent.parent.parent), capture_output=True,
-                      text=True, timeout=seconds)
+                      text=True, encoding='utf-8', errors='replace', timeout=seconds)
     except subprocess.TimeoutExpired:
         return {'survived': True, 'exit': None, 'agent': str(agent),
                 'tail': 'still running after %.0f s' % seconds}
@@ -107,7 +107,8 @@ def self_test(agent, *, seconds: float = 20.0) -> dict:
         return {'passed': False, 'class': 'missing_binary', 'tail': 'the agent is not there'}
     try:
         done = subprocess.run([str(path), '--self-test'], cwd=str(path.parent.parent),
-                              capture_output=True, text=True, timeout=seconds)
+                              capture_output=True, text=True, encoding='utf-8', errors='replace',
+                              timeout=seconds)
     except subprocess.TimeoutExpired:
         return {'passed': False, 'class': 'self_test_timed_out', 'tail': ''}
     tail = ((done.stdout or '') + (done.stderr or '')).strip()

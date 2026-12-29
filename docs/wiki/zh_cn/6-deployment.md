@@ -523,10 +523,10 @@ flowchart LR
 
 | `controller` 名 | `interface.json` 锚点 | 控制方式 | 代码路径 |
 | --- | --- | --- | --- |
-| `windows-window` | `:16` | Win32；窗口类正则 `^UnityWndClass$`、窗口标题正则 `^LimbusCompany$`；截图 `Background`、鼠标 `SendMessageWithCursorPos`、键盘 `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22`（`controller_profile()` 过滤 `type == 'Win32'`，`native_methods()` 映射 `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`） |
-| `windows-background` | `:31` | Win32；鼠标 `SendMessageWithWindowPos` | 同上 |
-| `windows` | `:46` | Win32；截图 `ScreenDC`、鼠标/键盘 `Seize`（独占前台） | 同上 |
-| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/device/adb_device.py`：`discover()` 走 `Toolkit.find_adb_devices`（`:28`）、`build()` 构造 `AdbController`（`:97-103`） |
+| `windows-window` | `:24` | Win32；窗口类正则 `^UnityWndClass$`、窗口标题正则 `^LimbusCompany$`；截图 `Background`、鼠标 `SendMessageWithCursorPos`、键盘 `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22`（`controller_profile()` 过滤 `type == 'Win32'`，`native_methods()` 映射 `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`） |
+| `windows-background` | `:39` | Win32；鼠标 `SendMessageWithWindowPos` | 同上 |
+| `windows` | `:54` | Win32；截图 `ScreenDC`、鼠标/键盘 `Seize`（独占前台） | 同上 |
+| `mumu-adb` | `:16` | `type: Adb` | `src/maalimbus/device/adb_device.py`：`discover()` 走 `Toolkit.find_adb_devices`（`:28`）、`build()` 构造 `AdbController`（`:97-103`） |
 
 `mumu-adb` 的输入方式有一个**已在实机验证过的陷阱**：`src/maalimbus/device/adb_device.py:21` 定义 `INPUT_NAMES`（`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` / `8 EmulatorExtras`），`:22-23` 定义 `SCREENCAP_NAMES`（`64 EmulatorExtras` 等），`:5-6` 记录输入优先级 `EmulatorExtras > Maatouch > MinitouchAndAdbKey > AdbShell`。当不需要截图加速时，`input_policy()`（`:46-63`）会退回到 `adb shell input tap`，而**这条路游戏不认**——2026-10-12 的 `maafw.log` 里 `AdbShellInput::click x=125 y=527` 与 `Controller.Action.Succeeded` 同时出现，但 `DUNGEON_TEAM` 槽位纹丝不动。因此 `tools/make_local_app.py:175-199` 的 `agent_binaries()` 会**强制校验** `maatouch/universal/maatouch` 存在，缺了就报错而不是静默降级（`:183` 把它复制到包的 `maafw/MaaAgentBinary`）。
 
@@ -701,6 +701,12 @@ flowchart LR
   C1 --> G1["tools/make_local_app.py<br/>PREPARED = build/windows-package-28e4293e.../<br/>MaaLimbus-win-x64"]
   G1 --> G2[".staging-32hex/ → 原子替换<br/>→ dist/MaaLimbus/<br/>旧包改名 .backup-32hex/"]
 ```
+
+<a id="package-on-any-pc"></a>
+
+### 6.3.6 在别人的电脑上运行
+
+**代码页。** v0.3.0 只在系统代码页是 UTF-8 的电脑上正常，构建它的电脑恰好就是。换成中文 Windows 常见的 936：日志里的中文是乱码；程序放在带中文的文件夹里时，`cv2.imread` 什么都读不到（2026-12-20 用已发布的 Agent 实测）。现在三个冻结程序都用同一份清单 `tools/program-manifest.xml`，声明 `activeCodePage` 为 UTF-8、`longPathAware` 为 true；`make_local_app.freeze` 冻结完立即从 exe 里读回这两项，缺了就停，两条流水线和 `refreeze_agent.py` 共用它。1903 之前的 Windows 10 不认识 `activeCodePage`，所以 `code_page.use_utf8` 在程序一开始就把输出改成 UTF-8，并在代码页不是 UTF-8 时让读写图片走 Python 的文件接口。Agent 自检的 `text_runtime` 一项会在中文文件夹里真的写一张图再读回来。更新器问 PowerShell 有没有程序在运行时用 base64 取答案，因为 PowerShell 按控制台代码页输出，读错了会把正在运行的程序当成已关闭。
 
 ## 6.4 更新与回滚
 

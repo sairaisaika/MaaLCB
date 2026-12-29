@@ -58,6 +58,18 @@ def service(config_directory):
     return None, 'zh'
 
 
+def language(config_directory, sent=None):
+    """`'zh'` or `'en'` for what the program prints into the client's log.
+
+    `sent` is what the client gives its Agent as `PI_CLIENT_LANGUAGE` (zh_cn, zh_tw, en_us,
+    ja_jp, ko_kr); without it the client's saved setting decides. There are Chinese and
+    English texts only, so every other language reads English.
+    """
+    if sent:
+        return 'zh' if str(sent).lower().startswith('zh') else 'en'
+    return service(config_directory)[1]
+
+
 def order_text(positions, picked=12, language='zh'):
     """The order as the settings' own input line: sinner numbers, first to deploy first.
 

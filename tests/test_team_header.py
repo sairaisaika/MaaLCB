@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from maalimbus.mirror.runner import gift_slot, team_state, team_verdict
+from maalimbus.mirror.runner import team_state, team_verdict
 from maalimbus.team.team_vision import (TEAM_HEADER_ROI, TEAM_HEADER_SCORE, card_states,
                                    saved_team_header, selected_saved_team)
 from maalimbus.screen.vision import Text
@@ -22,7 +22,6 @@ def header(text, box=LIVE_BOX, score=0.9098):
 def test_preset_one_does_not_replace_a_verified_team_two():
     assert saved_team_header(header('Preset #1'), SIZE) is None
     assert selected_saved_team(header('Preset #1'), SIZE) is None
-    assert gift_slot(selected_saved_team(header('Preset #1'),SIZE),2)==2
 
 
 def test_the_other_wording_is_still_understood():
@@ -77,7 +76,6 @@ def test_the_verdict_still_refuses_to_guess():
     assert team_verdict(None, 2)['kind'] is None
     assert team_verdict(2, None)['kind'] is None
     assert team_verdict(1, 2) == {'kind': 'mismatch', 'seen': 1, 'wanted': 2}
-    assert gift_slot(1, 2) == 1 and gift_slot(None, 2) == 2
 
 
 def test_archived_preset_only_pages_do_not_invent_saved_team_slots():

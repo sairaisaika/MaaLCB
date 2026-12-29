@@ -29,6 +29,26 @@ def test_archive_prevalidation_creates_no_files_for_unsafe_members(tmp_path, nam
     assert not destination.exists()
 
 
+def test_a_program_without_the_utf8_manifest_is_refused(tmp_path):
+    # v0.3.0 was built on a PC whose own code page is UTF-8 and passed every check there.
+    pytest.importorskip('PyInstaller')
+    from PyInstaller.utils.win32 import winmanifest
+    import PyInstaller
+    import make_local_app
+    import shutil
+    program = tmp_path/'MaaLimbusAgent.exe'
+    shutil.copyfile(Path(PyInstaller.__file__).parent/'bootloader/Windows-64bit-intel/run.exe', program)
+    winmanifest.write_manifest_to_executable(str(program), winmanifest.create_application_manifest())
+    with pytest.raises(ValueError, match='UTF-8'):
+        make_local_app.require_utf8_program(program)
+    # What PyInstaller makes of our manifest file keeps both settings.
+    ours = make_local_app.PROGRAM_MANIFEST.read_bytes()
+    winmanifest.write_manifest_to_executable(str(program), winmanifest.create_application_manifest(ours))
+    make_local_app.require_utf8_program(program)
+    # One freeze, so one gate, for both assemblers.
+    assert package.freeze.__code__.co_filename == make_local_app.freeze.__code__.co_filename
+
+
 def test_the_five_floor_gap_leaves_the_list_only_with_the_claim():
     unproven = package.pending_items(verified_dungeon_clear=False)
     claimed = package.pending_items(verified_dungeon_clear=True)

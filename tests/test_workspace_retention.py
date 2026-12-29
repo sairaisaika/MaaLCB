@@ -116,3 +116,51 @@ def test_external_runtime_reference_does_not_pin_unrelated_cleanup(tmp_path):
     (config/'pending.json').write_text(json.dumps({'proof':str(tmp_path.parent/'outside/evidence/runtime/frame-0000.json')}))
     assert not workspace.protected_evidence(tmp_path)
     assert app/'evidence' in workspace.candidates(tmp_path)
+
+
+def walked_by_name(path):
+    """The folder walk until 2026-12-20: each file asked for its link and size by name."""
+    import os
+    total=0
+    for root,dirs,files in os.walk(path,followlinks=False):
+        dirs[:]=[name for name in dirs if not workspace._linked(Path(root)/name)]
+        for name in files:
+            try:
+                if not workspace._linked(Path(root)/name):total+=os.path.getsize(os.path.join(root,name))
+            except OSError:pass
+    return total
+
+
+def test_the_folder_size_is_the_same_total_as_asking_every_file_by_name(tmp_path):
+    import sys
+    run=tree(tmp_path);(tmp_path/'empty/below').mkdir(parents=True);(tmp_path/'名字 with space').write_bytes(b'x'*7)
+    outside=tmp_path.parent/(tmp_path.name+'-outside');outside.mkdir();(outside/'big').write_bytes(b'o'*5000)
+    plain=workspace.size(tmp_path)
+    assert plain==walked_by_name(tmp_path)==6*(len(b'frame')+100+2)+7
+    assert workspace.size(run/'frame-0000.png')==105
+    assert workspace.size(tmp_path/'empty')==0 and workspace.size(tmp_path/'missing')==0
+    if sys.platform=='win32':
+        # A junction needs no privilege. Python 3.11 cannot tell it from a folder and
+        # counts through it, 3.12 can and does not; the two walks agree on either.
+        import _winapi
+        _winapi.CreateJunction(str(outside),str(tmp_path/'joined'))
+        assert workspace.size(tmp_path)==walked_by_name(tmp_path)
+
+
+def test_the_folder_size_does_not_follow_symbolic_links(tmp_path):
+    tree(tmp_path);plain=workspace.size(tmp_path)
+    outside=tmp_path.parent/(tmp_path.name+'-outside');outside.mkdir();(outside/'big').write_bytes(b'o'*5000)
+    try:
+        (tmp_path/'alias').symlink_to(outside,target_is_directory=True);(tmp_path/'alias.bin').symlink_to(outside/'big')
+    except OSError:pytest.skip('this account may not create symbolic links')
+    assert workspace.size(tmp_path)==walked_by_name(tmp_path)==plain
+    assert workspace.size(tmp_path/'alias')==0 and workspace.size(tmp_path/'alias.bin')==0
+
+
+def test_the_folder_size_asks_no_file_by_name(tmp_path,monkeypatch):
+    """One task's end measures the project up to six times: 34,000 files, 5 to 30 s each."""
+    import os
+    tree(tmp_path);expected=workspace.size(tmp_path)
+    monkeypatch.setattr(os.path,'getsize',lambda path:pytest.fail('asked by name'))
+    monkeypatch.setattr(workspace,'_linked',lambda path:False if Path(path)==tmp_path else pytest.fail('asked by name'))
+    assert workspace.size(tmp_path)==expected>0

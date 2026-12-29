@@ -9,7 +9,8 @@ def foreground(adb, address):
     if not isinstance(address,str) or not address or address.startswith('-'):
         raise ValueError('Explicit ADB serial is required')
     result = subprocess.run([str(adb), '-s', address, 'shell', 'dumpsys', 'window'],
-                            capture_output=True, text=True, timeout=8, check=True)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace',
+                            timeout=8, check=True)
     lines = [line.strip() for line in result.stdout.splitlines() if 'mCurrentFocus=' in line]
     if len(lines)!=1 or not re.search(r'\s'+re.escape(PACKAGE)+r'/',lines[0]):
         raise RuntimeError('Limbus is not the uniquely identified foreground app')
@@ -27,7 +28,8 @@ def foreground_any(adb, address):
     if not isinstance(address, str) or not address or address.startswith('-'):
         raise ValueError('Explicit ADB serial is required')
     result = subprocess.run([str(adb), '-s', address, 'shell', 'dumpsys', 'window'],
-                            capture_output=True, text=True, timeout=8, check=True)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace',
+                            timeout=8, check=True)
     lines = [line.strip() for line in result.stdout.splitlines() if 'mCurrentFocus=' in line]
     return lines[0] if len(lines) == 1 else ' | '.join(lines) or None
 

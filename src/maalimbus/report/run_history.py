@@ -84,6 +84,10 @@ def summary(run, rows, *, task=None, result=None, storage=None):
         started=first.isoformat() if first else None, ended=last.isoformat() if last else None,
         program_seconds=round(seconds, 1),
         passed=bool(result.get('passed')), reason=result.get('reason'),
+        # Who ended it and what it delivered: a pressed Stop leaves the reason of whatever
+        # page read it cut short, which by itself reads as a failure of that page.
+        stopped_on_request=bool(result.get('stopped_on_request')), error_type=result.get('error_type'),
+        verified_runs={key: (result.get('verified_runs') or {}).get(key) for key in ('completed', 'target')},
         floors=floors,
         battle={int(floor): round(value, 1) for floor, value in time['battle'].items()},
         pages={page: round(value, 1) for page, value in time['pages'].items()},
@@ -134,12 +138,14 @@ def trend(rows, *, last=TREND_ROWS):
     totals = collections.Counter()
     per_scope = collections.defaultdict(collections.Counter)
     pages = collections.Counter()
-    moved = 0
+    moved = by_user = 0
     for row in rows:
         task = row.get('task') or 'unknown'
         tasks[task] += 1
         if row.get('passed'):
             passed[task] += 1
+        elif row.get('stopped_on_request'):     # absent from rows written before 2026-12-20
+            by_user += 1
         elif row.get('reason'):
             stops[row['reason']] += 1
         for name, value in (row.get('checkpoints') or {}).items():
@@ -168,6 +174,7 @@ def trend(rows, *, last=TREND_ROWS):
         floor_target_minutes=FLOOR_TARGET_SECONDS / 60,
         pages=[dict(page=page, minutes=round(seconds / 60, 1), share=round(seconds / page_total, 3))
                for page, seconds in pages.most_common(8)] if page_total else [],
+        stopped_by_user=by_user,
         stops=[dict(reason=reason, count=count) for reason, count in stops.most_common()],
         checkpoints=dict(totals),
         storage_moved_bytes=moved)
@@ -186,6 +193,7 @@ def lines(report):
     out.append('pages by time:')
     for row in report['pages']:
         out.append('  %-20s %6.1f min %5.1f%%' % (row['page'], row['minutes'], 100 * row['share']))
+    out.append('stopped by you: %d' % report['stopped_by_user'])
     out.append('stops by reason (%d):' % sum(row['count'] for row in report['stops']))
     for row in report['stops']:
         out.append('  %2d  %s' % (row['count'], row['reason']))

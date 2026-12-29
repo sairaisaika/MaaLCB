@@ -122,13 +122,34 @@ def packaged_interface(root=ROOT):
     return interface
 
 
+PROGRAM_MANIFEST = ROOT/'tools/program-manifest.xml'
+
+
+def require_utf8_program(executable):
+    """Refuse a frozen program that would run in the code page of the PC it lands on.
+
+    The build PC may itself run with UTF-8, as the one that built v0.3.0 did, so running the
+    program here proves nothing about another PC. What counts is what Windows reads from the
+    file: the two settings of tools/program-manifest.xml.
+    """
+    import xml.etree.ElementTree as ElementTree
+    from PyInstaller.utils.win32.winmanifest import read_manifest_from_executable
+    root = ElementTree.fromstring(read_manifest_from_executable(str(executable)))
+    found = {element.tag.rsplit('}', 1)[-1]: (element.text or '').strip() for element in root.iter()}
+    if found.get('activeCodePage') != 'UTF-8' or found.get('longPathAware') != 'true':
+        raise ValueError('%s lacks the UTF-8 or long-path setting in its manifest' % Path(executable).name)
+
+
 def freeze(entry, name, work):
+    """Freeze one program. Both assemblers and the refreeze tool call this one."""
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
-                    '--name', name, '--paths', str(ROOT/'src'), '--paths', str(ROOT/'agent'),
+                    '--name', name, '--manifest', str(PROGRAM_MANIFEST),
+                    '--paths', str(ROOT/'src'), '--paths', str(ROOT/'agent'),
                     '--distpath', str(work/'dist'), '--workpath', str(work/'work'),
                     '--specpath', str(work/'spec'), str(entry)], check=True, timeout=900)
     from frozen_image_bundle import trim_image_bundle
     bundle=work/'dist'/name
+    require_utf8_program(bundle/(name+'.exe'))
     trim_image_bundle(bundle,name,ROOT)
     return bundle
 
@@ -249,7 +270,8 @@ def main():
             'pending': ['MXU UI validation', 'live input postcondition', 'full five-floor loop']}
     if not args.skip_self_test:
         result = subprocess.run([str(staged/'agent/MaaLimbusAgent.exe'), '--self-test'],
-                                cwd=staged, capture_output=True, text=True, timeout=60)
+                                cwd=staged, capture_output=True, text=True, encoding='utf-8',
+                                errors='replace', timeout=60)
         if result.returncode:
             raise RuntimeError('Packaged Agent self-test failed: ' + result.stderr)
         info['self_test'] = json.loads(result.stdout.strip())

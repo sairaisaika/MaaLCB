@@ -149,3 +149,23 @@ def test_a_task_pointed_elsewhere_leaves_no_row_and_a_failure_costs_nothing(tmp_
     run.mkdir(parents=True)
     assert recognition.finish_task(run, 'stamina') is None
     assert '任务结果不受影响' in capsys.readouterr().out and not (root / 'config').exists()
+
+
+def test_a_row_says_who_ended_the_task_and_how_many_runs_it_finished():
+    """Two of the failed rows of December were a pressed Stop; nothing in the row said so."""
+    stopped = run_history.summary('pi-1', journal(), task='mirror', result=dict(
+        passed=False, reason='the_page_read_did_not_come_back_inside_its_window', stopped_on_request=True,
+        verified_runs=dict(completed=2, target=3, run_count=3)))
+    assert stopped['stopped_on_request'] is True and stopped['verified_runs'] == dict(completed=2, target=3)
+    broken = run_history.summary('pi-2', journal(), task='mirror', result=dict(
+        passed=False, reason='task_stopped_by_an_error', error_type='KeyError'))
+    assert broken['error_type'] == 'KeyError' and broken['stopped_on_request'] is False
+    assert broken['verified_runs'] == dict(completed=None, target=None)
+    # A row written before the fields existed is still read, and counted by its reason.
+    old = {key: value for key, value in run_history.summary('pi-3', journal(), task='mirror', result=RESULT).items()
+           if key not in ('stopped_on_request', 'error_type', 'verified_runs')}
+    report = run_history.trend([stopped, broken, old])
+    assert report['stopped_by_user'] == 1 and report['tasks'] == 3
+    assert {row['reason'] for row in report['stops']} == {'task_stopped_by_an_error', 'shop_stopped'}
+    text = run_history.lines(report)
+    assert 'stopped by you: 1' in text and 'stops by reason (2):' in text

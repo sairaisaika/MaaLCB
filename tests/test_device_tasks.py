@@ -11,6 +11,7 @@ of the manager's answers are the ones MuMuManager 6.8.17 printed on the developm
 machine (``info -v all`` and ``setting -v 1 -a``), with made-up names and ports.
 """
 import json
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -184,6 +185,28 @@ def test_closing_the_game_is_confirmed_by_what_is_in_front(monkeypatch):
     stuck = device_tasks.close_game(Controller(), Journal(), rounds=3, pause=lambda s: None,
                                     check_any=lambda adb, serial: 'mCurrentFocus=Window{1 u0 %s/Activity}' % package)
     assert not stuck['passed'] and stuck['reason'] == 'game_still_in_front_after_stop'
+
+
+def test_a_close_adb_does_not_confirm_is_a_named_result(monkeypatch):
+    monkeypatch.setattr(device_tasks, 'dispatch', lambda controller, job, timeout=None: None)
+    looks = []
+
+    def silent(adb, serial):
+        looks.append(1)
+        raise subprocess.TimeoutExpired('adb', 8)
+    controller = Controller()
+    result = device_tasks.close_game(controller, Journal(), check_any=silent, pause=lambda s: None)
+    assert not result['passed'] and result['reason'] == 'game_close_not_read' and result['input_sent']
+    assert controller.stopped == [device_tasks.PACKAGE] and len(looks) == 1 + device_tasks.MISSED_LOOKS
+    # One answer that does not come is not the end: the next look sees the launcher.
+    answers = iter(['x', None, 'launcher/Home'])
+
+    def once(adb, serial):
+        answer = next(answers)
+        if answer is None:
+            raise subprocess.TimeoutExpired('adb', 8)
+        return answer
+    assert device_tasks.close_game(Controller(), Journal(), check_any=once, pause=lambda s: None)['passed']
 
 
 def test_only_the_remembered_instance_at_the_connected_address_is_closed(tmp_path):

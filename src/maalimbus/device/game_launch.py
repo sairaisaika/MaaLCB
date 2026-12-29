@@ -1,15 +1,53 @@
 """Native Maa launch with durable intent and independent foreground confirmation."""
 import subprocess
 import time
+from datetime import datetime, timezone
 from .adb_preflight import PACKAGE, foreground_any, controller_foreground
 from ..mirror.session_flow import LAUNCH_INTENT
-from ..common.jobs import dispatch, wait_job
+from ..common.jobs import dispatch
 from ..common.storage import read_json, write_json
 
 
 #: How long one start may take to bring the game to the front. 15 s until 2026-12-20: an
 #: emulator that had just booted needed longer, twice in a row (pi-20261220-005640).
 FOREGROUND_SECONDS = 40
+#: Looks at the window in front before anything is sent. One `dumpsys` of an emulator that
+#: is still booting can time out, and that says nothing about which app is in front.
+FIRST_LOOKS = 3
+#: Unproven launches kept in the launch record, newest last, for whoever asks later why
+#: the game did not come to the front.
+KEEP_UNPROVEN = 5
+#: A look that failed: the game is not in front (RuntimeError), or adb did not answer.
+MISSED_LOOK = (RuntimeError, OSError, subprocess.SubprocessError)
+#: What a start may still raise: a controller that is not Android, or a device that did not
+#: take the order. The callers turn it into a result with `refused`.
+ERRORS = (ValueError,) + MISSED_LOOK
+#: How a start may end without the game, each with its sentence in event_log.GLOSSARY.
+NOT_STARTED = ('launch_foreground_not_proven', 'launch_foreground_not_readable', 'open_game_refused')
+
+
+def refused(error):
+    """The named result of a start that raised, for a caller whose task list goes on."""
+    return dict(passed=False, reason='open_game_refused', input_sent=not isinstance(error, ValueError),
+                error_type=type(error).__name__, error=str(error)[:200])
+
+
+def _saved(path):
+    """The saved launch record, or None. It describes a start; it never forbids one."""
+    try:
+        tx=read_json(path)
+    except (OSError,ValueError):
+        return None
+    return tx if isinstance(tx,dict) and tx.get('version')==1 else None
+
+
+def _unproven(tx, serial):
+    """The kept list once `tx` gives way to a new record: an unfinished launch joins it."""
+    kept=list((tx or {}).get('unproven') or [])
+    if tx is not None and not tx.get('completed'):
+        kept.append(dict({k:v for k,v in tx.items() if k not in ('version','intent','unproven')},
+                         superseded=tx.get('serial')!=serial))
+    return kept[-KEEP_UNPROVEN:]
 
 
 def open_game(controller, directory, journal, *, check_any=foreground_any,
@@ -19,11 +57,13 @@ def open_game(controller, directory, journal, *, check_any=foreground_any,
 
     A start whose foreground never shows is repaired once, the way MaaEnd's start-game
     task does it: stop the app, start it again, observe again.  The repair is recorded in
-    the transaction before it is sent, so it is used at most once per call.
+    the transaction before it is sent, so it is used at most once per call, and it closes
+    the game only after a look that saw another window in front.
 
     A call that ends unproven binds nobody: the next one starts the game again. Until
     2026-12-20 it refused every later start ("refuse a second start") until the player
-    had opened the game by hand, although starting an app twice changes nothing.
+    had opened the game by hand, although starting an app twice changes nothing. A record
+    left by another address (the emulator's port moved) binds nobody either.
 
     `stop` is a callable that answers true once the player pressed Stop; the wait ends
     within one look. An unproven result names the window that was in front instead.
@@ -33,61 +73,85 @@ def open_game(controller, directory, journal, *, check_any=foreground_any,
     info=controller.info
     if info.get('type')!='adb' or not info.get('adb_path') or not info.get('adb_serial'):
         raise ValueError('Cold launch needs a Maa Android controller; connect the Windows game first')
-    current=check_any(info['adb_path'],info['adb_serial'])
+    serial=info['adb_serial']
     path=directory/'user-open-game-transaction.json'
-    tx=read_json(path) if path.exists() else None
-    if tx is not None and (tx.get('version')!=1 or tx.get('serial')!=info['adb_serial']):
-        raise ValueError('Unresolved launch belongs to another controller')
+    reads=0
+    def stopped():
+        return stop is not None and stop()
+    def look():
+        """The window in front and the proof that it is the game; None for what was not read."""
+        nonlocal reads
+        reads+=1
+        front=None
+        try:
+            front=check_any(info['adb_path'],serial)
+            return front,(check_game(info) if front and PACKAGE+'/' in front else None)
+        except MISSED_LOOK:
+            return front,None
+    for attempt in range(FIRST_LOOKS):
+        front,proof=look()
+        if front is not None or stopped():break
+        if attempt+1<FIRST_LOOKS:(pause or time.sleep)(interval)
+    tx=_saved(path)
     # An existing foreground game is already open. Never replay its title/menu.
-    if current and PACKAGE+'/' in current:
-        proof=check_game(info)
+    if proof is not None:
         if tx is not None:
+            if tx.get('serial')!=serial:
+                tx=dict(version=1,serial=serial,intent=LAUNCH_INTENT,start_sent=False,unproven=_unproven(tx,serial))
             tx.update(completed=True,foreground=proof);write_json(path,tx)
         journal.record('game_open_observed',foreground=proof,input_sent=False)
         return dict(passed=True,reason='game_already_foreground',input_sent=False,foreground=proof)
-    def stopped():
-        return stop is not None and stop()
+    if stopped():
+        return dict(passed=False,reason='stop_requested',input_sent=False,front=front)
+    def elsewhere(front):
+        """Whether the look saw another window; only then may the repair close the game."""
+        return front is not None and PACKAGE+'/' not in front
     def observed():
+        nonlocal reads
         until=time.monotonic()+seconds
         for attempt in range(rounds):
             try:
-                return check_game(info)
-            except (RuntimeError,OSError,subprocess.SubprocessError):
+                reads+=1
+                proof=check_game(info)
+                return proof,proof
+            except MISSED_LOOK:
                 remaining=until-time.monotonic()
                 if remaining<=0 or stopped():break
                 if attempt+1<rounds:(pause or time.sleep)(min(interval,remaining))
-        return None
-    def unproven(**extra):
-        try:front=check_any(info['adb_path'],info['adb_serial'])
-        except (RuntimeError,OSError,subprocess.SubprocessError):front=None
-        reason='stop_requested' if stopped() else 'launch_foreground_not_proven'
-        journal.record('game_launch_unproven',reason=reason,front=front)
-        return dict(passed=False,reason=reason,input_sent=True,pending=True,front=front,**extra)
+        return look()
+    def proven(reason,proof,**extra):
+        tx.update(completed=True,foreground=proof);write_json(path,tx)
+        return dict(passed=True,reason=reason,input_sent=True,foreground=proof,**extra)
+    def unproven(front,**extra):
+        reason=('stop_requested' if stopped() else 'launch_foreground_not_readable' if front is None
+                else 'launch_foreground_not_proven')
+        tx.update(front=front,reads=reads);write_json(path,tx)
+        journal.record('game_launch_unproven',reason=reason,front=front,reads=reads)
+        return dict(passed=False,reason=reason,input_sent=True,pending=True,front=front,reads=reads,**extra)
     # An unproven start that was not repaired yet goes straight to the repair; one whose
     # repair did not help either is simply started again.
-    resumed=bool(recover and tx is not None and not tx.get('completed') and not tx.get('recovered'))
+    resumed=bool(recover and elsewhere(front) and tx is not None and tx.get('serial')==serial
+                 and not tx.get('completed') and not tx.get('recovered'))
     if not resumed:
-        tx=dict(version=1,serial=info['adb_serial'],intent=LAUNCH_INTENT,
-                before_foreground=current,start_sent=True,completed=False,recovered=False)
+        tx=dict(version=1,serial=serial,intent=LAUNCH_INTENT,
+                started=datetime.now(timezone.utc).isoformat(timespec='seconds'),
+                before_foreground=front,start_sent=True,completed=False,recovered=False,
+                unproven=_unproven(tx,serial))
         write_json(path,tx)
-        journal.record('game_launch_intent',intent=LAUNCH_INTENT,serial=info['adb_serial'])
+        journal.record('game_launch_intent',intent=LAUNCH_INTENT,serial=serial)
         dispatch(controller, controller.post_start_app(LAUNCH_INTENT),timeout=30)
-        proof=observed()
+        front,proof=observed()
         if proof is not None:
-            tx.update(completed=True,foreground=proof);write_json(path,tx)
-            return dict(passed=True,reason='game_foreground_after_native_launch',
-                        input_sent=True,foreground=proof)
-        if not recover or stopped():
-            return unproven()
+            return proven('game_foreground_after_native_launch',proof)
+        if not recover or stopped() or not elsewhere(front):
+            return unproven(front)
     # The start did not bring the game to the front. Close it and start it once more.
     tx.update(recovered=True);write_json(path,tx)
-    journal.record('game_launch_recovery',intent=LAUNCH_INTENT,serial=info['adb_serial'],
-                   resumed_pending_launch=resumed)
+    journal.record('game_launch_recovery',intent=LAUNCH_INTENT,serial=serial,
+                   resumed_pending_launch=resumed,front=front)
     dispatch(controller, controller.post_stop_app(PACKAGE),timeout=30)
     dispatch(controller, controller.post_start_app(LAUNCH_INTENT),timeout=30)
-    proof=observed()
+    front,proof=observed()
     if proof is not None:
-        tx.update(completed=True,foreground=proof);write_json(path,tx)
-        return dict(passed=True,reason='game_foreground_after_recovery',
-                    input_sent=True,recovered=True,foreground=proof)
-    return unproven(recovered=True)
+        return proven('game_foreground_after_recovery',proof,recovered=True)
+    return unproven(front,recovered=True)

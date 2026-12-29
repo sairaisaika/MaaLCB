@@ -64,6 +64,30 @@ def reference_inventory(value):
             and len(set(paths))==len(paths))
 
 
+def _frame_names(node):
+    """Every frame name in the string constants at or below `node`."""
+    names=set();pending=[node]
+    while pending:
+        node=pending.pop()
+        if type(node) is ast.Name:continue
+        if type(node) is ast.Constant:
+            if type(node.value) is str and 'frame-' in node.value:names.update(re.findall(r'frame-\d+',node.value))
+            continue
+        for field in node._fields:
+            value=getattr(node,field,None)
+            if type(value) is list:pending.extend(n for n in value if isinstance(n,ast.AST))
+            elif isinstance(value,ast.AST):pending.append(value)
+    return names
+
+
+def _statements(node):
+    """`ast.walk(node)` in its own order without the expressions, which hold no statement."""
+    pending=[node]
+    for node in pending:
+        yield node
+        for field in ('body','handlers','orelse','finalbody','cases'):pending.extend(getattr(node,field,()))
+
+
 def _source_references(body,root,*,python=False):
     """Conservative literal references, including Python aliases/decorators.
 
@@ -85,11 +109,14 @@ def _source_references(body,root,*,python=False):
         nearby=text[max(0,match.start()-100):match.end()+300]
         keep([match[1]],re.findall(r'frame-\d+',nearby))
     if not python:return found
-    # A module can only pin a frame it names, of a run it names. 595 of the repository's
-    # 756 modules hold no such text at all, and reading their syntax anyway made this
-    # scan 10 s of every tidy (2026-12-20).
-    if 'frame-' not in text or 'runtime' not in text:return found
+    # Every module is parsed, so an unreadable one still refuses. The rest is only for a
+    # module with a frame name in one of its strings, and then only for the statements and
+    # functions that hold one: anything else has nothing to pin. Asking the file's text for
+    # the name instead would miss one written in two pieces ('fra' 'me-0005'). Working out
+    # which runs every other function speaks of took 8 of this scan's 10 s (2026-12-20).
     tree=ast.parse(text)
+    framed={node:names for node in tree.body if (names:=_frame_names(node))}
+    if not framed:return found
     def path_suffix(node):
         # Only static syntax: ROOT / 'evidence' / 'runtime' is a path, not
         # three unrelated literals. An unknown anchor may precede a known
@@ -114,8 +141,6 @@ def _source_references(body,root,*,python=False):
                 elif parts[0] is None:parts=parts[1:]
                 return '/'.join(parts) if parts else None
         return None
-    def literals(node):
-        return [n.value for n in ast.walk(node) if isinstance(n,ast.Constant) and isinstance(n.value,str)]
     # What one expression names by itself, read once: the same sub-tree is asked about for
     # its module, its function and every assignment around it.
     named={}
@@ -142,7 +167,8 @@ def _source_references(body,root,*,python=False):
     for node in tree.body:
         if isinstance(node,(ast.Assign,ast.AnnAssign)):
             for name in assigned(node):aliases[name]=runs(node.value,aliases) if node.value else set()
-    functions=[n for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+    function=(ast.FunctionDef,ast.AsyncFunctionDef)
+    functions=[n for n in _statements(tree) if isinstance(n,function)]
     def fixture(node):
         for decorator in node.decorator_list:
             target=decorator.func if isinstance(decorator,ast.Call) else decorator
@@ -161,16 +187,17 @@ def _source_references(body,root,*,python=False):
     for _ in range(len(fixture_runs)):
         for node in functions:
             if node.name in fixture_runs:fixture_runs[node.name].update(dependencies(node))
-    units=[n for n in tree.body if not isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))]
-    units.extend(functions)
+    units=[n for n in framed if not isinstance(n,(*function,ast.ClassDef))]
+    units.extend(n for top in framed for n in _statements(top) if isinstance(n,function))
     for unit in units:
+        names=framed.get(unit) or _frame_names(unit)
+        if not names:continue
         local=dict(aliases)
-        for n in ast.walk(unit):
+        for n in _statements(unit):
             if isinstance(n,(ast.Assign,ast.AnnAssign)) and n.value is not None:
                 for name in assigned(n):local[name]=runs(n.value,local)
-        names={name for value in literals(unit) for name in re.findall(r'frame-\d+',value)}
         owned=runs(unit,local)
-        if isinstance(unit,(ast.FunctionDef,ast.AsyncFunctionDef)):owned.update(dependencies(unit))
+        if isinstance(unit,function):owned.update(dependencies(unit))
         keep(owned,names)
     return found
 

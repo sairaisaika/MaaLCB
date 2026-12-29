@@ -130,6 +130,22 @@ def collect_builds(get_node):
     return result
 
 
+def ensure_teams(directory, slots):
+    """Give every listed team without a saved record an empty one; returns the slots added.
+
+    A player chooses a team by its number in the game and may never open its settings. An
+    empty record is what those settings mean: no system, the order the game shows. Records
+    that exist are not touched.
+    """
+    store = ProfileStore(directory / 'user-team-profiles.json')
+    teams = list(store.load()) if store.path.exists() else []
+    known = {team.slot for team in teams}
+    added = [slot for slot in dict.fromkeys(slots) if slot not in known]
+    if added:
+        store.save(teams + [Team(slot, frozenset()) for slot in added])
+    return added
+
+
 def apply_builds(directory, edits):
     if not isinstance(edits, dict):
         raise ValueError('Global build edits must be an object')

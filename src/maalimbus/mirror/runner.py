@@ -53,6 +53,7 @@ from ..screen.anchor import ANCHOR_MISSING, reread_allowed
 from ..mirror_map import map_dispatch
 from ..device.native_gestures import frame_coordinates,map_pinch
 from ..screen.pages import REFUSALS, kind_of, ladder_for, recovery_for, superseded_click
+from ..report.player_log import step_line
 from ..screen import pages as page_vocabulary
 from ..screen.anchors import evaluate
 from .event_vision import (best_check_choice, check_box, check_stage, choice_options,
@@ -91,6 +92,16 @@ from ..common.runtime_paths import ROOT
 #: pages the loop guard never counts: the guide book advances card by card from the
 #: same control, and a battle legitimately alternates Win Rate and START.
 LOOP_GUARD_EXEMPT = ('TUTORIAL', 'BATTLE_HUD', 'BATTLE_PLANNING')
+#: The loop guard waits for the page's recovery ladder, and the ladder climbs only on
+#: failed steps: a press that "passes" for ever never reaches it (live pi-20261210-122117
+#: pressed one shop card 1,465 times in 5.5 hours). This many times `loop_guard` ends the
+#: run whatever the ladder says. The most any counted plan repeated on one visit to a page
+#: in the 122 stored runs of 2026-11-21 to 12-20 is 4 (the fusion panel).
+LOOP_GUARD_ABSOLUTE = 4
+#: The plan that leaves a shop, and how often one visit may press it: 19 stored visits
+#: needed one press, and live pi-20261211-022252 pressed it a second time.
+SHOP_LEAVE_REASON = 'leaving_the_shop_is_the_only_budget_safe_input'
+SHOP_LEAVE_TRIES = 5
 #: the pages that claiming a finished run walks through, in order and back: the run
 #: summary, the reward modal it opens, and the modal's own confirm question. The
 #: loop guard below starts over whenever the page changes, so a run that hops
@@ -238,7 +249,10 @@ def _defaults():
         # How many viewport gestures a step that did not land may spend before the run
         # ends. The default is the whole ladder; zero leaves the whole mechanism off.
         'recovery_tries': len(RECOVERY_LADDER),
-        'gift_keyword': 'bleed', 'gift_plan': 'assets/resource/base/gift-plan.json',
+        # The starting gifts' system. With `gift_from_team` it is only the fallback for a
+        # team that has no system: each run asks its own team (`_starting_gift_systems`).
+        'gift_keyword': 'bleed', 'gift_from_team': False,
+        'gift_plan': 'assets/resource/base/gift-plan.json',
         'gift_search': 'refuse', 'shop_refreshes': 2,
         'shop_policy': 'manual', 'shop_reserve_coins': 500,
         'shop_skill_mode': 'off',
@@ -1537,19 +1551,96 @@ class FakeDevice:
 # --------------------------------------------------------------------------- frames
 
 
+class _JournalTail:
+    """One journal's rows of the kinds that were asked for, each line parsed once.
+
+    The observer asks two to four times per page read, and every answer used to parse
+    the whole file again: on pi-20261210-122117 (63,992 rows) the time before a map read
+    grew from 0.10 s to 1.53 s. Only what was added since the last question is read now,
+    and a row this process wrote itself is handed over by its writer (`appended`): the
+    first open after a write waits for the virus scanner, 6 ms and up to 100 ms for a
+    journal of a few megabytes (measured 2026-12-20). A file that was cut or replaced is
+    read again from its start.
+    """
+
+    MARK = 64
+
+    def __init__(self, path):
+        self.path = path
+        self.lock = threading.Lock()      # the watch threads write rows too
+        self._restart(())
+
+    def _restart(self, names):
+        self.offset, self.mark, self.seen = 0, b'', None
+        self.rows = {name: [] for name in names}
+
+    def _stamp(self):
+        try:
+            now = self.path.stat()
+        except FileNotFoundError:
+            return None
+        return now.st_size, now.st_mtime_ns
+
+    def _take(self, added):
+        self.offset += len(added)
+        self.mark = (self.mark + added)[-self.MARK:]
+        wanted = [json.dumps(kind, ensure_ascii=False).encode() for kind in self.rows]
+        for line in added.split(b'\n'):
+            if any(kind in line for kind in wanted):
+                record = json.loads(line)
+                if record.get('event') in self.rows:
+                    self.rows[record['event']].append(record)
+
+    def _catch_up(self):
+        with self.path.open('rb') as file:
+            file.seek(self.offset - len(self.mark))
+            if file.read(len(self.mark)) != self.mark:
+                self._restart(self.rows)
+                file.seek(0)
+            added = file.read()
+        # A line still being written has no end yet; the next question reads it whole.
+        self._take(added[:added.rfind(b'\n') + 1])
+
+    def read(self, name):
+        with self.lock:
+            if name not in self.rows:
+                self._restart((*self.rows, name))
+            stamp = self._stamp()
+            if stamp is None:
+                self._restart(self.rows)
+            elif stamp != self.seen:
+                self._catch_up()
+                self.seen = stamp
+            return list(self.rows[name])
+
+    def appended(self, start, end, line):
+        """Take one row from its writer, when it landed right behind what is known."""
+        for tail in (b'\n', b'\r\n'):
+            row = line.encode('utf-8') + tail
+            if end - start == len(row):
+                with self.lock:
+                    if self.seen is not None and self.offset == start:
+                        self._take(row)
+                        self.seen = self._stamp()
+                return
+
+
+_journal_tail = None
+
+
 def events(directory, name):
     """Every journal event of one kind, oldest first."""
+    global _journal_tail
     path = Path(directory) / 'events.jsonl'
-    if not path.exists():
-        return []
-    records = []
-    for line in path.read_text(encoding='utf-8').splitlines():
-        if not line.strip():
-            continue
-        record = json.loads(line)
-        if record.get('event') == name:
-            records.append(record)
-    return records
+    if _journal_tail is None or _journal_tail.path != path:
+        _journal_tail = _JournalTail(path)
+    return _journal_tail.read(name)
+
+
+def journal_appended(path, start, end, line):
+    """The journal's writer added `line` between these two file positions."""
+    if _journal_tail is not None and _journal_tail.path == path:
+        _journal_tail.appended(start, end, line)
 
 
 def _gift_picture(directory, observer=None):
@@ -2463,13 +2554,35 @@ def _on_axis(box, party, axis, *, share=0.5):
     return cos >= share
 
 
+def hard_presses(progress):
+    """How many presses of Hard a difficulty record still waits for (old records: one)."""
+    pending = progress.get('pending')
+    return int(pending.get('attempts') or 1) if pending else 0
+
+
+def unfit_shop(record):
+    """What a shop that buys nothing more offers the planner: its dialog's Cancel, or None.
+
+    None leaves the planner with Leave, which spends nothing.
+    """
+    from ..shop.shop_vision import native_purchase_dialog
+    dialog = native_purchase_dialog([Text(t['text'], tuple(t['box']), t['score'])
+                                     for t in record.get('ocr', [])], record.get('size') or (1920, 1080))
+    if dialog is None:
+        return None
+    return {'cancel': list(dialog['cancel'].box),
+            'cancel_reason': 'a_shop_reading_that_did_not_fit_buys_nothing_more'}
+
+
 #: A mismatch is read this many more times before the run goes on (player, 2026-12-10).
 MISMATCH_REREADS = 2
 #: Seconds between presses sent in one step (the rest of a saved deployment order).
 BURST_GAP = 0.45
-#: Gift page readings a fresh frame can settle (the post-fight fade, a dim button).
-GIFT_PAGE_REREADABLE = frozenset(('single_free_gift_identity_or_controls_missing',
-                                  'single_free_gift_selection_ambiguous'))
+#: Seconds before a page one look could not prove is looked at again: a fade or a row of
+#: cards sliding in needs time, not only another frame.
+REREAD_PAUSE = 1.0
+#: How often one run may press Hard on the floor-1 pack page before it stops by name.
+HARD_SWITCH_ATTEMPTS = 2
 
 
 def _gift_score_policy():
@@ -3209,19 +3322,6 @@ def team_verdict(seen, wanted):
     return {'kind': kind, 'seen': int(seen), 'wanted': int(wanted)}
 
 
-def gift_slot(seen, wanted):
-    """The saved team whose keywords a gift plan should follow.
-
-    The game deploys a team, and that team is the one the gifts will serve. When
-    the pre-battle page told us which slot the game deployed, the plan follows it;
-    otherwise it follows the rotation's slot, which is the only slot a fresh run
-    could have picked.
-    """
-    if seen is not None:
-        return int(seen)
-    return None if wanted is None else int(wanted)
-
-
 def pre_battle_identity_evidence(directory, record, saved_order=(), order_badges=()):
     """The twelve grid slots' identity reading for one real pre-battle frame.
 
@@ -3791,6 +3891,9 @@ class MirrorRunner:
     # The framework's own OCR entry, handed in by the agent after construction: the
     # deployment counter needs it to read the enlarged panel (D25).
     run_recognition_direct = None
+    # What a loop that broke earlier in the same task left open (session_resume.carry),
+    # handed in by the agent when it builds the next one.
+    carried = None
 
     def __init__(self, device, *, settings, locale='en', registry=None, store=None,
                  directory=None, journal=None, flow=None, log=None, observer=None,
@@ -3944,6 +4047,23 @@ class MirrorRunner:
         self.note('mismatch_accepted_and_continued', page=page, reason=reason, error=error,
                   frame=record.get('frame'), accepted=accepted, input_sent=False)
         return self._result(page, None, False, None, waiting=True)
+
+    def _shop_leave_swallowed(self, page, plan, entry):
+        """Wait for another look after a Leave the shop did not answer; None for other plans.
+
+        Leave spends nothing and the page still shows the shop, so the next look may press
+        it again. `SHOP_LEAVE_TRIES` bounds that, not the viewport ladder: the ladder is
+        kept per page name, so one lost press in an earlier shop could have spent it.
+        """
+        if plan.get('reason') != SHOP_LEAVE_REASON or entry.get('reason') != 'unexpected_successor':
+            return None
+        entry['handled_retry'] = True
+        entry['stopped'] = 'click_was_swallowed_by_the_game'
+        self.note('window_click_swallowed', page=page, target=list(plan['target']),
+                  attempt=self.state.get('shop_leaves'), reason=plan.get('reason'),
+                  input_helpers=self.input_helper_line())
+        time.sleep(self.settings.interval)
+        return self._result(page, plan.get('target'), True, None, waiting=True)
 
     def _final_floor_shop(self, state):
         """Whether this shop is on floor 5 of the open run (shop_settings.final_floor_shop)."""
@@ -4239,8 +4359,7 @@ class MirrorRunner:
                 seen.add(key);self._logged_decisions=seen
                 self.artifacts.setdefault('decisions',[]).append(dict(event=name,lines=rendered))
                 for line in rendered:
-                    try:print('MaaLimbus '+line,flush=True)
-                    except (OSError,UnicodeError):pass
+                    step_line(journal,line)
         labels={'MAP':'地图','NODE_PANEL':'节点进入','PRE_BATTLE_TEAM':'核对保存编队',
                 'BATTLE_HUD':'战斗','BATTLE_PLANNING':'战斗配卡','SHOP':'商店',
                 'SHOP_PURCHASE':'商店购买确认','GIFT_PICK':'选择藏品','GIFT_GET':'藏品到账',
@@ -4269,8 +4388,7 @@ class MirrorRunner:
         # steers nothing; it stays in the event file and is not printed (the player,
         # 2026-12-11: a line every pick that said nothing they could act on).
         if message:
-            try:print('MaaLimbus '+message.rstrip('。')+'。',flush=True)
-            except (OSError,UnicodeError):pass
+            step_line(journal,message.rstrip('。')+'。')
 
     def locale_dictionary(self):
         """The label patterns of this run's language, loaded once.
@@ -4299,12 +4417,45 @@ class MirrorRunner:
                               self.store.team_slot if self.store is not None
                               else getattr(self.settings, 'team', None))
         if verdict['kind'] is not None:
-            self.state['team_seen'] = verdict['seen']
-            if verdict['kind'] == 'mismatch':
-                self.state['team_mismatch'] = dict(verdict)
             self.note(verdict['kind'] == 'verified' and 'team_verified' or 'team_mismatch',
                       page=page, word=(team or {}).get('saved_team_word'), **verdict)
         return verdict
+
+    def _saved_team(self):
+        """The saved record of the team that plays this run, or None.
+
+        The one lookup behind every choice the team decides: starting gifts, shop, floor
+        gifts and theme packs. It is read again each time, because one task plays run
+        after run with different teams and the settings may change between two of them.
+        A board that shows another team stops the run (`_check_team`), so the ledger's
+        slot is the team in play.
+        """
+        from ..common.storage import ProfileStore
+        return ProfileStore(self.store.path.parent/'user-team-profiles.json').team(self.store.team_slot)
+
+    def _starting_gift_systems(self):
+        """The systems this run's starting gifts are taken for, '+'-joined, first one first.
+
+        The player's own choice in the Mirror task wins. Left at "saved", they are the
+        systems of the team that plays this run. Until 2026-12-20 they were looked up once
+        per task, in the client's settings file: a rotation kept the first team's systems
+        for every later run, and an old installation's file was read as well (live
+        pi-20261210-104132: team 1, Bleed, opened its gifts with team 2's systems).
+        """
+        if not self.settings.gift_from_team or self.store is None:
+            return self.settings.gift_keyword
+        from ..gifts.initial_gifts import SYSTEMS
+        from ..gifts.keyword_order import priority
+        systems=priority(self._saved_team())
+        # Only a system with a column on that page can be opened there.
+        chosen=('+'.join(name for name in systems if name in SYSTEMS).lower()
+                or self.settings.gift_keyword)
+        said=(self.run_id,chosen)
+        if said!=getattr(self,'_starting_systems_said',None):
+            self._starting_systems_said=said
+            self.note('starting_gift_systems',team=self.store.team_slot,systems=list(systems),
+                      keyword=chosen,input_sent=False)
+        return chosen
 
     def _normalise_view_once(self, record=None):
         """Normalize a map visit; battle return can reset scale on the same floor.
@@ -4930,8 +5081,12 @@ class MirrorRunner:
         # that every node of the floor must be in the frame the reader samples.  It is
         # idempotent (`state['view_normalised']`) and never fatal -- a gesture failure is
         # journalled and the walk continues off-centre.
+        # Only a MAP frame: `candidates_of` answers (None, None) for any other scene, so on
+        # 2,113 non-map steps of five Mirror runs (2026-12-11) these two readings cost 592 s
+        # and nothing used the party they reported on 2,087 of them.
         probe_party = None
-        if record.get('map_party') is None:
+        on_map = map_dispatch.is_map(record.get('scene'))
+        if on_map and record.get('map_party') is None:
             # A null party now names the reader that came back empty (D294): the next live
             # run says whether it was the torch pair, the marker or the ring, instead of
             # leaving three rounds to guess.
@@ -5105,12 +5260,15 @@ class MirrorRunner:
             # D333: the line reading is its own event, so a MAP frame says what it pointed at
             if (record.get('map_lattice') or {}).get('line_step'):
                 self.note('map_line_step', **(record['map_lattice']['line_step']))
-        self.note('map_party_anchor',
-                  source=(party_anchor_source(record) if record.get('map_party')
-                          else ('probe' if probe_party is not None else 'none')),
-                  party=record.get('map_party') or probe_party,
-                  candidates=len(candidates or ()))
-        gap = party_anchor_gap(record.get('map_party'), candidates)
+        if on_map:
+            self.note('map_party_anchor',
+                      source=(party_anchor_source(record) if record.get('map_party')
+                              else ('probe' if probe_party is not None else 'none')),
+                      party=record.get('map_party') or probe_party,
+                      candidates=len(candidates or ()))
+        # Off the map there is no party to miss: a row here counted as a failed reading in
+        # the run history, 2,113 of the 2,120 it reported for those runs.
+        gap = party_anchor_gap(record.get('map_party'), candidates) if on_map else None
         if gap:
             # Live `packaged-mirror-20261025-083025` stopped as `no_candidate_node_observed`
             # with three frames whose party read as null: the missing fact was the party,
@@ -5874,11 +6032,9 @@ class MirrorRunner:
             from ..common.storage import ProfileStore, SINNERS
             slot = self.store.team_slot if self.store is not None else settings.team
             from ..common.runtime_paths import data_directory
-            profiles = ProfileStore(data_directory(ROOT) / 'user-team-profiles.json')
-            if profiles.path.exists():
-                saved = next((t for t in profiles.load() if t.slot == slot), None)
-                if saved is not None and saved.deployment:
-                    team['order'] = [SINNERS.index(sinner) + 1 for sinner in saved.deployment]
+            saved = ProfileStore(data_directory(ROOT) / 'user-team-profiles.json').team(slot)
+            if saved is not None and saved.deployment:
+                team['order'] = [SINNERS.index(sinner) + 1 for sinner in saved.deployment]
         if (page=='PRE_BATTLE_TEAM' and team is not None and not team.get('order')
                 and team.get('numbers') and not state.get('team_order_recorded')):
             # No saved order: the run follows the order the game shows for this team. What it
@@ -5894,8 +6050,7 @@ class MirrorRunner:
                 state['team_order_recorded']=True
                 self.note('deployment_order_read_from_game',slot=slot,order=entry['order'],
                           frame=entry['frame'],changed=entry['changed'],input_sent=False)
-                try:print('MaaLimbus '+team_order_record.line(slot,entry),flush=True)
-                except (OSError,UnicodeError):pass
+                step_line(getattr(self,'journal',None),team_order_record.line(slot,entry))
         if page=='PRE_BATTLE_TEAM' and team is not None and team.get('order'):
             # Badges verify reuse of the saved order; they do not replace the user's
             # desired order merely because another permutation is readable.
@@ -6052,9 +6207,8 @@ class MirrorRunner:
                             return self._result(page,None,False,None,waiting=True)
                     else:
                         self.note('shop_skill_receipt_verified',receipt=receipt,input_sent=False)
-                        try:print('MaaLimbus 商店技能替换已购买：%s 的 %d 阶技能换成 3 阶，花费 %d 金币，剩 %d。'%(
-                            receipt['sinner'],receipt['from_tier'],receipt['price'],receipt['coins_after']),flush=True)
-                        except (OSError,UnicodeError):pass
+                        step_line(getattr(self,'journal',None),'商店技能替换已购买：%s 的 %d 阶技能换成 3 阶，花费 %d 金币，剩 %d。'%(
+                            receipt['sinner'],receipt['from_tier'],receipt['price'],receipt['coins_after']))
             except (ValueError,OSError) as error:
                 waits=state.setdefault('shop_settle_waits',{})
                 key=pending_skill['kind']+':'+str(pending_skill['before'].get('png_sha256','unknown'))
@@ -6131,10 +6285,12 @@ class MirrorRunner:
                     return self._result(page,None,False,None,waiting=True)
                 return self._accept_shop_mismatch(shop_tx,page,record,directory,
                                                   'shop_receipt_successor_not_proven',None)
-        if page=='MAP' and not settings.observe_only and shop_tx is not None and shop_tx.data:
-            visit=shop_tx.data['current_visit']
-            if not shop_tx.data['visits'][visit].get('closed'):
-                shop_tx.close_visit(self.run_id,visit,frame_file(directory))
+        if page=='MAP':
+            state.pop('shop_leaves',None)
+            if not settings.observe_only and shop_tx is not None and shop_tx.data:
+                visit=shop_tx.data['current_visit']
+                if not shop_tx.data['visits'][visit].get('closed'):
+                    shop_tx.close_visit(self.run_id,visit,frame_file(directory))
         if page in ('SHOP', 'SHOP_PURCHASE'):
             on_shelf = page == 'SHOP'
             names=wanted_gifts(state['gift_plan'],settings.gift_keyword,fallback=())
@@ -6143,12 +6299,9 @@ class MirrorRunner:
             profile=None
             gift_facts=catalog=None
             if self.store is not None:
-                from ..common.storage import ProfileStore
                 from ..gifts.gift_plan import shop_wanted
                 from ..gifts.gift_vision import GiftCatalog
-                slot=gift_slot(state.get('team_seen'),self.store.team_slot)
-                profile=next((p for p in ProfileStore(self.store.path.parent/'user-team-profiles.json').load()
-                              if p.slot==slot),None)
+                profile=self._saved_team()
                 if profile is None:raise ValueError('Current saved shop team absent')
                 catalog=GiftCatalog(ROOT/'assets/resource/base')
                 from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
@@ -6186,10 +6339,8 @@ class MirrorRunner:
                 # Most important first (keyword_order.priority): fusion looks under the
                 # first one, and every keyword here is kept out of a keyword fusion.
                 from ..gifts.keyword_order import priority as keyword_priority
-                state['shop_keywords']=list(keyword_priority(profile)) or list(keywords)
-                self.note('shop_saved_team_plan',team=profile.slot,
-                          slot_source='screen' if state.get('team_seen') is not None else 'rotation',
-                          keywords=keywords,
+                state['shop_keywords']=list(keyword_priority(profile))
+                self.note('shop_saved_team_plan',team=profile.slot,keywords=keywords,
                           wanted=names,blocked=sorted(profile.block),input_sent=False,
                           manual_priorities=explicit_priorities,manual_weights_are_learned=False)
             try:
@@ -6328,12 +6479,13 @@ class MirrorRunner:
                 self.note('mismatch_accepted_and_continued',page=page,reason=str(error),
                           accepted=accepted,leaving_the_shop=True,input_sent=False)
                 shop_gave_up=True
-                from ..shop.shop_vision import native_purchase_dialog
-                dialog=native_purchase_dialog([Text(t['text'],tuple(t['box']),t['score'])
-                                               for t in record.get('ocr',[])],record.get('size') or (1920,1080))
-                if dialog is not None:
-                    shop={'cancel':list(dialog['cancel'].box),
-                          'cancel_reason':'a_shop_reading_that_did_not_fit_buys_nothing_more'}
+                shop=unfit_shop(record)
+            if not shop_gave_up and not settings.observe_only and shop_tx.gave_up(visit):
+                # The visit's own record says so, so a restart in this shop leaves too.
+                shop_gave_up=True
+                shop=unfit_shop(record)
+                self.note('shop_visit_buys_nothing_more',page=page,visit=visit,
+                          unproven=shop_tx.unproven_total(visit),leaving_the_shop=True,input_sent=False)
             if not shop_gave_up:
                 learning=[]
                 if (on_shelf and settings.shop_policy=='learned' and
@@ -6531,7 +6683,6 @@ class MirrorRunner:
                                record.get('size') or (1920, 1080))
             from ..gifts import floor_gifts
             from ..gifts.gift_vision import GiftCatalog
-            from ..common.storage import ProfileStore
             try:
                 if self.floor_gift_transaction is None:
                     raise ValueError('floor_gift_transaction_missing')
@@ -6552,26 +6703,6 @@ class MirrorRunner:
                                                    image=picture,
                                                    select_box=self.controls.get('gift_pick.select_button'))
                     except ValueError as error:
-                        if str(error) in GIFT_PAGE_REREADABLE:
-                            # A page still under the post-fight fade reads short; read it
-                            # again (MISMATCH_REREADS) before refusing it by name.
-                            for attempt in range(MISMATCH_REREADS):
-                                time.sleep(1.0)
-                                again = self._observe(phase='gift_reread')
-                                self.note('gift_page_reread', reason=str(error), attempt=attempt + 1,
-                                          page=again.get('scene'), frame=again.get('frame'), input_sent=False)
-                                if again.get('scene') != 'GIFT_PICK':
-                                    break
-                                try:
-                                    return floor_gifts.observe(
-                                        [Text(t['text'], tuple(t['box']), t['score']) for t in again.get('ocr', [])],
-                                        again.get('size') or size, self.floor_gift_catalog,
-                                        image=_gift_picture(directory, self.observer),
-                                        select_box=self.controls.get('gift_pick.select_button'))
-                                except ValueError as later:
-                                    if str(later) not in GIFT_PAGE_REREADABLE:
-                                        raise
-                            raise
                         if 'picture_missing' not in str(error):
                             raise
                         again = self._observe(phase='gift_picture')
@@ -6583,7 +6714,17 @@ class MirrorRunner:
                                                    self.floor_gift_catalog,
                                                    image=_gift_picture(directory, self.observer),
                                                    select_box=self.controls.get('gift_pick.select_button'))
-                floor_offers,gift=_observe_gifts(texts, record.get('size') or (1920,1080), record)
+                try:
+                    floor_offers,gift=_observe_gifts(texts, record.get('size') or (1920,1080), record)
+                except ValueError as error:
+                    # What the page could not prove is looked at again before it is refused
+                    # by name: the cards, the counter and Select each arrive on their own
+                    # while the page fades in (pi-20261210-061439 frame-0357, then -0358).
+                    # A page that has moved on by then is simply the next step's page.
+                    again=self._reread_or_none(page,str(error))
+                    if again is not None:
+                        return again
+                    raise
                 # A record left by a run that ended without completing is not this run's
                 # debt: prepare would refuse every new attempt with it (measured
                 # 2026-10-25, `floor_gift_previous_transaction_unresolved` on a fresh
@@ -6631,8 +6772,7 @@ class MirrorRunner:
                     self._resolve_floor_receipt(self.floor_gift_transaction,'GIFT_PICK','',
                                                 directory,record)
                 d=self.floor_gift_transaction.prepare(self.run_id,floor_offers,gift,frame_file(directory))
-                profile=next((p for p in ProfileStore(self.store.path.parent/'user-team-profiles.json').load()
-                              if p.slot==self.store.team_slot),None)
+                profile=self._saved_team()
                 if profile is None:raise ValueError('floor_gift_saved_team_missing')
                 from ..gifts.gift_facts import GiftFacts
                 from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
@@ -7042,6 +7182,10 @@ class MirrorRunner:
             size=record.get('size') or (1920,1080)
             count=initial_gifts.counter(records,size)
             image,_=latest_frame(directory)
+            if count is None and self.initial_transaction is not None:
+                again=self._reread_or_none(page,'initial_gift_counter_or_transaction_missing')
+                if again is not None:
+                    return again
             if count is None or self.initial_transaction is None:
                 stopped=self._record(page,record,frame,candidates,None,'initial_gift_counter_or_transaction_missing')
                 return self._result(page,None,False,stopped,done=True)
@@ -7050,7 +7194,8 @@ class MirrorRunner:
                 # attempt being shown now; adopt it instead of claiming a mismatch.
                 if self.initial_transaction.rebase_visible(self.run_id,count,frame_file(directory)):
                     self.note('initial_gift_rebased',counter=list(count))
-                d=self.initial_transaction.prepare(self.run_id,settings.gift_keyword,count,frame_file(directory))
+                systems=self._starting_gift_systems()
+                d=self.initial_transaction.prepare(self.run_id,systems,count,frame_file(directory))
             except ValueError as error:
                 stopped=self._record(page,record,frame,candidates,None,str(error))
                 return self._result(page,None,False,stopped,done=True)
@@ -7058,12 +7203,12 @@ class MirrorRunner:
             point=reason=gift=None
             rows=[initial_gifts.row_target(records,size,i) for i in (1,2,3)]
             if chosen<required:
-                preferences=wanted_gifts(state['gift_plan'],settings.gift_keyword,fallback=())
+                preferences=wanted_gifts(state['gift_plan'],systems,fallback=())
                 # The plan's names count only when it has a list for the team's first
                 # keyword: for Burn > Charge > Tremor the plan knows Charge alone, and a
                 # tray left on the Charge column must not start a Burn team on Charge.
-                first=str(settings.gift_keyword or '').split('+')[0].strip().lower()
-                if '+' in str(settings.gift_keyword or '') and first not in {
+                first=str(systems or '').split('+')[0].strip().lower()
+                if '+' in str(systems or '') and first not in {
                         str(k).strip().lower() for k in (state['gift_plan'] or {}).get('teams',{})}:
                     preferences=[]
                 selected={x['title'] for x in d['selected']}
@@ -7076,7 +7221,7 @@ class MirrorRunner:
                     # table files its gift under one of the team's keywords
                     # (initial_gifts.keyword_row).
                     from ..gifts.gift_facts import load as load_gift_facts
-                    match=initial_gifts.keyword_row(rows,selected,settings.gift_keyword,
+                    match=initial_gifts.keyword_row(rows,selected,systems,
                                                     load_gift_facts(ROOT/'assets/resource/base'))
                 if match:
                     row,box=candidates_by_name[match]
@@ -7087,24 +7232,30 @@ class MirrorRunner:
                     # A resumed catalogue may display another system's preview.
                     # Open the configured group once before calling its offers
                     # missing. Never clear or switch an already-selected gift.
-                    box=initial_gifts.group_target(records,size,settings.gift_keyword.title())
+                    box=initial_gifts.group_target(records,size,systems.title())
                     if box:
                         point=(box[0]+box[2]//2,box[1]+box[3]//2)
                         state['initial_preview_requested']=True
-                        self.note('initial_gift_preview_requested',keyword=settings.gift_keyword,
+                        self.note('initial_gift_preview_requested',keyword=systems,
                                   previous_rows=[r[1] for r in rows if r is not None],
                                   selection_count=chosen,attempt=1)
                 else:
+                    again=self._reread_or_none(page,'configured_initial_gift_not_offered')
+                    if again is not None:
+                        return again
                     stopped=self._record(page,record,frame,candidates,None,'configured_initial_gift_not_offered')
                     return self._result(page,None,False,stopped,done=True)
             elif initial_gifts.selected_rows(image)!=sorted(x['row'] for x in d['selected']):
+                again=self._reread_or_none(page,'initial_gift_selected_rows_not_proven')
+                if again is not None:
+                    return again
                 stopped=self._record(page,record,frame,candidates,None,'initial_gift_selected_rows_not_proven')
                 return self._result(page,None,False,stopped,done=True)
             # `reason` is not part of this hand-off any more: the window layer writes the
             # two legal words itself, because a reason carried through a state dict was
             # invisible to the index that gates plan successors (D64).
             initial=dict(chosen=chosen,required=required,point=point,
-                         keyword=settings.gift_keyword if gift is None else None,gift=gift)
+                         keyword=systems if gift is None else None,gift=gift)
         if page=='GIFT_GET' and self.initial_transaction is not None:
             d=self.initial_transaction.data
             if d and d['scope']==self.run_id and len(d.get('acknowledged',[]))<len(d['selected']):
@@ -7113,6 +7264,10 @@ class MirrorRunner:
                 records=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
                 title=initial_gifts.receipt_name(records,record.get('size') or (1920,1080))
                 expected=d['selected'][len(d.get('acknowledged',[]))]['title']
+                if not d.get('receipt_pending') and not initial_gifts.same_name(title,expected):
+                    again=self._reread_or_none(page,'initial_gift_receipt_not_proven_or_pending',read=title)
+                    if again is not None:
+                        return again
                 if d.get('receipt_pending') or not initial_gifts.same_name(title,expected):
                     stopped=self._record(page,record,frame,candidates,None,'initial_gift_receipt_not_proven_or_pending')
                     return self._result(page,None,False,stopped,done=True)
@@ -7169,10 +7324,10 @@ class MirrorRunner:
         graces = None
         transaction=self.grace_transaction
         if page in ('STAR_GRACES','STAR_CONFIRM') and transaction is not None:
+            records=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
+            available=available_starlight(records,record.get('size') or (1920,1080),
+                                          expect_zero=transaction.is_zero_expected())
             try:
-                records=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-                available=available_starlight(records,record.get('size') or (1920,1080),
-                                              expect_zero=transaction.is_zero_expected())
                 if page=='STAR_GRACES' and transaction.data and transaction.data.get('pending'):
                     recovered=transaction.recover(self.run_id,state['grace_wanted'],settings.grace_budget,
                                                   available,frame_file(directory))
@@ -7192,7 +7347,13 @@ class MirrorRunner:
                 d=transaction.validate(self.run_id,state['grace_wanted'],settings.grace_budget,available)
                 state['grace_bought']=set(d['selected'])
             except ValueError as error:
-                stopped=self._record(page,record,frame,candidates,None,str(error))
+                # An unread balance is not a changed one, whatever the books call it.
+                reason='starlight_available_balance_not_proven' if available is None else str(error)
+                unread=available is None or reason.startswith('Automatic star candidate costs')
+                again=self._reread_or_none(page,reason,books=str(error)) if unread else None
+                if again is not None:
+                    return again
+                stopped=self._record(page,record,frame,candidates,None,reason)
                 return self._result(page,None,False,stopped,done=True)
         if page=='STAR_CONFIRM' and transaction is not None:
             from .grace_vision import conversion_state
@@ -7301,6 +7462,11 @@ class MirrorRunner:
                 if shown is None:
                     # Neither one, two nor three times the card's base cost: the season's
                     # cost table is out of date, and a press would buy at an unknown price.
+                    # One misread digit looks the same, so the card is read again first.
+                    again = self._reread_or_none(page, 'grace_cost_is_not_a_known_level', card=card,
+                                                 cost=board['costs'][card - 1])
+                    if again is not None:
+                        return again
                     stopped = self._record(page, record, frame, candidates, None,
                                            'grace_cost_is_not_a_known_level')
                     self._detail(card=card, cost=board['costs'][card - 1], asked_level=asked)
@@ -7337,28 +7503,25 @@ class MirrorRunner:
                 texts = [Text(t['text'], tuple(t['box']), t['score']) for t in record.get('ocr', [])]
                 locale = json.loads((ROOT/'assets/resource/en/locale.json').read_text(encoding='utf-8'))
                 difficulty = theme_page(image, ThemeCatalog(ROOT/'assets/resource/base'), texts, locale)
+            progress=self._settle_hard_switch(difficulty,directory) if difficulty and self.store is not None else {}
             if difficulty=='normal' and self.store is not None:
-                from ..common.storage import read_json
                 from ..screen.vision import find
-                path=self.store.path.parent/'user-difficulty-transaction.json'
-                progress=read_json(path) if path.exists() else {}
                 mode_boxes=ThemeCatalog(ROOT/'assets/resource/base').matches(image,'normal_mode',(.61,0,.83,.13))
                 header=find(texts,r'^SELECT\s*FLOOR\s*1\s*THEME\s*PACK$',(.38,.13,.63,.20),(1920,1080),.85)
-                if progress.get('pending'):
+                floor_one=len(header)==1 and len(mode_boxes)==1
+                if progress.get('pending') and not (floor_one and hard_presses(progress)<HARD_SWITCH_ATTEMPTS):
                     stopped=self._record(page,record,frame,candidates,None,'difficulty_switch_pending')
                     return self._result(page,None,False,stopped,done=True)
-                if len(header)==1 and len(mode_boxes)==1 and not (progress.get('scope')==self.run_id and progress.get('hard')):
+                if floor_one and not (progress.get('scope')==self.run_id and progress.get('hard')):
                     x,y,w,h=mode_boxes[0]
                     plan_controls['theme_packs.enable_hard']=[x+110,y+13,40,24]
             if difficulty=='hard':
                 from .theme_vision import pack_candidates,recommend_pack
-                from ..common.storage import ProfileStore
                 from ..screen.vision import find
                 if self.theme_transaction is None or self.theme_transaction.data.get('pending'):
                     stopped=self._record(page,record,frame,candidates,None,'theme_transaction_missing_or_pending')
                     return self._result(page,None,False,stopped,done=True)
-                profiles=ProfileStore(self.store.path.parent/'user-team-profiles.json').load()
-                profile=next((p for p in profiles if p.slot==self.store.team_slot),None)
+                profile=self._saved_team()
                 cat=ThemeCatalog(ROOT/'assets/resource/base')
                 choices=pack_candidates(image,texts,cat)
                 headers=find(texts,r'^SELECT\s*FLOOR\s*[1-5]\s*THEME\s*PACK$',(.38,.13,.63,.20),(image.shape[1],image.shape[0]),.85)
@@ -7379,20 +7542,13 @@ class MirrorRunner:
                 if not theme_choice or len(headers)!=1:
                     # The packs slide in after the header: live 2026-12-11 00:23 a resumed
                     # run read the floor-3 header while the cards were still fading in, no
-                    # pack name was read, and the run stopped on its first look. The page is
-                    # read again (MISMATCH_REREADS + 1 more looks) before it is refused.
-                    # The count holds while no input is sent (state['step'] counts inputs):
-                    # any press in between, such as a later visit, starts it again at 1.
-                    last_step,reads=self.state.get('theme_unproven_reads') or (None,0)
-                    reads=reads+1 if last_step==self.state['step'] else 1
-                    self.state['theme_unproven_reads']=(self.state['step'],reads)
-                    if profile is not None and reads<=MISMATCH_REREADS+1:
-                        self.note('mismatch_reread',page=page,reason='theme_candidates_profile_or_floor_not_proven',
-                                  attempt=reads,packs=len(choices),headers=len(headers),input_sent=False)
-                        return self._result(page,None,False,None,waiting=True)
+                    # pack name was read, and the run stopped on its first look.
+                    again=self._reread_or_none(page,'theme_candidates_profile_or_floor_not_proven',
+                                               packs=len(choices),headers=len(headers)) if profile is not None else None
+                    if again is not None:
+                        return again
                     stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
                     return self._result(page,None,False,stopped,done=True)
-                self.state.pop('theme_unproven_reads',None)
                 import re
                 theme_choice['floor']=int(re.search(r'[1-5]',headers[0].text).group())
                 x,y,w,h=theme_choice['box'];scale=image.shape[1]/1280
@@ -7553,6 +7709,11 @@ class MirrorRunner:
         if refreshed is not None:
             self.artifacts['steps'].append(entry)
             return refreshed
+        if plan.get('reason')==SHOP_LEAVE_REASON:
+            if state.get('shop_leaves',0)>=SHOP_LEAVE_TRIES:
+                stopped=self._record(page,record,frame,candidates,plan,'shop_could_not_be_left')
+                return self._result(page,None,False,stopped,done=True)
+            state['shop_leaves']=state.get('shop_leaves',0)+1
         if plan.get('reason')=='dungeon_team_confirm_brings_the_chosen_team_in' and self.store is not None:
             self.store.entry_intent(self.run_id,team['selected'],frame_file(directory))
         if plan.get('reason')=='the_level_warning_proceeds_with_the_rotation_team' and self.store is not None:
@@ -7597,8 +7758,8 @@ class MirrorRunner:
             write_json(self.initial_transaction.path,self.initial_transaction.data)
         if plan.get('reason')=='enable_hard_on_proven_floor_one':
             from ..common.storage import write_json
-            path=self.store.path.parent/'user-difficulty-transaction.json'
-            write_json(path,dict(scope=self.run_id,pending=dict(before='normal',requested='hard',proof=str(frame_file(directory)))))
+            write_json(self._hard_switch_path(),dict(scope=self.run_id,pending=dict(before='normal',requested='hard',
+                proof=str(frame_file(directory)),attempts=hard_presses(progress)+1)))
         if plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
             # The floor on screen is being chosen now; a selection recorded by a dead
             # attempt for this same floor is history, not a reason to stop the launch.
@@ -8184,21 +8345,7 @@ class MirrorRunner:
                 entry.update(passed=False,reason=str(error),stopped='unverified_initial_gift_selection')
         if page=='GIFT_PICK' and (gift or {}).get('title'):
             try:
-                from ..gifts import floor_gifts
-                if settled_page not in ('GIFT_PICK',)+self.floor_gift_transaction.POST_PICK_PAGES:
-                    raise ValueError('floor_gift_selection_left_page')
-                if settled_page!='GIFT_PICK':
-                    # The pick took the page with it, which is what a taken pick does
-                    # (13 of 13 archived selects end on GIFT_GET); the successor page is
-                    # the receipt, so the count on a page that no longer exists cannot be
-                    # the evidence (D135).
-                    self.floor_gift_transaction.observe_pick_left(settled_page,frame_file(directory))
-                else:
-                    post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                    post_offers,post_count=floor_gifts.observe(post_records,settled.get('size') or (1920,1080),self.floor_gift_catalog,
-                        image=_gift_picture(directory, self.observer),
-                        select_box=self.controls.get('gift_pick.select_button'))
-                    self.floor_gift_transaction.observe_pick(post_offers,post_count,frame_file(directory))
+                self._book_floor_pick(settled,settled_page,directory,entry)
             except ValueError as error:
                 entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_selection')
         if plan.get('reason')=='select_takes_the_picked_floor_gifts':
@@ -8305,16 +8452,8 @@ class MirrorRunner:
                 state['initial_receipt']=None
                 self.note('mismatch_accepted_and_continued',reason='initial_gift_receipt_successor_not_proven',
                           reads=reads,input_sent=False)
-        if plan.get('reason')=='enable_hard_on_proven_floor_one':
-            from .theme_vision import theme_page,ThemeCatalog
-            from ..common.storage import write_json
-            image,_=latest_frame(directory)
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-            locale=json.loads((ROOT/'assets/resource/en/locale.json').read_text())
-            mode=theme_page(image,ThemeCatalog(ROOT/'assets/resource/base'),texts,locale)
-            if mode=='hard':
-                write_json(path,dict(scope=self.run_id,pending=None,hard=True,proof=str(frame_file(directory))))
-            else:entry.update(passed=False,reason='hard_switch_successor_not_proven',stopped='unverified_hard_switch')
+        if plan.get('reason')=='enable_hard_on_proven_floor_one' and not self._hard_switch_landed(settled,directory,entry):
+            entry.update(passed=False,reason='hard_switch_successor_not_proven',stopped='unverified_hard_switch')
         if plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
             from .theme_vision import ThemeCatalog
             texts=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
@@ -8499,6 +8638,9 @@ class MirrorRunner:
                           input_helpers=self.input_helper_line())
                 time.sleep(settings.interval)
                 return self._result(page, plan.get('target'), True, None, waiting=True)
+            left = self._shop_leave_swallowed(page, plan, entry)
+            if left is not None:
+                return left
             retryable = (page == 'MAP' and settled_page in ('MAP', 'UNKNOWN')
                          and (plan.get('target') is not None or no_candidate)
                          and state['map_attempts'] + 1 < max(1, settings.map_tries))
@@ -8747,9 +8889,11 @@ class MirrorRunner:
             state['repeated_plans'][key] = state['repeated_plans'].get(key, 0) + 1
             # The guard may not end a run the ladder has not finished: the ladder is
             # the page's own recovery budget and it is per page, not per wording.
+            # Past LOOP_GUARD_ABSOLUTE times the limit that no longer protects anything:
+            # every one of those steps passed, so the ladder was never asked.
             spent = state.get('recovery_rung', 0) >= self._ladder_length(page)
-            if (state['repeated_plans'][key] >= max(2, settings.loop_guard)
-                    and spent):
+            limit = max(2, settings.loop_guard)
+            if state['repeated_plans'][key] >= (limit if spent else LOOP_GUARD_ABSOLUTE * limit):
                 entry['passed'] = False
                 entry['stopped'] = 'the_same_plan_repeated'
                 self.note('window_loop_guard', plan=list(key),
@@ -8959,9 +9103,9 @@ class MirrorRunner:
                     finish_sample = getattr(self.journal, 'finish_diagnostic_sample', None)
                     if finish_sample is not None:
                         finish_sample(sample)
-                # The log a person watches names every page the loop recognised, not only
-                # the pages an input was sent on.
-                from ..screen.page_names import step_line
+                # The every-step view names every page the loop recognised, not only the
+                # pages an input was sent on.
+                from ..screen.page_names import step_line as page_line
                 from ..screen.page_hints import for_step as page_hint
                 memory = self.__dict__.setdefault('_narration', {})
                 memory['seen'] = memory.get('seen', 0) + 1
@@ -8974,17 +9118,14 @@ class MirrorRunner:
                                       directory=getattr(self, 'directory', None))
                 except (ValueError, TypeError, KeyError):
                     shown = None
-                narration = step_line(memory, memory['seen'], result.get('page'),
+                narration = page_line(memory, memory['seen'], result.get('page'),
                                       input_sent=bool(result.get('input_sent')),
                                       waiting=bool(result.get('waiting')),
                                       stopped=result.get('stopped'), hint=shown,
                                       floor=themes.current_floor(getattr(self, 'run_id', None))
                                       if themes is not None and self._run_is_open() else None)
                 if narration:
-                    try:
-                        print('MaaLimbus ' + narration, flush=True)
-                    except (OSError, UnicodeError):
-                        pass
+                    step_line(getattr(self, 'journal', None), narration)
                 if blocked > DEEP_STEP_SECONDS:
                     # Names the block the budget cannot interrupt: next time this fires,
                     # the number is the evidence for which Maa node to bound.
@@ -9606,6 +9747,110 @@ class MirrorRunner:
         """
         if self.artifacts['steps']:
             self.artifacts['steps'][-1].setdefault('detail', {}).update(detail)
+
+    def _reread_or_none(self, page, reason, **seen):
+        """Another look at a page this one did not prove; None once the looks are spent.
+
+        For readings only: a transaction or scope error says the same on every frame. The
+        looks (MISMATCH_REREADS + 1) are counted per page and reason while no input is
+        sent, so any press starts them again, and a reason that carries numbers after a
+        colon counts as the same one. Nothing is pressed; the caller's named stop follows
+        when None comes back, and a page that moved on is handled by the next step.
+        """
+        key = (str(page), str(reason).partition(':')[0])
+        sent = self.artifacts.get('input_at')
+        last, looks = self.state.get('unproven_looks') or (None, {})
+        looks = dict(looks) if last == sent else {}
+        looks[key] = looks.get(key, 0) + 1
+        self.state['unproven_looks'] = (sent, looks)
+        if looks[key] > MISMATCH_REREADS + 1:
+            return None
+        self.note('mismatch_reread', page=page, reason=str(reason), attempt=looks[key],
+                  input_sent=False, **seen)
+        time.sleep(REREAD_PAUSE)
+        return self._result(page, None, False, None, waiting=True)
+
+    def _hard_switch_path(self):
+        return self.store.path.parent / 'user-difficulty-transaction.json'
+
+    def _settle_hard_switch(self, difficulty, directory):
+        """The saved Normal -> Hard press, settled by the mode this pack page shows.
+
+        The press is written down before it is sent, and only the look right after it used
+        to close the record. A switch that landed late left it pending for ever, and every
+        later run that met Normal on floor 1 stopped on it, whichever run had written it.
+        """
+        from ..common.storage import read_json, write_json
+        path = self._hard_switch_path()
+        progress = read_json(path) if path.exists() else {}
+        if not progress.get('pending') or self.settings.observe_only:
+            return progress
+        if progress.get('scope') != self.run_id:
+            settled = dict(scope=progress.get('scope'), pending=None, abandoned=progress['pending'])
+        elif difficulty == 'hard':
+            settled = dict(scope=self.run_id, pending=None, hard=True, proof=str(frame_file(directory)))
+        else:
+            return progress
+        write_json(path, settled)
+        self.note('hard_switch_record_settled', mode=difficulty, record_of=progress.get('scope'),
+                  attempts=hard_presses(progress), input_sent=False)
+        return settled
+
+    def _hard_switch_landed(self, settled, directory, entry):
+        """Whether the pack page shows Hard after the press, looking again while it fades."""
+        from .theme_vision import ThemeCatalog, theme_page
+        locale = json.loads((ROOT/'assets/resource/en/locale.json').read_text(encoding='utf-8'))
+        for look in range(MISMATCH_REREADS + 1):
+            if look:
+                self.note('mismatch_reread', page='THEME_PACKS', reason='hard_switch_successor_not_proven',
+                          attempt=look, input_sent=False)
+                time.sleep(REREAD_PAUSE)
+                settled = self._observe()
+                entry.update(settled=settled, page_after=settled.get('scene'), scene_after=settled.get('scene'))
+            image, _ = latest_frame(directory)
+            texts = [Text(t['text'], tuple(t['box']), t['score']) for t in settled.get('ocr', [])]
+            if image is not None and theme_page(image, ThemeCatalog(ROOT/'assets/resource/base'),
+                                                texts, locale) == 'hard':
+                self._settle_hard_switch('hard', directory)
+                return True
+        return False
+
+    def _book_floor_pick(self, settled, settled_page, directory, entry):
+        """Book a sent pick from the page it led to, looking again while that page reads short.
+
+        The press is out and is never repeated here. Raises the reading's or the
+        transaction's own reason when the looks are spent or the page disagrees.
+        """
+        from ..gifts import floor_gifts
+        tx = self.floor_gift_transaction
+        for look in range(MISMATCH_REREADS + 1):
+            if settled_page not in ('GIFT_PICK',) + tx.POST_PICK_PAGES:
+                raise ValueError('floor_gift_selection_left_page')
+            if settled_page != 'GIFT_PICK':
+                # The pick took the page with it, which is what a taken pick does
+                # (13 of 13 archived selects end on GIFT_GET); the successor page is
+                # the receipt, so the count on a page that no longer exists cannot be
+                # the evidence (D135).
+                tx.observe_pick_left(settled_page, frame_file(directory))
+                return
+            try:
+                offers, count = floor_gifts.observe(
+                    [Text(t['text'], tuple(t['box']), t['score']) for t in settled.get('ocr', [])],
+                    settled.get('size') or (1920, 1080), self.floor_gift_catalog,
+                    image=_gift_picture(directory, self.observer),
+                    select_box=self.controls.get('gift_pick.select_button'))
+            except ValueError as error:
+                if look == MISMATCH_REREADS:
+                    raise
+                self.note('mismatch_reread', page=settled_page, reason=str(error), attempt=look + 1,
+                          input_sent=False)
+                time.sleep(REREAD_PAUSE)
+                settled = self._observe()
+                settled_page = settled.get('scene')
+                entry.update(settled=settled, page_after=settled_page, scene_after=settled_page)
+                continue
+            tx.observe_pick(offers, count, frame_file(directory))
+            return
 
     def _unread_grace_retry(self, state, page, reason):
         """Wait out a Grace page whose own reading did not prove this frame.

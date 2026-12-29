@@ -911,6 +911,8 @@ STOP_KINDS = {
     'Unverified deployment input remains pending': 'refused_by_policy',
     'the_screen_never_changed_and_no_input_was_sent': 'unreadable_text',
     'the_exempt_input_repeated_without_progress': 'attempts_exhausted',
+    # Leave was pressed SHOP_LEAVE_TRIES times and the shop is still there.
+    'shop_could_not_be_left': 'attempts_exhausted',
     'the_controller_route_was_lost_and_rebinding_did_not_help': 'refused_by_policy',
     # D84: a task that finished releases the controller route, so a loop that is about to
     # send input with no task running can only stop -- it cannot rebuild the task.

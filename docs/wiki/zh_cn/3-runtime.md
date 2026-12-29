@@ -278,7 +278,9 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
     key = (page, plan['action'], plan.get('node'),
            None if plan.get('target') is None else tuple(plan['target']))
     state['repeated_plans'][key] = state['repeated_plans'].get(key, 0) + 1
-    if state['repeated_plans'][key] >= max(2, settings.loop_guard):
+    spent = state.get('recovery_rung', 0) >= self._ladder_length(page)
+    limit = max(2, settings.loop_guard)
+    if state['repeated_plans'][key] >= (limit if spent else LOOP_GUARD_ABSOLUTE * limit):
         entry['passed'] = False
         entry['stopped'] = 'the_same_plan_repeated'
         self.note('window_loop_guard', plan=list(key), repeats=state['repeated_plans'][key])
@@ -286,7 +288,8 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
 ```
 
 - 计数以「(页, 动作, 节点, 目标框)」为键；页面一换就清零（`src/maalimbus/mirror/runner.py:2968`）。
-- 默认阈值 `loop_guard = 3`（`src/maalimbus/mirror/runner.py:160`），CLI `--loop-guard`（`src/maalimbus/mirror/runner.py:3271`）。判据是 `>= max(2, loop_guard)`，所以最小有效值是 2。
+- 默认阈值 `loop_guard = 3`（`src/maalimbus/mirror/runner.py:160`），CLI `--loop-guard`（`src/maalimbus/mirror/runner.py:3271`）。判据是 `>= max(2, loop_guard)`，所以最小有效值是 2。这个阈值要等该页的恢复梯子走完才生效；梯子只在失败的步骤上走，所以每一步都「通过」的重复另有一个绝对上限：阈值的 `LOOP_GUARD_ABSOLUTE = 4` 倍（默认 12 次），到了就停，不看梯子。
+- 商店另有两个自己的上限，都不等 loop guard：同一次到店里同一个动作按「未证实」关掉 3 次、或一共关掉 8 次（`shop_transaction.UNPROVEN_SAME` / `UNPROVEN_VISIT`，从商店记录里数，重启后仍算数），这次到店就不再买任何东西，直接按 Leave；Leave 按了 5 次（`SHOP_LEAVE_TRIES`）还在店里，以 `'shop_could_not_be_left'` 停止。
 - 豁免名单：页面级 `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')`（`src/maalimbus/mirror/runner.py:77`）；理由级 `LOOP_GUARD_EXEMPT_REASONS`（`src/maalimbus/mirror/runner.py:88-117`，含教程翻卡、战斗交替、剧情连点等，每条都留了 live 证据）。
 - 跨页的「领奖家族」另有一个计数器：`CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')`（`src/maalimbus/mirror/runner.py:83`），`claim_steps > max(1, settings.claim_tries)` 时以 `'claim_family_made_no_progress'` 停止（`src/maalimbus/mirror/runner.py:2974-2978`）。
 

@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 from types import SimpleNamespace
@@ -153,6 +154,13 @@ def test_same_older_or_invalid_version_never_installs(tmp_path,tag):
     assert result['status']==('unsupported_release_tag' if tag=='invalid' else 'current')
 
 
+def processes(monkeypatch, items):
+    """What closed_app reads: PowerShell's answer, the JSON in base64."""
+    answer = base64.b64encode(json.dumps(items, ensure_ascii=False).encode('utf-8')) + b'\r\n'
+    monkeypatch.setattr('maalimbus.release.update_install.subprocess.run',
+                        lambda *a, **kw: SimpleNamespace(returncode=0, stdout=answer))
+
+
 def test_source_and_installed_controller_locks_are_the_same(tmp_path):
     assert lease_path(tmp_path/'source/build/controller.lock') == lease_path(tmp_path/'installed/build/controller.lock')
     assert lease_path(tmp_path/'launcher.lock') != lease_path(tmp_path/'controller.lock')
@@ -164,9 +172,7 @@ def test_external_launcher_ignores_only_its_own_outside_process(tmp_path,monkeyp
     own={'ProcessId':os.getpid(),'Name':'MaaLimbusLauncher.exe',
          'ExecutablePath':str(tmp_path/'helper/MaaLimbusLauncher.exe'),
          'CommandLine':'helper --app '+str(app/'MaaLimbus.exe')}
-    def records(items):
-        monkeypatch.setattr('maalimbus.release.update_install.subprocess.run',
-            lambda *a,**kw:SimpleNamespace(returncode=0,stdout=json.dumps(items)))
+    records=lambda items:processes(monkeypatch,items)
     records([own])
     closed_app(app,external_launcher_pid=os.getpid())
     records([own,{'ProcessId':99999,'Name':'MaaLimbus.exe',
@@ -178,14 +184,28 @@ def test_external_launcher_ignores_only_its_own_outside_process(tmp_path,monkeyp
 
 
 @pytest.mark.skipif(os.name!='nt',reason='Windows CIM process identity')
+def test_a_running_app_under_a_chinese_folder_is_seen(tmp_path):
+    # PowerShell prints in the console's code page. Read in another one the folder name no
+    # longer matched, and the updater would have replaced an app that was running.
+    import shutil,subprocess
+    app=tmp_path/'边狱公司'/'MaaLimbus';app.mkdir(parents=True)
+    program=app/'MaaLimbus.exe'
+    shutil.copyfile(os.environ['ComSpec'],program)
+    running=subprocess.Popen([str(program),'/q','/k'],stdin=subprocess.PIPE,stdout=subprocess.DEVNULL)
+    try:
+        with pytest.raises(StageError,match='still running'):closed_app(app)
+    finally:
+        running.stdin.close();running.wait(10)
+    closed_app(app)
+
+
+@pytest.mark.skipif(os.name!='nt',reason='Windows CIM process identity')
 def test_a_process_that_only_mentions_the_path_is_not_the_application(tmp_path,monkeypatch):
     # The freeze compares command lines, so a process that merely carries the folder
     # in its own arguments used to look like a running app: on 2026-10-15 the harness
     # that started the freeze blocked it with no app process alive.
     app=app_fixture(tmp_path)
-    def records(items):
-        monkeypatch.setattr('maalimbus.release.update_install.subprocess.run',
-            lambda *a,**kw:SimpleNamespace(returncode=0,stdout=json.dumps(items)))
+    records=lambda items:processes(monkeypatch,items)
     records([{'ProcessId':99998,'Name':'DeepSeek Harness.exe',
               'ExecutablePath':r'C:\Program Files\Harness\Harness.exe',
               'CommandLine':'Harness.exe --workspace '+str(app/'MaaLimbus.exe')}])

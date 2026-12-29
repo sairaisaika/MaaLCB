@@ -89,6 +89,9 @@ def test_a_run_finished_by_the_rewards_task_is_a_run_of_today(tmp_path):
 def test_one_start_never_plays_more_than_the_day_still_owes():
     assert mirror_schedule.run_count(None, 2) == 2 and mirror_schedule.run_count(0, 2) == 2
     assert mirror_schedule.run_count(5, 2) == 2 and mirror_schedule.run_count(1, 3) == 1
+    # A named number also holds while the day owes more: "1" is what a new task starts with,
+    # so "every day, 2 runs" takes two starts unless the player chooses "no number".
+    assert mirror_schedule.run_count(1, 2) == 1
 
 
 @pytest.mark.parametrize('days, runs', [('someday', 1), ('every_day', 4), ('every_day', '2'), ('every_day', True)])
@@ -148,7 +151,7 @@ def test_the_wiring_bounds_the_loop_and_books_what_it_delivered():
     gate = body.index('mirror_schedule.gate(')
     assert gate < body.index("config/'user-run-ledger.json'") < body.index('mirror_schedule.run_count(')
     assert body.index('mirror_schedule.run_count(') < body.index('passed=MirrorLoopAction(') < body.index(
-        'mirror_schedule.book_result(')
+        'book_mirror_day(')
     # The rewards task books the run it finishes, after its own result is written.
     rewards = body[body.index("if task=='rewards':"):]
-    assert rewards.index('write_loop_result(directory,result)') < rewards.index('mirror_schedule.book_result(')
+    assert rewards.index('write_loop_result(directory,result)') < rewards.index('book_mirror_day(')

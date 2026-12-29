@@ -31,7 +31,8 @@ def digest(path):
 
 def validate_agent(app):
     result=subprocess.run([str(app/'agent/MaaLimbusAgent.exe'),'--self-test'],cwd=app,
-                          capture_output=True,text=True,timeout=120,check=True)
+                          capture_output=True,text=True,encoding='utf-8',errors='replace',
+                          timeout=120,check=True)
     proof=json.loads(result.stdout.strip())
     if not proof.get('passed') or Path(proof.get('application_root','')).resolve()!=app:
         raise ValueError('Frozen Agent self-test resolved the wrong application')

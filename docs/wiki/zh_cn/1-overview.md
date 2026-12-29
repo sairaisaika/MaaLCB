@@ -28,7 +28,7 @@
 | `rewards` | `RewardsTask`（`assets/interface.json`） | 领取镜牢奖励（`assets/i18n/zh_cn.json`） | 领取当前已通关镜牢的奖励，需要本轮模块预算（`assets/i18n/zh_cn.json`） |
 | `stamina` | `StaminaTask`（`assets/interface.json`） | 体力兑换（`assets/i18n/zh_cn.json`） | 入口已于 2026-11-23 从界面移除：它只截一张图就返回未实现。管线节点 `StaminaTask` 和 Agent 分支保留，做好再放回任务列表 |
 
-四个 controller 也在同一文件里声明：`windows-window`、`windows-background`、`windows`、`mumu-adb`（`assets/interface.json:14-68`）；资源声明 `en`/`jp` 两份（`:69-86`）。
+四个 controller 也在同一文件里声明：`mumu-adb`（排第一，新标签页默认用它）、`windows-window`、`windows-background`、`windows`（`assets/interface.json:14-68`）；资源声明 `en`/`jp` 两份（`:69-86`）。
 
 ### 完成度（诚实版）
 

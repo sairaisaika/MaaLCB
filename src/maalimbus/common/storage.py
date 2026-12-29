@@ -168,6 +168,12 @@ class ProfileStore:
             raise ValueError('Configure unique saved-team slots in rotation order')
         return teams
 
+    def team(self, slot):
+        """One saved team's record; None without a file or without that slot."""
+        if not self.path.exists():
+            return None
+        return next((team for team in self.load() if team.slot == slot), None)
+
     def save(self, teams):
         data = []
         for team in teams:

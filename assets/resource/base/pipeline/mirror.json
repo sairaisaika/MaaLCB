@@ -140,7 +140,7 @@
       "observe_only": false,
       "stop_page": null,
       "run_store": "config/user-run-ledger.json",
-      "team": 5
+      "team": 1
     },
     "timeout": 400000,
     "next": [

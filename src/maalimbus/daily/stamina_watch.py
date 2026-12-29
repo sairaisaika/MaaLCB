@@ -40,6 +40,7 @@ from pathlib import Path
 
 from ..device.adb_preflight import PACKAGE
 from .daily_pages import ENKEPHALIN_PER_MODULE
+from ..device.game_launch import ERRORS as START_ERRORS, MISSED_LOOK, NOT_STARTED, refused
 
 TASK = 'stamina_watch'
 LEDGER = 'user-stamina-watch.json'
@@ -265,7 +266,7 @@ def home_package(adb, serial, *, run=subprocess.run):
         # MuMu, Android 15); with it: "app.lawnchair/.LawnchairLauncher".
         result = run([str(adb), '-s', serial, 'shell', 'cmd', 'package', 'resolve-activity', '--brief',
                       '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.HOME'],
-                     capture_output=True, text=True, timeout=8, check=True)
+                     capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=8, check=True)
     except (OSError, subprocess.SubprocessError):
         return None
     lines = [line.strip() for line in result.stdout.splitlines() if '/' in line]
@@ -307,7 +308,10 @@ def run(application_root, config, directory, controller, observer, device, journ
     """One visit of the watch. `exchange`, `open_game`, `close_game` are the tasks' own functions."""
     info = controller.info
     busy = other_list_running(application_root, opener=opener)
-    front = foreground(info['adb_path'], info['adb_serial']) if foreground else None
+    try:
+        front = foreground(info['adb_path'], info['adb_serial']) if foreground else None
+    except MISSED_LOOK:
+        front = None        # adb did not answer: not told apart from "nothing in front"
     launcher = home(info['adb_path'], info['adb_serial']) if home else None
     choice = decide(front, launcher, busy)
     journal.record('stamina_watch_decided', choice=choice, other_list_running=busy, launcher=launcher,
@@ -321,8 +325,14 @@ def run(application_root, config, directory, controller, observer, device, journ
         return dict(base, passed=True, reason=reason, schedule=moved)
     started = False
     if choice == 'start_game':
-        opened = open_game(controller, config, journal)
+        try:
+            opened = open_game(controller, config, journal)
+        except START_ERRORS as error:
+            # The watch lives on its next time: a start that raised is rescheduled like one
+            # that did not bring the game to the front.
+            opened = refused(error)
         if not opened.get('passed'):
+            journal.record('stamina_watch_start_failed', **{k: opened.get(k) for k in ('reason', 'front', 'error')})
             moved = reschedule(application_root, (now + timedelta(minutes=RETRY_MINUTES)).astimezone(), opener=opener)
             return dict(base, passed=False, reason=opened.get('reason') or 'game_did_not_start', input_sent=True,
                         schedule=moved)
@@ -351,13 +361,40 @@ def run(application_root, config, directory, controller, observer, device, journ
                 choice=choice, input_sent=bool(result.get('input_sent')) or started)
 
 
-def say(result):
+def next_visit(schedule, language='zh'):
+    """When the watch comes back, as a sentence; '' when no schedule was asked."""
+    side = 0 if language == 'zh' else 1
+    if not schedule:
+        return ''
+    if schedule.get('moved'):
+        return ('下次看守时间已设为 %s。', 'The next visit is set to %s.')[side] % schedule['time']
+    if schedule.get('reason') == 'no_schedule_policy_named_for_the_watch':
+        return ('没有找到名字里带「体力」的定时策略，下次时间没有设置。',
+                'No schedule with "stamina" in its name was found, so no next visit is set.')[side]
+    return ('没能改到客户端的定时（%s）。', "The client's schedule could not be changed (%s).")[side] % schedule.get('reason')
+
+
+def _say_en(result):
+    """`say` for a client that is not set to Chinese."""
+    from . import daily_tasks
+    reason = result.get('reason')
+    when = (' ' + next_visit(result.get('schedule'), 'en')).rstrip()
+    left = {DEFER_LIST: 'Another task list is running, so the game was left alone.',
+            DEFER_APP: 'Another app is in front on the emulator, so it was left alone.',
+            DEFER_UNKNOWN: 'It could not be read what is in front on the emulator, so it was left alone.'}
+    if reason in left:
+        return left[reason] + when
+    closed = ' The game this visit opened is closed again.' if result.get('started_game') else ''
+    return daily_tasks.say(dict(result, reason=result.get('exchange') or reason), 'en') + closed + when
+
+
+def say(result, language='zh'):
     """One line for the task log."""
     reason = result.get('reason')
-    schedule = result.get('schedule') or {}
-    when = ('；下次看守时间已设为 %s。' % schedule['time'] if schedule.get('moved') else (
-        '；没有找到名字里带「体力」的定时策略，下次时间没有设置。' if schedule.get('reason') == 'no_schedule_policy_named_for_the_watch'
-        else '；没能改到客户端的定时（%s）。' % schedule.get('reason') if schedule else ''))
+    if language != 'zh':
+        return _say_en(result)
+    when = next_visit(result.get('schedule'))
+    when = '；' + when if when else ''
     if reason == DEFER_LIST:
         return '体力看守：另一份任务清单正在运行，这次不碰游戏' + when
     if reason == DEFER_APP:
@@ -365,6 +402,8 @@ def say(result):
     if reason == DEFER_UNKNOWN:
         return '体力看守：读不出模拟器前台是什么，这次不碰' + when
     from . import daily_tasks
-    line = daily_tasks.say(dict(result, reason=result.get('exchange') or reason)).rstrip('。')
+    from ..report import event_log
+    line = (event_log.explain(reason) if reason in NOT_STARTED
+            else daily_tasks.say(dict(result, reason=result.get('exchange') or reason))).rstrip('。')
     tail = '；本次由看守打开的游戏已关闭' if result.get('started_game') else ''
     return '体力看守：' + line + tail + (when or '。')

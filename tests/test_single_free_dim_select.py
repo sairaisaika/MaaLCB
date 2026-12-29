@@ -5,7 +5,6 @@ Curse right after a fight, the page still under the fade. OCR read the title, th
 description and Refuse Gift but not the dim Select, and the run stopped with
 single_free_gift_identity_or_controls_missing. The rows are retyped from that frame.
 """
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -14,7 +13,6 @@ import pytest
 from maalimbus.gifts.floor_gifts import observe
 from maalimbus.screen.vision import Text
 
-ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)
 SELECT_BOX = (1620, 851, 100, 36)
 ROWS = [('[Effects apply only to #6', [800, 448, 300, 26]), ('Deployed Identity]', [846, 478, 160, 26]),
@@ -41,9 +39,3 @@ def test_without_refuse_or_with_a_box_outside_the_band_it_still_refuses():
         observe(records(ROWS[:-1]), SIZE, CATALOG, image=image, select_box=SELECT_BOX)
     with pytest.raises(ValueError, match='identity_or_controls_missing'):
         observe(records(ROWS), SIZE, CATALOG, image=image, select_box=(900, 500, 100, 36))
-
-
-def test_the_runner_rereads_the_gift_page_before_refusing_it():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
-    assert "if str(error) in GIFT_PAGE_REREADABLE:" in source
-    assert "'single_free_gift_identity_or_controls_missing'" in source

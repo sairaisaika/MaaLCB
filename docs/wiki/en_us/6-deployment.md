@@ -538,10 +538,10 @@ The four controllers and where they land:
 
 | `controller` name | `interface.json` anchor | Control method | Code path |
 | --- | --- | --- | --- |
-| `windows-window` | `:16` | Win32; window class regex `^UnityWndClass$`, window title regex `^LimbusCompany$`; screencap `Background`, mouse `SendMessageWithCursorPos`, keyboard `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22` (`controller_profile()` filters `type == 'Win32'`; `native_methods()` maps `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`) |
-| `windows-background` | `:31` | Win32; mouse `SendMessageWithWindowPos` | same |
-| `windows` | `:46` | Win32; screencap `ScreenDC`, mouse/keyboard `Seize` (exclusive foreground) | same |
-| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/device/adb_device.py`: `discover()` goes through `Toolkit.find_adb_devices` (`:28`); `build()` constructs an `AdbController` (`:97-103`) |
+| `windows-window` | `:24` | Win32; window class regex `^UnityWndClass$`, window title regex `^LimbusCompany$`; screencap `Background`, mouse `SendMessageWithCursorPos`, keyboard `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22` (`controller_profile()` filters `type == 'Win32'`; `native_methods()` maps `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`) |
+| `windows-background` | `:39` | Win32; mouse `SendMessageWithWindowPos` | same |
+| `windows` | `:54` | Win32; screencap `ScreenDC`, mouse/keyboard `Seize` (exclusive foreground) | same |
+| `mumu-adb` | `:16` | `type: Adb` | `src/maalimbus/device/adb_device.py`: `discover()` goes through `Toolkit.find_adb_devices` (`:28`); `build()` constructs an `AdbController` (`:97-103`) |
 
 The `mumu-adb` input method carries a **trap that was verified on real hardware**:
 `src/maalimbus/device/adb_device.py:21` defines `INPUT_NAMES` (`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` /
@@ -743,6 +743,12 @@ flowchart LR
   C1 --> G1["tools/make_local_app.py<br/>PREPARED = build/windows-package-28e4293e.../<br/>MaaLimbus-win-x64"]
   G1 --> G2[".staging-32hex/ → atomic replace<br/>→ dist/MaaLimbus/<br/>old package renamed .backup-32hex/"]
 ```
+
+<a id="package-on-any-pc"></a>
+
+### 6.3.6 Running on Someone Else's PC
+
+**Code page.** v0.3.0 worked only on a PC whose system code page is UTF-8, which the PC that built it happens to have. With 936, the usual one on Chinese Windows, the Chinese lines in the log are garbage, and `cv2.imread` reads nothing when the program sits in a folder with Chinese letters (measured 2026-12-20 with the published Agent). All three frozen programs now use one manifest, `tools/program-manifest.xml`, which sets `activeCodePage` to UTF-8 and `longPathAware` to true. `make_local_app.freeze` reads both settings back out of the exe right after freezing and stops without them; both pipelines and `refreeze_agent.py` share it. Windows 10 before 1903 does not know `activeCodePage`, so `code_page.use_utf8` switches the output to UTF-8 at the very start and, where the code page is not UTF-8, reads and writes pictures through Python's file access. The Agent self-test really writes a picture into a Chinese folder and reads it back (`text_runtime`). The updater asks PowerShell for running programs in base64, because PowerShell prints in the console's code page and a wrong reading makes a running app look closed.
 
 ## 6.4 Update and Rollback
 

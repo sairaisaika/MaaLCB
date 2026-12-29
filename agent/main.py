@@ -8,6 +8,8 @@ from maalimbus.common.runtime_paths import ROOT
 if getattr(sys, 'frozen', False):
     # maa.agent imports and opens its native library immediately.
     os.environ['MAAFW_BINARY_PATH'] = str(ROOT / 'maafw')
+from maalimbus.device.code_page import text_self_test, use_utf8
+use_utf8()
 
 from maa.agent.agent_server import AgentServer
 from maa.library import Library
@@ -63,6 +65,7 @@ def main():
             raise RuntimeError('Frozen image PNG roundtrip failed')
         if cv2.resize(probe,(8,8)).shape!=(8,8,3):
             raise RuntimeError('Frozen image resize failed')
+        text=text_self_test()
         from maalimbus.device.capture_geometry import analysis_image,frame_coordinates
         if (frame_coordinates((960,540),(1280,720))!=(640,360)
                 or analysis_image(np.zeros((720,1280,3),dtype=np.uint8)).shape!=(1080,1920,3)):
@@ -101,6 +104,7 @@ def main():
                           'runner_root': str(runner.ROOT),
                           'private_state_directory': str(data_directory(ROOT)),
                           'device_controller': False, 'locales': ['en', 'jp'],
+                          'text_runtime': text,
                           'input_helpers': input_helpers.line(helpers),
                           'local_game_assets': {'complete': not absent, 'missing_groups': sorted(absent),
                                                 'catalogs_loaded': sorted({'gifts','themes'}-set(absent)),

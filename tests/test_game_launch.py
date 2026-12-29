@@ -1,3 +1,4 @@
+import json
 from types import SimpleNamespace
 import pytest
 from maalimbus.device.game_launch import open_game
@@ -136,3 +137,95 @@ def test_without_repair_an_unproven_start_stays_pending(tmp_path):
     result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',check_game=missing,
                      rounds=1,interval=0,recover=False)
     assert result['pending'] and len(controller.starts)==1 and not hasattr(controller,'stops')
+
+
+def saved_launch(tmp_path, **fields):
+    record=dict(version=1,serial='test-device',intent='x',before_foreground='launcher/Home',start_sent=True,
+                completed=False,recovered=True)
+    record.update(fields)
+    (tmp_path/'user-open-game-transaction.json').write_text(json.dumps(record),encoding='utf-8')
+
+
+def test_the_record_a_failed_morning_left_behind_does_not_hold_the_next_start(tmp_path):
+    """The record of 2026-12-20: unfinished, its repair used. One start, and the game is there."""
+    saved_launch(tmp_path)
+    controller=Controller()
+    result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',
+                     check_game=lambda info:'the game',interval=0)
+    assert result['passed'] and len(controller.starts)==1 and not hasattr(controller,'stops')
+    saved=read_json(tmp_path/'user-open-game-transaction.json')
+    assert saved['completed'] and not saved['recovered']
+    assert len(saved['unproven'])==1 and saved['unproven'][0]['recovered'] and not saved['unproven'][0]['superseded']
+
+
+@pytest.mark.parametrize('completed',[True,False])
+def test_a_record_of_another_address_neither_refuses_nor_repairs(tmp_path,completed):
+    """MuMu moved the port: the old record says nothing about this device."""
+    saved_launch(tmp_path,serial='old-device',completed=completed,recovered=False)
+    controller=Controller()
+    result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',
+                     check_game=lambda info:'the game',interval=0)
+    assert result['reason']=='game_foreground_after_native_launch' and len(controller.starts)==1
+    saved=read_json(tmp_path/'user-open-game-transaction.json')
+    assert saved['serial']=='test-device' and saved['completed']
+    assert [row['superseded'] for row in saved['unproven']]==([] if completed else [True])
+
+
+@pytest.mark.parametrize('completed',[True,False])
+def test_a_game_already_in_front_passes_whatever_the_record_says(tmp_path,completed):
+    saved_launch(tmp_path,serial='old-device',completed=completed)
+    controller=Controller()
+    result=open_game(controller,tmp_path,Journal(),
+        check_any=lambda *a:'focus com.ProjectMoon.LimbusCompany/activity',check_game=lambda info:'the game')
+    assert result['passed'] and result['reason']=='game_already_foreground' and controller.starts==[]
+    saved=read_json(tmp_path/'user-open-game-transaction.json')
+    assert saved['serial']=='test-device' and saved['completed'] and saved['foreground']=='the game'
+
+
+def test_a_record_that_cannot_be_read_forbids_nothing(tmp_path):
+    (tmp_path/'user-open-game-transaction.json').write_text('{',encoding='utf-8')
+    controller=Controller()
+    assert open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',
+                     check_game=lambda info:'the game')['passed']
+
+
+def test_the_kept_unproven_launches_are_bounded_and_say_what_was_in_front(tmp_path):
+    controller=Controller()
+    def missing(info):raise RuntimeError('not the game')
+    for n in range(8):
+        result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher %d'%n,check_game=missing,
+                         rounds=1,interval=0)
+        assert result['front']=='launcher %d'%n and result['reads']>0
+    # Never more than one start and one close-and-start per call.
+    assert len(controller.starts)==16 and len(controller.stops)==8
+    saved=read_json(tmp_path/'user-open-game-transaction.json')
+    assert saved['front']=='launcher 7' and [row['front'] for row in saved['unproven']]==[
+        'launcher %d'%n for n in range(2,7)]
+
+
+def test_a_device_whose_window_is_never_read_is_not_closed(tmp_path):
+    """The repair closes the game: only after a look that saw something else in front."""
+    import subprocess
+    controller=Controller()
+    def silent(*args):raise subprocess.TimeoutExpired('adb',8)
+    result=open_game(controller,tmp_path,Journal(),check_any=silent,check_game=silent,rounds=2,interval=0)
+    assert result['reason']=='launch_foreground_not_readable' and result['input_sent'] and result['front'] is None
+    assert len(controller.starts)==1 and not hasattr(controller,'stops')
+
+
+def test_one_unanswered_first_look_is_looked_at_again(tmp_path):
+    import subprocess
+    controller=Controller();looks=[]
+    def slow(*args):
+        looks.append(1)
+        if len(looks)==1:raise subprocess.TimeoutExpired('adb',8)
+        return 'focus com.ProjectMoon.LimbusCompany/activity'
+    result=open_game(controller,tmp_path,Journal(),check_any=slow,check_game=lambda info:'the game',interval=0)
+    assert result['reason']=='game_already_foreground' and controller.starts==[]
+
+
+def test_a_stop_before_the_start_sends_nothing(tmp_path):
+    controller=Controller()
+    result=open_game(controller,tmp_path,Journal(),check_any=lambda *a:'launcher',
+                     check_game=lambda info:'the game',stop=lambda:True)
+    assert result['reason']=='stop_requested' and not result['input_sent'] and controller.starts==[]

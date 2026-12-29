@@ -183,6 +183,9 @@ flowchart TD
 | 成功 | 该链路自己声明的要求被验证 | `existing_windows_game_verified` / `game_foreground_after_native_launch` / `game_already_foreground` | 视分支 |
 | 拒绝 | 前置条件不成立，动作开始前就停 | `another_controller_owns_game` / `Actual Windows game identity failed` / `Actual controller identity failed` | 否 |
 | 停止 | 走到边界或未实现处，保存现场后停 | `task_page_policy_not_implemented` / `lux_navigation_successor_requires_verification` | 视分支 |
+| 出错 | 程序里没人接住的异常（2026-12-20 起） | `task_stopped_by_an_error`，带 `error_type` 和错误的第一行；完整 traceback 在 `events.jsonl` 的 `callback_failed` | 不知道，写 `input_sent=null` |
+
+一个任务出错只结束它自己：后面的任务照「任务失败后：停止 / 继续」走。识别或动作回调里锁存的失败只在它所在的任务里有效，下一个主任务开始时清掉并记下 `earlier_callback_failure_cleared`。镜牢打完之后才出的错（比如记今天的局数）单独说一行、记 `mirror_day_not_booked`，不改已经写好的结果。
 
 证据产物固定是两类：`Journal`（`agent/recognition.py:76`）往目录里追加 `events.jsonl`（`agent/recognition.py:82-85`）；`Journal.frame()` 每写一帧落一对 `frame-NNNN.png` + `frame-NNNN.json`（`agent/recognition.py:87-97`）；最后 `write_loop_result()` 写一份 `agent-result.json`（`agent/recognition.py:1372-1375`）。真实实例：`dist/MaaLimbus/evidence/runtime/pi-20261012-112240/events.jsonl`（`docs/acceptance.md:10`），以及 `dist/MaaLimbus/evidence/runtime/pi-20261012-123906/`（66 帧、179 事件，`docs/acceptance.md:1367`）。
 
@@ -195,8 +198,8 @@ flowchart TD
   1. 读 `context.tasker.controller.info.get('type')`。
   2. 若已经是 `win32`：跑 `InputPreflight`（`agent/recognition.py:1196`），失败即 `reject('Actual Windows game identity failed')`；通过则直接返回 `passed=True, reason='existing_windows_game_verified', input_sent=False`，**不重新启动游戏**。
   3. 否则调用 `maalimbus.device.game_launch.open_game(controller, data_directory(ROOT), journal)`（`src/maalimbus/device/game_launch.py:8`）。
-- **冷启动内部**（`src/maalimbus/device/game_launch.py`）：要求 ADB 控制器，否则抛错（`:11-12`）；先查是否已在前台，命中 `PACKAGE+'/'` 就直接返回 `game_already_foreground`（`:19-24`）；持久意图文件 `user-open-game-transaction.json`（`:14`）里已有未完成事务就拒绝第二次启动（`:25-26`）；写意图并 `journal.record('game_launch_intent')`，再 `controller.post_start_app(LAUNCH_INTENT)`（`:27-31`）；最多 5 轮独立确认前台（`:32-39`），成功是 `game_foreground_after_native_launch`，否则 `launch_foreground_not_proven` 并带 `pending=True`（`:40`）。
-- **终止条件**：成功＝前台被独立确认（上述三种 reason 之一）；拒绝＝控制器不是 ADB、存在别的未完成启动事务、或身份预检失败；停止＝5 轮仍未证明前台（`pending=True`）。
+- **冷启动内部**（`src/maalimbus/device/game_launch.py`，2026-12-20 改）：要求 ADB 控制器，否则抛错。先看前台，命中 `PACKAGE+'/'` 就返回 `game_already_foreground`，**不看存下的启动记录**；adb 一次没应答只算漏看一眼（最多看 3 眼）。启动记录 `user-open-game-transaction.json` 只描述上一次启动，不再拦住下一次：别的地址留下的记录不算数，没成的几次（最多 5 次）留在同一个文件的 `unproven` 里，写明当时前台是什么、看了几眼。每次调用最多启动一次，再加一次「关掉重开」：`post_start_app` 后最多等 40 秒独立确认前台；没等到而且看见前台是**别的**窗口，才关游戏再开一次、再等 40 秒。按了停止，等待在一眼之内结束。
+- **终止条件**：成功＝前台被独立确认（`game_already_foreground` / `game_foreground_after_native_launch` / `game_foreground_after_recovery`）；没成＝`launch_foreground_not_proven`（前台是别的窗口，写在 `front`）、`launch_foreground_not_readable`（adb 一直没应答，这时不关游戏）、`open_game_refused`（不是 ADB 控制器，或设备没接受启动指令）、`stop_requested`。每一种都是带名字的结果，后面的任务照「任务失败后」的设置走，体力看守照样改好下一次时间。日常的「重启一次游戏」（`game_restart`）关掉游戏之后一定会再启动，除非看见游戏还在前台。
 - **产出证据**：`game_launch_intent` / `game_open_observed` 事件 + `user-open-game-transaction.json` + `agent-result.json`。
 
 
@@ -213,12 +216,14 @@ flowchart TD
   C --> D["Return, no relaunch / 返回，不重启"]
   B -->|ADB| E{"Limbus already foreground? / 已是 Limbus 前台？"}
   E -->|yes| D
-  E -->|no| F{"Unresolved launch intent? / 已有未结启动意图？"}
-  F -->|yes| G["Preserve pending; no second launch / 保留意图，不二次启动"]
-  F -->|no| H["Persist intent, Maa post_start_app / 保存意图，再原生启动"]
-  H --> I["Up to five independent foreground checks / 最多五次独立前台检查"]
+  E -->|no| H["Persist intent, Maa post_start_app / 保存意图，再原生启动"]
+  H --> I["Foreground checks, up to 40 s / 独立前台检查，最多 40 秒"]
   I -->|proven| D
-  I -->|unproven| G
+  I -->|"another window in front / 前台是别的窗口"| F["Close and start once more / 关掉重开一次"]
+  F --> J["Foreground checks, up to 40 s / 再检查最多 40 秒"]
+  J -->|proven| D
+  I -->|"not readable, or Stop / 读不到或已按停止"| G["Named result; the next call starts again / 带名字的结果，下次照常启动"]
+  J -->|unproven| G
 ```
 
 源码落点：`src/maalimbus/device/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
@@ -1008,7 +1013,7 @@ flowchart TD
 
 本节计划与验收分开：先修实测入口缺陷，再以单次明确授权纠正错误 Team1，最后用安装版重新验证 Team2。2026-11-16 已实测执行错误 Team1 的 Halt→完整 Forfeit 问句 Confirm→GiveUpRewards，独立后继为 Before Entry；没有 Claim、星光购买、周奖切换或补资源输入，原28项配置哈希保留。唯一新增配置是正常打开游戏事务。该授权已用完，不是默认自动弃局策略，也不证明 Team2 或通关完成。实证在 `build/resume-20261116-team1-abandon-real-verification.json`；恢复脚本及账户截图只留本地。
 
-实测入口修复：`game_launch.open_game` 原本连续快速查五次前台，游戏尚在启动就返回 pending；现在有界观察15秒/至多30次，每次间隔0.5秒，只发送一次启动，未核后继仍保留事务、不重启。`session_flow` 接受完整 TOUCH TO START 的空格差异，不降低阈值或接受其它词。`run_flow` 是自由函数，不能调用不存在的 self；普通辅助点击/滑动统一用真实 Journal 的 `record`，不再调用不存在的 `note`。已成功的 Cancel 因日志异常未收尾时，用原始前后PNG/hash恢复，未重复输入。
+实测入口修复：`game_launch.open_game` 原本连续快速查五次前台，游戏尚在启动就返回 pending；当时改成有界观察 15 秒、只启动一次；2026-12-20 起等 40 秒、没成就关掉重开一次，见 4.2。`session_flow` 接受完整 TOUCH TO START 的空格差异，不降低阈值或接受其它词。`run_flow` 是自由函数，不能调用不存在的 self；普通辅助点击/滑动统一用真实 Journal 的 `record`，不再调用不存在的 `note`。已成功的 Cancel 因日志异常未收尾时，用原始前后PNG/hash恢复，未重复输入。
 
 Team library 的箭头尺寸与旧 tutorial 模板不同。新增 `team-library-back.png` 来自实际 header 裁剪，按原生 TemplateMatch、.92、唯一匹配和 TEAM_LIBRARY 页面限定读取；它不泛化为所有未知页可点。完整来源只留本地 `build/team-library-back-template-provenance.json`。Maa 实测返回菜单；这不是神经模型训练或JP游戏验收。
 

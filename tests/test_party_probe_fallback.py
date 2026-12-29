@@ -38,3 +38,49 @@ def test_the_probe_never_raises_and_never_sends_input():
     body = SOURCE[probe:probe + 900]
     assert 'except Exception' in body
     assert 'click' not in body and 'swipe' not in body
+
+
+def _step(tmp_path, monkeypatch, scene):
+    """One step over one stored page; which party readers ran and which rows were written."""
+    import json
+    from maalimbus.mirror_map import map_vision
+    from maalimbus.mirror import runner
+    (tmp_path / 'frame-0001.json').write_text(
+        json.dumps({'image_sha256': 'a' * 64, 'scene': scene}), encoding='utf-8')
+    asked = []
+    monkeypatch.setattr(map_vision, 'party_readings',
+                        lambda image: asked.append('party_readings') or {'chosen': None})
+    monkeypatch.setattr(runner, 'party_probe',
+                        lambda directory, record: asked.append('party_probe')
+                        or {'read': True, 'point': [960, 540], 'size': [1920, 1080], 'channels': 3})
+    monkeypatch.setattr(runner, 'candidates_of', lambda directory, record, **kw: (None, None))
+    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: {
+        'scene': scene, 'image_sha256': 'a' * 64, 'size': [1920, 1080], 'ocr': [], 'frame': 'frame-0001'})
+    monkeypatch.setattr(runner.time, 'sleep', lambda *_a, **_k: None)
+
+    class Journal:
+        rows = []
+
+        def record(self, event, **fields):
+            self.rows.append(event)
+
+    loop = runner.MirrorRunner(runner.FakeDevice(), directory=tmp_path, journal=Journal(), settings={
+        'rounds': 1, 'interval': 0, 'steps': 1, 'stall_seconds': 0, 'progress_seconds': 0})
+    Journal.rows = []
+    loop.step()
+    return asked, [name for name in Journal.rows if name.startswith('map_party')]
+
+
+def test_a_page_that_is_not_the_map_is_never_searched_for_a_party(tmp_path, monkeypatch):
+    # `candidates_of` uses the party on MAP frames only; on every other page the two
+    # readings cost about 0.3 s a step and left a "failed reading" row behind.
+    for scene in ('SHOP', 'UNKNOWN', 'LOADING'):
+        place = tmp_path / scene
+        place.mkdir()
+        assert _step(place, monkeypatch, scene) == ([], []), scene
+
+
+def test_the_map_page_still_gets_both_readings_and_its_rows(tmp_path, monkeypatch):
+    asked, rows = _step(tmp_path, monkeypatch, 'MAP')
+    assert asked[:2] == ['party_readings', 'party_probe']
+    assert {'map_party_from_probe', 'map_party_anchor', 'map_party_unread'} <= set(rows)

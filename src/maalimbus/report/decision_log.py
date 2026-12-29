@@ -9,7 +9,19 @@ def _skill_counts(counts):
     return '/'.join(map(str,counts)) if counts else '未读到'
 
 
+def _system(name):
+    from ..gifts.keyword_order import ALIASES
+    return f'{ALIASES[name][0]} {name}' if name in ALIASES else str(name)
+
+
 def lines(event, fields):
+    if event=='starting_gift_systems':
+        used=[part.title() for part in str(fields['keyword']).split('+')]
+        named=' > '.join(map(_system,used))
+        if set(used)<=set(fields['systems']):
+            return [f"队伍 {fields['team']} 的初始藏品按它的体系选：{named}。"]
+        why='选的体系没有初始藏品' if fields['systems'] else '没有选体系'
+        return [f"队伍 {fields['team']} {why}，初始藏品按 {named} 选。可以在「设置」里给这支队伍改体系。"]
     if event in ('floor_gift_ranking','floor_gift_bounded_exploration_ranking'):
         result=['藏品评分：规则分，越低越优先；同分按名称。学习模型未参与此评分。']
         for n,row in enumerate(fields.get('ranking') or [],1):

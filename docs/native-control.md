@@ -12,7 +12,7 @@
 
 | 本项目控制器 | Maa 截图 | Maa 鼠标 | Maa 键盘 |
 | --- | --- | --- | --- |
-| windows-window（默认） | Background | SendMessageWithCursorPos | PostMessage |
+| windows-window（三种电脑版里的默认；新标签页默认用 `mumu-adb`） | Background | SendMessageWithCursorPos | PostMessage |
 | windows-background | Background | SendMessageWithWindowPos | PostMessage |
 | windows（保留旧名称） | ScreenDC | Seize | Seize |
 

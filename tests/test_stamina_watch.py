@@ -7,9 +7,12 @@ the client ran fired two minutes later.
 """
 import io
 import json
+import subprocess
 import urllib.error
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+
+import pytest
 
 from maalimbus.daily import stamina_watch as watch
 from maalimbus.device.adb_preflight import PACKAGE
@@ -160,7 +163,7 @@ def test_what_a_visit_may_do_follows_from_what_is_in_front():
     assert watch.home_package('adb', '127.0.0.1:1', run=lambda *a, **k: SimpleNamespace(stdout='No activity found\n')) is None
 
 
-def visit(tmp_path, client, front, exchange_result=None, close_emulator=False):
+def visit(tmp_path, client, front, exchange_result=None, close_emulator=False, open_game=None):
     root = installation(tmp_path, configuration())
     calls = []
     controller = SimpleNamespace(info=dict(type='adb', adb_path='adb', adb_serial='127.0.0.1:1'))
@@ -176,10 +179,11 @@ def visit(tmp_path, client, front, exchange_result=None, close_emulator=False):
     result = watch.run(
         root, tmp_path, tmp_path, controller, 'first observer', 'first device', journal, now=NOW, exchange=exchange,
         rebind=lambda: ('fresh observer', 'fresh device'),
-        open_game=lambda controller, config, journal: calls.append('open') or dict(passed=True, reason='game_foreground_after_native_launch'),
+        open_game=open_game or (lambda controller, config, journal: calls.append('open') or dict(
+            passed=True, reason='game_foreground_after_native_launch')),
         close_game=lambda controller, journal: calls.append('close') or dict(passed=True, reason='game_closed'),
         close_emulator=(lambda: calls.append('shutdown') or dict(passed=True, reason='emulator_closed')) if close_emulator else None,
-        foreground=lambda adb, serial: front, home=lambda adb, serial: 'com.mumu.launcher', opener=client)
+        foreground=front if callable(front) else lambda adb, serial: front, home=lambda adb, serial: 'com.mumu.launcher', opener=client)
     return result, calls, journal
 
 
@@ -232,6 +236,32 @@ def test_an_exchange_without_a_reading_brings_the_watch_back_in_half_an_hour(tmp
     later = (NOW + timedelta(minutes=watch.RETRY_MINUTES)).astimezone().strftime('%H:%M')
     assert times(client)['watch01'] == [[later]]
     assert '例行维护' in watch.say(result)
+
+
+@pytest.mark.parametrize('error,reason', [
+    (None, 'launch_foreground_not_proven'), (ValueError('not Android'), 'open_game_refused'),
+    (subprocess.TimeoutExpired('adb', 8), 'open_game_refused'), (TimeoutError('Maa job'), 'open_game_refused')])
+def test_a_game_that_does_not_start_still_brings_the_watch_back(tmp_path, error, reason):
+    def start(controller, config, journal):
+        if error is not None:
+            raise error
+        return dict(passed=False, reason=reason, front='launcher', input_sent=True)
+    client = Client(configuration())
+    result, calls, _ = visit(tmp_path, client, LAUNCHER, open_game=start)
+    later = (NOW + timedelta(minutes=watch.RETRY_MINUTES)).astimezone().strftime('%H:%M')
+    assert calls == [] and not result['passed'] and result['reason'] == reason
+    assert times(client)['watch01'] == [[later]]
+    line = watch.say(result)
+    assert later in line and reason not in line          # a sentence, not a code
+
+
+def test_a_window_adb_does_not_name_brings_the_watch_back(tmp_path):
+    def silent(adb, serial):
+        raise subprocess.TimeoutExpired('adb', 8)
+    client = Client(configuration())
+    result, calls, _ = visit(tmp_path, client, silent)
+    later = (NOW + timedelta(minutes=watch.RETRY_MINUTES)).astimezone().strftime('%H:%M')
+    assert calls == [] and result['reason'] == watch.DEFER_UNKNOWN and times(client)['watch01'] == [[later]]
 
 
 def test_the_daily_exchange_moves_the_watch_too(tmp_path):

@@ -14,6 +14,8 @@ if getattr(sys, 'frozen', False):
     # maa opens its native library at import. The package keeps it in maafw/ beside the
     # runner, not inside the frozen bundle; without this the packaged runner cannot start.
     os.environ['MAAFW_BINARY_PATH'] = str(ROOT / 'maafw')
+from maalimbus.device.code_page import use_utf8
+use_utf8()
 
 from maa.controller import Win32Controller, AdbController
 from maa.define import MaaAdbInputMethodEnum, MaaAdbScreencapMethodEnum

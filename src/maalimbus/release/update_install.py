@@ -1,4 +1,5 @@
 """Closed-app Windows update transaction; retain backup and fail closed on ambiguity."""
+import base64
 import json
 import os
 import re
@@ -48,13 +49,16 @@ def closed_app(app, *, external_launcher_pid=None):
     """Read CIM identity locally; never print command lines or terminate processes."""
     if os.name != 'nt':
         raise StageError('Windows process verification required')
-    script = ('Get-CimInstance Win32_Process | Select-Object ProcessId,Name,ExecutablePath,CommandLine '
-              '| ConvertTo-Json -Compress')
+    # Base64, because PowerShell prints in the console's code page: read in another one, a
+    # folder name with Chinese letters no longer matches and a running app looks closed.
+    script = ('$p = Get-CimInstance Win32_Process | Select-Object ProcessId,Name,ExecutablePath,CommandLine '
+              '| ConvertTo-Json -Compress; '
+              '[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($p))')
     result = subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command', script],
-                            capture_output=True, text=True, timeout=20)
+                            capture_output=True, timeout=20)
     if result.returncode or not result.stdout.strip():
         raise StageError('Process identity unavailable')
-    records = json.loads(result.stdout)
+    records = json.loads(base64.b64decode(result.stdout))
     if isinstance(records, dict):
         records = [records]
     prefix = str(app).casefold().rstrip('\\/')+'\\'
@@ -85,7 +89,7 @@ def closed_app(app, *, external_launcher_pid=None):
 
 def self_test(app):
     result = subprocess.run([str(app/'agent/MaaLimbusAgent.exe'), '--self-test'], cwd=app,
-                            capture_output=True, text=True, timeout=60)
+                            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=60)
     if result.returncode:
         raise StageError('Installed Agent self-test failed')
     proof = json.loads(result.stdout.strip())

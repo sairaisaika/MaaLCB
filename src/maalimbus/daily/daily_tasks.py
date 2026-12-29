@@ -398,21 +398,52 @@ SAY = {
 }
 
 
-def say(result):
+#: The same endings for a client that is not set to Chinese.
+SAY_EN = {
+    'pass_rewards_claimed': 'Pass rewards claimed: {missions} missions, {battle_pass} Battle Pass claims.',
+    'nothing_to_claim_on_the_pass': 'Nothing to claim on the pass.',
+    'mail_claimed': 'All mail is claimed.',
+    'no_mail_in_storage': 'The mailbox is empty.',
+    'mail_left_after_claim_all': 'Some mail is still there after Claim All; please look at it yourself.',
+    'modules_assembled': 'Enkephalin {before} -> {after}, {modules} modules assembled.',
+    'not_enough_enkephalin_to_assemble': 'Less than 20 Enkephalin, so nothing was assembled today.',
+    pages.MIRROR_RUN_OPEN: 'The game is inside an unfinished Mirror run, so this was left out (not an error); '
+                           'run it after "Mirror Dungeon" has finished that run.',
+    'server_scheduled_maintenance': 'The game server is under maintenance, so nothing was done; run it again afterwards.',
+    'game_client_update_required': 'The game asks for a client update, so nothing was done; '
+                                   'update the game in the emulator first.',
+    'the_game_says_it_cannot_be_operated_and_is_shutting_down': 'The game says it cannot be used now and is closing, '
+                                                                'so nothing was done.',
+    'the_game_asks_to_be_restarted_to_download_an_update': 'The game asks to be restarted for a download, so nothing '
+                                                           'was done; restart it yourself and let it download.',
+    'the_game_asks_to_download_data_first': 'The game wants to download data first (Close / Confirm). That is your '
+                                            'choice, so nothing was pressed; press Confirm in the game and run this '
+                                            'again after the download.',
+    'the_game_is_downloading_data': 'The game is downloading data, so nothing was done; run it again afterwards.',
+}
+
+
+def say(result, language='zh'):
     """The task's ending as one sentence for the log."""
+    chinese = language == 'zh'
     values = dict(result.get('claimed') or {}, **{k: result.get(k) for k in ('before', 'after', 'modules')})
-    text = SAY.get(result.get('reason'))
+    text = (SAY if chinese else SAY_EN).get(result.get('reason'))
     if text is None:
-        return '%s：%s' % ('已完成' if result.get('passed') else '已停止', result.get('reason'))
+        done = ('已完成', '已停止') if chinese else ('Done', 'Stopped')
+        return ('%s：%s' if chinese else '%s: %s') % (done[0 if result.get('passed') else 1], result.get('reason'))
     try:
         text = text.format(**values)
     except (KeyError, IndexError):
         pass
     if result.get('resume'):
-        text += '游戏的提示：%s。' % str(result['resume']).rstrip('.')
+        text += ('游戏的提示：%s。' if chinese else ' The game says: %s.') % str(result['resume']).rstrip('.')
     left = (result.get('claimed') or {}).get('tabs_left_lit')
     if left:
-        names = dict(daily='每日', weekly='每周', seasonal='赛季')
-        text += '「%s」任务标签上还亮着红点，翻了 %d 页也没找到可领的行，请手动看一下。' % (
-            '、'.join(names.get(name, name) for name in left), MISSION_SCROLLS)
+        if chinese:
+            names = dict(daily='每日', weekly='每周', seasonal='赛季')
+            text += '「%s」任务标签上还亮着红点，翻了 %d 页也没找到可领的行，请手动看一下。' % (
+                '、'.join(names.get(name, name) for name in left), MISSION_SCROLLS)
+        else:
+            text += (' The red dot on the %s missions is still lit and no row to claim was found on %d pages; '
+                     'please look at it yourself.' % (' and '.join(left), MISSION_SCROLLS))
     return text

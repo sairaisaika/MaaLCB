@@ -6,8 +6,10 @@ frame different because the overlay animates, and no guard claimed it: the reaso
 `LOOP_GUARD_EXEMPT` and that list was read as "may repeat", not "may repeat forever".
 """
 
+import itertools
 import pathlib
 import sys
+import types
 
 import pytest
 
@@ -96,3 +98,26 @@ def test_the_team_join_may_fill_all_twelve_slots(tmp_path):
     # the other exemptions keep the setting
     other = 'the_skill_detail_popup_is_dismissed_off_the_board'
     assert [loop._exempt_step('BATTLE_TIP', other) for _ in range(7)][-1] == 'exhausted'
+
+
+def test_a_press_that_always_passes_is_bounded_without_the_ladder(tmp_path, monkeypatch):
+    """The other half of D102: the ladder climbs on failed steps only.
+
+    Live pi-20261210-122117 pressed one shop card 1,465 times in 5.5 hours; every step
+    passed, so the guard waited for a ladder nobody was climbing.
+    """
+    monkeypatch.setattr(runner_module.time, 'sleep', lambda *a, **k: None)
+    monkeypatch.setattr(runner_module, 'plan_step', lambda page, **known: dict(
+        page=page, action='click', target=[900, 500, 60, 40], node=None, expect=[page],
+        advance=False, reason='a_press_that_always_passes'))
+    device = runner_module.FakeDevice()
+    loop = runner_module.MirrorRunner(device, settings=dict(rounds=1, interval=0),
+                                      directory=tmp_path, journal=_Journal(tmp_path))
+    looks = itertools.count()  # a new picture every time: the screen itself is not frozen
+    loop.observer = types.SimpleNamespace(directory=tmp_path, observe=lambda deadline=None: dict(
+        scene='REVIVE_DONE', image_sha256='look-%d' % next(looks), size=[1920, 1080], ocr=[]))
+    result = loop.run(steps=40, interval=0, round_limit=40)
+    assert loop.state['recovery_rung'] == 0
+    assert len(device.clicks) == 12 == runner_module.LOOP_GUARD_ABSOLUTE * loop.settings.loop_guard
+    assert result['reason'] == 'the_same_plan_repeated'
+    assert [row['repeats'] for row in loop.journal.named('window_loop_guard')] == [12]

@@ -6,7 +6,7 @@ import re
 import time
 import traceback
 from datetime import datetime, timezone
-from functools import wraps
+from functools import partial, wraps
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -38,21 +38,25 @@ from maalimbus.mirror_map.map_vision import (map_header, node_panel, party_point
                                      route_decision)
 from maalimbus.common.storage import read_json
 from maalimbus.common.storage import RunStore
-from maalimbus.settings.global_settings import apply_builds, collect_builds
+from maalimbus.settings.global_settings import apply_builds, collect_builds, ensure_teams
+from maalimbus.report.player_log import PlayerLog, step_line
+from maalimbus.report.stop_sentences import duration, skipped
 from maalimbus.settings.task_preferences import TaskPreferences, collect_mirror_queue
 
 
-def guarded_callback(failed_result):
+def guarded_callback(failed_result, *, new_task=False):
     """Never let Python exceptions become undefined Maa C callback returns.
 
     A fault latches this Agent instance closed, including recognition alternatives.
     Journal failures cannot undo the latch or escape the callback boundary.
+    The latch belongs to the task it happened in: one Agent serves a whole task list, so
+    the callback that begins a new task (`new_task`) runs, and clears it itself.
     """
     def decorate(callback):
         @wraps(callback)
         def guarded(self, context, argv):
             recognition = self if callback.__name__ == 'analyze' else self.recognition
-            if getattr(recognition, 'callback_failure', None) is not None:
+            if getattr(recognition, 'callback_failure', None) is not None and not new_task:
                 return failed_result
             try:
                 return callback(self, context, argv)
@@ -114,6 +118,9 @@ def frame_box(box, width, height):
 
 
 class Journal:
+    #: The task's log in the client (player_log.PlayerLog), fed the rows as they are written.
+    player = None
+
     def __init__(self, directory, *, history_maintenance=False):
         self.directory = Path(directory)
         self.history_maintenance = history_maintenance
@@ -269,7 +276,9 @@ class Journal:
         data = {'event': event, 'utc': datetime.now(timezone.utc).isoformat(), **details}
         if self._step_active:
             data['step_attempt'] = self._step_attempt
-        with (self.directory / 'events.jsonl').open('a', encoding='utf-8') as file:
+        path = self.directory / 'events.jsonl'
+        with path.open('a', encoding='utf-8') as file:
+            start = file.tell()
             # A journal write is a diagnostic: a field that will not serialise (a cycle,
             # a framework object) is dropped by name instead of ending a healthy run (D194).
             try:
@@ -289,6 +298,10 @@ class Journal:
             if durable:
                 file.flush()
                 os.fsync(file.fileno())
+            end = file.tell()
+        runner.journal_appended(path, start, end, line)
+        if self.player is not None:
+            self.player.feed(data)
 
     def needs_fresh_capture(self, name):
         """An unchanged picture may still need a newly published native record."""
@@ -537,8 +550,8 @@ class LimbusRecognition(CustomRecognition):
             if cut:
                 if any(row['path']==own_capture.THEME_CLIP for row in cut):self.themes=None
                 self.journal.record('own_capture',pictures=cut,scene=scene)
-                try:print('MaaLimbus '+own_capture.say(cut),flush=True)
-                except (OSError,UnicodeError):pass
+                log=player()
+                log.say(own_capture.say(cut,log.language))
         if scene in ('MAP','UNKNOWN'):
             header=map_header(records,size)
             labels=find(records,r'^Exploring$',(.02,.10,.14,.17),size,.9)
@@ -1082,6 +1095,9 @@ class BattleObservation(CustomAction):
 
 
 class InputPreflight(CustomAction):
+    #: Why the check refused, when that is not the game's own identity.
+    refused=None
+
     def __init__(self,recognition):
         super().__init__(); self.recognition=recognition
 
@@ -1101,9 +1117,7 @@ class InputPreflight(CustomAction):
         if absent:
             self.recognition.journal.record('preflight_failed',reason='local_game_assets_missing',
                 groups=absent,guide=local_assets.GUIDE)
-            print('MaaLimbus: 识别图还没准备好。先在任务列表里运行「准备识别图（第一次用先跑这个）」，再开始这个任务。'
-                  ' local game assets are not installed: '+'; '.join(absent)
-                  +'. See '+local_assets.GUIDE,flush=True)
+            self.refused='local_game_assets_missing'
             return False
         try:
             lease=ControllerLease.acquire(ROOT/'build/controller.lock')
@@ -1121,7 +1135,7 @@ class InputPreflight(CustomAction):
             # succeeded while the game ignores it, so the run looks healthy and stops on
             # the first page that does not move. Name it once, before any input is sent.
             self.recognition.journal.record('input_helpers_missing', reason=missing)
-            print('MaaLimbus: '+missing, flush=True)
+            player().tell('helpers_missing')
         if info.get('type')=='adb':
             try:
                 # Retain device identity, not the callback Context or a borrowed
@@ -1278,6 +1292,20 @@ def loop_directory(params):
     return directory
 
 
+def give_teams_a_record(directory, slots, journal):
+    """Let a team that was chosen but never set up play with an empty record, and say so.
+
+    Until 2026-12-20 only an edited team had a record, so on an empty data folder seven of
+    eight first starts failed: the Luxcavation tasks at once, a Mirror run on its queue or
+    on its first theme pack page.
+    """
+    added = ensure_teams(directory, slots)
+    if added:
+        journal.record('team_records_created', slots=added, device_input=False)
+        print('MaaLimbus 队伍 %s 还没有设置：按游戏里的出战顺序上场。可以在「设置」里选它的藏品体系和出战顺序。'
+              % '、'.join(map(str, added)), flush=True)
+
+
 def loop_store(settings, journal):
     """Open the evidence ledger or stop before any game input on invalid state."""
     path = settings.run_store
@@ -1297,6 +1325,7 @@ def loop_store(settings, journal):
             # (dist/MaaLimbus/evidence/runtime/pi-20261015-171658, 0 inputs).
             slots = preferences.load()['mirror']['teams']
         store = RunStore(ledger, [SimpleNamespace(slot=slot) for slot in slots])
+        give_teams_a_record(ledger.parent, slots, journal)
         run_id = store.start()
     except (OSError, ValueError, KeyError, TypeError) as error:
         journal.record('mirror_loop_store_rejected', path=str(path), error=str(error))
@@ -1305,9 +1334,39 @@ def loop_store(settings, journal):
     return store, run_id
 
 
+#: How long after a start of the game the Mirror loop waits for its title and loading screens.
+STARTUP_SECONDS = 180
 #: The tasker of the task now running, so its ending can tell a stop the user pressed
 #: from a failure (MainTaskAction._run sets it).
 _STOP = {'tasker': None}
+#: The log of the task now running (player_log.PlayerLog); MainTaskAction._run sets it.
+_PLAYER = {'log': None}
+
+
+def player():
+    """The running task's log; a plain one for a call outside a task (a test, a diagnostic)."""
+    return _PLAYER['log'] or PlayerLog()
+
+
+def every_step(get_node):
+    """Whether the player asked for a line per step (Settings -> Log); the default is short."""
+    try:
+        mode = get_node('Global_task_log').get('attach', {}).get('mode', 'short')
+    except (KeyError, TypeError, AttributeError):
+        return False    # a pipeline built before the setting existed
+    return mode == 'every_step'
+
+
+def open_player_log(context, journal, task):
+    """Start the task's log: from here on the journal's rows are what the player reads."""
+    from maalimbus.settings import mxu_settings
+    sent = os.environ.get('PI_CLIENT_LANGUAGE')
+    log = PlayerLog(task, folder=journal.directory.name, language=mxu_settings.language(ROOT/'config', sent),
+                    every_step=every_step(getattr(context, 'get_node_data', None)), stop=stop_requested)
+    _PLAYER['log'] = journal.player = log
+    # What the client really sends as its language had never been seen (2026-12-20).
+    journal.record('task_log', task=task, language=log.language, client_language=sent,
+                   every_step=log.every_step, device_input=False)
 
 
 def stop_requested():
@@ -1325,8 +1384,30 @@ def stop_requested():
         return False
 
 
-def write_loop_result(directory, result):
-    """Write one run's summary next to its evidence and return the path."""
+def clear_callback_failure(recognition, journal):
+    """Let the Agent act again after a latched failure: another task begins, or another loop."""
+    latched = getattr(recognition, 'callback_failure', None)
+    if latched is not None:
+        recognition.callback_failure = None
+        journal.record('earlier_callback_failure_cleared', callback=latched.get('callback'),
+                       error_type=latched.get('error_type'), error=latched.get('error'))
+
+
+def restart_game(context, journal, task):
+    """Close the game and start it again for `task`; a pressed Stop sends neither."""
+    from maalimbus.device import game_launch, game_restart
+    if stop_requested():
+        return False
+    return game_restart.restart(context.tasker.controller, data_directory(ROOT), journal, task,
+                                start=partial(game_launch.open_game, stop=stop_requested))
+
+
+def write_loop_result(directory, result, *, announce=True):
+    """Write one run's summary next to its evidence and return the path.
+
+    The task's one ending line is said here (player_log), unless the caller still has more
+    to do or says it differently: a Luxcavation fight inside its task, a skipped task.
+    """
     path = Path(directory) / 'agent-result.json'
     if not result.get('passed') and stop_requested():
         # The reason the loop recorded stays as it is; the result also says who ended it.
@@ -1357,21 +1438,11 @@ def write_loop_result(directory, result):
     # evidence too, and a field it cannot represent must not cost the file.
     from maalimbus.evidence.documents import write_document
     write_document(path, result, application_root=ROOT)
-    try:
-        counts='inputs='+str(result.get('clicks_sent',0))
-        if result.get('dispatch_status')=='uncertain':
-            counts=('已记录点击='+str(result.get('clicks_sent',0))+
-                    '; 原生请求尝试='+str(result.get('native_input_attempts'))+'; 状态=未确认')
-        context = event_log.stop_context(result) if not result.get('passed') else ''
-        print('MaaLimbus '+('进度已验证' if result.get('passed') else
-                            '已停下' if result.get('stopped_on_request') else '已停止')+
-              ': '+str(result.get('user_message') or result.get('reason') or result.get('error') or '原因未记录')+
-              ('；'+context if context else '')+
-              '; '+str(result.get('error') or '')+
-              '; '+counts+'; 证据='+str(path)+'。',flush=True)
-    except (OSError,UnicodeError):
-        # A closed GUI log pipe must not turn recorded gameplay into a failed action.
-        pass
+    if announce:
+        log = player()
+        if log.folder != path.parent.name:      # a result written outside the running task
+            log = PlayerLog(result.get('task'), folder=path.parent.name, language=log.language)
+        log.end(result)
     return path
 
 
@@ -1435,17 +1506,13 @@ def settle_evidence(directory, *, between_runs=False):
         if small:
             return dict(kind='capture_settle',skipped='the_task_wrote_few_frames',frames=frames,moved=0,
                         moved_bytes=0,used_bytes=used,over_line=used>line,archive_notice=False)
-    try:
-        print('MaaLimbus '+('一局已结束，开下一局前' if between_runs else '任务已结束，')+
-              '正在整理诊断截图（通常一两分钟，没有新东西可移时几秒；按「停止任务」可以立刻中断）'+
-              ('。' if between_runs else '，整理完才交还任务列表。'),flush=True)
-    except (OSError,UnicodeError):
-        pass
+    log=player()
+    log.tell('tidy_between' if between_runs else 'tidy')
     started=clock.monotonic()
     try:
         summary=capture_retention.settle(ROOT,directory,stop=stop_requested)
         if summary.get('interrupted'):
-            print('MaaLimbus 已按停止请求中断整理；剩下的留到下次任务结束时继续。',flush=True)
+            log.tell('tidy_stopped')
         if summary.get('skipped'):return summary
         summary['seconds']=round(clock.monotonic()-started,1)
         from maalimbus.evidence.documents import write_document
@@ -1454,26 +1521,18 @@ def settle_evidence(directory, *, between_runs=False):
         with workspace.live_writes():
             write_document(Path(directory)/'storage-settle.json',summary,application_root=ROOT)
     except (ValueError,OSError,KeyError,TypeError) as error:
-        print('MaaLimbus 诊断截图整理未完成（任务结果不受影响）：'+str(error),flush=True)
+        log.tell('tidy_failed',error=error)
         return None
-    try:
-        if summary['moved']:
-            print('MaaLimbus 已整理诊断截图：移出 %d 张（%.2f GB）到归档，项目现占 %.2f GB，用时 %.0f 秒。' % (
-                summary['moved'],summary['moved_bytes']/1e9,summary['after_bytes']/1e9,summary['seconds']),flush=True)
-        if summary.get('left'):
-            print('MaaLimbus 本次整理到时间上限，还有 %d 张留给下一个任务结束时继续。' % summary['left'],flush=True)
-        elif summary['over_line']:
-            print('MaaLimbus 证据维护提醒：整理后项目仍占 %.2f GB，高于 %.0f GB 的提醒线；其余截图仍被引用，未移动。' % (
-                summary['after_bytes']/1e9,summary['line_bytes']/1e9),flush=True)
-        if summary.get('archive_trimmed'):
-            print('MaaLimbus 已清理旧的诊断截图归档：删除 %d 局（%.2f GB），按设置保留最近 %d 天、最多 %.0f GB。' % (
-                summary['archive_trimmed'],summary['archive_trimmed_bytes']/1e9,summary['archive_days'],
-                summary['archive_max_bytes']/1e9),flush=True)
-        if summary['archive_notice']:
-            print('MaaLimbus 归档提醒：诊断截图归档已有 %.1f GB，位于 %s。程序不会删除它；不再需要排查问题时可自行移走或删除。' % (
-                summary['archive_bytes']/1e9,summary['archive']),flush=True)
-    except (OSError,UnicodeError):
-        pass
+    # One line for the whole tidy. A folder still over its line is in storage-settle.json:
+    # there is nothing the player can do about frames that are still referenced.
+    released=released_in_run(directory)[0]
+    log.tell('tidied',time=duration(summary['seconds'],log.language),freed=summary['moved_bytes']/1e9,
+             released=log.text('tidied_released',count=released) if released else '',
+             trimmed=log.text('tidied_trimmed',runs=summary['archive_trimmed'],size=summary['archive_trimmed_bytes']/1e9)
+                     if summary.get('archive_trimmed') else '',
+             left=log.text('tidied_more',left=summary['left']) if summary.get('left') else '')
+    if summary['archive_notice']:
+        log.tell('archive_notice',size=summary['archive_bytes']/1e9,where=summary['archive'])
     return summary
 
 
@@ -1495,13 +1554,8 @@ def record_history(directory, task, storage=None):
         row=run_history.summary(directory.name,rows,task=task,result=result,storage=storage)
         run_history.append(data_directory(ROOT),row)
     except (OSError,ValueError,KeyError,TypeError) as error:
-        print('MaaLimbus 运行数据未记录（任务结果不受影响）：'+str(error),flush=True)
+        player().tell('history_failed',error=error)
         return None
-    try:
-        note=run_history.notice(row)
-        if note:print('MaaLimbus 运行数据：'+note,flush=True)
-    except (OSError,UnicodeError):
-        pass
     return row
 
 
@@ -1529,21 +1583,10 @@ def finish_task(directory, task):
     """
     from maalimbus.evidence import capture_retention
     if Path(directory).resolve().parent not in capture_retention.roots(ROOT)[1]:return None
-    # The user asked (2026-11-30) whether screenshots are reclaimed once used and whether
-    # that is logged. Each release is a pair of rows in the run's events.jsonl; this line
-    # is the total a person sees.
-    try:
-        count,size=released_in_run(directory)
-        if count:
-            print('MaaLimbus 本任务运行中已随用随收等待画面截图 %d 张（%.0f MB），移到了归档；逐张记录在本次运行的 events.jsonl。' % (
-                count,size/1e6),flush=True)
-    except (OSError,UnicodeError):
-        pass
     if stop_requested():
         # Stop was pressed: hand the list back now. The frames are tidied at the end of
         # the next task (or between its runs); nothing is lost by waiting.
-        try:print('MaaLimbus 已按停止请求结束本任务；诊断截图留到下次任务结束时再整理。',flush=True)
-        except (OSError,UnicodeError):pass
+        player().tell('tidy_left')
         return record_history(directory,task,None)
     storage=settle_evidence(directory)
     tidy_run_logs(directory)
@@ -1556,19 +1599,18 @@ def tidy_run_logs(directory):
     Whatever happens here is reported and never changes the task's own outcome.
     """
     from maalimbus.evidence import log_retention
+    log=player()
     try:
         if not log_retention.due(ROOT):return None
+        # Said before it starts: the pass took 151 s once and the panel was silent.
+        log.tell('logs')
         summary=log_retention.tidy(ROOT,directory,stop=stop_requested)
     except (ValueError,OSError,KeyError,TypeError) as error:
-        print('MaaLimbus 运行日志整理未完成（任务结果不受影响）：'+str(error),flush=True)
+        log.tell('logs_failed',error=error)
         return None
-    try:
-        if summary['moved']:
-            print('MaaLimbus 已归档旧的运行日志：%d 个任务（%.0f MB），按设置保留最近 %d 天%s。' % (
-                summary['moved'],summary['moved_bytes']/1e6,summary['days'],
-                '；还有 %d 个留到下次' % summary['left'] if summary['left'] else ''),flush=True)
-    except (OSError,UnicodeError):
-        pass
+    if summary['moved']:
+        log.tell('logs_done',moved=summary['moved'],size=summary['moved_bytes']/1e6,
+                 left=log.text('logs_more',left=summary['left']) if summary['left'] else '')
     return summary
 
 
@@ -1651,8 +1693,8 @@ class AgentTasker:
             try:
                 self.journal.record('native_pipeline_task', **outcome)
                 if not job.succeeded and entry not in ('WindowMapObserve', 'WindowBattleObserve'):
-                    print(f"MaaLimbus 原生动作失败 {entry}，任务 {outcome['task_id']}，"
-                          f"耗时 {outcome['elapsed_ms']} ms。", flush=True)
+                    step_line(self.journal, f"原生动作失败 {entry}，任务 {outcome['task_id']}，"
+                              f"耗时 {outcome['elapsed_ms']} ms。")
             except (OSError, UnicodeError):
                 pass  # Tracing cannot change the framework verdict after dispatch.
         return job
@@ -1708,8 +1750,9 @@ class GlobalSettingsAction(CustomAction):
         weights, problems = shop_weights.parse(text, GiftCatalog(ROOT / 'assets/resource/base'))
         self.recognition.journal.record('shop_manual_weights_saved', weights=weights,
                                         problems=problems, device_input=False)
-        if str(text).strip():
-            print('MaaLimbus ' + shop_weights.summary(weights, problems), flush=True)
+        if str(text).strip() and say:
+            log = player()
+            log.once(shop_weights.summary(weights, problems, log.language))
 
     @guarded_callback(False)
     def run(self, context, argv):
@@ -1734,7 +1777,7 @@ class GlobalSettingsAction(CustomAction):
         deployed the order saved on 11-16 instead of the one written in its settings.
         """
         directory = data_directory(ROOT)
-        self.save_shop_weights(context, directory)
+        self.save_shop_weights(context, directory, say=queue)
         edits = collect_builds(context.get_node_data)
         if running_team is not None:
             # The running team takes its systems and deployment order now: they only steer
@@ -1755,10 +1798,11 @@ class GlobalSettingsAction(CustomAction):
         # the teams' settings leaves it alone (queue=False).
         choice = collect_mirror_queue(context.get_node_data) if queue else None
         if choice is not None:
-            TaskPreferences(directory).set_mirror_queue(*choice)
             mode,queue=choice
-            print('MaaLimbus 本轮队伍设置：'+('单队 ' if mode=='single' else '依次轮换 ')+
-                  ', '.join('Team'+str(slot) for slot in queue)+'。',flush=True)
+            give_teams_a_record(directory, queue, self.recognition.journal)
+            TaskPreferences(directory).set_mirror_queue(mode, queue)
+            step_line(self.recognition.journal,'本轮队伍设置：'+('单队 ' if mode=='single' else '依次轮换 ')+
+                      ', '.join('Team'+str(slot) for slot in queue)+'。')
         self.recognition.journal.record('global_build_settings_applied', slots=changed,
                                         mirror_queue=choice,device_input=False)
         return True
@@ -1812,10 +1856,27 @@ class MirrorLoopAction(CustomAction):
         journal=(existing if existing is not None and existing.directory.resolve()==directory.resolve()
                  else Journal(directory))
         self.recognition.journal = journal
-        result = dict(pid=os.getpid(), address=settings.address, controller='Maa AgentServer',
-                      observe_only=bool(settings.observe_only), steps=[], clicks_sent=0,
-                      verified_clear=False, foreground_before=None)
+        def fresh_result():
+            return dict(pid=os.getpid(), address=settings.address, controller='Maa AgentServer',
+                        observe_only=bool(settings.observe_only), steps=[], clicks_sent=0,
+                        verified_clear=False, foreground_before=None)
+        # What the loops before the present one did. Each loop fills a result of its own,
+        # because one failed step in the list would keep every later loop from passing.
+        earlier = dict(steps=[], decisions=[], clicks_sent=0)
+        def set_aside(loop):
+            for key, value in earlier.items():
+                earlier[key] = value + loop.artifacts.get(key, type(value)())
+        def whole(result):
+            for key, value in earlier.items():
+                if value:
+                    result[key] = value + (result.get(key) or type(value)())
+            return result
+        result = fresh_result()
+        # A Luxcavation fight is one part of its task, which says its own ending.
+        announce = not params.get('battle_scope')
         loop = None
+        baseline = carried = None
+        rescue = dict(tries=0, done=None)
         resumes = 0
         while True:
             try:
@@ -1856,6 +1917,11 @@ class MirrorLoopAction(CustomAction):
                     registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
                     store=store, directory=directory, journal=journal, observer=observer,
                     run_id=run_id, result=result)
+                # A loop built again goes on with this task: the runs asked for are counted
+                # from where the task began, and the battle the broken loop was in is owed.
+                if baseline is None:
+                    baseline = loop.run_baseline
+                loop.run_baseline, loop.carried = baseline, carried
                 from maalimbus.common import storage as _storage
                 while _storage.HEALED:
                     journal.record('state_file_compacted', device_input=False,
@@ -1912,7 +1978,18 @@ class MirrorLoopAction(CustomAction):
                                   interval=float(settings.interval),
                                   round_limit=1 if settings.observe_only else window,
                                   deadline=deadline)
-                break
+                recovery = self._rescue(context, controller, journal, loop, result, rescue, deadline=deadline,
+                                        observe_only=settings.observe_only,
+                                        battle_scope=bool(params.get('battle_scope')))
+                if recovery is None:
+                    break
+                from maalimbus.mirror.session_resume import carry
+                carried = dict(carry(loop), recovery=recovery)
+                set_aside(loop)
+                result, loop = fresh_result(), None
+                if recovery['action'] == 'rebuild':
+                    time.sleep(RESUME_PAUSE)
+                continue
             except TimeoutError as error:
                 # This run's own budget, or a device job that outlived its own timeout: a
                 # bounded stop, reported with the record of what already happened.
@@ -1938,16 +2015,21 @@ class MirrorLoopAction(CustomAction):
                     journal.record('mirror_loop_resumed', attempt=resumes, limit=LOOP_RESUMES,
                                    after=type(error).__name__, error=str(error)[:200],
                                    device_input=False)
+                    if loop is not None:
+                        from maalimbus.mirror.session_resume import carry
+                        carried = carry(loop)
+                        set_aside(loop)
+                        result = fresh_result()
                     loop = None
                     time.sleep(RESUME_PAUSE)
                     continue
                 result = loop.summary() if loop is not None else result
                 result.update(passed=False, reason='mirror_loop_failed', error=error_text,
                               error_type=type(error).__name__)
-                write_loop_result(directory, result)
+                write_loop_result(directory, whole(result), announce=announce)
                 write_run_log(directory, result)
                 return False
-        write_loop_result(directory, result)
+        write_loop_result(directory, whole(result), announce=announce)
         write_run_log(directory, result)
         journal.record('mirror_loop_stopped', reason=result.get('reason'),
                        stop_path='agent_loop',   # D50: the ending names its writer
@@ -1956,10 +2038,60 @@ class MirrorLoopAction(CustomAction):
                        passed=result.get('passed'), directory=str(directory))
         if not result.get('passed') and ends_the_task(result):
             journal.record('mirror_task_ended_normally', reason=result.get('reason'))
-            try:print('MaaLimbus 模块不够领奖：这一局已经通关，游戏没有扣任何东西，奖励留着下次领。'
-                      '按正常结束处理，后面的任务照常进行。',flush=True)
-            except (OSError,UnicodeError):pass
         return ends_the_task(result)
+
+
+    def _rescue(self, context, controller, journal, loop, result, rescue, *, deadline, observe_only,
+                battle_scope):
+        """Get the task out of a stop the rescue table names (stop_recovery).
+
+        Returns what was done, for the loop that goes on, or None when the stop is the
+        task's ending. `rescue` keeps the count of recoveries since the last progress.
+        """
+        from maalimbus.screen import service_notice
+        from maalimbus.mirror import stop_recovery
+        reason = result.get('reason')
+        if result.get('passed') or stop_recovery.named(reason) == stop_recovery.FINAL:
+            return None
+        info = getattr(controller, 'info', None) or {}
+        android, ledger = info.get('type') == 'adb', loop.store is not None
+        payment = notice = None
+        if android and ledger:
+            done = stop_recovery.floors_done(loop.store)
+            if rescue['done'] is not None and (
+                    done > rescue['done'] or stop_recovery.cleared_nodes(loop.artifacts['steps'])):
+                rescue['tries'] = 0
+            rescue['done'] = done
+            payment = stop_recovery.unanswered_payment(loop)
+            frame = runner.frame_file(journal.directory)
+            if frame is not None:
+                notice = service_notice.from_record(json.loads(frame.read_text(encoding='utf-8')))
+        action, kept_by = stop_recovery.decide(
+            reason, tries=rescue['tries'], seconds_left=deadline - time.monotonic(),
+            stop_pressed=stop_requested(), observe_only=observe_only, battle_scope=battle_scope,
+            android=android, ledger=ledger, payment=payment, notice=notice)
+        if action == stop_recovery.FINAL:
+            journal.record('mirror_stop_kept_final', reason=reason, kept_by=kept_by, device_input=False)
+            return None
+        rescue['tries'] += 1
+        restart = action == stop_recovery.RESTART
+        recovery = dict(reason=reason, action=action, attempt=rescue['tries'], limit=stop_recovery.LIMIT,
+                        page_before=loop.state.get('last_named_page'))
+        journal.record('mirror_stop_recovery_started', device_input=restart, **recovery)
+        unread = runner.page_rules.kind_of(reason=reason) == 'unreadable_text'
+        try:
+            print('MaaLimbus %s，正在%s，接着这一局打（第 %d 次，最多 %d 次）。' % (
+                '画面一直读不清' if unread else '一直卡在同一步', '重开游戏' if restart else '重新看一遍画面',
+                rescue['tries'], stop_recovery.LIMIT), flush=True)
+        except (OSError, UnicodeError):
+            pass
+        clear_callback_failure(self.recognition, journal)
+        if restart:
+            if not restart_game(context, journal, 'mirror'):
+                return None
+            self.recognition.startup_window = dict(until=time.monotonic() + STARTUP_SECONDS,
+                                                   serial=info.get('adb_serial'))
+        return recovery
 
 
 def _mirror_preflight_stop_detail(config, active):
@@ -1982,9 +2114,29 @@ def _mirror_preflight_stop_detail(config, active):
     return detail
 
 
+def book_mirror_day(directory, journal):
+    """Book the complete runs of this task in the day's ledger.
+
+    The run is over and its result written by now: a booking that fails is told on its own
+    line and never changes that result.
+    """
+    from maalimbus.mirror import mirror_schedule
+    try:
+        return mirror_schedule.book_result(data_directory(ROOT), directory, datetime.now(timezone.utc))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        journal.record('mirror_day_not_booked', error_type=type(error).__name__, error=str(error)[:200],
+                       device_input=False)
+        try:
+            print('MaaLimbus 这次打完的镜牢没能记进今天的局数（不影响已经打完的结果）：%s。'
+                  '用了镜牢日程的话，今天可能会多排一局。' % str(error)[:200], flush=True)
+        except (OSError, UnicodeError):
+            pass
+        return None
+
+
 #: One task list per agent process: MXU starts the agent for a list and stops it at the
 #: end. The first task of this list that failed, if any.
-_TASK_LIST = {'failed': None}
+_TASK_LIST = {'failed': None, 'hinted': False}
 
 
 def task_failure_policy(get_node):
@@ -2027,7 +2179,7 @@ class MainTaskAction(CustomAction):
             # existed) leaves the saved records as they are; the task still runs.
             journal.record('global_build_settings_deferred',error=str(error)[:200],device_input=False)
 
-    @guarded_callback(False)
+    @guarded_callback(False,new_task=True)
     @workspace.live_writes()
     def run(self,context,argv):
         ok=False
@@ -2057,24 +2209,38 @@ class MainTaskAction(CustomAction):
         journal=Journal(directory)
         self.recognition.journal=journal
         _STOP['tasker']=getattr(context,'tasker',None)
+        clear_callback_failure(self.recognition,journal)
+        open_player_log(context,journal,task)
+        log=player()
         failed=_TASK_LIST['failed']
         if failed and task_failure_policy(getattr(context,'get_node_data',lambda name:{}))=='stop':
             # The user's setting "after a task fails: stop": nothing later in this list
             # touches the game, so a failed run is left on screen as it stopped.
             result=dict(passed=False,reason='an_earlier_task_in_the_list_failed',task=task,
                         failed_task=failed,input_sent=False,clicks_sent=0,verified_clear=False)
-            try:print('MaaLimbus 前面的任务（%s）失败了，按设置「任务失败后：停止」跳过本任务，不操作游戏。'%failed,flush=True)
-            except (OSError,UnicodeError):pass
+            # Where the setting is gets said once for a list, not once per skipped task.
+            log.say(skipped(task,failed,log.language,hint=not _TASK_LIST.get('hinted')))
+            _TASK_LIST['hinted']=True
             journal.record('main_task_stopped',**result)
-            write_loop_result(directory,result)
+            write_loop_result(directory,result,announce=False)
             write_run_log(directory,result)
             return False
         def reject(reason, error=None, stop_detail=None):
             result=dict(passed=False,reason=reason,task=task,input_sent=False,clicks_sent=0,verified_clear=False)
             if error is not None:result['error']=str(error)
             if stop_detail is not None:result['stop_detail']=stop_detail
-            if reason=='mirror_settings_rejected':
+            if reason in ('mirror_settings_rejected','lux_saved_team_not_found'):
                 result['user_message']=event_log.explain(reason)
+            journal.record('main_task_stopped',**result)
+            write_loop_result(directory,result)
+            write_run_log(directory,result)
+            return False
+        def broken(error_type,error):
+            # How many inputs went out before the error is not known here, so none is claimed.
+            reason='task_stopped_by_an_error'
+            result=dict(passed=False,reason=reason,task=task,error_type=error_type,
+                        error=(str(error).splitlines() or [''])[0][:300],input_sent=None,verified_clear=False,
+                        user_message=event_log.explain(reason))
             journal.record('main_task_stopped',**result)
             write_loop_result(directory,result)
             write_run_log(directory,result)
@@ -2090,25 +2256,28 @@ class MainTaskAction(CustomAction):
                         return reject('Actual Windows game identity failed')
                     result=dict(passed=True,reason='existing_windows_game_verified',input_sent=False)
                 else:
-                    from maalimbus.device.game_launch import open_game
-                    result=open_game(context.tasker.controller,data_directory(ROOT),journal,stop=stop_requested)
+                    from maalimbus.device import game_launch
+                    try:
+                        result=game_launch.open_game(context.tasker.controller,data_directory(ROOT),journal,
+                                                     stop=stop_requested)
+                    except game_launch.ERRORS as error:
+                        result=game_launch.refused(error)
+                    if result['reason'] in game_launch.NOT_STARTED:
+                        result['user_message']=event_log.explain(result['reason'])
+                        journal.record('main_task_stopped',task=task,**result)
                     if (result.get('passed') and result.get('input_sent') is True
                             and result.get('reason') in ('game_foreground_after_native_launch',
                                                          'game_foreground_after_recovery')):
-                        self.recognition.startup_window=dict(until=time.monotonic()+180,
+                        self.recognition.startup_window=dict(until=time.monotonic()+STARTUP_SECONDS,
                             serial=context.tasker.controller.info['adb_serial'])
             elif task=='prepare_assets':
                 # Fetches the Lix-origin bitmaps onto this machine; the game is not looked at.
                 from maalimbus.release import asset_fetch, local_assets, own_capture
                 def fetched(done,total):
-                    if done%60==0 and done<total:
-                        try:print('MaaLimbus 识别图：已处理 %d/%d'%(done,total),flush=True)
-                        except (OSError,UnicodeError):pass
+                    if done%60==0 and done<total:log.tell('pictures',done=done,total=total)
                 summary=asset_fetch.fetch(ROOT,stop=stop_requested,progress=fetched)
                 groups=local_assets.inventory(ROOT)
-                for line in asset_fetch.say(summary,groups):
-                    try:print('MaaLimbus '+line,flush=True)
-                    except (OSError,UnicodeError):pass
+                for line in asset_fetch.say(summary,groups,log.language):log.say(line)
                 result=dict(task=task,passed=bool(summary['complete']),
                             reason='lix_bitmaps_in_place' if summary['complete'] else 'lix_bitmaps_incomplete',
                             input_sent=False,clicks_sent=0,verified_clear=False,written=summary['written'],
@@ -2120,11 +2289,11 @@ class MainTaskAction(CustomAction):
                 # These act on the device, not on a game page, so no page identity is asked for.
                 result=device_tasks.run(task,context.tasker.controller,data_directory(ROOT),journal)
                 result['task']=task
-                print('MaaLimbus '+str(result.get('message') or result.get('reason')),flush=True)
                 journal.record('main_task_stopped',**{k:v for k,v in result.items() if k!='emulator'})
             else:
-                if not InputPreflight(self.recognition).run(context,argv):
-                    return reject('Actual controller identity failed')
+                preflight=InputPreflight(self.recognition)
+                if not preflight.run(context,argv):
+                    return reject(preflight.refused or 'Actual controller identity failed')
                 self.take_team_settings(context,journal)
                 if task=='mirror':
                     # The schedule answers before anything looks at the game: a start on a
@@ -2174,7 +2343,7 @@ class MainTaskAction(CustomAction):
                                 # not proof the game dropped the run, so the ledger keeps it
                                 # and the loop reads the page itself. Only a freshly proven
                                 # idle entry or picker may retire the old run.
-                                print('MaaLimbus 当前阶段：启动前核对旧局与队伍设置。',flush=True)
+                                step_line(journal,'当前阶段：启动前核对旧局与队伍设置。')
                                 observer=runner.MaaObserver(AgentTasker(context),directory,
                                     failure_provider=lambda:self.recognition.callback_failure,identity_only=True)
                                 try:
@@ -2202,8 +2371,8 @@ class MainTaskAction(CustomAction):
                             # queue waits for the next entry; the other teams take their
                             # settings now, since the rotation may start one of them.
                             GlobalSettingsAction(self.recognition).apply(context,running_team=active.get('team'))
-                            print('MaaLimbus 当前阶段：旧局仍在进行；队伍 %s 的体系和出战顺序已更新（出战顺序下一场战斗起生效），'
-                                  '星光等这一局结束后再用；其他队伍的设置已应用。' % active.get('team'),flush=True)
+                            step_line(journal,'当前阶段：旧局仍在进行；队伍 %s 的体系和出战顺序已更新（出战顺序下一场战斗起生效），'
+                                      '星光等这一局结束后再用；其他队伍的设置已应用。' % active.get('team'))
                             journal.record('mirror_entry_preparation',retired=False,
                                 reason='a_run_is_still_in_progress',game_input=False)
                     except (ValueError,KeyError,OSError,RuntimeError,TimeoutError,TypeError) as error:
@@ -2212,6 +2381,7 @@ class MainTaskAction(CustomAction):
                         from maalimbus.settings.mirror_preferences import collect as collect_preferences, apply as apply_preferences
                         preference_edit=collect_preferences(context.get_node_data)
                         if preference_edit is not None:
+                            give_teams_a_record(data_directory(ROOT),[preference_edit['slot']],journal)
                             apply_preferences(data_directory(ROOT),preference_edit,
                                 gifts=self.recognition.gift_catalog().entries,
                                 packs=self.recognition.theme_catalog().names)
@@ -2224,12 +2394,9 @@ class MainTaskAction(CustomAction):
                         loop_params['directory']=str(directory)
                         loop_params.update(collect_task_options(context.get_node_data))
                         if 'gift_keyword' not in loop_params:
-                            # D32: the gift target belongs to the saved team's own
-                            # systems.  Without this the run falls back to the constant
-                            # `bleed`, which is the wrong build for a charge/tremor team.
-                            from maalimbus.gifts.team_gift_keyword import systems
-                            names=systems(data_directory(ROOT))
-                            if names:loop_params['gift_keyword']='+'.join(names)
+                            # D32: left at "saved", the starting gifts follow the systems of
+                            # the team each run plays; the runner asks for them run by run.
+                            loop_params['gift_from_team']=True
                         from maalimbus.shop.shop_settings import FIELDS
                         for name,field in zip(('MirrorShopPolicy','MirrorShopRefreshLimit','MirrorShopCoinReserve'),FIELDS):
                             choice=context.get_node_data(name)['attach'][field]
@@ -2237,13 +2404,17 @@ class MainTaskAction(CustomAction):
                         if scheduled is not None:
                             loop_params['run_count']=mirror_schedule.run_count(loop_params.get('run_count'),scheduled['left'])
                         selected=SimpleNamespace(custom_action_param=json.dumps(loop_params),node_name='MirrorLoop')
-                        passed=MirrorLoopAction(self.recognition).run(context,selected)
-                        # Booked with or without a schedule: the ledger is the record of what the
-                        # day saw finished, and a schedule switched on later must find it.
-                        mirror_schedule.book_result(data_directory(ROOT),directory,datetime.now(timezone.utc))
-                        return passed
                     except (ValueError,KeyError,OSError,TypeError) as error:
                         return reject('mirror_settings_rejected',error)
+                    passed=MirrorLoopAction(self.recognition).run(context,selected)
+                    latched=self.recognition.callback_failure
+                    if latched is not None and not (directory/'agent-result.json').is_file():
+                        # The loop's own guard caught it and journalled the traceback.
+                        return broken(latched.get('error_type'),latched.get('error'))
+                    # Booked with or without a schedule: the ledger is the record of what the
+                    # day saw finished, and a schedule switched on later must find it.
+                    book_mirror_day(directory,journal)
+                    return passed
                 observer=runner.MaaObserver(AgentTasker(context),directory,
                                     failure_provider=lambda:self.recognition.callback_failure)
                 if task=='rewards':
@@ -2255,8 +2426,7 @@ class MainTaskAction(CustomAction):
                     result=execute(data_directory(ROOT),directory,observer,device,journal)
                     write_loop_result(directory,result)
                     # A run finished by this task (reward claimed, lobby reached) is a Mirror run of today.
-                    from maalimbus.mirror import mirror_schedule
-                    mirror_schedule.book_result(data_directory(ROOT),directory,datetime.now(timezone.utc))
+                    book_mirror_day(directory,journal)
                     return bool(result.get('passed'))
                 if task=='read_team_order':
                     # Down the TEAMS list from #1: one press per team row, the order read off the cards.
@@ -2292,7 +2462,7 @@ class MainTaskAction(CustomAction):
                     except ValueError as error:
                         return reject(str(error))
                     result['task']=task
-                    print('MaaLimbus '+result['message'],flush=True)
+                    if result.get('recorded'):log.say(team_order_task.say(result,log.language))
                     journal.record('main_task_stopped',**result)
                     write_loop_result(directory,result)
                     return bool(result.get('passed'))
@@ -2305,6 +2475,7 @@ class MainTaskAction(CustomAction):
                     from maalimbus.common.storage import ProfileStore
                     try:
                         choice=context.get_node_data('Lux'+task.title()+'Team')['attach']['slot']
+                        if choice:give_teams_a_record(data_directory(ROOT),[choice],journal)
                         profiles=ProfileStore(data_directory(ROOT)/'user-team-profiles.json').load()
                         build=next(p for p in profiles if p.slot==(choice or profiles[0].slot))
                     except (ValueError,KeyError,OSError,StopIteration,IndexError) as error:
@@ -2313,11 +2484,9 @@ class MainTaskAction(CustomAction):
                     # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+lux_run.SECONDS+240)
-                    from maalimbus.device import game_restart
                     def lux_restart():
-                        try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
-                        except (OSError,UnicodeError):pass
-                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
+                        log.tell('restart')
+                        return restart_game(context,journal,task)
                     try:
                         battles=int(context.get_node_data('Lux'+task.title()+'Count')['attach']['count'] or 1)
                     except (KeyError,TypeError,ValueError,AttributeError):
@@ -2347,25 +2516,9 @@ class MainTaskAction(CustomAction):
                     finally:
                         drive_menu_native.LUX_WANTED['on']=False
                     result['saved_team']=dict(slot=build.slot,keywords=sorted(build.keywords),deployment=list(build.deployment))
-                    try:
-                        if result.get('reason')=='lux_done_today':
-                            print('MaaLimbus 今天的%s已经打过，按日程不再重复。'%('经验本' if task=='experience' else '纺锤本'),flush=True)
-                        elif result.get('reason')=='left_for_the_mirror_run_in_progress':
-                            print('MaaLimbus 游戏正停在一局没打完的镜牢里，%s这次不打，也不算失败；等「自动镜牢」把这局打完再打。'%(
-                                '经验本' if task=='experience' else '纺锤本'),flush=True)
-                        elif result.get('passed'):
-                            fought=int(result.get('battles') or 1)
-                            print('MaaLimbus %s已通关%s，已记入今天的日程。'%('经验本' if task=='experience' else '纺锤本',
-                                  '一次' if fought==1 else '（连续 %d 场）'%fought),flush=True)
-                        elif result.get('notice'):
-                            # Maintenance, a client update: the dailies' own sentence for it.
-                            from maalimbus.daily import daily_tasks as _daily_say
-                            print('MaaLimbus '+_daily_say.say(result),flush=True)
-                    except (OSError,UnicodeError):pass
                 elif task in ('claim','mail','stamina'):
                     # The small dailies: season pass rewards, mail, Enkephalin into modules.
                     from maalimbus.daily import daily_tasks
-                    from maalimbus.device import game_restart
                     # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+daily_tasks.SECONDS+240)
@@ -2375,14 +2528,11 @@ class MainTaskAction(CustomAction):
                                 runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                     deadline=time.monotonic()+daily_tasks.SECONDS+240))
                     def daily_restart():
-                        try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
-                        except (OSError,UnicodeError):pass
-                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
+                        log.tell('restart')
+                        return restart_game(context,journal,task)
                     result=daily_tasks.RUNNERS[task](data_directory(ROOT),directory,observer,device,journal,
                                                      now=datetime.now(timezone.utc),restart=daily_restart,
                                                      rebind=daily_rebind)
-                    try:print('MaaLimbus '+daily_tasks.say(result),flush=True)
-                    except (OSError,UnicodeError):pass
                     if task=='stamina':
                         # Whoever read the bar last decides when the stamina watch comes
                         # back (stamina_watch.py); without a watch policy this changes nothing.
@@ -2392,17 +2542,13 @@ class MainTaskAction(CustomAction):
                             if moved is not None:
                                 result['watch']=moved
                                 journal.record('stamina_watch_moved',schedule=moved,input_sent=False)
-                                if moved.get('moved'):
-                                    print('MaaLimbus 体力看守的下次时间已设为 %s（现在 %d/%d，到 %d 点时兑换）。'%(
-                                        moved['time'],moved['have'],moved['limit'],moved['target']),flush=True)
                         except (OSError,ValueError,KeyError,TypeError,UnicodeError) as error:
                             journal.record('stamina_watch_move_failed',error=str(error)[:160],input_sent=False)
                 elif task=='stamina_watch':
                     # The second loop: one task that owns its whole visit (stamina_watch.py).
                     from maalimbus.daily import daily_tasks, stamina_watch
-                    from maalimbus.device import game_restart
                     from maalimbus.device.adb_preflight import foreground_any
-                    from maalimbus.device.game_launch import open_game as watch_open_game
+                    from maalimbus.device.game_launch import open_game
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+daily_tasks.SECONDS+300)
                     try:
@@ -2410,7 +2556,7 @@ class MainTaskAction(CustomAction):
                     except (KeyError,TypeError,AttributeError):
                         close_emulator=False
                     def watch_restart():
-                        return game_restart.restart(context.tasker.controller,data_directory(ROOT),journal,task)
+                        return restart_game(context,journal,task)
                     def watch_rebind():
                         return (runner.MaaObserver(AgentTasker(context),directory,
                                     failure_provider=lambda:self.recognition.callback_failure),
@@ -2420,13 +2566,12 @@ class MainTaskAction(CustomAction):
                         return device_tasks.close_emulator(context.tasker.controller,data_directory(ROOT),journal)
                     result=stamina_watch.run(ROOT,data_directory(ROOT),directory,context.tasker.controller,observer,device,
                                              journal,now=datetime.now(timezone.utc),
-                                             exchange=daily_tasks.assemble_modules,open_game=watch_open_game,
+                                             exchange=daily_tasks.assemble_modules,
+                                             open_game=partial(open_game,stop=stop_requested),
                                              close_game=device_tasks.close_game,
                                              close_emulator=watch_close_emulator if close_emulator else None,
                                              restart=watch_restart,rebind=watch_rebind,foreground=foreground_any,
                                              home=stamina_watch.home_package)
-                    try:print('MaaLimbus '+stamina_watch.say(result),flush=True)
-                    except (OSError,UnicodeError):pass
                 else:
                     record=runner.observe(observer,time.monotonic()+30)
                     result=dict(passed=False,reason='task_page_policy_not_implemented',task=task,
@@ -2434,6 +2579,13 @@ class MainTaskAction(CustomAction):
                 journal.record('main_task_stopped',**result)
             write_loop_result(directory,result)
             return bool(result.get('passed'))
+        except Exception as error:
+            # Whatever the branches above did not expect is this task's ending, written like
+            # any other; the later tasks then follow the user's "after a task fails" setting.
+            journal.record('callback_failed',callback=type(self).__name__,node=getattr(argv,'node_name',''),
+                           error_type=type(error).__name__,error=str(error),traceback=traceback.format_exc(),
+                           verified_clear=False)
+            return broken(type(error).__name__,error)
         finally:
             try:
                 finish_task(directory,task)

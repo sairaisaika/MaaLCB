@@ -1410,7 +1410,8 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   be complete and unique before atomic save; other teams/preferences are retained.
 - A derived replay exposed an exception escaping Maa's ctypes callback and
   continuing old-order selection. All recognition/action callbacks now explicitly
-  fail and latch the Agent instance closed, even if journal writes fail.
+  fail and latch the Agent instance closed, even if journal writes fail. (Since
+  2026-12-20 the latch lasts until the next main task of the list begins.)
 - 125 tests, 17 actual Maa derived deployment cases and seven battle-planning
   regressions pass. Six callback faults produce zero clicks, no order proof or
   battle start. `build/deployment-replay-verification.json` retains actual errors.

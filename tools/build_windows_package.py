@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT/'src'))
 sys.path.insert(0, str(ROOT/'tools'))
 from frozen_notices import collect as collect_frozen_notices
 from native_dependency_notices import collect as collect_native_notices
-from make_local_app import add_input_helpers, agent_binaries, packaged_pretasks
+from make_local_app import add_input_helpers, agent_binaries, freeze, packaged_pretasks
 from maalimbus.release.archives import extract_checked
 from maalimbus.release.release_package import export_assets
 from maalimbus.release.mxu_distribution import validate_artifact
@@ -143,17 +143,6 @@ def portable_self_test(self_test, app):
     return record
 
 
-def freeze(entry, name, work):
-    subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean', '--onedir',
-                    '--name', name, '--paths', str(ROOT/'src'), '--paths', str(ROOT/'agent'),
-                    '--distpath', str(work/'dist'), '--workpath', str(work/'work'),
-                    '--specpath', str(work/'spec'), str(entry)], check=True, timeout=600)
-    from frozen_image_bundle import trim_image_bundle
-    bundle=work/'dist'/name
-    trim_image_bundle(bundle,name,ROOT)
-    return bundle
-
-
 def pending_items(*, verified_dungeon_clear):
     """What the package still does not claim, in one place.
 
@@ -240,7 +229,8 @@ def main():
     shutil.copyfile(inputs['maa_source'], app/'sources/MaaFramework-v5.12.2-source.zip')
     copy_public_sources(app/'sources/MaaLimbus-source.zip')
     result = subprocess.run([str(app/'agent/MaaLimbusAgent.exe'), '--self-test'],
-                            cwd=stage, capture_output=True, text=True, timeout=45)
+                            cwd=stage, capture_output=True, text=True, encoding='utf-8',
+                            errors='replace', timeout=45)
     if result.returncode:
         raise RuntimeError('Packaged Agent self-test failed: '+result.stderr)
     self_test = json.loads(result.stdout.strip())

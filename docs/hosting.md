@@ -11,7 +11,7 @@
 1. 任务列表按这个顺序勾选：启动模拟器 → 打开游戏 → 体力兑换模块 → 自动经验本 → 自动纺锤本 → 自动镜牢 → 领取奖励 → 领取邮件 → 关闭游戏。奖励放在几个本后面，一次领完。
 2. **不要勾「结束进程」**：定时由客户端自己触发，客户端关了就不会再启动；它需要一直开着（可以最小化）。
 3. 点任务列表右下角的「定时」→「添加定时策略」，选重复日期和开始时间（用的是本机时区，可以加多个时间）。到点后客户端按当前勾选的任务从头跑一遍。游戏每天韩国时间早上 6 点换日，把时间定在换日之后。
-4. 镜牢不想每次都打，就在「自动镜牢」的选项里设「镜牢日程」（哪几天打、每天几局）：当天打够后，这个任务会直接结束，不碰游戏。经验本、纺锤本、体力兑换自己记账，当天做过也是直接结束。
+4. 镜牢不想每次都打，就在「自动镜牢」的选项里设「镜牢日程」（哪几天打、每天几局）：当天打够后，这个任务会直接结束，不碰游戏。每天不止一局时，把「这次打几局」改成「不指定」，一次开始就把当天的局数打完；默认的 1 是每次开始只打一局。经验本、纺锤本、体力兑换自己记账，当天做过也是直接结束。
 5. 全局设置「任务失败后」决定某一项失败时后面的还做不做；托管时如果希望一项失败不影响领奖励，选「继续」。
 6. 镜牢如果上次停在本里没打完，排在它前面的日常会先重启一次游戏回到主界面再做（没打完的那局留在游戏服务器上），之后「自动镜牢」接着打。镜牢每局领奖要花模块：每周加成用完后是 5 个；每周重置（周四维护）后加成恢复，游戏里开着加成时第一局会一次用掉三个加成、花 18 个模块。局数按自己的模块来定：模块不够时游戏会拒绝领奖，程序会按取消并说明，奖励留着下次领。
 
@@ -60,7 +60,7 @@ To have it go online every day and do the dailies by itself, use the client's ow
 1. Tick the task list in this order: launch emulator → open game → Enkephalin into modules → EXP stage → Thread stage → Mirror Dungeon → claim rewards → collect mail → close game. Rewards come after the stages, so one visit claims everything.
 2. **Do not tick "end process"**: the schedule is triggered by the client itself, and a client that has exited never starts again; it has to stay open (minimised is fine).
 3. Press "Schedule" at the bottom right of the task list → "add a schedule policy", choose the days and the start time (local time zone; several times are possible). At that time the client runs the ticked tasks from the top. The game's day changes at 06:00 Korean time.
-4. If the Mirror Dungeon should not be played every time, set "Mirror schedule" in its options (which days, how many runs a day): once the day's runs are done the task ends at once without touching the game. The EXP stage, the Thread stage and the module exchange keep their own books and also end at once when already done that day.
+4. If the Mirror Dungeon should not be played every time, set "Mirror schedule" in its options (which days, how many runs a day): once the day's runs are done the task ends at once without touching the game. For more than one run a day, set "Runs to play" to "No number", so one start plays all the runs the day owes; with the default of 1 each start plays one. The EXP stage, the Thread stage and the module exchange keep their own books and also end at once when already done that day.
 5. The global setting "after a task fails" decides whether the rest of the list still runs; for hosting, choose "continue" if one failure should not keep the rewards from being claimed.
 6. If a Mirror run was left unfinished, the dailies before it in the list restart the game once to get back to the main screen (the run stays on the game's server) and the Mirror task picks it up afterwards. A claim costs modules: 5 once the weekly bonuses are used up; after the weekly reset (Thursday's maintenance) the bonuses are back, and with them switched on in the game the first claim spends all three and costs 18. Choose the number of runs by your modules: when they do not cover a claim the game refuses it, the program cancels and says so, and the rewards wait for the next start.
 

@@ -13,6 +13,14 @@
   },
   "controller": [
     {
+      "name": "mumu-adb",
+      "label": "$mumu_adb",
+      "type": "Adb",
+      "display_long_side": 1920,
+      "adb": {},
+      "description": "$mumu_adb_description"
+    },
+    {
       "name": "windows-window",
       "label": "$windows_window",
       "type": "Win32",
@@ -56,14 +64,6 @@
         "keyboard": "Seize"
       },
       "description": "$windows_front_description"
-    },
-    {
-      "name": "mumu-adb",
-      "label": "$mumu_adb",
-      "type": "Adb",
-      "display_long_side": 1920,
-      "adb": {},
-      "description": "$mumu_adb_description"
     }
   ],
   "resource": [
@@ -4852,7 +4852,7 @@
     "mirror_single_team": {
       "type": "select",
       "label": "$mirror_single_team",
-      "default_case": "2",
+      "default_case": "1",
       "cases": [
         {
           "name": "1",
@@ -16237,7 +16237,7 @@
       "type": "select",
       "label": "$mirror_run_count",
       "description": "$mirror_run_count_description",
-      "default_case": "saved",
+      "default_case": "1",
       "cases": [
         {
           "name": "saved",
@@ -16418,11 +16418,11 @@
         },
         {
           "name": "Arrested Hymm",
-          "label": "Arrested Hymm",
+          "label": "Arrested Hymn",
           "pipeline_override": {
             "MirrorPreferenceRemoveAllow": {
               "attach": {
-                "name": "Arrested Hymm"
+                "name": "Arrested Hymn"
               }
             }
           }
@@ -20088,11 +20088,11 @@
         },
         {
           "name": "Arrested Hymm",
-          "label": "Arrested Hymm",
+          "label": "Arrested Hymn",
           "pipeline_override": {
             "MirrorPreferenceRemoveBlock": {
               "attach": {
-                "name": "Arrested Hymm"
+                "name": "Arrested Hymn"
               }
             }
           }
@@ -25048,11 +25048,11 @@
         },
         {
           "name": "Arrested Hymm",
-          "label": "Arrested Hymm",
+          "label": "Arrested Hymn",
           "pipeline_override": {
             "MirrorPreferenceAllow": {
               "attach": {
-                "name": "Arrested Hymm"
+                "name": "Arrested Hymn"
               }
             }
           }
@@ -28718,11 +28718,11 @@
         },
         {
           "name": "Arrested Hymm",
-          "label": "Arrested Hymm",
+          "label": "Arrested Hymn",
           "pipeline_override": {
             "MirrorPreferenceBlock": {
               "attach": {
-                "name": "Arrested Hymm"
+                "name": "Arrested Hymn"
               }
             }
           }
@@ -34550,7 +34550,7 @@
     "mirror_team_mode": {
       "type": "select",
       "label": "$mirror_team_mode",
-      "default_case": "saved",
+      "default_case": "single",
       "cases": [
         {
           "name": "saved",

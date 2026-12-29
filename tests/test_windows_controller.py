@@ -14,6 +14,8 @@ def test_reference_profiles_resolve_to_native_methods_and_keep_existing_name():
     profiles = [p for p in all_profiles if p['type']=='Win32']
     android=[p for p in all_profiles if p['type']=='Adb']
     assert len(android)==1 and android[0]['name']=='mumu-adb'
+    # The client gives a new tab the first entry: it must be the one supported route.
+    assert all_profiles[0] is android[0]
     assert android[0]['display_long_side']==1920
     assert profiles[0]['name'] == DEFAULT_CONTROLLER
     assert {p['name'] for p in profiles} == {'windows-window', 'windows-background', 'windows'}

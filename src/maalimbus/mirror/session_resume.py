@@ -96,12 +96,29 @@ def previous_page(directory, run_id, *, limit=12):
     return None
 
 
+def carry(loop):
+    """What a loop that ended inside this task leaves open for the one built after it.
+
+    `previous_page` reads the folders of earlier tasks, so a loop rebuilt in the same task
+    was told where the previous task had stopped, not where the broken loop had been.
+    """
+    state = getattr(loop, 'state', None) or {}
+    page, unsettled = state.get('last_named_page'), state.get('session_resume') or {}
+    if page is None or page in OUTSIDE_RUN:
+        # It never got back into the dungeon: what it was armed with is still open.
+        page = unsettled.get('previous_page') or page
+    return dict(previous_page=page,
+                battle_may_be_owed=page in BATTLE_PAGES or bool(state.get('battle_may_be_owed')))
+
+
 def arm(loop):
     """What this session has to settle, or None when no run of this scope is open."""
     store = getattr(loop, 'store', None)
     active = ((store.data or {}).get('active') if store is not None else None) or {}
     if not active or active.get('id') != getattr(loop, 'run_id', None):
         return None
+    if getattr(loop, 'carried', None) is not None:
+        return dict(loop.carried, hold=False)
     directory = getattr(loop, 'directory', None)
     page = previous_page(directory, loop.run_id) if directory is not None else None
     return dict(previous_page=page, battle_may_be_owed=page in BATTLE_PAGES, hold=False)

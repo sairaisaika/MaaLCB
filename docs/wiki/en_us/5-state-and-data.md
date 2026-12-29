@@ -186,6 +186,8 @@ Every transaction's in-flight record survives a restart, and each used to be set
 
 Floor gifts, the entry record and the reward claim already wait for their own pages without stopping and are not in the table. Reconciliation never sends input. Tests: `tests/test_session_resume.py`.
 
+When the loop breaks and is built again inside one task (since 2026-12-20), it no longer looks through the folders of earlier tasks: it takes the last page the broken loop itself named (`session_resume.carry`), so a battle it broke in is still owed. The runs asked for are counted from the start of the task, so N runs stay N after a rebuild. Tests: `tests/test_loop_rebuild.py`.
+
 ## 5.3 The rotation ledger state machine
 
 `config/user-run-ledger.json` is the only file that records how many runs have been completed and which team the next run uses; it is implemented by `RunStore` at `src/maalimbus/common/storage.py:126`. Its central rule: **the rotation advances only after four things have been proven with evidence, in order — all five floors, the final victory, the reward payout, and the return to the entrance.**
@@ -504,10 +506,10 @@ Entities mapped to files and writers:
 | Entity | File | Writer |
 | --- | --- | --- |
 | `user-run-ledger` | `config/user-run-ledger.json` | `RunStore` (`src/maalimbus/common/storage.py:126`) + `run_wiring` (`src/maalimbus/mirror/run_wiring.py:81`) |
-| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore` (`src/maalimbus/common/storage.py`); at most 40 teams, slots unique |
+| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore` (`src/maalimbus/common/storage.py`); at most 40 teams, slots unique; a team a task names without a record gets an empty one (`ensure_teams`) |
 | `user-launch` | `config/user-launch.json` | the user / the launcher |
 | `user-mirror-settings` | `config/user-mirror-settings.json` | the user; `module_budget_pending` is the account-side "do not spend" setting |
-| `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | the difficulty-evidence transaction (`hard=true`, account-level) |
+| `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | the difficulty-evidence transaction (`hard=true`, account-level). The press that switches to Hard is written as `pending` before it is sent; any later look at the pack page that reads Hard settles it, and a `pending` left by another run is cleared. While this run still reads Normal it presses at most twice (`attempts`) and then stops with `difficulty_switch_pending`; it never picks a pack on Normal |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | No reader since 2026-11-27. These three progress files were read and written only by the pipeline-only Mirror layer; with that layer removed the program no longer reads them, and it does not delete files a user's directory already holds. The same goes for the `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` fields of `user-mirror-settings.json`: starlight purchases are now set with the team or the task option and read by the loop itself |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | see the 5.2 table |
 | `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward/reward_claim_transaction.py`; the native reward task also writes it directly (`src/maalimbus/reward/reward_task.py:47-48`) |

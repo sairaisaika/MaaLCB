@@ -17,9 +17,14 @@ def resolve_choices(interface, task):
     """Select only active children, using exact stored case names."""
     spec=next((t for t in interface['task'] if t['name']==task['taskName']),None)
     if spec is None:raise ValueError('Saved task no longer exists in this interface')
+    return resolve_options(interface,spec.get('option') or [],task['optionValues'])
+
+
+def resolve_options(interface, names, values):
+    """The overrides of these options and of the children their saved cases open."""
     overrides={}
     def visit(name):
-        value=task['optionValues'].get(name)
+        value=values.get(name)
         option=interface['option'][name]
         if option.get('type')=='input':
             # A text box (e.g. the shop's manual weights): MXU writes what was typed, or
@@ -38,7 +43,17 @@ def resolve_choices(interface, task):
             # refusing a config the UI itself produced.
             default=interface['option'][name].get('default_case')
             if default is None:raise ValueError('Saved queue names no value for a required option')
-            value={'type':'select','caseName':default}
+            value=({'type':'checkbox','caseNames':default} if option.get('type')=='checkbox'
+                   else {'type':'select','caseName':default})
+        if value['type']=='checkbox':
+            # Every ticked case adds its own attach keys to the one node of the option.
+            for case in option['cases']:
+                if case['name'] in value['caseNames']:
+                    for node,params in case.get('pipeline_override',{}).items():
+                        held=overrides.setdefault(node,{'attach':{}})
+                        held['attach']=dict(held['attach'],**params['attach'])
+            return
+        if value['type']=='switch':value={'type':'select','caseName':'Yes' if value['value'] else 'No'}
         if value['type']!='select':raise ValueError('Expected fixed select option')
         case=next((c for c in interface['option'][name]['cases'] if c['name']==value['caseName']),None)
         if case is None and value['caseName'] in RETIRED_CASES.get(name,()):
@@ -53,5 +68,5 @@ def resolve_choices(interface, task):
             if node in overrides:raise ValueError('Unexpected overlapping PI nodes')
             overrides[node]=params
         for child in case.get('option',[]):visit(child)
-    for name in spec['option']:visit(name)
+    for name in names:visit(name)
     return overrides

@@ -483,7 +483,7 @@
       "checks": [
         "python tools/run_tests.py -q tests/test_game_launch.py tests/test_packaged_open_game.py tests/test_main_task_dispatch.py"
       ],
-      "boundary": "Explicit packaged harness cold-launch option reuses existing production OpenGameTask. Launcher/target only, readonly cannot launch, pending launch not repeated; normal verified launch must precede Mirror on same controller. Focused checks are not live GUI or complete Mirror acceptance; see current checkpoint."
+      "boundary": "Explicit packaged harness cold-launch option reuses existing production OpenGameTask. Launcher/target only, readonly cannot launch; normal verified launch must precede Mirror on same controller. Focused checks are not live GUI or complete Mirror acceptance; see current checkpoint."
     },
     {
       "id": "map-target-role",
@@ -2074,6 +2074,53 @@
       "boundary": "Installed prepare-only reuse proves stable helper bytes and capacity, not GUI restart or public newer-version installation. Launcher metadata must not overwrite Agent/source fingerprints. Native MXU directly dispatches Maa; MaaPiCli is an optional standalone entry."
     },
     {
+      "id": "package-on-any-pc",
+      "title": "程序包在别人电脑上：代码页、路径、缺文件 / the package on someone else's PC",
+      "aliases": [
+        "乱码",
+        "代码页",
+        "code page",
+        "936",
+        "1252",
+        "activeCodePage",
+        "中文文件夹",
+        "中文路径",
+        "cv2.imread None",
+        "longPathAware",
+        "program-manifest"
+      ],
+      "sources": [
+        {
+          "path": "src/maalimbus/device/code_page.py",
+          "symbol": "use_utf8"
+        },
+        {
+          "path": "src/maalimbus/device/code_page.py",
+          "symbol": "text_self_test"
+        },
+        {
+          "path": "tools/make_local_app.py",
+          "symbol": "require_utf8_program"
+        },
+        {
+          "path": "tools/make_local_app.py",
+          "symbol": "freeze"
+        }
+      ],
+      "docs": [
+        "docs/wiki/zh_cn/6-deployment.md#package-on-any-pc",
+        "docs/wiki/en_us/6-deployment.md#package-on-any-pc"
+      ],
+      "tests": [
+        "tests/test_code_page.py",
+        "tests/test_windows_package.py"
+      ],
+      "checks": [
+        "python tools/run_tests.py -q tests/test_code_page.py tests/test_windows_package.py"
+      ],
+      "boundary": "Proven offline: the frozen programs run their self-test under code pages 936 and 1252 and from a Chinese folder. A first start by another person on another PC is not claimed."
+    },
+    {
       "id": "learning-evidence-storage",
       "title": "学习采样、证据保留与3GB容量 / sampled review and capture retention",
       "aliases": [
@@ -2655,11 +2702,10 @@
         "编队核验",
         "TEAMS # N",
         "team_verdict",
-        "gift_slot",
+        "_saved_team",
         "saved_team",
         "team_mismatch",
         "team_verified",
-        "slot_source",
         "which team is in play",
         "Preset #1",
         "TEAMS #",
@@ -2687,7 +2733,7 @@
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "gift_slot"
+          "symbol": "MirrorRunner._saved_team"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -4439,7 +4485,7 @@
         "python tools/reports/run_report.py --history",
         "python tools/run_tests.py -q tests/test_run_history.py"
       ],
-      "boundary": "One row per finished task, appended to user-run-history.jsonl in the data folder: times per floor and page, counts read off the journal, the stop reason and what storage moved. A row names a task by its run folder and a game run by eight characters of its id; no account, device or local path. A floor is the sum over the tasks of one game run. It records and counts; it decides nothing about the game, and a row that cannot be written never changes the task's outcome. Only a run folder inside the installation is recorded."
+      "boundary": "One row per finished task, appended to user-run-history.jsonl in the data folder: times per floor and page, counts read off the journal, the stop reason, who ended it, the error type, runs finished and asked for, and what storage moved. A row names a task by its run folder and a game run by eight characters of its id; no account, device or local path. A floor is the sum over the tasks of one game run. It records and counts; it decides nothing about the game, and a row that cannot be written never changes the task's outcome. Only a run folder inside the installation is recorded."
     },
     {
       "id": "task-end-reclaim",
@@ -4666,7 +4712,10 @@
         "Web 服务",
         "keyword order",
         "优先顺序",
-        "关键词顺序"
+        "关键词顺序",
+        "初始藏品按谁的体系",
+        "starting_gift_systems",
+        "gift_from_team"
       ],
       "sources": [
         {
@@ -4716,6 +4765,14 @@
         {
           "path": "src/maalimbus/gifts/keyword_order.py",
           "symbol": "ordered"
+        },
+        {
+          "path": "src/maalimbus/gifts/keyword_order.py",
+          "symbol": "priority"
+        },
+        {
+          "path": "src/maalimbus/mirror/runner.py",
+          "symbol": "MirrorRunner._starting_gift_systems"
         }
       ],
       "docs": [
@@ -4726,7 +4783,8 @@
         "tests/test_global_settings.py",
         "tests/test_team_order_record.py",
         "tests/test_team_page_settings.py",
-        "tests/test_keyword_order.py"
+        "tests/test_keyword_order.py",
+        "tests/test_team_gift_keyword.py"
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_global_settings.py tests/test_team_order_record.py"
@@ -5942,6 +6000,8 @@
         "emulator_not_reachable",
         "emulator_program_not_configured",
         "launch_foreground_not_proven",
+        "launch_foreground_not_readable",
+        "open_game_refused",
         "game_foreground_after_recovery",
         "second start",
         "检测模拟器",
@@ -6023,7 +6083,7 @@
       "checks": [
         "python tools/run_tests.py -q tests/test_emulator_launch.py tests/test_game_launch.py tests/test_device_tasks.py"
       ],
-      "boundary": "The pretask waits for the ADB address and then, when an adb is known (the remembered one, or adb.exe beside the configured program), for Android to report sys.boot_completed; without an adb it waits for the address only. It starts only the program the user configured or the emulator the detect task remembered, and accepts only a local address. Detection uses read-only manager commands beside the adb in use and recognises MuMu instances only; it changes no emulator setting and keeps four display values. Close emulator closes the one remembered instance at the connected address. Open game repairs an unproven start once and then refuses another. Shutdown, sleep and quitting the program are MXU special tasks. Live on 2026-11-26 on one MuMu instance: detect, open game, close game, close emulator and two starts from the remembered record each ran once; the boot wait ran once from source. Not yet seen: the whole pretask, connect and task list sequence succeeding from the desktop window with the boot wait in the packaged app. One MXU crash after a close-emulator list followed by an outside restart of the emulator was observed once and not reproduced."
+      "boundary": "The pretask waits for the ADB address and then, when an adb is known (the remembered one, or adb.exe beside the configured program), for Android to report sys.boot_completed; without an adb it waits for the address only. It starts only the program the user configured or the emulator the detect task remembered, and accepts only a local address. Detection uses read-only manager commands beside the adb in use and recognises MuMu instances only; it changes no emulator setting and keeps four display values. Close emulator closes the one remembered instance at the connected address. Open game sends one start and at most one close-and-start per call, closes the game only after a look that saw another window in front, and never refuses the next call over a saved record. Shutdown, sleep and quitting the program are MXU special tasks. Live on 2026-11-26 on one MuMu instance: detect, open game, close game, close emulator and two starts from the remembered record each ran once; the boot wait ran once from source. Not yet seen: the whole pretask, connect and task list sequence succeeding from the desktop window with the boot wait in the packaged app. One MXU crash after a close-emulator list followed by an outside restart of the emulator was observed once and not reproduced."
     },
     {
       "id": "shop-gift-fusion",

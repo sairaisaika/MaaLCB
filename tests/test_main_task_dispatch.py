@@ -70,8 +70,7 @@ def test_the_small_dailies_are_dispatched_to_their_own_walk(tmp_path,monkeypatch
 
 
 @pytest.mark.parametrize('task',['experience','thread'])
-@pytest.mark.parametrize('choice',[None,2])
-def test_lux_dispatch_without_a_saved_team_stops_before_observation_or_device(tmp_path,monkeypatch,task,choice):
+def test_lux_dispatch_without_a_saved_team_stops_before_observation_or_device(tmp_path,monkeypatch,task):
     # Until 2026-12-01 an unfinished Mirror run blocked the Luxcavation tasks
     # (active_mirror_run_blocks_lux_navigation). The game allows both, the stage is
     # fought with its own deployment record, and a daily that waits for a Mirror run to
@@ -86,13 +85,35 @@ def test_lux_dispatch_without_a_saved_team_stops_before_observation_or_device(tm
     before=path.read_bytes()
     owner=SimpleNamespace(callback_failure=None,journal=None)
     context=SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace()),
-        get_node_data=lambda name:dict(attach=dict(slot=choice)))
+        get_node_data=lambda name:dict(attach=dict(slot=None)))
     args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='LuxTask')
     assert not recognition.MainTaskAction(owner).run(context,args)
     result=read_json(tmp_path/'agent-result.json')
     assert result['reason']=='lux_saved_team_not_found' and not result['input_sent']
     assert owner.callback_failure is None and path.read_bytes()==before
     assert not (tmp_path/'user-task-settings.json').exists()
+
+
+@pytest.mark.parametrize('task',['experience','thread'])
+def test_lux_gives_the_chosen_team_a_record_beside_the_saved_ones(tmp_path,monkeypatch,task):
+    # A team chosen by its number used to stop here until its settings had been changed once.
+    from maalimbus.daily import lux_run
+    monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)
+    monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:object())
+    played=[]
+    def stage(data,directory,observer,device,journal,name,build,*a,**k):
+        played.append(build)
+        return dict(passed=True,reason='lux_cleared',input_sent=False)
+    monkeypatch.setattr(lux_run,'run',stage)
+    store=ProfileStore(tmp_path/'user-team-profiles.json')
+    store.save([Team(1,frozenset({'Burn'}),allow=frozenset({'Golden Urn'}))])
+    before=read_json(store.path)['teams']
+    context=SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace()),
+        get_node_data=lambda name:dict(attach=dict(slot=2)))
+    args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='LuxTask')
+    assert recognition.MainTaskAction(SimpleNamespace(callback_failure=None,journal=None)).run(context,args)
+    assert played==[Team(2,frozenset())]
+    assert read_json(store.path)['teams'][:1]==before and len(store.load())==2
 
 
 def test_mirror_dispatch_reads_parsed_native_action_and_preserves_params(tmp_path,monkeypatch):
@@ -237,3 +258,25 @@ def test_every_game_task_takes_the_teams_settings_once_at_its_entry(tmp_path,mon
     args=SimpleNamespace(custom_action_param=json.dumps(dict(task=task,directory=str(tmp_path))),node_name='DailyTask')
     assert action.run(context,args)
     assert calls==[(None,False)]
+
+
+@pytest.mark.parametrize('error',[ValueError('Cold launch needs a Maa Android controller'),TimeoutError('Maa job')])
+def test_a_start_the_device_refused_is_a_named_result(tmp_path,monkeypatch,error):
+    from maalimbus.device import game_launch
+    def refuse(*a,**k):raise error
+    monkeypatch.setattr(game_launch,'open_game',refuse)
+    owner=SimpleNamespace(callback_failure=None,journal=None)
+    context=SimpleNamespace(tasker=SimpleNamespace(stopping=False,controller=SimpleNamespace(info={'type':'adb'})))
+    args=SimpleNamespace(custom_action_param=json.dumps(dict(task='open_game',directory=str(tmp_path))),node_name='OpenGameTask')
+    assert not recognition.MainTaskAction(owner).run(context,args)
+    result=read_json(tmp_path/'agent-result.json')
+    assert result['reason']=='open_game_refused' and '没有启动' in result['user_message']
+    assert result['input_sent'] is not isinstance(error,ValueError) and owner.callback_failure is None
+
+
+def test_a_restart_after_stop_closes_nothing(tmp_path,monkeypatch):
+    from maalimbus.device import game_restart
+    monkeypatch.setattr(game_restart,'restart',lambda *a,**k:pytest.fail('the game was closed after Stop'))
+    monkeypatch.setitem(recognition._STOP,'tasker',SimpleNamespace(stopping=True))
+    context=SimpleNamespace(tasker=SimpleNamespace(controller=object()))
+    assert recognition.restart_game(context,SimpleNamespace(),'mail') is False

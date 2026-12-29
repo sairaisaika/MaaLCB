@@ -17,6 +17,8 @@ from .adb_preflight import PACKAGE, foreground_any
 from ..common.jobs import dispatch
 
 TASKS = ('detect_emulator', 'close_game', 'close_emulator')
+#: Looks after "close game" that adb may leave unanswered (8 s each) before it is said so.
+MISSED_LOOKS = 3
 
 
 def _android(controller):
@@ -52,17 +54,35 @@ def detect_emulator(controller, directory, journal, *, detect=emulator_registry.
 
 def close_game(controller, journal, *, check_any=foreground_any, rounds=10, interval=.5, pause=None):
     info = _android(controller)
-    before = check_any(info['adb_path'], info['adb_serial'])
+    missed = []
+
+    def look():
+        # One adb answer that does not come is one missed look, not the end of the task.
+        try:
+            return check_any(info['adb_path'], info['adb_serial'])
+        except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+            missed.append(str(error)[:160])
+            return None
+    before = look()
     journal.record('game_close_intent', package=PACKAGE, before_foreground=before)
     dispatch(controller, controller.post_stop_app(PACKAGE), timeout=30)
-    after = before
+    after = None
+    missed.clear()
     for attempt in range(rounds):
-        after = check_any(info['adb_path'], info['adb_serial'])
-        if not after or PACKAGE + '/' not in after:
-            return dict(passed=True, reason='game_closed', input_sent=True, before_foreground=before,
-                        foreground=after, message='游戏已关闭。')
+        answers = len(missed)
+        front = look()
+        if len(missed) == answers:
+            if not front or PACKAGE + '/' not in front:
+                return dict(passed=True, reason='game_closed', input_sent=True, before_foreground=before,
+                            foreground=front, message='游戏已关闭。')
+            after = front
+        elif len(missed) >= MISSED_LOOKS:
+            break
         if attempt + 1 < rounds:
             (pause or time.sleep)(interval)
+    if after is None:
+        return dict(passed=False, reason='game_close_not_read', input_sent=True, before_foreground=before,
+                    foreground=None, error=missed[-1], message='已发送关闭游戏，但模拟器没有应答，没法确认它关上了。')
     return dict(passed=False, reason='game_still_in_front_after_stop', input_sent=True,
                 before_foreground=before, foreground=after,
                 message='已发送关闭游戏，但游戏仍在前台。')

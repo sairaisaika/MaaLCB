@@ -28,7 +28,7 @@ The tasks are declared in `assets/interface.json`; labels and descriptions come 
 | `rewards` | `RewardsTask` (`assets/interface.json`) | Collect rewards (`assets/i18n/en_us.json`) | Claim rewards for the current cleared Mirror run with its module budget (`assets/i18n/en_us.json`) |
 | `stamina` | `StaminaTask` (`assets/interface.json`) | Convert Enkephalin (`assets/i18n/en_us.json`) | Removed from the interface on 2026-11-23: it took one screenshot and returned "not implemented". The pipeline node `StaminaTask` and the Agent branch remain; it returns to the task list when it works |
 
-The four controllers are declared in the same file: `windows-window`, `windows-background`, `windows`, `mumu-adb` (`assets/interface.json:14-68`); resources are declared as `en`/`jp` (`:69-86`).
+The four controllers are declared in the same file: `mumu-adb` (first, so a new tab uses it), `windows-window`, `windows-background`, `windows` (`assets/interface.json:14-68`); resources are declared as `en`/`jp` (`:69-86`).
 
 ### Completion, stated honestly
 

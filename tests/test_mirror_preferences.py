@@ -31,6 +31,25 @@ def test_invalid_preferences_preserve_all_profiles(tmp_path,change):
     assert store.path.read_bytes()==before
 
 
+def test_every_offered_preference_is_one_the_catalogs_know():
+    # One gift was offered as 'Arrested Hymm' after the catalog's spelling was corrected, and
+    # choosing it refused the whole Mirror start. The case keeps its saved name; what it
+    # sends and shows is the corrected one.
+    import json
+    from pathlib import Path
+    from maalimbus.gifts.gift_vision import GiftCatalog
+    from maalimbus.mirror.theme_vision import ThemeCatalog
+    root=Path(__file__).resolve().parents[1]
+    options=json.loads((root/'assets/interface.json').read_text(encoding='utf-8'))['option']
+    gifts=GiftCatalog(root/'assets/resource/base').entries
+    packs=ThemeCatalog(root/'assets/resource/base').names
+    for name,known in [('allow',gifts),('block',gifts),('remove_allow',gifts),('remove_block',gifts),
+                       ('pack',packs),('avoid_pack',packs),('remove_pack',packs)]:
+        sent={override['attach']['name'] for case in options['mirror_preference_'+name]['cases']
+              for override in case['pipeline_override'].values()}
+        assert not sorted(sent-set(known)-{'saved'}),name
+
+
 def test_active_team_edit_rejects_but_idempotent_saved_preferences_are_accepted(tmp_path):
     store,edit=fixture(tmp_path)
     write_json(tmp_path/'user-run-ledger.json',dict(version=1,active=dict(team=2,id='current')))

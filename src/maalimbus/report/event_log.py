@@ -29,6 +29,15 @@ GLOSSARY = {
     'native_input_completion_unproven': '原生输入已尝试提交，但执行结果尚未确认；保留未决事务和后继截图，不通过第二通道重发，也不记为到账或成功。',
     'evidence_capacity_unavailable_before_input': '证据空间或当前截图核验未通过，本次待执行输入未发送；此前操作和未决事务均保留。请查看具体错误后再恢复。',
     'mirror_settings_rejected': '镜牢启动设置未能应用：已保留旧局与事务证据，尚未发送游戏输入。请查看下面的具体错误和本次画面。',
+    'launch_foreground_not_proven': '启动指令已发出，但游戏一直没有出现在模拟器最前面。请看一眼模拟器现在的画面；'
+                                    '后面的任务会再启动一次，也可以手动打开游戏。',
+    'launch_foreground_not_readable': '启动指令已发出，但一直读不出模拟器最前面是什么（模拟器没有应答）。'
+                                      '请确认模拟器已经开完机，再重新开始。',
+    'open_game_refused': '游戏没有启动：模拟器没有接受启动指令，或者当前连接的不是安卓模拟器。请检查连接设置后再开始。',
+    'task_stopped_by_an_error': '程序自己出错，这个任务停下了；后面的任务照「任务失败后」的设置走。可以重新开始一次，'
+                                '再出现就把这次运行的 run.log 和 events.jsonl 发给开发者。',
+    'lux_saved_team_not_found': '没有读到队伍设置，本次没有操作游戏。数据文件夹（默认是程序里的 config）中的 user-team-profiles.json 可能坏了：把它和 '
+                                'user-task-settings.json 改名，重新开始，再到「设置」里重新选各队的藏品体系和出战顺序。',
     'floor_gift_unpriced_choices_insufficient': '可完整识别的试炼礼物不足以完成本次选择；未知试炼已排除，未猜测权重。',
     'floor_gift_enemy_trial_not_unique': '礼物卡自身的敌人等级或试炼文本缺失/不唯一；保留 pending，等待识别修复，不重复选择。',
     'window_steps_passed': 'every planned input in this window was proven by the page '

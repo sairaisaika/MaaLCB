@@ -183,6 +183,9 @@ Three common steps happen before dispatch:
 | success | the path's own declared requirement was verified | `existing_windows_game_verified` / `game_foreground_after_native_launch` / `game_already_foreground` | branch-dependent |
 | reject | a precondition failed; stops before any action | `another_controller_owns_game` / `Actual Windows game identity failed` / `Actual controller identity failed` | no |
 | stop | reached a boundary or an unimplemented point, saves the scene, then stops | `task_page_policy_not_implemented` / `lux_navigation_successor_requires_verification` | branch-dependent |
+| error | an exception nothing in the program caught (since 2026-12-20) | `task_stopped_by_an_error` with `error_type` and the first line of the error; the traceback is the `callback_failed` row of `events.jsonl` | unknown, written as `input_sent=null` |
+
+An error in one task ends that task only: the later tasks follow the "after a task fails: stop / continue" setting. A failure latched in a recognition or action callback holds within the task it happened in; the next main task clears it as it starts and journals `earlier_callback_failure_cleared`. An error after the Mirror loop has finished (booking the day's runs, for one) is told on its own line and journalled as `mirror_day_not_booked`; the result already written stays.
 
 Evidence output is always of two kinds: `Journal` (`agent/recognition.py:76`) appends `events.jsonl` into the directory (`agent/recognition.py:82-85`); `Journal.frame()` writes one `frame-NNNN.png` + `frame-NNNN.json` pair per frame (`agent/recognition.py:87-97`); finally `write_loop_result()` writes one `agent-result.json` (`agent/recognition.py:1372-1375`). Real instances: `dist/MaaLimbus/evidence/runtime/pi-20261012-112240/events.jsonl` (`docs/acceptance.md:10`), and `dist/MaaLimbus/evidence/runtime/pi-20261012-123906/` (66 frames, 179 events, `docs/acceptance.md:1367`).
 
@@ -195,8 +198,8 @@ Evidence output is always of two kinds: `Journal` (`agent/recognition.py:76`) ap
   1. Read `context.tasker.controller.info.get('type')`.
   2. If it is already `win32`: run `InputPreflight` (`agent/recognition.py:1196`); failure gives `reject('Actual Windows game identity failed')`; passing returns directly with `passed=True, reason='existing_windows_game_verified', input_sent=False`, **without relaunching the game**.
   3. Otherwise call `maalimbus.device.game_launch.open_game(controller, data_directory(ROOT), journal)` (`src/maalimbus/device/game_launch.py:8`).
-- **Cold launch internals** (`src/maalimbus/device/game_launch.py`): an ADB controller is required, otherwise it raises (`:11-12`); first it checks whether the game is already foreground, and a hit on `PACKAGE+'/'` returns `game_already_foreground` directly (`:19-24`); if the persistent intent file `user-open-game-transaction.json` (`:14`) already holds an unfinished transaction, a second launch is refused (`:25-26`); it writes the intent, `journal.record('game_launch_intent')`, then `controller.post_start_app(LAUNCH_INTENT)` (`:27-31`); up to 5 rounds independently confirm the foreground (`:32-39`), success being `game_foreground_after_native_launch`, otherwise `launch_foreground_not_proven` with `pending=True` (`:40`).
-- **Termination conditions**: success = the foreground is independently confirmed (one of the three reasons above); reject = the controller is not ADB, another unfinished launch transaction exists, or the identity preflight fails; stop = 5 rounds still do not prove the foreground (`pending=True`).
+- **Cold launch internals** (`src/maalimbus/device/game_launch.py`, changed 2026-12-20): an ADB controller is required, otherwise it raises. The window in front is looked at first, and a hit on `PACKAGE+'/'` returns `game_already_foreground` **whatever the saved launch record says**; one adb call that does not answer is one missed look (three looks at most). The launch record `user-open-game-transaction.json` only describes the last start and no longer holds the next one: a record left by another address does not count, and the starts that did not work (five at most) stay in the same file under `unproven`, with the window that was in front and the number of looks. One call sends one start and at most one close-and-start: after `post_start_app` the foreground is confirmed independently for up to 40 s; only when that fails and a look saw **another** window in front is the game closed, started once more and waited for another 40 s. A pressed Stop ends the wait within one look.
+- **Termination conditions**: success = the foreground is independently confirmed (`game_already_foreground` / `game_foreground_after_native_launch` / `game_foreground_after_recovery`); otherwise `launch_foreground_not_proven` (another window is in front, named in `front`), `launch_foreground_not_readable` (adb never answered; the game is not closed then), `open_game_refused` (not an ADB controller, or the device did not take the start order) or `stop_requested`. Each is a named result: later tasks follow the "after a task fails" setting, and the stamina watch still sets its next time. The dailies' one restart of the game (`game_restart`) always starts the game after closing it, unless a look saw the game still in front.
 - **Evidence produced**: `game_launch_intent` / `game_open_observed` events + `user-open-game-transaction.json` + `agent-result.json`.
 
 
@@ -213,12 +216,14 @@ flowchart TD
   C --> D["Return, no relaunch / 返回，不重启"]
   B -->|ADB| E{"Limbus already foreground? / 已是 Limbus 前台？"}
   E -->|yes| D
-  E -->|no| F{"Unresolved launch intent? / 已有未结启动意图？"}
-  F -->|yes| G["Preserve pending; no second launch / 保留意图，不二次启动"]
-  F -->|no| H["Persist intent, Maa post_start_app / 保存意图，再原生启动"]
-  H --> I["Up to five independent foreground checks / 最多五次独立前台检查"]
+  E -->|no| H["Persist intent, Maa post_start_app / 保存意图，再原生启动"]
+  H --> I["Foreground checks, up to 40 s / 独立前台检查，最多 40 秒"]
   I -->|proven| D
-  I -->|unproven| G
+  I -->|"another window in front / 前台是别的窗口"| F["Close and start once more / 关掉重开一次"]
+  F --> J["Foreground checks, up to 40 s / 再检查最多 40 秒"]
+  J -->|proven| D
+  I -->|"not readable, or Stop / 读不到或已按停止"| G["Named result; the next call starts again / 带名字的结果，下次照常启动"]
+  J -->|unproven| G
 ```
 
 Source boundaries: `src/maalimbus/device/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
@@ -1008,7 +1013,7 @@ Source boundaries: `src/maalimbus/common/storage.py:151` (`point_at`, `abandon`,
 
 Plan and acceptance remain separate: repair observed entry defects, correct the wrong Team1 under one explicit grant, then reverify Team2 through the installed entry. On 2026-11-16, live Maa executed Halt→Confirm on the complete Forfeit question→GiveUpRewards for that Team1, followed by independent Before Entry evidence. No Claim, grace purchase, weekly toggle or refill/conversion input occurred; the prior 28 canonical hashes remain unchanged. The only new configuration is the normal game-launch transaction. This grant is spent: it is not a default automatic-abandon policy or Team2/clear acceptance. Report: `build/resume-20261116-team1-abandon-real-verification.json`; recovery scripts/account screenshots stay local.
 
-Observed entry repairs: `game_launch.open_game` previously checked foreground five times in quick succession and returned pending while the game was still starting. Observation is now bounded to 15 seconds/at most 30 attempts at 0.5-second intervals, with one launch only; unproven successors retain intent instead of restarting. `session_flow` accepts spacing differences in the complete TOUCH TO START caption without reducing confidence or admitting other words. The free function `run_flow` cannot call an undefined self. Diagnostic click/swipe helpers use the actual Journal's `record`, not a nonexistent `note`. A Cancel that succeeded before logging failed was reconciled from original before/after PNG hashes without replaying input.
+Observed entry repairs: `game_launch.open_game` previously checked foreground five times in quick succession and returned pending while the game was still starting. Observation was then bounded to 15 seconds with one launch only; since 2026-12-20 it is 40 seconds with one close-and-start when that fails, see 4.2. `session_flow` accepts spacing differences in the complete TOUCH TO START caption without reducing confidence or admitting other words. The free function `run_flow` cannot call an undefined self. Diagnostic click/swipe helpers use the actual Journal's `record`, not a nonexistent `note`. A Cancel that succeeded before logging failed was reconciled from original before/after PNG hashes without replaying input.
 
 The team-library arrow differs in size from the old tutorial template. New `team-library-back.png` is a crop of its actual header; native TemplateMatch retains .92, uniqueness and the TEAM_LIBRARY page requirement. It does not authorize every unknown page. Full provenance stays in local `build/team-library-back-template-provenance.json`. Live Maa returned to the menu; this is not neural training or JP-game acceptance.
 

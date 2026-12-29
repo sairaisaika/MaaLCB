@@ -42,7 +42,7 @@ def test_a_queue_saved_before_an_option_existed_replays_that_option_default():
     interface=json.loads((ROOT/'assets/interface.json').read_text(encoding='utf-8'))
     legacy=task('rotation');legacy['optionValues'].pop('mirror_run_count')
     patches=resolve_choices(interface,legacy)
-    assert patches['MirrorRunCount']['attach']['run_count']=='saved'
+    assert patches['MirrorRunCount']['attach']['run_count']==1
     assert patches['MirrorTaskTeamMode']['attach']['team_mode']=='rotation'
 
 

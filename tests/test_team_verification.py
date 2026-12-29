@@ -83,31 +83,18 @@ def test_an_unreadable_header_is_not_a_mismatch():
     assert runner.team_verdict(1, None)['kind'] is None
 
 
-def test_the_gift_plan_follows_the_team_the_game_deployed():
-    assert runner.gift_slot(1, 2) == 1
-
-
-def test_the_gift_plan_falls_back_to_the_rotation():
-    assert runner.gift_slot(None, 2) == 2
-    assert runner.gift_slot(None, None) is None
-
-
 def test_a_verified_team_is_written_with_both_slots(tmp_path):
     loop = _loop(tmp_path, wanted=2)
     verdict = runner.MirrorRunner._check_team(loop, {'saved_team': 2})
     assert verdict['kind'] == 'verified'
-    assert loop.state['team_seen'] == 2
-    assert 'team_mismatch' not in loop.state
     rows = _events(tmp_path, 'team_verified')
     assert len(rows) == 1
     assert rows[0]['seen'] == 2 and rows[0]['wanted'] == 2
 
 
-def test_a_mismatch_is_kept_for_the_gift_plan(tmp_path):
+def test_a_mismatch_is_written_with_both_slots(tmp_path):
     loop = _loop(tmp_path, wanted=2)
     runner.MirrorRunner._check_team(loop, {'saved_team': 1})
-    assert loop.state['team_seen'] == 1
-    assert loop.state['team_mismatch'] == {'kind': 'mismatch', 'seen': 1, 'wanted': 2}
     rows = _events(tmp_path, 'team_mismatch')
     assert len(rows) == 1 and rows[0]['seen'] == 1
 
@@ -121,8 +108,11 @@ def test_an_unreadable_team_writes_no_verdict(tmp_path):
     assert _events(tmp_path, 'team_mismatch') == []
 
 
-def test_the_shop_plan_states_where_its_slot_came_from():
-    source = (runner.__file__, open(runner.__file__, encoding='utf-8').read())
-    text = source[1]
-    assert "slot=gift_slot(state.get('team_seen'),self.store.team_slot)" in text
-    assert "slot_source='screen' if state.get('team_seen') is not None else 'rotation'" in text
+def test_every_choice_asks_the_one_saved_team_of_the_run():
+    # The shop used to follow the team the last pre-battle page named, so in one task the
+    # next run's first shop still bought for the run before. A board that names another
+    # team stops the run, so the ledger's slot is the team in play, for every choice.
+    text = open(runner.__file__, encoding='utf-8').read()
+    assert text.count('profile=self._saved_team()') == 3        # shop, floor gifts, theme packs
+    assert 'priority(self._saved_team())' in text               # starting gifts
+    assert text.count("'user-team-profiles.json'") == 2         # _saved_team and the deployment order

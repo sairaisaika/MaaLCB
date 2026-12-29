@@ -186,6 +186,8 @@ stateDiagram-v2
 
 楼层饰品、入场记录和领奖本来就会等自己的页面而不停，不在表里。对账从不发送输入。测试：`tests/test_session_resume.py`。
 
+同一个任务里循环出错后重建时（2026-12-20 起），不再去翻更早任务的文件夹，而是用断掉的那个循环自己最后认出的页面（`session_resume.carry`）：断在战斗里，这场战斗照样算欠着。要求的局数从任务开始时数起，所以「打 N 局」重建后仍是 N 局。测试：`tests/test_loop_rebuild.py`。
+
 ## 5.3 轮换账本状态机
 
 `config/user-run-ledger.json` 是唯一记录「跑到哪一局、下一局用哪支队」的文件，实现在 `src/maalimbus/common/storage.py:126` 的 `RunStore`。它的核心规则是：**只有五个楼层、最终胜利、奖励到账、回到入口这四件事全部按顺序被证据证明过，轮换才前进一格。**
@@ -504,10 +506,10 @@ erDiagram
 | 实体 | 文件 | 谁写 |
 | --- | --- | --- |
 | `user-run-ledger` | `config/user-run-ledger.json` | `RunStore`（`src/maalimbus/common/storage.py:126`）+ `run_wiring`（`src/maalimbus/mirror/run_wiring.py:81`） |
-| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore`（`src/maalimbus/common/storage.py`），上限 40 支、slot 必须唯一 |
+| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore`（`src/maalimbus/common/storage.py`），上限 40 支、slot 必须唯一；任务选了没有记录的队伍时补一条空记录（`ensure_teams`） |
 | `user-launch` | `config/user-launch.json` | 用户/启动器 |
 | `user-mirror-settings` | `config/user-mirror-settings.json` | 用户；`module_budget_pending` 是账号侧「不许花钱」的设置 |
-| `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | 难度证据事务（`hard=true`，账号级） |
+| `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | 难度证据事务（`hard=true`，账号级）。切到 Hard 的点击先记 `pending` 再发；之后任何一次在选包页读到 Hard 都会结清它，别的局留下的 `pending` 直接清掉；本局仍显示 Normal 时最多按 2 次（`attempts`），再不行以 `difficulty_switch_pending` 停，绝不在 Normal 上选包 |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | 已无读者（2026-11-27）。这三个进度文件只被纯管线的旧镜牢层读写，那一层删除后程序不再读它们，也不会删除用户目录里已有的文件。`user-mirror-settings.json` 里的 `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` 四个字段同理；星光购买现在由队伍设置或任务选项决定，由循环自己读 |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | 见 5.2 表 |
 | `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward/reward_claim_transaction.py`；原生奖励任务也会直接写（`src/maalimbus/reward/reward_task.py:47-48`） |

@@ -278,7 +278,9 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
     key = (page, plan['action'], plan.get('node'),
            None if plan.get('target') is None else tuple(plan['target']))
     state['repeated_plans'][key] = state['repeated_plans'].get(key, 0) + 1
-    if state['repeated_plans'][key] >= max(2, settings.loop_guard):
+    spent = state.get('recovery_rung', 0) >= self._ladder_length(page)
+    limit = max(2, settings.loop_guard)
+    if state['repeated_plans'][key] >= (limit if spent else LOOP_GUARD_ABSOLUTE * limit):
         entry['passed'] = False
         entry['stopped'] = 'the_same_plan_repeated'
         self.note('window_loop_guard', plan=list(key), repeats=state['repeated_plans'][key])
@@ -286,7 +288,8 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
 ```
 
 - The counter is keyed by `(page, action, node, target box)`; it resets when the page changes (`src/maalimbus/mirror/runner.py:2968`).
-- The default threshold is `loop_guard = 3` (`src/maalimbus/mirror/runner.py:160`), with CLI `--loop-guard` (`src/maalimbus/mirror/runner.py:3271`). The test is `>= max(2, loop_guard)`, so the smallest effective value is 2.
+- The default threshold is `loop_guard = 3` (`src/maalimbus/mirror/runner.py:160`), with CLI `--loop-guard` (`src/maalimbus/mirror/runner.py:3271`). The test is `>= max(2, loop_guard)`, so the smallest effective value is 2. That threshold waits for the page's recovery ladder to be spent, and the ladder climbs only on failed steps, so a repeat whose every step "passes" has an absolute limit of its own: `LOOP_GUARD_ABSOLUTE = 4` times the threshold (12 by default) stops the run whatever the ladder says.
+- The shop has two limits of its own that do not wait for the loop guard. A visit that closed one action as unproven 3 times, or 8 in all (`shop_transaction.UNPROVEN_SAME` / `UNPROVEN_VISIT`, counted from the shop record, so a restart remembers them), buys nothing more and presses Leave; a shop that is still there after 5 presses of Leave (`SHOP_LEAVE_TRIES`) stops with `'shop_could_not_be_left'`.
 - Exemptions: page-level `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')` (`src/maalimbus/mirror/runner.py:77`); reason-level `LOOP_GUARD_EXEMPT_REASONS` (`src/maalimbus/mirror/runner.py:88-117`, covering tutorial card turns, alternating battle steps, story clicking, and so on — each one carries its own live evidence).
 - There is a second, cross-page counter for the "claim family": `CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')` (`src/maalimbus/mirror/runner.py:83`); when `claim_steps > max(1, settings.claim_tries)` it stops with `'claim_family_made_no_progress'` (`src/maalimbus/mirror/runner.py:2974-2978`).
 

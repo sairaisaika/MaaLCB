@@ -79,15 +79,24 @@ def size(path) -> int:
             return path.stat().st_size
         except OSError:
             return 0
+    # A folder listing on Windows already carries each entry's kind and size. Asking for
+    # every file by name again took 5 to 30 s for the project folder (34,000 files,
+    # 2026-12-20), several times at each task's end. The only difference is a file another
+    # program is still writing: its listed size can lag until that program closes it.
     total = 0
-    for root, dirs, files in os.walk(path, followlinks=False):
-        dirs[:]=[name for name in dirs if not _linked(pathlib.Path(root)/name)]
-        for name in files:
-            try:
-                if _linked(pathlib.Path(root)/name):continue
-                total += os.path.getsize(os.path.join(root, name))
-            except OSError:
-                pass
+    pending = [os.fspath(path)]
+    while pending:
+        try:
+            with os.scandir(pending.pop()) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_symlink() or getattr(entry, 'is_junction', lambda: False)():continue
+                        if entry.is_dir(follow_symlinks=False):pending.append(entry.path)
+                        else:total += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        pass
+        except OSError:
+            pass
     return total
 
 

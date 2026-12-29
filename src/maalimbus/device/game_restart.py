@@ -15,23 +15,34 @@ the app, start it, wait out the title screen. It is used once per task, and only
 task that has not pressed anything yet.
 """
 from . import device_tasks
-from .game_launch import open_game
+from .game_launch import ERRORS, MISSED_LOOK, open_game, refused
 
 
 def restart(controller, directory, journal, task, *, close=device_tasks.close_game, start=open_game):
-    """Stop the game and start it again; True when it is in the foreground again."""
+    """Stop the game and start it again; True when it is in the foreground again.
+
+    Once the stop was sent the start always follows, unless a look saw the game still in
+    front: leaving it closed is worse than not restarting. Until 2026-12-20 a saved launch
+    record, or one slow adb answer after the stop, ended here with the game closed.
+    """
     journal.record('game_restart_intent', task=task)
     try:
         closed = close(controller, journal)
-        if not closed.get('passed'):
-            journal.record('game_restart_stopped', task=task, step='close', reason=closed.get('reason'),
-                           input_sent=True)
-            return False
-        opened = start(controller, directory, journal)
-    except (ValueError, OSError, RuntimeError, TimeoutError) as error:
-        journal.record('game_restart_stopped', task=task, step='error', error=str(error)[:160], input_sent=True)
+    except ValueError as error:        # not an Android controller: nothing was sent
+        journal.record('game_restart_stopped', task=task, step='close', error=str(error)[:160], input_sent=False)
         return False
+    except MISSED_LOOK as error:
+        closed = dict(passed=False, reason='game_close_not_read', error=str(error)[:160])
+    if closed.get('reason') == 'game_still_in_front_after_stop':
+        journal.record('game_restart_stopped', task=task, step='close', reason=closed.get('reason'),
+                       input_sent=True)
+        return False
+    try:
+        opened = start(controller, directory, journal)
+    except ERRORS as error:
+        opened = refused(error)
     passed = bool(opened.get('passed'))
     journal.record('game_restarted' if passed else 'game_restart_stopped', task=task, step='open',
-                   reason=opened.get('reason'), input_sent=True)
+                   reason=opened.get('reason'), error=opened.get('error'), closed=closed.get('reason'),
+                   input_sent=True)
     return passed

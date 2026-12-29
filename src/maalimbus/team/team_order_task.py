@@ -201,6 +201,23 @@ def read(directory, count, *, observe, press, drag, team_state, frame, write, la
     return _finish(count, recorded, failed, inputs, shown_at_start, restored, write, language)
 
 
+def say(result, language='zh'):
+    """The orders that were read, team by team, as one line for the task log."""
+    if language == 'zh':
+        return result['message']
+    text = ' '.join('Team %d: %s.' % (one['slot'], one['line']) for one in result['recorded'])
+    if result['recorded']:
+        text = ('Deployment orders read (1 Yi Sang ... 12 Gregor, first to deploy first) and written into the '
+                'settings. ' if result['passed'] else
+                'Deployment orders read (1 Yi Sang ... 12 Gregor, first to deploy first) but not written into the '
+                'settings; paste each line into that team\'s own field. ') + text
+    if result['failed']:
+        text += ' Not read: %s.' % ', '.join('team %d' % one['slot'] for one in result['failed'])
+    if result.get('restored') is False:
+        text += ' The team selected in the game could not be switched back to #%s.' % result['shown_at_start']
+    return text.strip()
+
+
 def _finish(count, recorded, failed, inputs, shown_at_start, restored, write, language, **extra):
     """Write what was read into the settings and word the result."""
     from ..settings.mxu_settings import order_text

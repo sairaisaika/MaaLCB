@@ -77,6 +77,10 @@ NOTICE_SIMILARITY = .8
 #: How many times one card may be opened and cancelled in a visit before it is left alone.
 RETIRE_LIMIT = 2
 NOTICE_MARGIN = .15
+#: A visit that closed one action unproven this often, or this many in all, asks for
+#: nothing more (`gave_up`). Live pi-20261210-122117 closed one card 1,465 times.
+UNPROVEN_SAME = 3
+UNPROVEN_VISIT = 8
 
 
 def _notice_names(read, pending):
@@ -926,6 +930,25 @@ class ShopTransaction:
                     if isinstance(entry.get('pending'), dict)
                     and entry['pending'].get('kind') == 'purchase' and entry['pending'].get('name')}
         return sorted(unproven | {name for name, count in counts.items() if count >= limit})
+
+    def unproven_total(self, visit):
+        """How many actions this visit closed as accepted-unproven, repeats counted."""
+        return sum(self._unproven_counts(visit))
+
+    def gave_up(self, visit):
+        """Whether this visit is past asking for anything: only leaving it is left.
+
+        Answered from the rows `accept_unproven` keeps, so a restarted run gives the same
+        answer about the same visit. Every such row may have spent coins, and each one
+        cost two re-reads: a visit that keeps producing them is not going to prove the
+        next one.
+        """
+        counts = self._unproven_counts(visit)
+        return sum(counts) >= UNPROVEN_VISIT or max(counts, default=0) >= UNPROVEN_SAME
+
+    def _unproven_counts(self, visit):
+        row = ((self.data or {}).get('visits') or {}).get(str(visit)) or {}
+        return [int(entry.get('repeats') or 1) for entry in row.get('accepted_unproven') or []]
 
     def retire_pending(self, scope, visit, reason=None):
         """Drop a reserved intent the page itself never asked about.
