@@ -247,7 +247,7 @@ def main():
     add_input_helpers(staged, agent_binaries(args.agent_binaries))
     for name in ('assets', 'docs', 'THIRD_PARTY_NOTICES'):
         shutil.copytree(ROOT/name, staged/name, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
-    for name in ('README.md', 'README_en.md', 'LICENSE'):
+    for name in ('README.md', 'README_en.md', 'CONTRIBUTING.md', 'LICENSE'):
         shutil.copyfile(ROOT/name, staged/name)
     (staged/'interface.json').write_text(
         json.dumps(packaged_interface(), ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

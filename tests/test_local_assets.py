@@ -92,7 +92,7 @@ def test_an_empty_checkout_names_all_seven_groups(checkout):
     groups = local_assets.inventory(checkout)
     assert set(local_assets.incomplete(groups)) == set(groups) and len(groups) == 7
     lines = local_assets.describe(groups)
-    assert len(lines) == 7 and all('missing' in line and 'tools/import_' in line for line in lines)
+    assert len(lines) == 7 and all('missing' in line and 'tools/data/import_' in line for line in lines)
     assert groups['gifts']['total'] == len(groups['gifts']['missing']) == 332
     with pytest.raises(local_assets.MissingLocalAssets, match='docs/setup/local-assets.md'):
         local_assets.require(checkout)
