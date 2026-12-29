@@ -59,7 +59,7 @@ Something wrong? [Issues](https://github.com/sairaisaika/MaaLCB/issues) are welc
 
 1. Close the old program and unpack the new one into **another** new folder. Do not open it yet.
 2. Copy the whole `config` folder from the old folder into the new one. These are your settings and progress.
-3. Copy `resource\base\image` as well, and the pictures need no preparing again.
+3. Copy `assets\resource\base\image` as well, and the pictures need no preparing again.
 4. Open the new version, see that your settings are there, then delete the old folder.
 
 Want it to go online by itself every day, or to convert Enkephalin whenever it is nearly full? See 👉 [Scheduled hosting and the stamina watch](docs/settings/hosting.md#english)

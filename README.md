@@ -59,7 +59,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 1. 关掉旧程序，把新版解压到**另一个**新文件夹，先不要打开。
 2. 把旧文件夹里的 `config` 整个复制到新文件夹。这是你的设置和进度。
-3. 把旧文件夹里的 `resource\base\image` 也复制过去，就不用重新准备识别图。
+3. 把旧文件夹里的 `assets\resource\base\image` 也复制过去，就不用重新准备识别图。
 4. 打开新版看一眼设置都在，再删旧文件夹。
 
 想让它每天到点自己上线做日常，或者体力快满时自己去换模块？看这里 👉 [定时托管与体力看守](docs/settings/hosting.md)
