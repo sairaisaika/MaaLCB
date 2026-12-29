@@ -21,6 +21,9 @@ from maalimbus.common.policies import Team
 from maalimbus.common.storage import ProfileStore, write_json
 from patching import patch_loop
 
+# The step looks every gift up by its picture, and a public checkout has no game pictures.
+GIFT_PICTURES = pytest.mark.needs_local('assets/resource/base/image/gifts/*.png')
+
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = json.loads((ROOT / 'tests/fixtures/floor-gift-page-fading-in.json').read_text(encoding='utf-8'))
 LOOKS = runner.MISMATCH_REREADS + 1
@@ -91,6 +94,7 @@ def _stops_after_the_looks(loop, reason):
 
 # -- the floor gift page ----------------------------------------------------------------
 
+@GIFT_PICTURES
 def test_the_stored_page_is_picked_from_on_the_second_look(started):
     loop = started(('GIFT_PICK', PAGE['fading']), ('GIFT_PICK', PAGE['settled']),
                    ('GIFT_PICK', _with_counter('1/2')))
@@ -101,10 +105,12 @@ def test_the_stored_page_is_picked_from_on_the_second_look(started):
     assert [row['reason'] for row in loop.journal.named('mismatch_reread')] == [UNREAD]
 
 
+@GIFT_PICTURES
 def test_a_page_that_stays_unread_is_refused_by_its_old_name(started):
     _stops_after_the_looks(started(('GIFT_PICK', PAGE['fading'])), UNREAD)
 
 
+@GIFT_PICTURES
 def test_a_reason_that_carries_numbers_is_one_reason(started, monkeypatch):
     from maalimbus.gifts import floor_gifts
     numbers = iter(range(100))
@@ -118,6 +124,7 @@ def test_a_reason_that_carries_numbers_is_one_reason(started, monkeypatch):
     assert len(loop.journal.named('mismatch_reread')) == LOOKS and loop.device.clicks == []
 
 
+@GIFT_PICTURES
 def test_a_page_that_moves_on_between_the_looks_is_the_next_steps_page(started):
     loop = started(('GIFT_PICK', PAGE['fading']), ('MAP', []), stop_page='MAP')
     loop.run(steps=5, interval=0, round_limit=3)
@@ -125,6 +132,7 @@ def test_a_page_that_moves_on_between_the_looks_is_the_next_steps_page(started):
     assert UNREAD not in {row.get('reason') for row in loop.journal.rows if row['event'] != 'mismatch_reread'}
 
 
+@GIFT_PICTURES
 def test_a_page_with_a_price_on_it_is_never_picked_from(started):
     rows = [['Painkiller', [880, 270, 160, 28], .99], ['Acquire E.G.O Gift', [976, 228, 150, 28], .99],
             ['Cost 10 Modules', [860, 700, 200, 28], .99], ['Refuse Gift', [1348, 851, 154, 34], .99],
@@ -139,6 +147,7 @@ def test_a_missing_transaction_is_not_a_reading(started):
     assert loop.journal.named('mismatch_reread') == [] and loop.device.clicks == []
 
 
+@GIFT_PICTURES
 def test_a_sent_pick_is_booked_from_a_later_look_and_not_pressed_again(started):
     loop = started(('GIFT_PICK', PAGE['settled']), ('GIFT_PICK', PAGE['fading']),
                    ('GIFT_PICK', _with_counter('1/2')))

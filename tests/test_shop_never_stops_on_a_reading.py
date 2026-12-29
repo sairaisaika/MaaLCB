@@ -8,6 +8,7 @@ import functools
 import hashlib
 import json
 from pathlib import Path
+import pytest
 from types import SimpleNamespace
 
 from maalimbus.gifts import gift_plan, gift_vision
@@ -16,6 +17,9 @@ from maalimbus.shop import shop_transaction
 from maalimbus.common.policies import Team
 from maalimbus.shop.shop_transaction import ShopTransaction
 from maalimbus.common.storage import ProfileStore
+
+# The step looks every gift up by its picture, and a public checkout has no game pictures.
+GIFT_PICTURES = pytest.mark.needs_local('assets/resource/base/image/gifts/*.png')
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = functools.lru_cache(gift_vision.GiftCatalog)
@@ -161,12 +165,14 @@ def test_a_shelf_of_cards_that_never_prove_ends_the_visit(tmp_path, monkeypatch)
     assert [row['unproven'] for row in rows if row['event'] == 'shop_visit_buys_nothing_more'] == [4]
 
 
+@GIFT_PICTURES
 def test_a_shop_whose_leave_never_lands_ends_by_name(tmp_path, monkeypatch):
     loop, rows, pressed = _visit(tmp_path, monkeypatch, lambda look: 'Nothing Anybody Lists', leaves=False)
     assert pressed == [LEAVE] * runner.SHOP_LEAVE_TRIES
     assert loop.summary()['reason'] == 'shop_could_not_be_left'
 
 
+@GIFT_PICTURES
 def test_another_shop_counts_its_own_leaves(tmp_path, monkeypatch):
     loop, rows, pressed = _visit(tmp_path, monkeypatch, lambda look: 'Nothing Anybody Lists')
     assert pressed == [LEAVE] and loop.state['shop_leaves'] == 1

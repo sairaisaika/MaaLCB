@@ -77,6 +77,8 @@ def start(tmp_path, monkeypatch, capsys):
             theme_catalog=lambda: recognition.ThemeCatalog(ROOT / 'assets/resource/base'))
         context = SimpleNamespace(tasker=SimpleNamespace(controller=SimpleNamespace(info={'type': 'adb'})),
                                   get_node_data=nodes(task, chosen or {}).__getitem__)
+        if task == 'mirror_loop':
+            owner.gift_catalog()  # without the game's pictures this raises, and conftest skips the test by name
         entry = {'mirror_loop': 'mirror'}.get(task, task)
         args = SimpleNamespace(custom_action_param=json.dumps(dict(task=entry, directory=str(tmp_path / 'run'))),
                                node_name='MainTask')
