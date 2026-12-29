@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from maalimbus.shop import shop_weights
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = SimpleNamespace(entries={'Prestige Card': {}, 'Golden Urn': {}, 'Voracious Hammer': {}})
@@ -55,11 +56,11 @@ def test_the_mirror_task_offers_the_box_and_its_node_exists():
 
 
 def test_the_shop_reads_the_players_weights_over_the_packaged_ones():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     load = source.index("explicit_priorities=load_shop_priorities(")
     assert load < source.index('shop_weights.overlay(explicit_priorities,players)', load) < source.index(
         'names=shop_wanted(profile,catalog,explicit_priorities', load)
-    agent = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
+    agent = whole_file(ROOT / 'agent/recognition.py')
     assert 'self.save_shop_weights(context, directory)' in agent
 
 
@@ -85,7 +86,7 @@ def test_the_floor_5_demotion_puts_the_team_system_first():
 
 
 def test_the_runner_demotes_only_on_the_final_floor_and_says_so_once_per_change():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     at = source.index('final=self._final_floor_shop(state)')
     assert source.index("weight=_gift_score_policy()['economy_final_floor'])", at) \
         < source.index('names=shop_wanted(profile,catalog,explicit_priorities', at)

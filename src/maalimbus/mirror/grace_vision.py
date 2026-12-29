@@ -268,7 +268,6 @@ def plus_points(records, size):
 def observed_board(image, records, wanted):
     """Current card costs and base-only body targets, independent of buff titles."""
     from . import star_vision
-    from ..screen.vision import find
     boxes=star_vision.grid(image)
     if boxes is None:return None
     height,width=image.shape[:2]

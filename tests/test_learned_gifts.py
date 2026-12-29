@@ -3,6 +3,7 @@ from pathlib import Path
 
 from maalimbus.gifts import learned_gifts
 from maalimbus.gifts.gift_facts import GiftFacts
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,7 +48,7 @@ def test_the_tan_damage_badge_is_kept_out_of_keyword_buying():
 
 
 def test_the_shop_counts_unrecognised_offers():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert 'self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)' in source
     assert "self.note('unknown_gift_learned'" in source
 
@@ -73,7 +74,7 @@ def test_a_row_with_no_tier_read_is_not_learned_and_old_bad_rows_are_ignored(tmp
 
 def test_the_runner_note_does_not_pass_name_and_learning_cannot_end_a_run():
     import ast
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     calls = [n for n in ast.walk(ast.parse(source)) if isinstance(n, ast.Call)
              and isinstance(n.func, ast.Attribute) and n.func.attr == 'note']
     assert not [n.lineno for n in calls if any(k.arg == 'name' for k in n.keywords)]

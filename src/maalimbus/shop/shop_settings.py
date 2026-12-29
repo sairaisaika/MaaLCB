@@ -39,6 +39,7 @@ write; ``resolve_shop_settings`` is a pure function of its arguments.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 SETTINGS_VERSION = 1
 
 #: The three option fields, in the order the decision card reports them.
@@ -145,6 +146,33 @@ def _mapping(value, label):
     return value
 
 
+def _resolve_reserve(choice):
+    """The coins to keep: this launch's own number first, then the saved one."""
+    # A reserve the player chose this launch is used exactly as written, in either
+    # direction: lowering it is the player's own call.  What is never lowered is the
+    # player's stored floor by the *learned* layer, which lives outside this module and
+    # may only read these settings.  ``explicit_reserve`` is never clamped upwards.
+    stored_reserve = _int_or_saved(choice.saved.get('shop_reserve_coins'), 'shop_reserve_coins',
+                                   *RESERVE_RANGE)
+    explicit_reserve = _int_or_saved(choice.overrides.get('shop_reserve_coins'), 'shop_reserve_coins',
+                                     *RESERVE_RANGE)
+    if explicit_reserve != 'saved':
+        choice.reasons.append('reserve_manual')
+        if stored_reserve != 'saved' and explicit_reserve > stored_reserve:
+            choice.reasons.append('reserve_floor_raised')
+        elif stored_reserve != 'saved' and explicit_reserve < stored_reserve:
+            # The stored value is replaced, and the card records that it went down so a
+            # reader can tell a deliberate downgrade from a default.
+            choice.reasons.append('reserve_floor_lowered_by_player')
+        choice.reserve = explicit_reserve
+    elif stored_reserve != 'saved':
+        choice.reasons.append('reserve_saved')
+        choice.reserve = stored_reserve
+    else:
+        choice.reasons.append('runtime_default_used')
+        choice.reserve = RUNTIME_DEFAULTS['shop_reserve_coins']
+
+
 def resolve_shop_settings(saved=None, overrides=None):
     """Resolve the stored shop choice and this launch's overrides into one decision.
 
@@ -161,73 +189,52 @@ def resolve_shop_settings(saved=None, overrides=None):
     Returns a JSON-safe decision card.  It never mutates either argument, it writes no
     state, and it takes no learning decision: ``learned_applied`` is always ``False``.
     """
-    saved = _mapping(saved, 'saved')
-    overrides = _mapping(overrides, 'overrides')
-    reasons = []
+    choice = SimpleNamespace(saved=saved, overrides=overrides)
+    choice.saved = _mapping(choice.saved, 'saved')
+    choice.overrides = _mapping(choice.overrides, 'overrides')
+    choice.reasons = []
 
-    policy = _policy(overrides.get('shop_policy'))
-    stored_policy = _policy(saved.get('shop_policy'))
+    policy = _policy(choice.overrides.get('shop_policy'))
+    stored_policy = _policy(choice.saved.get('shop_policy'))
     if policy != 'saved':
-        reasons.append('policy_manual' if policy == 'manual' else 'policy_learned')
+        choice.reasons.append('policy_manual' if policy == 'manual' else 'policy_learned')
     elif stored_policy != 'saved':
         # ``saved`` means follow what was stored; the card still reports what that is.
-        reasons.append('policy_saved')
+        choice.reasons.append('policy_saved')
         policy = stored_policy
-    elif 'shop_policy' in overrides:
-        reasons.append('kept_launch_choice')
+    elif 'shop_policy' in choice.overrides:
+        choice.reasons.append('kept_launch_choice')
         policy = RUNTIME_DEFAULTS['shop_policy']
-    elif 'shop_policy' in saved:
-        reasons.append('policy_saved')
+    elif 'shop_policy' in choice.saved:
+        choice.reasons.append('policy_saved')
         policy = RUNTIME_DEFAULTS['shop_policy']
     else:
-        reasons.append('runtime_default_used')
+        choice.reasons.append('runtime_default_used')
         policy = RUNTIME_DEFAULTS['shop_policy']
 
     def resolve_int(name, low, high, prefix):
-        if name in overrides and _int_or_saved(overrides[name], name, low, high) != 'saved':
-            reasons.append(prefix + '_manual')
-            return overrides[name]
-        stored = _int_or_saved(saved.get(name), name, low, high)
+        if name in choice.overrides and _int_or_saved(choice.overrides[name], name, low, high) != 'saved':
+            choice.reasons.append(prefix + '_manual')
+            return choice.overrides[name]
+        stored = _int_or_saved(choice.saved.get(name), name, low, high)
         if stored != 'saved':
-            reasons.append(prefix + '_saved')
+            choice.reasons.append(prefix + '_saved')
             return stored
-        reasons.append('runtime_default_used')
+        choice.reasons.append('runtime_default_used')
         return RUNTIME_DEFAULTS[name]
 
     refresh = resolve_int('shop_refreshes', *REFRESH_RANGE, 'refresh')
 
-    # A reserve the player chose this launch is used exactly as written, in either
-    # direction: lowering it is the player's own call.  What is never lowered is the
-    # player's stored floor by the *learned* layer, which lives outside this module and
-    # may only read these settings.  ``explicit_reserve`` is never clamped upwards.
-    stored_reserve = _int_or_saved(saved.get('shop_reserve_coins'), 'shop_reserve_coins',
-                                   *RESERVE_RANGE)
-    explicit_reserve = _int_or_saved(overrides.get('shop_reserve_coins'), 'shop_reserve_coins',
-                                     *RESERVE_RANGE)
-    if explicit_reserve != 'saved':
-        reasons.append('reserve_manual')
-        if stored_reserve != 'saved' and explicit_reserve > stored_reserve:
-            reasons.append('reserve_floor_raised')
-        elif stored_reserve != 'saved' and explicit_reserve < stored_reserve:
-            # The stored value is replaced, and the card records that it went down so a
-            # reader can tell a deliberate downgrade from a default.
-            reasons.append('reserve_floor_lowered_by_player')
-        reserve = explicit_reserve
-    elif stored_reserve != 'saved':
-        reasons.append('reserve_saved')
-        reserve = stored_reserve
-    else:
-        reasons.append('runtime_default_used')
-        reserve = RUNTIME_DEFAULTS['shop_reserve_coins']
+    _resolve_reserve(choice)
 
-    source = lambda name: ('manual' if name in overrides and overrides[name] not in (None, 'saved')
-                           else ('saved' if name in saved and saved[name] not in (None, 'saved')
+    source = lambda name: ('manual' if name in choice.overrides and choice.overrides[name] not in (None, 'saved')
+                           else ('saved' if name in choice.saved and choice.saved[name] not in (None, 'saved')
                                  else 'default'))
     return dict(
         version=SETTINGS_VERSION,
         shop_policy=policy,
         shop_refreshes=refresh,
-        shop_reserve_coins=reserve,
+        shop_reserve_coins=choice.reserve,
         fields=list(FIELDS),
         policy_source=source('shop_policy'),
         refresh_source=source('shop_refreshes'),
@@ -242,7 +249,7 @@ def resolve_shop_settings(saved=None, overrides=None):
         runtime_defaults=dict(RUNTIME_DEFAULTS),
         learned_obeys=list(LEARNED_OBEYS),
         learned_applied=False,
-        reasons=reasons,
+        reasons=choice.reasons,
         model_trained=False,
         game_controller=False,
         input_sent=False,

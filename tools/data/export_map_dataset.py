@@ -45,7 +45,6 @@ def image_of(record_path):
 
 
 def label_frame(path):
-    import cv2
     image = read_image(path)
     if image is None:
         return None

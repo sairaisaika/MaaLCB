@@ -36,7 +36,6 @@ def main():
     from maa.library import Library
     from maa.resource import Resource
     from maa.tasker import Tasker
-    from maa.controller import CustomController
     from maa.pipeline import JRecognitionType,JTemplateMatch
     from maalimbus.common.jobs import wait_job
     class Offline(ReplayController):

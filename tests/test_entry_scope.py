@@ -2,6 +2,7 @@ from types import SimpleNamespace
 import pytest
 from maalimbus.common.storage import RunStore,read_json
 from maalimbus.mirror.run_wiring import reconcile,settle_entry_successor
+from maalimbus.mirror.whole_source import whole_file
 
 
 def fixture(tmp_path):
@@ -93,7 +94,7 @@ def test_any_named_page_after_the_team_page_ends_that_visit():
         assert not entry_visit_over(page), page
     # The loop lifts the mark before it decides whether this team page needs its
     # reconciliation, whatever path the previous click's settle took.
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py')
     lift = source.index("if state.get('entry_reconciled') and entry_visit_over(page):")
     block = source.index("if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):")
     assert lift < block and source[lift:block].count("state['entry_reconciled']=False") == 1
@@ -111,6 +112,6 @@ def test_the_next_runs_scope_starts_the_per_run_state_over():
     assert state['initial_preview_requested'] is False and state['initial_picked'] == 0
     assert state['initial_receipt'] is None and state['step'] == 571 and state['map_acted_once'] is True
     assert set(PER_RUN_STATE) == {'initial_preview_requested', 'initial_picked', 'initial_receipt'}
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py')
     block = source.index('if previous_scope!=self.run_id:')
     assert 'start_run_state(state)' in source[block:source.index("self.note('mirror_run_scope_changed'", block)]

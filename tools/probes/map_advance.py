@@ -19,8 +19,6 @@ sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'agent'))
 
 import cv2
-from maa.controller import AdbController
-from maa.define import MaaAdbInputMethodEnum, MaaAdbScreencapMethodEnum
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker

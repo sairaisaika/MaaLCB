@@ -12,6 +12,7 @@ import pytest
 
 from maalimbus.common import storage
 from maalimbus.common.storage import read_json, write_json
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,16 +61,16 @@ def test_a_file_that_is_large_for_another_reason_is_still_refused_untouched(tmp_
 
 
 def test_a_crashed_mirror_loop_is_resumed_a_bounded_number_of_times():
-    source = (ROOT / 'agent' / 'recognition.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'agent' / 'recognition.py')
     tree = ast.parse(source)
     constants = {node.targets[0].id: node.value.value for node in tree.body
                  if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
                  and isinstance(node.value, ast.Constant)}
     assert constants['LOOP_RESUMES'] == 2
     assert constants['RESUME_MARGIN'] > 0
-    block = source[source.index('        resumes = 0'):source.index("result.update(passed=False, reason='mirror_loop_failed'")]
+    block = source[source.index('    def _go_on_after('):source.index("result.update(passed=False, reason='mirror_loop_failed'")]
     assert "journal.record('mirror_loop_error'" in block
     assert "journal.record('mirror_loop_resumed'" in block
     assert 'if resumes < LOOP_RESUMES and time.monotonic() < deadline - RESUME_MARGIN:' in block
-    assert 'continue' in block
+    assert 'if self._go_on_after(game, error):' in block and 'continue' in block
     assert "journal.record('state_file_compacted'" in source

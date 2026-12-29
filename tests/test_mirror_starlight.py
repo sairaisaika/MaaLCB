@@ -26,6 +26,7 @@ from maalimbus.common.policies import Team
 from maalimbus.common.storage import ProfileStore
 from maalimbus.screen.vision import Text
 from maalimbus.mirror.window import plan_step
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 PI = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
@@ -230,7 +231,7 @@ def test_a_level_press_buys_nothing_and_a_purchase_past_the_allowance_needs_the_
 
 
 def test_the_loop_sets_the_level_before_it_selects_and_counts_the_stock():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     for needle in ("costs[index - 1] = cost_at(index, levels.get(index, 0))",
                    "total_budget = min(settings.grace_budget, spent + max(0, available) + stock_room)",
                    "stock_room = max(0, min(int(settings.grace_stock), owned[0]) - owned[1])",

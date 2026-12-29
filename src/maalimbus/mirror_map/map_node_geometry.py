@@ -351,7 +351,6 @@ def connected_ring_node(image, *, template=None):
     badge box's size. This is a bounded navigation proposal, not room entry.
     """
     import cv2
-    import numpy as np
     from . import map_vision
     if image is None or getattr(image,'ndim',0)!=3:return None
     if image.shape[1]<1920:

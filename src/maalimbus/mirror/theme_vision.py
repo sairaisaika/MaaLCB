@@ -16,7 +16,7 @@ import numpy as np
 
 from ..gifts.gift_vision import normalized
 from ..release.local_assets import missing, png_size
-from ..screen.vision import Text,find
+from ..screen.vision import find
 import re
 
 

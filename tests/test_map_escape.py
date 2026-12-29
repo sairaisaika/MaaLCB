@@ -10,6 +10,7 @@ import types
 import pytest
 
 import maalimbus.mirror.runner as runner
+from maalimbus.mirror.whole_source import whole_file
 
 
 class _Journal:
@@ -58,7 +59,7 @@ def test_the_third_refusal_also_names_the_unresumed_case(tmp_path):
 
 
 def test_the_step_asks_the_helper_instead_of_counting_itself():
-    text = open(runner.__file__, encoding='utf-8').read()
+    text = whole_file(runner.__file__)
     assert "if page=='MAP' and map_escape_wanted(state):" in text
     assert "if page=='MAP' and int(state.get('map_refused_streak') or 0)>=1:" not in text
 

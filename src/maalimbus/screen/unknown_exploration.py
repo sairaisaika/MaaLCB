@@ -63,7 +63,6 @@ def candidates(record, frame=None):
                     to_box=[round(w*(.49+dx)),round(h*(.55+dy)),round(w*.02),round(h*.03)],
                     teacher='native_map_header_and_floor',score=1.0,floor=header.floor,pack=header.pack))
             if frame is not None:
-                import cv2
                 from ..mirror_map.map_node_geometry import occupied_node
                 identity, original = proof(frame)
                 if any(original.get(key)!=record.get(key)

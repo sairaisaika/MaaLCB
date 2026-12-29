@@ -10,7 +10,7 @@ if not getattr(sys, 'frozen', False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
 from maalimbus.common.controller_lease import ControllerLease
 from maalimbus.release.startup_update import startup_update, check_project_update
-from maalimbus.release.update_install import closed_app, install_staged, plain_path, plain_tree, metadata
+from maalimbus.release.update_install import closed_app, plain_path, plain_tree, metadata
 from maalimbus.release.update_session import UpdateSession
 
 

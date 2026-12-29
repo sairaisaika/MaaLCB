@@ -11,7 +11,6 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from recognition import Journal,LimbusRecognition
 from maalimbus.common.jobs import wait_job,wait_task
-from maalimbus.reward.reward_cost import combine_evidence
 from maalimbus.gifts.gift_vision import GiftCatalog
 from maalimbus.screen.vision import Text
 

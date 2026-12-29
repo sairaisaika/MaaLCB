@@ -1,5 +1,4 @@
 """Bounded GitHub request state. Rate-limit waits survive app restarts."""
-import json
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime

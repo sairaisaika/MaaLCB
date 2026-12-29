@@ -9,7 +9,6 @@ here once instead of being answered in each caller (D170).
 from __future__ import annotations
 import json
 import subprocess
-import sys
 from pathlib import Path
 
 DEFAULT_SECONDS = 8.0

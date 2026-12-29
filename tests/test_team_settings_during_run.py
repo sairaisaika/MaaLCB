@@ -8,6 +8,7 @@ into its settings on 11-27.
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from maalimbus.mirror.whole_source import whole_file
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
 import recognition  # noqa: E402
@@ -36,7 +37,7 @@ def test_a_run_in_progress_keeps_its_own_team_and_the_others_take_their_settings
 
 
 def test_the_start_of_a_task_applies_the_other_teams_when_a_run_is_in_progress():
-    source = (Path(__file__).resolve().parents[1] / 'agent/recognition.py').read_text(encoding='utf-8')
+    source = whole_file(Path(__file__).resolve().parents[1] / 'agent/recognition.py')
     assert "GlobalSettingsAction(self.recognition).apply(context,running_team=active.get('team'))" in source
     assert '跳过开新局的设置应用' not in source
 

@@ -43,9 +43,8 @@ def test_the_ratchet_sees_the_map_checks_the_old_spelling_missed():
     from pathlib import Path
 
     from maalimbus.screen import pages
-    source = (Path(__file__).resolve().parents[1] / 'src' / 'maalimbus'
-              / 'mirror'
-              / 'runner.py').read_text(encoding='utf-8')
+    from maalimbus.mirror.whole_source import whole_file
+    source = whole_file(Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py')
     counted = pages.dispatch_sites(source)['MAP']
     one_spelling = len(re.findall(r"page\s*==\s*'MAP'", source))
     assert counted > one_spelling

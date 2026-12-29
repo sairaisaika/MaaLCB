@@ -15,7 +15,7 @@ parameters so a measured value can replace them without touching the arithmetic.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta, timezone
 
 from ..common.storage import read_json, write_json
 

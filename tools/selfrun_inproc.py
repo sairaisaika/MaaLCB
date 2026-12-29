@@ -23,10 +23,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'agent')]
 
 from maa.library import Library
-from maa.controller import AdbController
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maa.toolkit import Toolkit
 
 from maalimbus.device.adb_device import build, discover, foreground_of
 from maalimbus.common.controller_lease import ControllerLease

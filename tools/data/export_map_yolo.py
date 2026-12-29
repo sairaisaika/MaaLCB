@@ -65,7 +65,6 @@ def main():
         target.write_bytes(body)
         width, height = sizes.get(source) or (0, 0)
         if not width:
-            import cv2
             image = read_image(source)
             if image is None:
                 raise ValueError('frame unreadable: %s' % source)

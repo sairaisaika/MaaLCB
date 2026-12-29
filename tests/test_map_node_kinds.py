@@ -6,6 +6,7 @@ import numpy as np
 
 from maalimbus.mirror import event_score
 from maalimbus.mirror_map import map_node_kinds
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,5 +48,5 @@ def test_the_weights_come_from_the_score_file_and_ties_keep_the_planner_order():
 
 
 def test_the_runner_orders_the_candidates_by_node_kind():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert 'alternatives,node_kinds=map_node_kinds.order(alternatives,image,weights)' in source

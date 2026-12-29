@@ -22,7 +22,7 @@ from maa.library import Library
 from maa.toolkit import Toolkit
 
 from maalimbus.device.adb_device import build, discover, foreground_of
-from maalimbus.common.controller_lease import ControllerLease, lease_path
+from maalimbus.common.controller_lease import ControllerLease
 from maalimbus.common.jobs import wait_job
 
 

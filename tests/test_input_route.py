@@ -19,6 +19,7 @@ import pytest
 
 from maalimbus.screen import pages
 from maalimbus.mirror import runner
+from maalimbus.mirror.whole_source import whole_function
 
 
 class Job:
@@ -177,9 +178,8 @@ def test_the_ending_has_a_kind():
 
 def test_the_walk_names_the_reason_and_the_carriers():
     """The ending is written where the loop can still say what happened."""
-    source = __import__('inspect').getsource(runner.MirrorRunner._walk)
-    handler = source[source.index('except RouteLost as error:'):]
-    handler = handler[:handler.index('except (RuntimeError, OSError)')]
+    handler = whole_function(runner.MirrorRunner._route_lost)
+    assert 'return self._route_lost(error)' in whole_function(runner.MirrorRunner._step_raised)
     assert "self.note('input_withheld'" in handler
     assert 'self._end_session(error.reason' in handler
     assert 'rebinds=' in handler

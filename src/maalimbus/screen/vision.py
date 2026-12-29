@@ -661,8 +661,7 @@ def _covering_page(records, locale, size):
     # looks identical to a floor that refuses every click (live 2026-10-22). It is
     # recognised by its own title plus its own Continue, and treated as a page the
     # loop may leave rather than as an unknown dialog to wait out.
-    from ..mirror.dungeon_progress import (PANEL_ROI as _PANEL, SUMMARY_TITLE as _SUMMARY,
-                                   TITLE as _TITLE, floating_panel)
+    from ..mirror.dungeon_progress import (PANEL_ROI as _PANEL, TITLE as _TITLE, floating_panel)
     if (floating_panel(records,size) or
             (find(records, _TITLE.pattern, _PANEL, size, .7)
              and find(records, r'^Continue$', _PANEL, size, .8))):

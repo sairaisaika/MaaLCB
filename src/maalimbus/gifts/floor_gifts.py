@@ -4,6 +4,7 @@ English trial grammar is deliberately finite. Unknown effects stay unpriced;
 an explicitly identified card can use a separate uncertainty-cost exploration
 policy, without turning that choice into a validated effect interpretation.
 """
+from types import SimpleNamespace
 from dataclasses import dataclass, asdict
 import re
 
@@ -393,52 +394,8 @@ def single_free_selection_edges(image, box, size, *, bottom_span=350):
     return values
 
 
-def observe_three_free(records,size,catalog,boxes,image,select_box):
-    """Measured three-choice free layout; exactly one selected UI outline.
-
-    No enemy trial/cost is omitted to obtain this variant. The selected state
-    needs Select plus every card's outline agreement, not a guessed counter.
-    """
-    # Only two complete known description clauses are exempt. A payment/trial
-    # elsewhere (including inside a card) still vetoes this free layout.
-    descriptions = set()
-    for title, clause, region in (
-        ('Trial Plan Guide', 'Shop Skill Replacement Cost', (.18,.40,.39,.51)),
-        ('First-aid Kit', 'HP heals 25% of Max HP.', (.60,.40,.81,.51)),
-    ):
-        if len(find(records,'^'+re.escape(title)+'$',(region[0],.245,region[2],.30),size,.9))==1:
-            descriptions.update(r.box for r in find(records,'^'+re.escape(clause)+'$',region,size,.9))
-    # A selected card also says so in words: the game prints `Owned` above the card it
-    # has already taken (measured on packaged-mirror-20261024-144625/frame-0011.png and
-    # 154637/frame-0001.png, both with the right card selected).  When the run kept no
-    # picture -- the pipeline can record a frame without its pixels -- the caption is
-    # the honest evidence, and only when it does not name exactly one card is the
-    # selection refused (D133).
-    # The badge hangs *left of and above* the card's top-left corner: measured
-    # [1186, 218, 86, 30] for the card boxed at [1235, 238, 240, 200], so a band inside
-    # the card would never see it (D133).
-    owned = [] if image is not None else [
-        index for index, box in enumerate(boxes)
-        if len(find(records, r'^Owned$', ((box[0]-110)/size[0], (box[1]-70)/size[1],
-                  (box[0]+box[2])/size[0], (box[1]+10)/size[1]), size, .9)) == 1]
-    select=find(records,r'^Select$',(.84,.77,.94,.84),size,.9)
-    refuse=find(records,r'^Refuse Gift$',(.68,.77,.80,.84),size,.9)
-    if len(select)!=1 or len(refuse)!=1:
-        raise ValueError('three_free_gift_controls_missing')
-    # The button is read here, from this frame's own text.  The caller's box is an
-    # optimisation and a cross-check, never a precondition: in
-    # packaged-mirror-20261024-153418 the page was this layout with `Select` at
-    # [1654,847,108,42] and `Refuse Gift` at [1350,851,150,34], and the run stopped
-    # with controls_missing only because the caller had not named the button (D131).
-    if select_box is None:
-        select_box = tuple(select[0].box)
-    cx=select_box[0]+select_box[2]/2;cy=select_box[1]+select_box[3]/2
-    if not select[0].box[0]<=cx<=select[0].box[0]+select[0].box[2] or not select[0].box[1]<=cy<=select[0].box[1]+select[0].box[3]:
-        raise ValueError('three_free_gift_select_geometry_unknown')
-    centers=[(b[0]+b[2]/2)/size[0] for b in boxes]
-    if any(abs(a-b)>.02 for a,b in zip(centers,(.292,.500,.708))):
-        raise ValueError('three_free_gift_geometry_unknown')
-    bounds=[.18]+[(a+b)/2 for a,b in zip(centers,centers[1:])]+[.81]
+def _refuse_priced_text(page):
+    """A price or an enemy trial anywhere on the page refuses it; a gift's own effect text does not."""
     # A payment or a trial is read from the wording that carries it, not from the gift's own
     # effect sentence: a price or mounting line names a shop/trial noun, or puts a number on
     # its trial word, while the redesigned floor gift prints plain effect phrasing --
@@ -456,62 +413,117 @@ def observe_three_free(records,size,catalog,boxes,image,select_box):
     # gift talking about itself; a trial word with a number on it still vetoes there, and
     # anywhere else on the page both checks stand.
     known=[]
-    for index in range(len(boxes)):
-        named=find(records,r'.+',(bounds[index],.245,bounds[index+1],.30),size,.9)
-        known.append(len(named)==1 and catalog.text_identity(named[0].text) is not None)
+    for page.index in range(len(page.boxes)):
+        named=find(page.records,r'.+',(page.bounds[page.index],.245,page.bounds[page.index+1],.30),page.size,.9)
+        known.append(len(named)==1 and page.catalog.text_identity(named[0].text) is not None)
     def own_effect_text(record):
-        cx=(record.box[0]+record.box[2]/2)/size[0];cy=(record.box[1]+record.box[3]/2)/size[1]
-        return .40<=cy<=.64 and any(known[i] and bounds[i]<=cx<=bounds[i+1] for i in range(len(boxes)))
-    if any(r.box not in descriptions and (priced.search(r.text)
+        cx=(record.box[0]+record.box[2]/2)/page.size[0];cy=(record.box[1]+record.box[3]/2)/page.size[1]
+        return .40<=cy<=.64 and any(known[i] and page.bounds[i]<=cx<=page.bounds[i+1] for i in range(len(page.boxes)))
+    if any(r.box not in page.descriptions and (priced.search(r.text)
                or (price_noun.search(r.text) and not own_effect_text(r)))
-           for r in records):
+           for r in page.records):
         raise ValueError('three_free_gift_trial_or_cost_present')
-    offers=[];states=[]
-    for index,box in enumerate(boxes):
-        titles=find(records,r'.+',(bounds[index],.245,bounds[index+1],.30),size,.9)
-        if len(titles)!=1:raise ValueError('three_free_gift_title_not_unique')
-        title=titles[0].text;canonical=identity_of(catalog,title)
-        # The right card's lower edge is partly covered by Refuse Gift. Probe
-        # its visible left segment; never count that overlay as an absent edge.
-        if image is None:
-            state = 1 if index in owned else 0
-            edges = None
-        else:
-            edges=single_free_selection_edges(image,box,size,bottom_span=110)
-            state=outline_state(edges)
-        if state is None:
-            # The refusal carries its own numbers (D59/D132): the next run says which
-            # card and which segments, instead of leaving the failure to be guessed
-            # from a picture that reads fine offline.
-            raise ValueError('three_free_gift_outline_ambiguous:%d:%s:%s:%s:%s' % (
-                index,[round(v,3) for v in (edges or [])],list(box),list(size),
-                'none' if image is None else list(image.shape)))
-        states.append(state)
-        # A bounded generic damage benefit, only for the complete visible pair.
-        # This is heuristic value; it never replaces title or receipt identity.
-        damage=find(records,r'^Skills with 1 Atk Weight deal$',(bounds[index],.40,bounds[index+1],.49),size,.9)
-        amount=find(records,r'^\+15% damage\.$',(bounds[index],.43,bounds[index+1],.49),size,.9)
-        benefit=15 if len(damage)==len(amount)==1 else 0
-        if title=='First-aid Kit':
-            healing = ('Tu(?:rn|m) Start: one ally under 50%', re.escape('HP heals 25% of Max HP.'),
-                       re.escape('(Once per Encounter; does not'), re.escape('activate if the ally is dead)'))
-            if all(len(find(records,'^'+line+'$',
-                            (bounds[index],.40,bounds[index+1],.55),size,.9))==1 for line in healing):
-                benefit=25  # Bounded survival preference, not predicted healing.
-        offers.append(Offer(title,canonical,keywords_of(catalog,canonical),tuple(box),
-                            Trial(0,'none',0),False,'three_free_select_button',benefit))
-    chosen=sum(states)
-    if image is None:
+
+
+def _read_card(page):
+    """One card: its gift, and whether its outline is lit."""
+    titles=find(page.records,r'.+',(page.bounds[page.index],.245,page.bounds[page.index+1],.30),page.size,.9)
+    if len(titles)!=1:raise ValueError('three_free_gift_title_not_unique')
+    title=titles[0].text;canonical=identity_of(page.catalog,title)
+    # The right card's lower edge is partly covered by Refuse Gift. Probe
+    # its visible left segment; never count that overlay as an absent edge.
+    if page.image is None:
+        state = 1 if page.index in page.owned else 0
+        edges = None
+    else:
+        edges=single_free_selection_edges(page.image,page.box,page.size,bottom_span=110)
+        state=outline_state(edges)
+    if state is None:
+        # The refusal carries its own numbers (D59/D132): the next run says which
+        # card and which segments, instead of leaving the failure to be guessed
+        # from a picture that reads fine offline.
+        raise ValueError('three_free_gift_outline_ambiguous:%d:%s:%s:%s:%s' % (
+            page.index,[round(v,3) for v in (edges or [])],list(page.box),list(page.size),
+            'none' if page.image is None else list(page.image.shape)))
+    page.states.append(state)
+    # A bounded generic damage benefit, only for the complete visible pair.
+    # This is heuristic value; it never replaces title or receipt identity.
+    damage=find(page.records,r'^Skills with 1 Atk Weight deal$',(page.bounds[page.index],.40,page.bounds[page.index+1],.49),page.size,.9)
+    amount=find(page.records,r'^\+15% damage\.$',(page.bounds[page.index],.43,page.bounds[page.index+1],.49),page.size,.9)
+    benefit=15 if len(damage)==len(amount)==1 else 0
+    if title=='First-aid Kit':
+        healing = ('Tu(?:rn|m) Start: one ally under 50%', re.escape('HP heals 25% of Max HP.'),
+                   re.escape('(Once per Encounter; does not'), re.escape('activate if the ally is dead)'))
+        if all(len(find(page.records,'^'+line+'$',
+                        (page.bounds[page.index],.40,page.bounds[page.index+1],.55),page.size,.9))==1 for line in healing):
+            benefit=25  # Bounded survival preference, not predicted healing.
+    page.offers.append(Offer(title,canonical,keywords_of(page.catalog,canonical),tuple(page.box),
+                        Trial(0,'none',0),False,'three_free_select_button',benefit))
+
+
+def observe_three_free(records,size,catalog,boxes,image,select_box):
+    """Measured three-choice free layout; exactly one selected UI outline.
+
+    No enemy trial/cost is omitted to obtain this variant. The selected state
+    needs Select plus every card's outline agreement, not a guessed counter.
+    """
+    page = SimpleNamespace(records=records, size=size, catalog=catalog, boxes=boxes, image=image)
+    # Only two complete known description clauses are exempt. A payment/trial
+    # elsewhere (including inside a card) still vetoes this free layout.
+    page.descriptions = set()
+    for title, clause, region in (
+        ('Trial Plan Guide', 'Shop Skill Replacement Cost', (.18,.40,.39,.51)),
+        ('First-aid Kit', 'HP heals 25% of Max HP.', (.60,.40,.81,.51)),
+    ):
+        if len(find(page.records,'^'+re.escape(title)+'$',(region[0],.245,region[2],.30),page.size,.9))==1:
+            page.descriptions.update(r.box for r in find(page.records,'^'+re.escape(clause)+'$',region,page.size,.9))
+    # A selected card also says so in words: the game prints `Owned` above the card it
+    # has already taken (measured on packaged-mirror-20261024-144625/frame-0011.png and
+    # 154637/frame-0001.png, both with the right card selected).  When the run kept no
+    # picture -- the pipeline can record a frame without its pixels -- the caption is
+    # the honest evidence, and only when it does not name exactly one card is the
+    # selection refused (D133).
+    # The badge hangs *left of and above* the card's top-left corner: measured
+    # [1186, 218, 86, 30] for the card boxed at [1235, 238, 240, 200], so a band inside
+    # the card would never see it (D133).
+    page.owned = [] if page.image is not None else [
+        index for index, box in enumerate(page.boxes)
+        if len(find(page.records, r'^Owned$', ((box[0]-110)/page.size[0], (box[1]-70)/page.size[1],
+                  (box[0]+box[2])/page.size[0], (box[1]+10)/page.size[1]), page.size, .9)) == 1]
+    select=find(page.records,r'^Select$',(.84,.77,.94,.84),page.size,.9)
+    refuse=find(page.records,r'^Refuse Gift$',(.68,.77,.80,.84),page.size,.9)
+    if len(select)!=1 or len(refuse)!=1:
+        raise ValueError('three_free_gift_controls_missing')
+    # The button is read here, from this frame's own text.  The caller's box is an
+    # optimisation and a cross-check, never a precondition: in
+    # packaged-mirror-20261024-153418 the page was this layout with `Select` at
+    # [1654,847,108,42] and `Refuse Gift` at [1350,851,150,34], and the run stopped
+    # with controls_missing only because the caller had not named the button (D131).
+    if select_box is None:
+        select_box = tuple(select[0].box)
+    cx=select_box[0]+select_box[2]/2;cy=select_box[1]+select_box[3]/2
+    if not select[0].box[0]<=cx<=select[0].box[0]+select[0].box[2] or not select[0].box[1]<=cy<=select[0].box[1]+select[0].box[3]:
+        raise ValueError('three_free_gift_select_geometry_unknown')
+    centers=[(b[0]+b[2]/2)/page.size[0] for b in page.boxes]
+    if any(abs(a-b)>.02 for a,b in zip(centers,(.292,.500,.708))):
+        raise ValueError('three_free_gift_geometry_unknown')
+    page.bounds=[.18]+[(a+b)/2 for a,b in zip(centers,centers[1:])]+[.81]
+    _refuse_priced_text(page)
+    page.offers=[];page.states=[]
+    for page.index,page.box in enumerate(page.boxes):
+        _read_card(page)
+    chosen=sum(page.states)
+    if page.image is None:
         # The caption named exactly one card, and there is no picture to cross-check it
         # against; the button's brightness is not available, so the caption stands
         # alone and says so in the count it returns (D133).
-        if owned != [i for i, state in enumerate(states) if state == 1] or len(owned) != 1:
+        if page.owned != [i for i, state in enumerate(page.states) if state == 1] or len(page.owned) != 1:
             raise ValueError('three_free_gift_selection_ambiguous')
-        return offers,dict(chosen=chosen,required=1,evidence='owned_caption')
-    mean=button_mean(image,select_box)
+        return page.offers,dict(chosen=chosen,required=1,evidence='owned_caption')
+    mean=button_mean(page.image,select_box)
     if mean is None or not ((chosen==0 and mean<=25) or (chosen==1 and mean>=45)):
         raise ValueError('three_free_gift_selection_ambiguous')
-    return offers,dict(chosen=chosen,required=1)
+    return page.offers,dict(chosen=chosen,required=1)
 
 
 def synergy(keywords, team):

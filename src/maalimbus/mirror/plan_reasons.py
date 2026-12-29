@@ -28,6 +28,8 @@ from __future__ import annotations
 import ast
 import pathlib
 
+from .whole_source import whole_file
+
 
 HERE = pathlib.Path(__file__).resolve().parent
 WINDOW = HERE / 'window.py'
@@ -42,7 +44,7 @@ VERDICT_REASONS = ('unexpected_successor',)
 
 
 def _source(path):
-    return pathlib.Path(path).read_text(encoding='utf-8')
+    return whole_file(path)
 
 
 def _constant(node):

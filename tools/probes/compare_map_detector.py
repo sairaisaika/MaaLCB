@@ -9,11 +9,10 @@ Usage: python tools/probes/compare_map_detector.py [--weights build/map-model/ru
                                             [--run pi-20261021-185251] [--conf 0.25]
                                             [--render 3]
 """
-import argparse, glob, json
+import argparse, json
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from maalimbus.mirror_map.map_vision import gold_marks
 

@@ -1,4 +1,5 @@
 """Verified selection commits for bounded diagnostics; no controller/state writes."""
+from types import SimpleNamespace
 import hashlib
 import json
 from pathlib import Path
@@ -117,6 +118,106 @@ def startup_order_preview(run,rows):
     except (OSError,ValueError,KeyError,TypeError):return None
 
 
+def _read_runs(seen):
+    """Read every recorder journal once: its commits, previews, turn reads and page changes."""
+    for base in seen.runtimes:
+        if not base.is_dir():continue
+        for seen.path in base.glob('*/events.jsonl'):
+            _read_run(seen)
+
+
+def _read_run(seen):
+    """One recorder's journal, row by row."""
+    if seen.path.is_symlink() or seen.path.parent.is_symlink():return
+    try:rows=[json.loads(line) for line in seen.path.read_text(encoding='utf8').splitlines()]
+    except (OSError,ValueError):return
+    if any(not isinstance(row,dict) for row in rows):return
+    seen.run=seen.path.parent;seen.logs[seen.run]=rows
+    seen.scope=journal_scope(rows)
+    seen.completed.update(_completed_selection(seen.run,rows,seen.scope))
+    endings=[row for row in rows if row.get('event')=='mirror_loop_stopped']
+    intents=any(str(row.get('event','')).endswith('_intent') or row.get('input_sent')
+                or (row.get('event')=='evidence_capacity_admitted' and row.get('kind')!='plan') for row in rows)
+    if (endings and endings[-1].get('clicks_sent')==0
+            and endings[-1].get('reason')=='evidence_capacity_unavailable_before_input'
+            and not intents and not any(row.get('stop_page') for row in rows if row.get('event')=='mirror_loop_start')):
+        seen.input_free.add(seen.run)
+    seen.prefix=True
+    for seen.row in rows:
+        _read_row(seen)
+
+
+def _read_row(seen):
+    """One journal row that may prove a count, a page change or a turn."""
+    from ..screen.vision import Text
+    from datetime import datetime
+    if not isinstance(seen.row,dict):return
+    if str(seen.row.get('event','')).endswith('_intent') or seen.row.get('input_sent'):seen.prefix=False
+    receipt=seen.row.get('event')=='deployment_selection_committed'
+    barrier=(seen.row.get('event') in ('map_observed','battle_observed')
+             and seen.row.get('scene') not in (None,'PRE_BATTLE_TEAM','UNKNOWN','LOADING','BATTLE_WAIT','CONNECTING'))
+    preview=bool(seen.prefix and seen.scope and seen.row.get('event')=='map_observed'
+        and seen.row.get('scene')=='PRE_BATTLE_TEAM' and seen.row.get('input_sent') is False)
+    hud_preview=bool(seen.prefix and seen.scope and seen.row.get('event') in ('map_observed','battle_observed')
+        and seen.row.get('scene')=='BATTLE_HUD' and seen.row.get('input_sent') is not True)
+    page_boundary=(seen.row.get('event') in ('map_observed','battle_observed') and seen.row.get('scene') not in (
+            None,'BATTLE_HUD','UNKNOWN','LOADING','BATTLE_WAIT','CONNECTING'))
+    if not receipt and not barrier and not preview and not hud_preview and not page_boundary:return
+    try:
+        stamp=datetime.fromisoformat(seen.row['utc'])
+        if stamp.tzinfo is None:return
+    except (KeyError,TypeError,ValueError):return
+    if page_boundary:seen.page_boundaries.append(stamp)
+    if hud_preview:
+        from ..battle.battle_vision import battle_hud
+        name=Path(str(seen.row.get('frame') or '')).stem
+        if re.fullmatch(r'frame-\d+',name):
+            try:
+                _,record=_native(seen.run/(name+'.json'))
+                hud=(battle_hud([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],record['size'])
+                     if record.get('scene')=='BATTLE_HUD' else None)
+                if hud and hud.get('turn') is not None:
+                    seen.hud_reads.append((stamp,seen.run,name,seen.scope,str(hud.get('wave')),str(hud['turn'])))
+            except (OSError,ValueError,KeyError,TypeError):pass
+    if preview:
+        name=Path(str(seen.row.get('frame') or '')).stem
+        if not re.fullmatch(r'frame-\d+',name):return
+        try:_,count=_proof(seen.run/(name+'.json'))
+        except (OSError,ValueError,KeyError,TypeError):return
+        seen.timeline.append((stamp,seen.run,dict(kind='selection_preview',scope=seen.scope,count=list(count),frame=name)))
+    elif receipt:
+        seen.first_commits.setdefault(seen.run,seen.row.get('commit'))
+        try:value=validate_commit(seen.row['commit'],seen.run)
+        except (OSError,ValueError,KeyError,TypeError):return
+        seen.timeline.append((stamp,seen.run,value))
+    elif barrier:seen.timeline.append((stamp,seen.run,None))
+
+
+def _group_commits(seen):
+    """Order the proven counts in time and split them where another page came between."""
+    seen.groups=[];active={};latest={};seen.previews={}
+    for _,seen.run,value in sorted(seen.timeline,key=lambda item:item[0]):
+        if value is None:
+            seen.groups.extend(active.values());active={};latest={};continue
+        if value.get('kind')=='selection_preview':
+            checkpoint=latest.get((value['scope'],value['count'][1]))
+            if checkpoint and checkpoint['count_after']==value['count']:
+                key=(value['scope'],checkpoint['after']['json_sha256'])
+                seen.previews.setdefault(key,[]).append((seen.run,value['frame']))
+            continue
+        key=(value['scope'],tuple(value['order']),value['count_after'][1])
+        group=active.setdefault(key,[])
+        if group and value['count_after'][0]<=group[-1][1]['count_after'][0]:
+            seen.groups.append(group);active[key]=group=[]
+        group.append((seen.run,value))
+        latest[(value['scope'],value['count_after'][1])]=value
+    seen.groups.extend(active.values());seen.result={}
+    for group in seen.groups:
+        for seen.run,value in group:
+            seen.result.setdefault(seen.run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['causal_pairs'].add(
+                tuple(Path(value[role]['record']).stem for role in ('before','after')))
+
+
 def diagnostic_index(runtimes):
     """Project verified count progress across recorder restarts, read-only.
 
@@ -124,99 +225,21 @@ def diagnostic_index(runtimes):
     separate batches. Only intact commits authorize supersession; absent older
     diagnostic images are skipped, never turned into fresh game evidence.
     """
-    from datetime import datetime
+    seen = SimpleNamespace(runtimes=runtimes)
     from .team_vision import participants
     from ..screen.vision import Text
-    timeline=[];logs={};first_commits={};input_free=set();completed=set();hud_reads=[];page_boundaries=[]
-    for base in runtimes:
-        if not base.is_dir():continue
-        for path in base.glob('*/events.jsonl'):
-            if path.is_symlink() or path.parent.is_symlink():continue
-            try:rows=[json.loads(line) for line in path.read_text(encoding='utf8').splitlines()]
-            except (OSError,ValueError):continue
-            if any(not isinstance(row,dict) for row in rows):continue
-            run=path.parent;logs[run]=rows
-            scope=journal_scope(rows)
-            completed.update(_completed_selection(run,rows,scope))
-            endings=[row for row in rows if row.get('event')=='mirror_loop_stopped']
-            intents=any(str(row.get('event','')).endswith('_intent') or row.get('input_sent')
-                        or (row.get('event')=='evidence_capacity_admitted' and row.get('kind')!='plan') for row in rows)
-            if (endings and endings[-1].get('clicks_sent')==0
-                    and endings[-1].get('reason')=='evidence_capacity_unavailable_before_input'
-                    and not intents and not any(row.get('stop_page') for row in rows if row.get('event')=='mirror_loop_start')):
-                input_free.add(run)
-            prefix=True
-            for row in rows:
-                if not isinstance(row,dict):continue
-                if str(row.get('event','')).endswith('_intent') or row.get('input_sent'):prefix=False
-                receipt=row.get('event')=='deployment_selection_committed'
-                barrier=(row.get('event') in ('map_observed','battle_observed')
-                         and row.get('scene') not in (None,'PRE_BATTLE_TEAM','UNKNOWN','LOADING','BATTLE_WAIT','CONNECTING'))
-                preview=bool(prefix and scope and row.get('event')=='map_observed'
-                    and row.get('scene')=='PRE_BATTLE_TEAM' and row.get('input_sent') is False)
-                hud_preview=bool(prefix and scope and row.get('event') in ('map_observed','battle_observed')
-                    and row.get('scene')=='BATTLE_HUD' and row.get('input_sent') is not True)
-                page_boundary=(row.get('event') in ('map_observed','battle_observed') and row.get('scene') not in (
-                        None,'BATTLE_HUD','UNKNOWN','LOADING','BATTLE_WAIT','CONNECTING'))
-                if not receipt and not barrier and not preview and not hud_preview and not page_boundary:continue
-                try:
-                    stamp=datetime.fromisoformat(row['utc'])
-                    if stamp.tzinfo is None:continue
-                except (KeyError,TypeError,ValueError):continue
-                if page_boundary:page_boundaries.append(stamp)
-                if hud_preview:
-                    from ..battle.battle_vision import battle_hud
-                    name=Path(str(row.get('frame') or '')).stem
-                    if re.fullmatch(r'frame-\d+',name):
-                        try:
-                            _,record=_native(run/(name+'.json'))
-                            hud=(battle_hud([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],record['size'])
-                                 if record.get('scene')=='BATTLE_HUD' else None)
-                            if hud and hud.get('turn') is not None:
-                                hud_reads.append((stamp,run,name,scope,str(hud.get('wave')),str(hud['turn'])))
-                        except (OSError,ValueError,KeyError,TypeError):pass
-                if preview:
-                    name=Path(str(row.get('frame') or '')).stem
-                    if not re.fullmatch(r'frame-\d+',name):continue
-                    try:_,count=_proof(run/(name+'.json'))
-                    except (OSError,ValueError,KeyError,TypeError):continue
-                    timeline.append((stamp,run,dict(kind='selection_preview',scope=scope,count=list(count),frame=name)))
-                elif receipt:
-                    first_commits.setdefault(run,row.get('commit'))
-                    try:value=validate_commit(row['commit'],run)
-                    except (OSError,ValueError,KeyError,TypeError):continue
-                    timeline.append((stamp,run,value))
-                elif barrier:timeline.append((stamp,run,None))
-    groups=[];active={};latest={};previews={}
-    for _,run,value in sorted(timeline,key=lambda item:item[0]):
-        if value is None:
-            groups.extend(active.values());active={};latest={};continue
-        if value.get('kind')=='selection_preview':
-            checkpoint=latest.get((value['scope'],value['count'][1]))
-            if checkpoint and checkpoint['count_after']==value['count']:
-                key=(value['scope'],checkpoint['after']['json_sha256'])
-                previews.setdefault(key,[]).append((run,value['frame']))
-            continue
-        key=(value['scope'],tuple(value['order']),value['count_after'][1])
-        group=active.setdefault(key,[])
-        if group and value['count_after'][0]<=group[-1][1]['count_after'][0]:
-            groups.append(group);active[key]=group=[]
-        group.append((run,value))
-        latest[(value['scope'],value['count_after'][1])]=value
-    groups.extend(active.values());result={}
-    for group in groups:
-        for run,value in group:
-            result.setdefault(run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['causal_pairs'].add(
-                tuple(Path(value[role]['record']).stem for role in ('before','after')))
-    for group in groups:
+    seen.timeline=[];seen.logs={};seen.first_commits={};seen.input_free=set();seen.completed=set();seen.hud_reads=[];seen.page_boundaries=[]
+    _read_runs(seen)
+    _group_commits(seen)
+    for group in seen.groups:
         final=group[-1][1]
-        submitted=(final['scope'],tuple(final['order']),final['after']['json_sha256']) in completed
+        submitted=(final['scope'],tuple(final['order']),final['after']['json_sha256']) in seen.completed
         if not submitted and len({run for run,_ in group})<2:continue
-        for run,value in (group if submitted else group[:-2]):
-            row=result[run]
-            row['superseded'].update(Path(value[role]['record']).stem for role in ('before','after'))
-        for run,valid in group:
-            raw=first_commits.get(run);rows=logs[run];last=None;first_input=None;safe=True
+        for seen.run,value in (group if submitted else group[:-2]):
+            seen.row=seen.result[seen.run]
+            seen.row['superseded'].update(Path(value[role]['record']).stem for role in ('before','after'))
+        for seen.run,valid in group:
+            raw=seen.first_commits.get(seen.run);rows=seen.logs[seen.run];last=None;first_input=None;safe=True
             for event in rows:
                 name=Path(str(event.get('frame') or '')).stem
                 if re.fullmatch(r'frame-\d+',name):last=name
@@ -229,7 +252,7 @@ def diagnostic_index(runtimes):
             try:
                 name=raw['before']['record']
                 if not re.fullmatch(r'frame-\d+\.json',name) or Path(name).stem!=first_input[0]:continue
-                first=min(run.glob('frame-*.json'));bound=run/name
+                first=min(seen.run.glob('frame-*.json'));bound=seen.run/name
                 if first==bound:continue  # first actual input proof is not a bootstrap duplicate
                 preview,pc=_proof(first);body=bound.read_bytes();record=json.loads(body)
                 bc=participants([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],record['size'])
@@ -237,30 +260,30 @@ def diagnostic_index(runtimes):
                         or list(pc)!=raw['count_before']
                         or hashlib.sha256(body).hexdigest()!=raw['before']['json_sha256']
                         or record.get('image_sha256')!=raw['before']['png_sha256']):continue
-                result[run]['bootstrap'].add(first.stem)
+                seen.result[seen.run]['bootstrap'].add(first.stem)
             except (OSError,ValueError,KeyError,TypeError):continue
-    for items in previews.values():
+    for items in seen.previews.values():
         if len({run for run,_ in items})<2:continue
-        for run,name in items[:-2]:
-            if run in input_free:
-                result.setdefault(run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['previews'].add(name)
+        for seen.run,name in items[:-2]:
+            if seen.run in seen.input_free:
+                seen.result.setdefault(seen.run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['previews'].add(name)
     hud_groups={}
-    boundaries=sorted(page_boundaries)
+    boundaries=sorted(seen.page_boundaries)
     from bisect import bisect_right
-    for stamp,run,name,scope,wave,turn in sorted(hud_reads):
+    for stamp,seen.run,name,seen.scope,wave,turn in sorted(seen.hud_reads):
         # Named-page visits separate even identical turn numbers in different fights.
         phase=bisect_right(boundaries,stamp)
-        hud_groups.setdefault((scope,phase,wave,turn),[]).append((run,name))
+        hud_groups.setdefault((seen.scope,phase,wave,turn),[]).append((seen.run,name))
     for items in hud_groups.values():
         if len({run for run,_ in items})<2:continue
-        for run,name in items[:-2]:
-            if run in input_free:
-                result.setdefault(run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['previews'].add(name)
-    for run,rows in logs.items():
-        preview=startup_order_preview(run,rows)
+        for seen.run,name in items[:-2]:
+            if seen.run in seen.input_free:
+                seen.result.setdefault(seen.run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))['previews'].add(name)
+    for seen.run,rows in seen.logs.items():
+        preview=startup_order_preview(seen.run,rows)
         if preview:
-            projection=result.setdefault(run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))
+            projection=seen.result.setdefault(seen.run,dict(superseded=set(),bootstrap=set(),causal_pairs=set(),previews=set()))
             projection['bootstrap'].add(preview['preflight'])
             projection.setdefault('startup_previews',set()).add(preview['preflight'])
             projection.setdefault('required',set()).add(preview['actor'])
-    return result
+    return seen.result

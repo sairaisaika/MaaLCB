@@ -7,7 +7,6 @@ Exit codes: 0 = every recovery named its decision and matched the table;
 1 = at least one silent recovery or one inconsistent action; 2 = no evidence found
 (an empty scan is a failure, never a pass).
 """
-import glob
 import json
 import pathlib
 import sys

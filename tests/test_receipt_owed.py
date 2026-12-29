@@ -5,6 +5,7 @@ Measured on `packaged-mirror-20261024-170840`: the ledger held `commit_sent True
 had no notice to print and nothing to match.
 """
 from maalimbus.gifts.floor_gift_transaction import receipt_owed
+from maalimbus.mirror.whole_source import whole_function
 
 
 def _data(**fields):
@@ -41,7 +42,7 @@ def test_a_receipt_waits_for_a_page_that_can_print_one():
     """D150: the debt is only observable where a notice can appear."""
     import inspect
     import maalimbus.mirror.runner as runner
-    source = inspect.getsource(runner.MirrorRunner.step)
+    source = whole_function(runner.MirrorRunner.step)
     assert 'page_vocabulary.prints_a_gift_receipt(page)' in source
     from maalimbus.screen import pages
     assert pages.prints_a_gift_receipt('GIFT_GET') is True

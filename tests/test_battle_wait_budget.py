@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 from maalimbus.mirror import runner
+from maalimbus.mirror.whole_source import whole_function
 
 
 @pytest.mark.parametrize(('wait', 'expected'), [
@@ -20,15 +21,17 @@ def test_only_an_ordinary_page_wait_counts_towards_the_page_budget(wait, expecte
     loop = SimpleNamespace(
         settings=runner.settings(), state={'step': 0}, deadline=None, journal=None,
         _retire_foreign_pending=lambda: None, _start_stall_watch=lambda: None,
+        _arm_resume=lambda: None, _beat=lambda: None,
         note=lambda *args, **kwargs: None, _pause_between_steps=lambda interval: 0,
         step=lambda: {'waiting': True, 'done': True, **wait},
     )
+    loop._say_step = lambda walk: runner.MirrorRunner._say_step(loop, walk)
     loop.summary = lambda: loop._waited
     assert runner.MirrorRunner._walk(loop, steps=1) == expected
 
 
 def test_the_transition_result_carries_whether_it_was_a_battle():
-    source = inspect.getsource(runner.MirrorRunner.step)
+    source = whole_function(runner.MirrorRunner.step)
     assert 'battle=in_battle' in source
 
 
@@ -53,9 +56,11 @@ def test_runner_declares_only_nonterminal_input_free_waits(updates, expected):
     loop = SimpleNamespace(
         settings=runner.settings(), state={'step': 0}, deadline=None, journal=journal,
         _retire_foreign_pending=lambda: None, _start_stall_watch=lambda: None,
+        _arm_resume=lambda: None, _beat=lambda: None,
         note=lambda *args, **kwargs: None, _pause_between_steps=lambda interval: 0,
         step=lambda: next(results), summary=lambda: None,
     )
+    loop._say_step = lambda walk: runner.MirrorRunner._say_step(loop, walk)
     runner.MirrorRunner._walk(loop, steps=1)
     assert rows[0][0] == 'step_finished'
     assert rows[0][1]['capture_role'] == expected

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from ..common.storage import read_json, write_json
 from .shop_vision import (currency, offers, refreshes, matching_purchase_question,
-                          PRICE_PATTERN, SHELF_PRICE_FLOOR, shelf_tokens, CURRENCY_X,
+                          PRICE_PATTERN, shelf_tokens, CURRENCY_X,
                           CURRENCY_Y, _inside, _scales)
 from ..screen.vision import Text
 

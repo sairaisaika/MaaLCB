@@ -17,7 +17,6 @@ sys.path[:0]=[str(ROOT/'src'),str(ROOT/'tools')]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maa.pipeline import JRecognitionType,JOCR
 from maalimbus.evidence.replay import blank_replay as Offline
 from maalimbus.common.jobs import wait_job
 from maalimbus.team.deployment_numbers_native import read_assignments

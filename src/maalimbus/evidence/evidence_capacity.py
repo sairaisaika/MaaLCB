@@ -7,6 +7,7 @@ allow an interrupted resize to reconcile without guessing whether input landed.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
 import hashlib
 import json
 import os
@@ -173,117 +174,126 @@ class EvidenceCapacity:
         self._store(record)
         return record
 
-    def admit(self, frame_path, *, kind, payload, scope=None,successor_size=None):
-        """Stage a read-only refresh, then independently fund both input successors."""
-        frame_path = capture_retention._plain(Path(frame_path), self.root)
-        picture = frame_path.with_suffix('.png')
-        capture_retention._plain(picture, self.root)
-        record = json.loads(frame_path.read_text(encoding='utf-8'))
-        if record.get('image_sha256') != _hash(picture):
+    def _check_picture(self, fund):
+        """The frame on disk is the one its record describes; how large may the next two be?"""
+        capture_retention._plain(fund.picture, self.root)
+        fund.record = json.loads(fund.frame_path.read_text(encoding='utf-8'))
+        if fund.record.get('image_sha256') != _hash(fund.picture):
             raise ValueError('Before-input capture hash changed; no capacity admission')
-        with picture.open('rb') as handle:
+        with fund.picture.open('rb') as handle:
             header = handle.read(29)
         if header[:8] != b'\x89PNG\r\n\x1a\n' or header[12:16] != b'IHDR':
             raise ValueError('Before-input capture is not a verified native PNG')
-        width, height = struct.unpack('>II', header[16:24])
-        if width < 1 or height < 1 or record.get('size') != [width, height]:
+        fund.width, fund.height = struct.unpack('>II', header[16:24])
+        if fund.width < 1 or fund.height < 1 or fund.record.get('size') != [fund.width, fund.height]:
             raise ValueError('Before-input capture dimensions disagree')
         if len(header)!=29 or header[24:26]!=bytes((8,2)):
             raise ValueError('Before-input PNG differs from native BGR8 capture profile')
-        validate_capture_metadata(frame_path.read_bytes())
-        if successor_size is not None:
-            if (not isinstance(successor_size,(tuple,list)) or len(successor_size)!=2
-                    or any(type(v) is not int or v<=0 for v in successor_size)):
+        validate_capture_metadata(fund.frame_path.read_bytes())
+        if fund.successor_size is not None:
+            if (not isinstance(fund.successor_size,(tuple,list)) or len(fund.successor_size)!=2
+                    or any(type(v) is not int or v<=0 for v in fund.successor_size)):
                 raise ValueError('Invalid declared successor capture size')
-            width,height=max(width,successor_size[0]),max(height,successor_size[1])
+            fund.width,fund.height=max(fund.width,fund.successor_size[0]),max(fund.height,fund.successor_size[1])
         # RGB scanlines + filter bytes, conservative zlib/chunk overhead and the
         # complete JSON limit enforced by Journal.frame, not a percentile guess.
-        pair_bound = ((width * CAPTURE_CHANNELS + 1) * height * 101 // 100
+        fund.pair_bound = ((fund.width * CAPTURE_CHANNELS + 1) * fund.height * 101 // 100
                       + 65_536 + METADATA_BYTES)
-        target = 2 * pair_bound + STOP_BYTES
-        previous = self.load()
-        previous_owner = previous.get('owner') or {}
+        fund.target = 2 * fund.pair_bound + STOP_BYTES
+
+    def _check_owner(self, fund):
+        """Who holds the reserve now, and whether this input may use it."""
+        fund.previous = self.load()
+        previous_owner = fund.previous.get('owner') or {}
         if not isinstance(previous_owner,dict) or previous_owner.get('purpose','input') not in ('input','refresh'):
             raise ValueError('Evidence capacity owner purpose is unverified')
         if previous_owner.get('purpose')=='refresh' and previous_owner.get('successor_pairs')!=0:
             raise ValueError('Refresh credit cannot declare funded input successors')
         if refresh_required(previous_owner) and (
-                str(frame_path.relative_to(self.root)) == previous_owner.get('frame')
-                or _hash(frame_path) == previous_owner.get('json_sha256')):
+                str(fund.frame_path.relative_to(self.root)) == previous_owner.get('frame')
+                or _hash(fund.frame_path) == previous_owner.get('json_sha256')):
             raise ValueError('Fresh capture required after storage maintenance; stale proof retained')
-        refresh_completed=refresh_required(previous_owner)
-        growth = max(0, target - previous['bytes'])
-        released = 0
-        maintenance = False
-        reservation = None
-        reobserve_pairs = 0
-        funded_refresh = 0
-        relative = str(frame_path.parent.relative_to(self.root))
-        owns_pool = relative in ((previous.get('owner') or {}).get('directory'),previous.get('consumer'))
-        pressured = (not self.live and (growth or not self.exists) and workspace.size(self.root)+growth
+        fund.refresh_completed=refresh_required(previous_owner)
+        fund.growth = max(0, fund.target - fund.previous['bytes'])
+        fund.released = 0
+        fund.maintenance = False
+        fund.reservation = None
+        fund.reobserve_pairs = 0
+        fund.funded_refresh = 0
+        relative = str(fund.frame_path.parent.relative_to(self.root))
+        fund.owns_pool = relative in ((fund.previous.get('owner') or {}).get('directory'),fund.previous.get('consumer'))
+        fund.pressured = (not self.live and (fund.growth or not self.exists) and workspace.size(self.root)+fund.growth
                      +JOURNAL_HEADROOM+(0 if self.exists else 2*SLOT_BYTES)>workspace.BUDGET_BYTES)
-        refresh_only = str(kind)=='plan' and pressured and not refresh_completed
-        if pressured and previous['bytes'] and owns_pool:
+        fund.refresh_only = str(fund.kind)=='plan' and fund.pressured and not fund.refresh_completed
+
+    def admit(self, frame_path, *, kind, payload, scope=None,successor_size=None):
+        """Stage a read-only refresh, then independently fund both input successors."""
+        fund = SimpleNamespace(frame_path=frame_path, kind=kind, successor_size=successor_size)
+        fund.frame_path = capture_retention._plain(Path(fund.frame_path), self.root)
+        fund.picture = fund.frame_path.with_suffix('.png')
+        self._check_picture(fund)
+        self._check_owner(fund)
+        if fund.pressured and fund.previous['bytes'] and fund.owns_pool:
             # No new input has been dispatched. The one synchronous Journal
             # writer may return its unspent placeholders so protected retention
             # can stage a rewrite. Fund the current storage phase below; the
             # physical door must separately readmit both input successors.
-            released=previous['bytes']
-            previous=self._resize(0)
-            growth=target
-        if refresh_only:
+            fund.released=fund.previous['bytes']
+            fund.previous=self._resize(0)
+            fund.growth=fund.target
+        if fund.refresh_only:
             # No physical action can use this phase. Reserve one bounded fresh
             # read now; only its independently recorded actual pair can support
             # the later, full two-successor input admission.
-            target=pair_bound+STOP_BYTES
-            reobserve_pairs=1
-            growth=max(0,target-previous['bytes'])
-        if growth or not self.exists:
-            request=growth+JOURNAL_HEADROOM+(0 if self.exists else 2*SLOT_BYTES)
-            preferred=({'prefer_extra':pair_bound}
-                       if str(kind)=='plan' and refresh_completed and owns_pool and pressured else {})
-            reservation=self.reserve_space(frame_path.parent, request, **preferred)
-            maintenance=bool(isinstance(reservation,dict) and reservation.get('storage_maintenance'))
-            if maintenance and str(kind)=='plan':
+            fund.target=fund.pair_bound+STOP_BYTES
+            fund.reobserve_pairs=1
+            fund.growth=max(0,fund.target-fund.previous['bytes'])
+        if fund.growth or not self.exists:
+            request=fund.growth+JOURNAL_HEADROOM+(0 if self.exists else 2*SLOT_BYTES)
+            preferred=({'prefer_extra':fund.pair_bound}
+                       if str(fund.kind)=='plan' and fund.refresh_completed and fund.owns_pool and fund.pressured else {})
+            fund.reservation=self.reserve_space(fund.frame_path.parent, request, **preferred)
+            fund.maintenance=bool(isinstance(fund.reservation,dict) and fund.reservation.get('storage_maintenance'))
+            if fund.maintenance and str(fund.kind)=='plan':
                 # Maintenance after an earlier refresh has already funded the
                 # full input target. Keep that physical headroom through the new
                 # read instead of releasing it and forcing the same reclaim again.
-                if refresh_completed and owns_pool:
-                    funded_refresh=target+max(0,reservation.get('additional_bytes',request)-request)
-                refresh_only=True
-                target=pair_bound+STOP_BYTES
-                reobserve_pairs=1
+                if fund.refresh_completed and fund.owns_pool:
+                    fund.funded_refresh=fund.target+max(0,fund.reservation.get('additional_bytes',request)-request)
+                fund.refresh_only=True
+                fund.target=fund.pair_bound+STOP_BYTES
+                fund.reobserve_pairs=1
         else:
             # The main plan already admitted its diagnostic margin. Domain intent
             # writes may use part of it before the device's second check; do not
             # charge that same headroom again while successor credit is intact.
             self._check_space(0)
         self._initialize()
-        owner = dict(directory=str(frame_path.parent.relative_to(self.root)),
-                     frame=str(frame_path.relative_to(self.root)),
-                     json_sha256=_hash(frame_path), image_sha256=record['image_sha256'],
-                     kind=str(kind), payload=list(payload), scope=scope,
-                     purpose='refresh' if refresh_only else 'input',
-                     successor_pairs=0 if refresh_only else 2,
-                     pair_bound=pair_bound,capture_profile=CAPTURE_PROFILE)
-        owner['successor_size']=[width,height]
-        if maintenance or released or refresh_only:
+        owner = dict(directory=str(fund.frame_path.parent.relative_to(self.root)),
+                     frame=str(fund.frame_path.relative_to(self.root)),
+                     json_sha256=_hash(fund.frame_path), image_sha256=fund.record['image_sha256'],
+                     kind=str(fund.kind), payload=list(payload), scope=scope,
+                     purpose='refresh' if fund.refresh_only else 'input',
+                     successor_pairs=0 if fund.refresh_only else 2,
+                     pair_bound=fund.pair_bound,capture_profile=CAPTURE_PROFILE)
+        owner['successor_size']=[fund.width,fund.height]
+        if fund.maintenance or fund.released or fund.refresh_only:
             owner['fresh_capture_required'] = True
-        if reobserve_pairs:
-            owner['reobserve_pairs'] = reobserve_pairs
-        allocated=target if refresh_only and owns_pool else max(target,previous['bytes'])
-        admitted = self._resize(max(allocated,funded_refresh), owner=owner)
+        if fund.reobserve_pairs:
+            owner['reobserve_pairs'] = fund.reobserve_pairs
+        allocated=fund.target if fund.refresh_only and fund.owns_pool else max(fund.target,fund.previous['bytes'])
+        admitted = self._resize(max(allocated,fund.funded_refresh), owner=owner)
         result = dict(reserved_bytes=admitted['bytes'], capacity_sequence=admitted['sequence'],
                     before_frame=owner['frame'], before_image_sha256=owner['image_sha256'],
                     before_json_sha256=owner['json_sha256'],
                     purpose=owner['purpose'],successor_pairs=owner['successor_pairs'], input_sent=False)
-        if released:result['storage_credit_handoff_bytes']=released
-        if reobserve_pairs:
-            result.update(reobserve_pairs=reobserve_pairs,reobserve_pair_bound=pair_bound)
-        if maintenance or released or refresh_only:result['storage_maintenance']=True
+        if fund.released:result['storage_credit_handoff_bytes']=fund.released
+        if fund.reobserve_pairs:
+            result.update(reobserve_pairs=fund.reobserve_pairs,reobserve_pair_bound=fund.pair_bound)
+        if fund.maintenance or fund.released or fund.refresh_only:result['storage_maintenance']=True
         for key in ('vault_containers','vault_project_bytes_freed','vault_unavailable'):
-            if isinstance(reservation,dict) and key in reservation:
-                result[key]=reservation[key]
+            if isinstance(fund.reservation,dict) and key in fund.reservation:
+                result[key]=fund.reservation[key]
         return result
 
     def consume_capture(self, directory, amount):

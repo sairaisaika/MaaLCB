@@ -28,6 +28,7 @@ found. No ticked dialog is among the stored frames: that one rule is untried on 
 
 Nothing here presses anything, and nothing is cut on a frame that is not 1920x1080.
 """
+from types import SimpleNamespace
 from pathlib import Path
 
 from . import local_assets
@@ -249,6 +250,93 @@ def wanted(root):
     return {path for path in AUTOMATIC if not (base / path).is_file()}
 
 
+def _cut_run_pages(cut):
+    """The reward dialog, a grace confirmation, the battle board and an event's check row."""
+    from ..reward.reward_cost import page_anchors
+    if any(path in cut.missing for pair in REWARD.values() for path, _ in pair) and page_anchors(cut.texts, SIZE):
+        cost = find(cut.texts, r'^-\s*\d{1,2}$', (.72, .71, .79, .79), SIZE, .85)
+        if len(cost) == 1:
+            digits = sum(1 for character in cost[0].text if character.isdigit())
+            for path, rect in REWARD[digits]:
+                cut.keep(path, _cut(cut.image, rect), rect, 'reward dialog')
+
+    # The grace confirmation with "Convert Starlight to Cost" ticked.
+    if STAR_CHECKED in cut.missing and cut.scene == 'STAR_CONFIRM':
+        rect = ticked_box(cut.image)
+        if rect is not None:
+            cut.keep(STAR_CHECKED, _cut(cut.image, rect), rect, 'grace confirmation')
+
+    # The battle board, named by its own captions with the turn read: its gear button and
+    # its speed button. The MAX button is kept only when it shows its yellow letters.
+    if (BATTLE_GEAR[0] in cut.missing or BATTLE_MAX[0] in cut.missing) and cut.scene == 'BATTLE_HUD':
+        from ..battle.battle_vision import battle_hud
+        hud = battle_hud(cut.texts, SIZE)
+        if hud is not None and hud.get('turn') is not None:
+            cut.keep(BATTLE_GEAR[0], _cut(cut.image, BATTLE_GEAR[1]), BATTLE_GEAR[1], 'battle board')
+            speed = _cut(cut.image, BATTLE_MAX[1])
+            if _yellow(speed) >= .08:
+                cut.keep(BATTLE_MAX[0], speed, BATTLE_MAX[1], 'battle board')
+
+    # The event's check row: one caption per identity slot, told apart by its colour.
+    tiers = {'image/event/odds_%s.png' % tier: tier for tier in ('very_high', 'high', 'normal', 'very_low')}
+    if any(path in cut.missing for path in tiers) and (cut.scene == 'EVENT_CHECK' or find(cut.texts, r'^Predicted', EVERYWHERE, SIZE, .8)):
+        seen = {}
+        for slot in range(12):
+            rect = (int(round(ODDS_X0 + ODDS_STEP * slot)), ODDS_Y) + ODDS_SIZE
+            tier = odds_tier(_cut(cut.image, rect))
+            if tier is not None:
+                seen.setdefault(tier, rect)
+        for tier, rect in seen.items():
+            cut.keep('image/event/odds_%s.png' % tier, _cut(cut.image, rect), rect, 'event check')
+
+
+def _cut_team_pages(cut):
+    """The theme pack page, the identity inventory and the back arrows."""
+    import cv2
+    # The theme pack page: the clip on top of each card.
+    if THEME_CLIP in cut.missing:
+        from ..mirror.theme_vision import selection_floor
+        if selection_floor(cut.texts, SIZE) is not None:
+            rect = theme_clip(cut.image)
+            if rect is not None:
+                crop = cv2.resize(_cut(cut.image, rect), THEME_CLIP_SIZE, interpolation=cv2.INTER_AREA)
+                cut.keep(THEME_CLIP, crop, rect, 'theme packs')
+
+    # The identity inventory with "owned only" ticked and "all" not.
+    if OWNED[0] in cut.missing or ALL[0] in cut.missing:
+        if len(find(cut.texts, r'^IDENTITIES\s*:\s*[^\d:]+$', (.07, .03, .5, .13), SIZE, .9)) == 1:
+            owned, every = _cut(cut.image, OWNED[1]), _cut(cut.image, ALL[1])
+            if _bright(owned, margin=5) >= .08 and _bright(every, margin=5) <= .01 and _framed(every):
+                cut.keep(OWNED[0], owned, OWNED[1], 'identity inventory')
+                cut.keep(ALL[0], every, ALL[1], 'identity inventory')
+
+    # Back arrows, top left: an identity's details, a tutorial card, the team library.
+    if any(path in cut.missing for path in (DETAILS_BACK[0], TUTORIAL_BACK[0], LIBRARY_BACK[0], TUTORIAL_NEXT[0])):
+        details = all(len(find(cut.texts, pattern, (.50, .22, .94, .42), SIZE, .9)) == 1
+                      for pattern in (r'^Summary$', r'^Skill$', r'^Sanity$', r'^Level Up$'))
+        if details and _arrow(_cut(cut.image, DETAILS_BACK[1])):
+            cut.keep(DETAILS_BACK[0], _cut(cut.image, DETAILS_BACK[1]), DETAILS_BACK[1], 'identity details')
+        if cut.scene == 'TUTORIAL':
+            if _arrow(_cut(cut.image, TUTORIAL_BACK[1])):
+                cut.keep(TUTORIAL_BACK[0], _cut(cut.image, TUTORIAL_BACK[1]), TUTORIAL_BACK[1], 'tutorial')
+            # The card's own page triangle, found the way the window finds it to press it
+            # (overlay_vision.page_turn_arrows: (1787,517,39,44) on the frames of 2026-10-06).
+            from ..screen.overlay_vision import page_turn_arrows
+            box = page_turn_arrows(cut.image).get('next')
+            if box is not None:
+                dx, dy, w, h = TUTORIAL_NEXT_CUT
+                rect = (box[0] + dx, box[1] + dy, w, h)
+                if rect[0] >= 0 and rect[1] >= 0 and rect[0] + w <= SIZE[0] and rect[1] + h <= SIZE[1]:
+                    crop = cv2.resize(_cut(cut.image, rect), TUTORIAL_NEXT[1], interpolation=cv2.INTER_AREA)
+                    cut.keep(TUTORIAL_NEXT[0], crop, rect, 'tutorial')
+        if cut.scene == 'TEAM_LIBRARY':
+            box = _blob(cut.image, BACK_BAND, level=130, width=(30, 75), height=(14, 38))
+            if box is not None:
+                rect = _around(box, LIBRARY_BACK[1])
+                if _arrow(_cut(cut.image, rect)):
+                    cut.keep(LIBRARY_BACK[0], _cut(cut.image, rect), rect, 'team library')
+
+
 def offer(root, texts, image, *, scene=None):
     """Cut what this frame shows of the pictures still missing; returns what was written.
 
@@ -256,19 +344,20 @@ def offer(root, texts, image, *, scene=None):
     it (the event check, the tutorial card, the team library and the grace confirmation
     are taken on its word). Each entry of the result is ``dict(path, rect, page)``.
     """
-    if image is None or image.shape[1::-1] != SIZE:
+    cut = SimpleNamespace(texts=texts, image=image, scene=scene)
+    if cut.image is None or cut.image.shape[1::-1] != SIZE:
         return []
-    missing = wanted(root)
-    if not missing:
+    cut.missing = wanted(root)
+    if not cut.missing:
         return []
     import cv2
     base = Path(root) / 'assets/resource/base'
     written = []
 
     def keep(path, crop, rect, page):
-        if path not in missing or crop is None or crop.size == 0:
+        if path not in cut.missing or crop is None or crop.size == 0:
             return
-        if not finds_itself(path, crop, rect, image):
+        if not finds_itself(path, crop, rect, cut.image):
             return
         target = base / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -278,89 +367,14 @@ def offer(root, texts, image, *, scene=None):
         temporary = target.with_name(target.name + '.part')
         temporary.write_bytes(data.tobytes())
         temporary.replace(target)
-        missing.discard(path)
+        cut.missing.discard(path)
         written.append(dict(path=path, rect=[int(v) for v in rect], page=page))
+    cut.keep = keep
 
     # The reward dialog: its cost is printed "-5" or "-18" beside the currency icon.
-    from ..reward.reward_cost import page_anchors
-    if any(path in missing for pair in REWARD.values() for path, _ in pair) and page_anchors(texts, SIZE):
-        cost = find(texts, r'^-\s*\d{1,2}$', (.72, .71, .79, .79), SIZE, .85)
-        if len(cost) == 1:
-            digits = sum(1 for character in cost[0].text if character.isdigit())
-            for path, rect in REWARD[digits]:
-                keep(path, _cut(image, rect), rect, 'reward dialog')
+    _cut_run_pages(cut)
 
-    # The grace confirmation with "Convert Starlight to Cost" ticked.
-    if STAR_CHECKED in missing and scene == 'STAR_CONFIRM':
-        rect = ticked_box(image)
-        if rect is not None:
-            keep(STAR_CHECKED, _cut(image, rect), rect, 'grace confirmation')
-
-    # The battle board, named by its own captions with the turn read: its gear button and
-    # its speed button. The MAX button is kept only when it shows its yellow letters.
-    if (BATTLE_GEAR[0] in missing or BATTLE_MAX[0] in missing) and scene == 'BATTLE_HUD':
-        from ..battle.battle_vision import battle_hud
-        hud = battle_hud(texts, SIZE)
-        if hud is not None and hud.get('turn') is not None:
-            keep(BATTLE_GEAR[0], _cut(image, BATTLE_GEAR[1]), BATTLE_GEAR[1], 'battle board')
-            speed = _cut(image, BATTLE_MAX[1])
-            if _yellow(speed) >= .08:
-                keep(BATTLE_MAX[0], speed, BATTLE_MAX[1], 'battle board')
-
-    # The event's check row: one caption per identity slot, told apart by its colour.
-    tiers = {'image/event/odds_%s.png' % tier: tier for tier in ('very_high', 'high', 'normal', 'very_low')}
-    if any(path in missing for path in tiers) and (scene == 'EVENT_CHECK' or find(texts, r'^Predicted', EVERYWHERE, SIZE, .8)):
-        seen = {}
-        for slot in range(12):
-            rect = (int(round(ODDS_X0 + ODDS_STEP * slot)), ODDS_Y) + ODDS_SIZE
-            tier = odds_tier(_cut(image, rect))
-            if tier is not None:
-                seen.setdefault(tier, rect)
-        for tier, rect in seen.items():
-            keep('image/event/odds_%s.png' % tier, _cut(image, rect), rect, 'event check')
-
-    # The theme pack page: the clip on top of each card.
-    if THEME_CLIP in missing:
-        from ..mirror.theme_vision import selection_floor
-        if selection_floor(texts, SIZE) is not None:
-            rect = theme_clip(image)
-            if rect is not None:
-                crop = cv2.resize(_cut(image, rect), THEME_CLIP_SIZE, interpolation=cv2.INTER_AREA)
-                keep(THEME_CLIP, crop, rect, 'theme packs')
-
-    # The identity inventory with "owned only" ticked and "all" not.
-    if OWNED[0] in missing or ALL[0] in missing:
-        if len(find(texts, r'^IDENTITIES\s*:\s*[^\d:]+$', (.07, .03, .5, .13), SIZE, .9)) == 1:
-            owned, every = _cut(image, OWNED[1]), _cut(image, ALL[1])
-            if _bright(owned, margin=5) >= .08 and _bright(every, margin=5) <= .01 and _framed(every):
-                keep(OWNED[0], owned, OWNED[1], 'identity inventory')
-                keep(ALL[0], every, ALL[1], 'identity inventory')
-
-    # Back arrows, top left: an identity's details, a tutorial card, the team library.
-    if any(path in missing for path in (DETAILS_BACK[0], TUTORIAL_BACK[0], LIBRARY_BACK[0], TUTORIAL_NEXT[0])):
-        details = all(len(find(texts, pattern, (.50, .22, .94, .42), SIZE, .9)) == 1
-                      for pattern in (r'^Summary$', r'^Skill$', r'^Sanity$', r'^Level Up$'))
-        if details and _arrow(_cut(image, DETAILS_BACK[1])):
-            keep(DETAILS_BACK[0], _cut(image, DETAILS_BACK[1]), DETAILS_BACK[1], 'identity details')
-        if scene == 'TUTORIAL':
-            if _arrow(_cut(image, TUTORIAL_BACK[1])):
-                keep(TUTORIAL_BACK[0], _cut(image, TUTORIAL_BACK[1]), TUTORIAL_BACK[1], 'tutorial')
-            # The card's own page triangle, found the way the window finds it to press it
-            # (overlay_vision.page_turn_arrows: (1787,517,39,44) on the frames of 2026-10-06).
-            from ..screen.overlay_vision import page_turn_arrows
-            box = page_turn_arrows(image).get('next')
-            if box is not None:
-                dx, dy, w, h = TUTORIAL_NEXT_CUT
-                rect = (box[0] + dx, box[1] + dy, w, h)
-                if rect[0] >= 0 and rect[1] >= 0 and rect[0] + w <= SIZE[0] and rect[1] + h <= SIZE[1]:
-                    crop = cv2.resize(_cut(image, rect), TUTORIAL_NEXT[1], interpolation=cv2.INTER_AREA)
-                    keep(TUTORIAL_NEXT[0], crop, rect, 'tutorial')
-        if scene == 'TEAM_LIBRARY':
-            box = _blob(image, BACK_BAND, level=130, width=(30, 75), height=(14, 38))
-            if box is not None:
-                rect = _around(box, LIBRARY_BACK[1])
-                if _arrow(_cut(image, rect)):
-                    keep(LIBRARY_BACK[0], _cut(image, rect), rect, 'team library')
+    _cut_team_pages(cut)
     return written
 
 

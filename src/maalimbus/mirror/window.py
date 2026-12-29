@@ -919,7 +919,7 @@ def _plan_pre_battle_team(page, controls, team):
         # is refused by name: every other action here would deploy the wrong team.
         box = (team or {}).get('saved_box') or (team or {}).get('saved_team_box')
         tries = int((team or {}).get('tries') or 0)
-        from ..screen.pages import LOADING_PAGE, SELECT_TEAM_TRIES
+        from ..screen.pages import SELECT_TEAM_TRIES
 
         if box is not None and tries < SELECT_TEAM_TRIES:
             return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,

@@ -37,6 +37,8 @@ import json
 import pathlib
 import sys
 
+from .whole_source import whole_file
+
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 RUNNER = ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
 PACKAGE = ROOT / 'src' / 'maalimbus'
@@ -126,7 +128,7 @@ def sites(source=None):
     ``injected`` marks a bare attribute reference (a callable handed to a helper)
     rather than a call made right there.
     """
-    text = (RUNNER.read_text(encoding='utf-8') if source is None else source)
+    text = (whole_file(RUNNER) if source is None else source)
     tree = ast.parse(text)
     step = None
     for node in ast.walk(tree):

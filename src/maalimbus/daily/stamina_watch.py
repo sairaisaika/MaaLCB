@@ -30,8 +30,6 @@ Nothing here reads a frame by itself; the exchange is `daily_tasks.assemble_modu
 """
 import json
 import math
-import random
-import string
 import subprocess
 import urllib.error
 import urllib.request

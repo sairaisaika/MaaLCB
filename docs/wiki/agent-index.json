@@ -58,8 +58,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_reserve",
-          "line": 1146,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1187,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -129,19 +129,19 @@
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "mirror_entry_components",
           "line": 30,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._page_checkpoint",
-          "line": 4684,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4766,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._admit_capacity",
-          "line": 4841,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4923,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -218,13 +218,13 @@
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "node_preview",
           "line": 152,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "_plan_step",
           "line": 1631,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -241,8 +241,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -378,20 +378,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice._send",
-          "line": 1317,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1316,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice.send_through_a_task",
-          "line": 1262,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1261,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "InputDispatchUncertain",
-          "line": 1107,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1106,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -566,8 +566,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_released_poll_diagnostics",
-          "line": 517,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 536,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -590,14 +590,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._viewport_recovery",
-          "line": 10167,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10797,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_source_references",
-          "line": 91,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 133,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -620,14 +620,14 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "plan",
-          "line": 929,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 970,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1140,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1181,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -638,20 +638,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._startup_handoff",
-          "line": 9920,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10550,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._resume_login",
-          "line": 10021,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10651,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 9895,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10525,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -736,14 +736,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "observe",
-          "line": 1970,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1969,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaObserver",
-          "line": 1847,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1846,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/device/capture_profiles.py",
@@ -798,26 +798,26 @@
         {
           "path": "src/maalimbus/device/game_launch.py",
           "symbol": "open_game",
-          "line": 53,
-          "sha256": "d0ba987b91e5337db4eea85d0e6c1dfb96595b1cc5158cbf12e57a4fbd532b43"
+          "line": 76,
+          "sha256": "3fed8b7c76cd89f9f3ffd00ae594faf5f12cd997207d986ef5c47641d5058853"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "MainTaskAction",
-          "line": 2158,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2202,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "check_open_game_foreground",
-          "line": 80,
-          "sha256": "48e357dba16826db70c9014cb88b14b4f21bc79f7d682f06aced0cbe10a21b54"
+          "line": 79,
+          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "open_game_first",
-          "line": 88,
-          "sha256": "48e357dba16826db70c9014cb88b14b4f21bc79f7d682f06aced0cbe10a21b54"
+          "line": 87,
+          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
         }
       ]
     },
@@ -898,13 +898,13 @@
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "_plan_step",
           "line": 1631,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -928,13 +928,13 @@
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "occupied_node",
           "line": 149,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration.choose",
-          "line": 110,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 109,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         }
       ]
     },
@@ -1004,14 +1004,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice.pinch",
-          "line": 1391,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1390,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4460,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4615,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/common/jobs.py",
@@ -1028,8 +1028,8 @@
         {
           "path": "agent/recognition.py",
           "symbol": "AgentTasker",
-          "line": 1657,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1695,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -1086,14 +1086,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "run_flow",
-          "line": 3663,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3785,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "input_free_home_history",
-          "line": 282,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 301,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/documents.py",
@@ -1174,8 +1174,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "storage_diagnostic",
-          "line": 268,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 287,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "tools/restore_report_snapshot.py",
@@ -1435,44 +1435,44 @@
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "EvidenceCapacity.admit",
-          "line": 176,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 229,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "EvidenceCapacity.load",
-          "line": 118,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 119,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.before_input",
-          "line": 252,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 251,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.frame",
-          "line": 316,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 315,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._admit_capacity",
-          "line": 4841,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4923,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reference_inventory",
-          "line": 42,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 43,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
-          "line": 366,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 385,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "tools/frozen_image_bundle.py",
@@ -1483,20 +1483,20 @@
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
           "symbol": "selection_commit",
-          "line": 60,
-          "sha256": "4ca0e73a372f504b471d6e054a1199698058f56024356b55521b2f930b72805d"
+          "line": 61,
+          "sha256": "c67df69f955ddf56cf77e155c14b5d4d01a909be8a485c81a2a1a2a7233b4a12"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_older_selection_diagnostics",
-          "line": 433,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 452,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
           "symbol": "diagnostic_index",
-          "line": 120,
-          "sha256": "4ca0e73a372f504b471d6e054a1199698058f56024356b55521b2f930b72805d"
+          "line": 221,
+          "sha256": "c67df69f955ddf56cf77e155c14b5d4d01a909be8a485c81a2a1a2a7233b4a12"
         },
         {
           "path": "tools/probes/verify_capture_scale_native.py",
@@ -1507,20 +1507,20 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "prune_discarded_plan",
-          "line": 1104,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1145,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_discarded_capacity_plans",
-          "line": 454,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 473,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -1537,32 +1537,32 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_delete_rows",
-          "line": 1033,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1074,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._storage_progress",
-          "line": 8968,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9558,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.needs_fresh_capture",
-          "line": 306,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 305,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "LimbusRecognition.observe",
-          "line": 485,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 857,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_source_references",
-          "line": 91,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 133,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -1579,8 +1579,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._storage_activity",
-          "line": 8961,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9551,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/evidence/cold_retention.py",
@@ -1603,20 +1603,20 @@
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "refresh_required",
-          "line": 29,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 30,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "EvidenceCapacity.consume_capture",
-          "line": 289,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 299,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 9895,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10525,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -1695,14 +1695,14 @@
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "start_button",
-          "line": 282,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 283,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "dial_control",
-          "line": 75,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 76,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_chrome.py",
@@ -1713,14 +1713,14 @@
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "EvidenceCapacity.admit",
-          "line": 176,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 229,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.before_input",
-          "line": 252,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 251,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "tools/probes/verify_capture_profiles_native.py",
@@ -1731,8 +1731,8 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MirrorLoopAction",
-          "line": 1830,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1868,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -1820,8 +1820,8 @@
         {
           "path": "src/maalimbus/mirror/grace_vision.py",
           "symbol": "conversion_state",
-          "line": 313,
-          "sha256": "e4c262ab546684a11e8d019c6097ecebb8b8efb7d6252f1bfe82ae60b18c4b22"
+          "line": 312,
+          "sha256": "93ca5dabb92a1bef60c7fd1bcc03af2cfd3d12b1986a9604dd6a0ce16d70fb99"
         }
       ]
     },
@@ -1881,8 +1881,8 @@
         {
           "path": "tools/verify_packaged_agent_ipc.py",
           "symbol": "verify",
-          "line": 13,
-          "sha256": "34310111e71f9f71003bb25134badc04cb300f3e44d79259867d74c55731e9f5"
+          "line": 12,
+          "sha256": "410527e003b6a37a300311b23385f09582677d7e5b3667f31ce9d8773d0da70e"
         },
         {
           "path": "src/maalimbus/learning/neural_shadow.py",
@@ -1956,8 +1956,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._resolve_map_click",
-          "line": 4235,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4390,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -2039,32 +2039,32 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "candidates_of",
-          "line": 2594,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3190,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "plan_step",
           "line": 153,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration",
-          "line": 98,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 97,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1140,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1181,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         }
       ]
     },
@@ -2232,19 +2232,19 @@
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "train_body",
           "line": 80,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_red_node",
           "line": 192,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "candidates_of",
-          "line": 2594,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3190,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2256,61 +2256,61 @@
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_ring_node",
           "line": 343,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "locomotive_marker",
-          "line": 2550,
-          "sha256": "9076ea9899aa3157202ba2f7edddd9ad56f7a2bdd981dfdc5423f6f7e8a994db"
+          "line": 2585,
+          "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "MapObservation.run",
-          "line": 1022,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1061,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "pause_exploration_confirm",
           "line": 114,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
-          "line": 366,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 385,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "_supported_path",
           "line": 7,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_node",
-          "line": 525,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 524,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4460,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4615,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_nodes",
-          "line": 499,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 498,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_compact_nodes",
-          "line": 402,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 401,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         }
       ]
     },
@@ -2354,8 +2354,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2465,20 +2465,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "ObservationCallbackFailed",
-          "line": 773,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 772,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaObserver._check_callback",
-          "line": 1875,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1874,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "MirrorLoopAction.run",
-          "line": 1852,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2002,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -2533,8 +2533,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -2552,7 +2552,7 @@
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "deployment_reset_confirm",
           "line": 87,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/battle/party_vision.py",
@@ -2628,20 +2628,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4460,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4615,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._recovery_gesture",
-          "line": 10145,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10775,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "frame_for",
-          "line": 1659,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1658,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2652,20 +2652,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._viewport_recovery",
-          "line": 10167,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10797,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "locomotive_marker",
-          "line": 2550,
-          "sha256": "9076ea9899aa3157202ba2f7edddd9ad56f7a2bdd981dfdc5423f6f7e8a994db"
+          "line": 2585,
+          "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "node_sized_boxes",
-          "line": 2377,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 2376,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -2730,26 +2730,26 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MirrorLoopAction.run",
-          "line": 1852,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2002,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "loop_budget",
-          "line": 1265,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1304,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._run_count_reached",
-          "line": 4088,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4243,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "verdict",
-          "line": 38,
-          "sha256": "48e357dba16826db70c9014cb88b14b4f21bc79f7d682f06aced0cbe10a21b54"
+          "line": 37,
+          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
         },
         {
           "path": "src/maalimbus/common/storage.py",
@@ -2801,20 +2801,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._incoming_handoff",
-          "line": 9716,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10346,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._settle_battle_submission",
-          "line": 9504,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10134,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -2875,8 +2875,8 @@
         {
           "path": "src/maalimbus/device/game_launch.py",
           "symbol": "open_game",
-          "line": 53,
-          "sha256": "d0ba987b91e5337db4eea85d0e6c1dfb96595b1cc5158cbf12e57a4fbd532b43"
+          "line": 76,
+          "sha256": "3fed8b7c76cd89f9f3ffd00ae594faf5f12cd997207d986ef5c47641d5058853"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -2887,26 +2887,26 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "run_flow",
-          "line": 3663,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3785,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "one_shot_click",
-          "line": 10787,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 11417,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "classify",
-          "line": 701,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "line": 700,
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "tools/probes/map_live_observe.py",
           "symbol": "prepare",
-          "line": 48,
-          "sha256": "6b0a54f6edc14b93bd458a0fdb83a0bdc331f081b325f27b486a88f7df10f502"
+          "line": 43,
+          "sha256": "5433919e3083782224ac2a03677d6793f6f3934212abbbddfd732821bd4ad946"
         }
       ]
     },
@@ -2996,20 +2996,20 @@
         {
           "path": "src/maalimbus/shop/shop_outcomes.py",
           "symbol": "sync",
-          "line": 75,
-          "sha256": "c57b2922f3c91109c8d3d7dd8e6d3fb45a2f9fd999fd66f6125dabc684a7d232"
+          "line": 198,
+          "sha256": "7f0b884f32c12666dd132d8c95eb19521017dc73c208c6f53b6c0d9d3823d86d"
         },
         {
           "path": "src/maalimbus/shop/shop_outcomes.py",
           "symbol": "refresh_scope",
-          "line": 16,
-          "sha256": "c57b2922f3c91109c8d3d7dd8e6d3fb45a2f9fd999fd66f6125dabc684a7d232"
+          "line": 17,
+          "sha256": "7f0b884f32c12666dd132d8c95eb19521017dc73c208c6f53b6c0d9d3823d86d"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "record_ledger_event",
-          "line": 3626,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3694,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/reward/reward_task.py",
@@ -3166,8 +3166,8 @@
         {
           "path": "src/maalimbus/release/update_install.py",
           "symbol": "validate_install",
-          "line": 108,
-          "sha256": "2bb6b6437923d26f4154118dfb85a8b0a44083370fdb4c31e79db4319e2fd38a"
+          "line": 107,
+          "sha256": "a8797d3c9c2eb5c6e5dcf5e7a5143fe9d83ba7c2133d7f811a27d12a0b42c7eb"
         },
         {
           "path": "tools/verify_update_recovery.py",
@@ -3179,7 +3179,7 @@
           "path": "tools/launch_app.py",
           "symbol": "main",
           "line": 35,
-          "sha256": "a640ccdfd26695b892175b484df74f246577b77811249b460e62b982a3be23c5"
+          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
         }
       ]
     },
@@ -3241,14 +3241,14 @@
         {
           "path": "src/maalimbus/release/software_update.py",
           "symbol": "check_and_arm",
-          "line": 54,
-          "sha256": "bccadcc7b76025424bb5d36fde7b84393449d41178c32cce7ac9ede3066c79ce"
+          "line": 53,
+          "sha256": "7e232878ac960baec1a2e184946ebca24e4db6493acacbf1f1b4142924716409"
         },
         {
           "path": "src/maalimbus/release/startup_update.py",
           "symbol": "update_channel",
-          "line": 61,
-          "sha256": "9167191b9b20b4d21a5e1997789bd31b0ae731da88455c841bc7e4dfd6f03d83"
+          "line": 60,
+          "sha256": "4abe01f9cb0101e31f289632ef5d582560f3758acb0a03eef8fafac9273b42e0"
         },
         {
           "path": "src/maalimbus/release/releases.py",
@@ -3260,7 +3260,7 @@
           "path": "tools/launch_app.py",
           "symbol": "wait_until_closed",
           "line": 17,
-          "sha256": "a640ccdfd26695b892175b484df74f246577b77811249b460e62b982a3be23c5"
+          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
         }
       ]
     },
@@ -3369,44 +3369,44 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "candidates_of",
-          "line": 2594,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3190,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "node_sized_boxes",
-          "line": 2377,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 2376,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._map_click_allowed",
-          "line": 4214,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4369,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "train_next_point",
-          "line": 2939,
-          "sha256": "9076ea9899aa3157202ba2f7edddd9ad56f7a2bdd981dfdc5423f6f7e8a994db"
+          "line": 2979,
+          "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "neutral_node_glyphs",
-          "line": 1034,
-          "sha256": "9076ea9899aa3157202ba2f7edddd9ad56f7a2bdd981dfdc5423f6f7e8a994db"
+          "line": 1033,
+          "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_ring_node",
           "line": 343,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "_connected_white_outline",
           "line": 257,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_hexagons.py",
@@ -3423,8 +3423,8 @@
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_hexagons",
-          "line": 463,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 462,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         }
       ]
     },
@@ -3483,7 +3483,7 @@
           "path": "tools/launch_app.py",
           "symbol": "main",
           "line": 35,
-          "sha256": "a640ccdfd26695b892175b484df74f246577b77811249b460e62b982a3be23c5"
+          "sha256": "7f5c66ee9aa4a4ef2440b4266ccb5a2c68b081707e400df7e879f0e906b7a348"
         }
       ]
     },
@@ -3748,14 +3748,14 @@
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.finish_diagnostic_sample",
-          "line": 149,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 148,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/learning/semantic_labels.py",
           "symbol": "persist_frame_proposals",
           "line": 65,
-          "sha256": "b5863eadff95bcac43dccd2db30974d47f27e1a7105e42255958c00cb9b8e8dd"
+          "sha256": "413f2c5f5b12469cd1e97120ac9de47c5dab331a53a97ab3da56fa63181faa2e"
         },
         {
           "path": "src/maalimbus/evidence/review_storage.py",
@@ -3785,43 +3785,43 @@
           "path": "src/maalimbus/learning/semantic_labels.py",
           "symbol": "_frame_admission",
           "line": 38,
-          "sha256": "b5863eadff95bcac43dccd2db30974d47f27e1a7105e42255958c00cb9b8e8dd"
+          "sha256": "413f2c5f5b12469cd1e97120ac9de47c5dab331a53a97ab3da56fa63181faa2e"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "plan",
-          "line": 929,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 970,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "apply",
-          "line": 1020,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1061,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "reserve",
-          "line": 1140,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1181,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_completed_battle_inputs",
-          "line": 294,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 313,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_older_hud_diagnostics",
-          "line": 327,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 346,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/hud_evidence.py",
           "symbol": "diagnostic_index",
-          "line": 21,
-          "sha256": "602f55b9f18334c09d117fd061e431f5c559917b883548c600cbabd090489819"
+          "line": 223,
+          "sha256": "60f81004f613bc5ef5019a35bee2a85b0bbbafec4def20e4dbd40005cca70520"
         },
         {
           "path": "src/maalimbus/evidence/native_evidence.py",
@@ -3844,8 +3844,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_unfinished_retirements",
-          "line": 807,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 848,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/viewport_evidence.py",
@@ -3856,14 +3856,14 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
-          "line": 366,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 385,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
           "symbol": "startup_order_preview",
-          "line": 90,
-          "sha256": "4ca0e73a372f504b471d6e054a1199698058f56024356b55521b2f930b72805d"
+          "line": 91,
+          "sha256": "c67df69f955ddf56cf77e155c14b5d4d01a909be8a485c81a2a1a2a7233b4a12"
         },
         {
           "path": "src/maalimbus/device/startup_evidence.py",
@@ -3973,8 +3973,8 @@
         {
           "path": "agent/main.py",
           "symbol": "main",
-          "line": 21,
-          "sha256": "dcbece4b3309f88a03479ea70e05a4bc28d47c937ce64590393e7f01b2bf723c"
+          "line": 84,
+          "sha256": "82364c42be7580ff8cf1620b478653e62bb970f7fefda2f89b82f72416adaa4b"
         },
         {
           "path": "src/maalimbus/common/controller_lease.py",
@@ -4032,20 +4032,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice.click",
-          "line": 1363,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1362,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice.swipe",
-          "line": 1372,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1371,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "point_override",
-          "line": 1115,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1114,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/probes/verify_controller_coordinates.py",
@@ -4109,8 +4109,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._retire_foreign_pending",
-          "line": 10307,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10937,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -4228,50 +4228,50 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MainTaskAction.run",
-          "line": 2189,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2233,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "MirrorLoopAction.run",
-          "line": 1852,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2002,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaDevice.__init__",
-          "line": 1167,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1166,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "run_node",
-          "line": 3605,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3673,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "AgentTasker.post_task",
-          "line": 1679,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1717,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def _page_after_a_failed_node(self, page):",
-          "line": 4725,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4807,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
           "needle": "def loading_screen(",
           "line": 132,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def _loading_wait(self, page, settings):",
-          "line": 9420,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10050,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -4283,7 +4283,7 @@
           "path": "src/maalimbus/mirror/window.py",
           "needle": "'RESUME_DIALOG': {'control': 'resume.resume_button'",
           "line": 497,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -4468,13 +4468,13 @@
           "path": "src/maalimbus/mirror/grace_vision.py",
           "symbol": "available_starlight",
           "line": 146,
-          "sha256": "e4c262ab546684a11e8d019c6097ecebb8b8efb7d6252f1bfe82ae60b18c4b22"
+          "sha256": "93ca5dabb92a1bef60c7fd1bcc03af2cfd3d12b1986a9604dd6a0ce16d70fb99"
         },
         {
           "path": "src/maalimbus/mirror/grace_vision.py",
           "symbol": "zero_successor",
           "line": 232,
-          "sha256": "e4c262ab546684a11e8d019c6097ecebb8b8efb7d6252f1bfe82ae60b18c4b22"
+          "sha256": "93ca5dabb92a1bef60c7fd1bcc03af2cfd3d12b1986a9604dd6a0ce16d70fb99"
         },
         {
           "path": "src/maalimbus/mirror/grace_transaction.py",
@@ -4498,13 +4498,13 @@
           "path": "src/maalimbus/mirror/grace_vision.py",
           "symbol": "owned_starlight",
           "line": 186,
-          "sha256": "e4c262ab546684a11e8d019c6097ecebb8b8efb7d6252f1bfe82ae60b18c4b22"
+          "sha256": "93ca5dabb92a1bef60c7fd1bcc03af2cfd3d12b1986a9604dd6a0ce16d70fb99"
         },
         {
           "path": "src/maalimbus/mirror/grace_vision.py",
           "symbol": "level_of",
           "line": 209,
-          "sha256": "e4c262ab546684a11e8d019c6097ecebb8b8efb7d6252f1bfe82ae60b18c4b22"
+          "sha256": "93ca5dabb92a1bef60c7fd1bcc03af2cfd3d12b1986a9604dd6a0ce16d70fb99"
         },
         {
           "path": "src/maalimbus/mirror/star_vision.py",
@@ -4636,20 +4636,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "team_verdict",
-          "line": 3312,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3373,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._saved_team",
-          "line": 4424,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4579,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def _check_team(self, team, *, page=",
-          "line": 4410,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4565,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/team/team_vision.py",
@@ -4672,20 +4672,20 @@
         {
           "path": "agent/recognition.py",
           "symbol": "LimbusRecognition.observe",
-          "line": 485,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 857,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.frame",
-          "line": 316,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 315,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "team_state",
-          "line": 3277,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3338,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/battle/party_vision.py",
@@ -4842,13 +4842,13 @@
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.reconcile_purchase",
           "line": 1098,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         },
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.reconcile_refresh",
           "line": 1167,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         },
         {
           "path": "assets/resource/en/locale.json",
@@ -4860,7 +4860,7 @@
           "path": "src/maalimbus/mirror/theme_vision.py",
           "needle": "    def _prefix_identity(self,target):",
           "line": 151,
-          "sha256": "f7a7a945839b9c7984d52eb0f70f73cb0f041f5b7d528e2734137d84174a4577"
+          "sha256": "74c60b706abf132b4eb7c56b21b7c1444653d106884cb67fe52c88702de357a4"
         },
         {
           "path": "src/maalimbus/mirror/theme_transaction.py",
@@ -4878,13 +4878,13 @@
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "purchase_execution_witness",
           "line": 312,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         },
         {
           "path": "src/maalimbus/shop/shop_outcomes.py",
           "symbol": "sync",
-          "line": 75,
-          "sha256": "c57b2922f3c91109c8d3d7dd8e6d3fb45a2f9fd999fd66f6125dabc684a7d232"
+          "line": 198,
+          "sha256": "7f0b884f32c12666dd132d8c95eb19521017dc73c208c6f53b6c0d9d3823d86d"
         },
         {
           "path": "src/maalimbus/learning/shop_value_training.py",
@@ -4908,7 +4908,7 @@
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "refreshed_gifts",
           "line": 352,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         },
         {
           "path": "src/maalimbus/mirror/pack_strategy.py",
@@ -4919,8 +4919,8 @@
         {
           "path": "src/maalimbus/mirror/pack_levels.py",
           "symbol": "assign",
-          "line": 59,
-          "sha256": "bb9900f67d09b6ed3c9d2cb5e0e4f606b60366d7ea06f7360860132edbc4b993"
+          "line": 58,
+          "sha256": "2eeadf12bc4e05a497cd85b4dd1db459c6d24890e0f04f72791bc2371c3e382a"
         }
       ]
     },
@@ -4992,8 +4992,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._resolve_floor_receipt",
-          "line": 9469,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10099,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/gifts/floor_gift_transaction.py",
@@ -5011,7 +5011,7 @@
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.accept_unproven",
           "line": 978,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         }
       ]
     },
@@ -5111,14 +5111,14 @@
         {
           "path": "src/maalimbus/gifts/floor_gifts.py",
           "symbol": "rank",
-          "line": 537,
-          "sha256": "236acc70e908c1494e27235165d76f121dcba052a9fc4bfb9288087b4c491f6a"
+          "line": 549,
+          "sha256": "b6bc51e37e935760daa31256ae9d2048eb3245710679e2a6d613476cee189081"
         },
         {
           "path": "src/maalimbus/mirror/theme_vision.py",
           "symbol": "recommend_pack",
           "line": 355,
-          "sha256": "f7a7a945839b9c7984d52eb0f70f73cb0f041f5b7d528e2734137d84174a4577"
+          "sha256": "74c60b706abf132b4eb7c56b21b7c1444653d106884cb67fe52c88702de357a4"
         }
       ]
     },
@@ -5159,14 +5159,14 @@
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration",
-          "line": 98,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 97,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         },
         {
           "path": "src/maalimbus/learning/semantic_labels.py",
           "symbol": "persist_frame_proposals",
           "line": 65,
-          "sha256": "b5863eadff95bcac43dccd2db30974d47f27e1a7105e42255958c00cb9b8e8dd"
+          "sha256": "413f2c5f5b12469cd1e97120ac9de47c5dab331a53a97ab3da56fa63181faa2e"
         }
       ]
     },
@@ -5309,8 +5309,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "Settings",
-          "line": 282,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 281,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -5475,8 +5475,8 @@
         {
           "path": "src/maalimbus/reward/reward_receipt_audit.py",
           "symbol": "verify",
-          "line": 31,
-          "sha256": "a77c7b3a06f82e1bc4abfa33da058eadf9f7fa929d1dc44d531013ce1959032c"
+          "line": 134,
+          "sha256": "004f26b035a3d512a0657f5ee885817e1394727b1a69c6e481af4677a6576a3f"
         }
       ]
     },
@@ -5783,20 +5783,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "pinch_out",
-          "line": 924,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 923,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._recover",
-          "line": 10181,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10811,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "stall_watchdog",
-          "line": 953,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 952,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5837,8 +5837,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "self.note('map_nodes_offered',",
-          "line": 5305,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 5421,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5849,20 +5849,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def box_key(box):",
-          "line": 2155,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 2154,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def _kind_rank(kind):",
-          "line": 2160,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 2159,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._resolve_map_click",
-          "line": 4235,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4390,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5873,26 +5873,26 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "map_escape_wanted",
-          "line": 3821,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3900,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "MAP_ESCAPE_REFUSALS = 3",
-          "line": 3818,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3897,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "needle": "SKILL_ROW_POINT = (",
-          "line": 385,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 386,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "FIXED_CONTROL_PAGES = ('BATTLE_HUD'",
-          "line": 483,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 482,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -6002,19 +6002,19 @@
           "path": "src/maalimbus/mirror/window.py",
           "needle": "STEP_ROWS = {",
           "line": 382,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "dispatch_facts",
           "line": 300,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "plan_step",
           "line": 153,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -6097,6 +6097,10 @@
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "producers"
+        },
+        {
+          "path": "src/maalimbus/mirror/whole_source.py",
+          "symbol": "whole"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
@@ -6207,20 +6211,26 @@
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "producers",
-          "line": 213,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 215,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
+        },
+        {
+          "path": "src/maalimbus/mirror/whole_source.py",
+          "symbol": "whole",
+          "line": 44,
+          "sha256": "7eb5efab46f3c011ccbca4d8cd303c58ac8fc0266f3ec1dfeb2dea98bd65f829"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "consumers",
-          "line": 203,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 205,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "unmatched",
-          "line": 218,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 220,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -6237,14 +6247,14 @@
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "acting_plans",
-          "line": 332,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 334,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "unproven",
-          "line": 426,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 428,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -6273,14 +6283,14 @@
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "needle": "def _dismissal(",
-          "line": 82,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 84,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "needle": "def _locals(",
-          "line": 238,
-          "sha256": "3b0a6a5649697ba66659392cba383d707df975f42f9d41c7e97bae1e9fa8c458"
+          "line": 240,
+          "sha256": "d7deee386d219c009713bc4c0b470d33714f87517b3d3eaa8821f068d93e2a53"
         },
         {
           "path": "src/maalimbus/mirror/plan_outcomes.py",
@@ -6322,7 +6332,7 @@
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "successor_ok",
           "line": 1723,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         }
       ]
     },
@@ -6848,20 +6858,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "class ReadNeverReturned(",
-          "line": 756,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 755,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def _unreadable_frame(",
-          "line": 4713,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4795,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "'unreadable_rounds': 2,",
-          "line": 239,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 238,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -6932,8 +6942,8 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MapObservation",
-          "line": 1016,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1055,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -6944,14 +6954,14 @@
         {
           "path": "agent/recognition.py",
           "needle": "    def timing_fields(self):",
-          "line": 438,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 437,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "ActionNodeFailed",
-          "line": 729,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 728,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/selfrun_mirror.py",
@@ -6968,8 +6978,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "'unknown_interval': 3.0,",
-          "line": 209,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 208,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -6986,26 +6996,26 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def note_binding_lost(self, reason):",
-          "line": 1230,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1229,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "BINDING_GONE_AFTER_A_TORN_TASK = '",
-          "line": 1060,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1059,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "INPUT_NEEDS_A_TASK = ",
-          "line": 1070,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1069,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "class RouteLost(RuntimeError):",
-          "line": 1095,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1094,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/probes/probe_route.py",
@@ -7016,32 +7026,32 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    route_suspect = False",
-          "line": 1299,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1298,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def mark_action_ended(self):",
-          "line": 1308,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1307,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def point_override(entry, payload, *, post_delay=150):",
-          "line": 1115,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1114,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def send_through_a_task(self, what, payload):",
-          "line": 1262,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1261,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "PIPELINE_INPUT_NODES = ",
-          "line": 1077,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1076,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tests/test_input_route_after_action.py",
@@ -7058,26 +7068,26 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "INPUT_CALL_SECONDS = 10.0",
-          "line": 1073,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1072,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    PROGRESS_SECONDS = 90.0",
-          "line": 10275,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10905,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def _pause_between_steps(self, interval):",
-          "line": 8979,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9569,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "self.artifacts['input_at'] = time.monotonic()",
-          "line": 8073,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 8525,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/selfrun_mirror.py",
@@ -7106,14 +7116,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "    def _pending_transaction_wait(self):",
-          "line": 9281,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9911,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "PENDING_TRANSACTION_UNREADABLE = 'the_outcome",
-          "line": 1014,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1013,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -7130,20 +7140,20 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._execution_stack",
-          "line": 10531,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 11161,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._storage_progress",
-          "line": 8968,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9558,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "handoff_open_game_result",
-          "line": 72,
-          "sha256": "48e357dba16826db70c9014cb88b14b4f21bc79f7d682f06aced0cbe10a21b54"
+          "line": 71,
+          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
         }
       ]
     },
@@ -7223,14 +7233,14 @@
         {
           "path": "src/maalimbus/report/player_log.py",
           "symbol": "PlayerLog",
-          "line": 157,
-          "sha256": "309421d1b97345776071dbd2034146ad909bf433b8c92d7daa171e78a9837a46"
+          "line": 171,
+          "sha256": "1ff622048f607053adba044f0eb0468a266d224baa253e1642855f9393170957"
         },
         {
           "path": "src/maalimbus/report/player_log.py",
           "symbol": "replay",
-          "line": 561,
-          "sha256": "309421d1b97345776071dbd2034146ad909bf433b8c92d7daa171e78a9837a46"
+          "line": 575,
+          "sha256": "1ff622048f607053adba044f0eb0468a266d224baa253e1642855f9393170957"
         },
         {
           "path": "src/maalimbus/report/stop_sentences.py",
@@ -7358,8 +7368,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.note",
-          "line": 4334,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4489,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/reward/reward_task.py",
@@ -7453,14 +7463,14 @@
         {
           "path": "agent/recognition.py",
           "symbol": "record_history",
-          "line": 1539,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1577,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "finish_task",
-          "line": 1578,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1616,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "tools/reports/run_report.py",
@@ -7535,32 +7545,32 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "settle",
-          "line": 1397,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1438,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "retire_capture",
-          "line": 990,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1031,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_delete_rows",
-          "line": 1033,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1074,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "settle_evidence",
-          "line": 1464,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1502,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "finish_task",
-          "line": 1578,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1616,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -7661,31 +7671,31 @@
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "server_date",
           "line": 37,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         },
         {
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "wanted",
           "line": 74,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         },
         {
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "DailyLedger.owed",
           "line": 111,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         },
         {
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "DailyLedger.book",
           "line": 128,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         },
         {
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "DailyLedger.fail",
           "line": 142,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         },
         {
           "path": "src/maalimbus/mirror/mirror_schedule.py",
@@ -7708,8 +7718,8 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MainTaskAction.run",
-          "line": 2189,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2233,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -7883,8 +7893,8 @@
         {
           "path": "agent/recognition.py",
           "symbol": "GlobalSettingsAction.apply",
-          "line": 1775,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1813,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/team/team_order_record.py",
@@ -7943,8 +7953,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._starting_gift_systems",
-          "line": 4436,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4591,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -8039,26 +8049,26 @@
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "chevron_nodes",
-          "line": 489,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 488,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "connected_nodes",
-          "line": 499,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "line": 498,
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
           "symbol": "train_body",
           "line": 80,
-          "sha256": "98030b246a93fc3cf0899c926a6c1392952aa160560e9159b2c1ec90ac95a1fb"
+          "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "candidates_of",
-          "line": 2594,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3190,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_kinds.py",
@@ -8125,26 +8135,26 @@
         {
           "path": "src/maalimbus/mirror/transaction_ledger.py",
           "symbol": "ledger",
-          "line": 165,
-          "sha256": "55f723c4ff1c3d259a95687436d2bad2929824c8c60121b7be50ca5c78613296"
+          "line": 167,
+          "sha256": "d8cc40aebf6edf7500343bd7b9a504a71a41c761f9c16bb454820c4d2b72b2e4"
         },
         {
           "path": "src/maalimbus/mirror/transaction_ledger.py",
           "symbol": "sites",
-          "line": 122,
-          "sha256": "55f723c4ff1c3d259a95687436d2bad2929824c8c60121b7be50ca5c78613296"
+          "line": 124,
+          "sha256": "d8cc40aebf6edf7500343bd7b9a504a71a41c761f9c16bb454820c4d2b72b2e4"
         },
         {
           "path": "src/maalimbus/mirror/transaction_ledger.py",
           "symbol": "unpaired",
-          "line": 187,
-          "sha256": "55f723c4ff1c3d259a95687436d2bad2929824c8c60121b7be50ca5c78613296"
+          "line": 189,
+          "sha256": "d8cc40aebf6edf7500343bd7b9a504a71a41c761f9c16bb454820c4d2b72b2e4"
         },
         {
           "path": "src/maalimbus/mirror/transaction_ledger.py",
           "symbol": "dead_api",
-          "line": 209,
-          "sha256": "55f723c4ff1c3d259a95687436d2bad2929824c8c60121b7be50ca5c78613296"
+          "line": 211,
+          "sha256": "d8cc40aebf6edf7500343bd7b9a504a71a41c761f9c16bb454820c4d2b72b2e4"
         }
       ]
     },
@@ -8356,8 +8366,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "binding_is_empty",
-          "line": 1139,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1138,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -8455,56 +8465,56 @@
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "needle": "TOGGLE_POINTS = {",
-          "line": 407,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 408,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "auto_assign_buttons",
-          "line": 466,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 467,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "submit_dial",
-          "line": 514,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 515,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "needle": "SKILL_ROW_POINT = (",
-          "line": 385,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 386,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "battle_progress",
-          "line": 3832,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3911,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 9895,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10525,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "start_button",
-          "line": 282,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 283,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
           "symbol": "dial_beside_caption",
-          "line": 169,
-          "sha256": "ff3a3570b02d1befe50d40f2858cb296bd71115cd43cd9902f0da194d5af912b"
+          "line": 170,
+          "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         }
       ]
     },
@@ -8551,14 +8561,14 @@
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "party_from_flame",
-          "line": 2039,
-          "sha256": "9076ea9899aa3157202ba2f7edddd9ad56f7a2bdd981dfdc5423f6f7e8a994db"
+          "line": 2075,
+          "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "party_point",
-          "line": 538,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 537,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -8616,8 +8626,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4460,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4615,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -8669,8 +8679,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._check_team",
-          "line": 4410,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 4565,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -8717,14 +8727,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MaaObserver.observe",
-          "line": 1884,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 1883,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "MainTaskAction.run",
-          "line": 2189,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2233,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -8771,8 +8781,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._settle_incoming_floor_checkpoint",
-          "line": 9702,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10332,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         }
       ]
     },
@@ -8822,8 +8832,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "pre_battle_identity_evidence",
-          "line": 3325,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3386,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/team/pre_battle_identity.py",
@@ -9002,8 +9012,8 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "archive_reference_keep",
-          "line": 258,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 277,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -9021,25 +9031,25 @@
           "path": "src/maalimbus/learning/semantic_labels.py",
           "symbol": "persist_frame_proposals",
           "line": 65,
-          "sha256": "b5863eadff95bcac43dccd2db30974d47f27e1a7105e42255958c00cb9b8e8dd"
+          "sha256": "413f2c5f5b12469cd1e97120ac9de47c5dab331a53a97ab3da56fa63181faa2e"
         },
         {
           "path": "src/maalimbus/learning/sinner_dataset.py",
           "symbol": "manifest",
           "line": 15,
-          "sha256": "2db5e70b49231886048244853575bcf46bb22c98d2b2997d660861699a9aace0"
+          "sha256": "7c35a69ebdc7d0e0f4c83421a7d51921e49c49c9c550432373f269a53a63b706"
         },
         {
           "path": "src/maalimbus/learning/sinner_dataset.py",
           "symbol": "export",
           "line": 85,
-          "sha256": "2db5e70b49231886048244853575bcf46bb22c98d2b2997d660861699a9aace0"
+          "sha256": "7c35a69ebdc7d0e0f4c83421a7d51921e49c49c9c550432373f269a53a63b706"
         },
         {
           "path": "src/maalimbus/learning/sinner_dataset.py",
           "symbol": "verify_export",
-          "line": 119,
-          "sha256": "2db5e70b49231886048244853575bcf46bb22c98d2b2997d660861699a9aace0"
+          "line": 118,
+          "sha256": "7c35a69ebdc7d0e0f4c83421a7d51921e49c49c9c550432373f269a53a63b706"
         },
         {
           "path": "tools/data/autolabel_owned_gallery_research.py",
@@ -9051,7 +9061,7 @@
           "path": "tools/data/autolabel_sinner_retained.py",
           "symbol": "main",
           "line": 26,
-          "sha256": "5055e78bdd4e0e057b6426855c7539416757cec3d82eb0932ffbd94f17a1f279"
+          "sha256": "12c9600dfaa8719edf457437bf7ffae03471735083838ec53aed36e8d331f653"
         },
         {
           "path": "tools/probes/compare_sinner_preprocessing.py",
@@ -9063,19 +9073,19 @@
           "path": "tools/data/evaluate_sinner_detector_native.py",
           "symbol": "main",
           "line": 16,
-          "sha256": "b41e99382538b06ca3a9f5f1c1c1372c0819ae32e3bf5711006f73d3961531cb"
+          "sha256": "52c7383128d5486fe581da0f9afafc058326b4186fcc90dda513ac691ef3b8a3"
         },
         {
           "path": "tools/probes/verify_sinner_card_roi_native.py",
           "symbol": "main",
           "line": 64,
-          "sha256": "6ca3eda6c948a41023e730b8b2be7267f40a7710587c76230e945346a5177319"
+          "sha256": "bfc5a4cc030a440ea74359bb9742a57161c063757a726768fd1d8677e7a96987"
         },
         {
           "path": "tools/probes/verify_trained_sinner_shadow.py",
           "symbol": "main",
           "line": 15,
-          "sha256": "16236a111d7f36c060a2a9c13959016a8a45f9994ff8f9393ea5bbab04d83dff"
+          "sha256": "dfd9512a5efcb805f4be66fd2450ed0139b90f5ee937ad30291934f251ae3474"
         },
         {
           "path": "tools/data/map_label_review.py",
@@ -9086,26 +9096,26 @@
         {
           "path": "tools/data/export_map_dataset.py",
           "symbol": "main",
-          "line": 124,
-          "sha256": "f23035a11be6294f46a6af5b1be1865f4aef53d13b5bbda7f50be4be6244d681"
+          "line": 123,
+          "sha256": "8d1b78d55b52185cfdc6328c9c7defd84ab57fcdc27d57bf53735051af6e8ca7"
         },
         {
           "path": "tools/data/export_map_yolo.py",
           "symbol": "main",
           "line": 38,
-          "sha256": "424b7520ce0fdd3e5b4440d4cff42233d8b65cec9a2314bf4eda77465de19de6"
+          "sha256": "855239eb89ffc19f616f28942fc1cbbf57917282e319c93fa72c925ed7ee93cb"
         },
         {
           "path": "tools/probes/sanity_gallery_onnx.py",
           "needle": "path=local_file(ROOT,line['frame']);pixels=read_image(path)",
           "line": 19,
-          "sha256": "8dc97c799a2bffc949384ecf92a8ec202259fe5aa7040bb5eb71e99330f59305"
+          "sha256": "6e71731c85023ea3e0a42d0134c305466a8faa08ee4b65f3619162d08eade569"
         },
         {
           "path": "tools/probes/sanity_gallery_perclass.py",
           "needle": "path=local_file(ROOT,line['frame']);pixels=read_image(path)",
           "line": 22,
-          "sha256": "d5b28ab170f034ebfdaa6a20fb98f79dd2b7bc3b0b963a1b97d8bed267d9505f"
+          "sha256": "cc8ab4de8e8d5554113f1c0518a7cdbbe6f6a6ec97ff937fd21454ad0ba6152f"
         },
         {
           "path": "tools/data/collect_sinner_samples.py",
@@ -9229,20 +9239,20 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "diagnostic_groups",
-          "line": 843,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 884,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_settled_map_inputs",
-          "line": 366,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 385,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_reserve",
-          "line": 1146,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1187,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/viewport_evidence.py",
@@ -9253,14 +9263,14 @@
         {
           "path": "src/maalimbus/evidence/hud_evidence.py",
           "symbol": "diagnostic_index",
-          "line": 21,
-          "sha256": "602f55b9f18334c09d117fd061e431f5c559917b883548c600cbabd090489819"
+          "line": 223,
+          "sha256": "60f81004f613bc5ef5019a35bee2a85b0bbbafec4def20e4dbd40005cca70520"
         },
         {
           "path": "src/maalimbus/team/deployment_evidence.py",
           "symbol": "diagnostic_index",
-          "line": 120,
-          "sha256": "4ca0e73a372f504b471d6e054a1199698058f56024356b55521b2f930b72805d"
+          "line": 221,
+          "sha256": "c67df69f955ddf56cf77e155c14b5d4d01a909be8a485c81a2a1a2a7233b4a12"
         },
         {
           "path": "src/maalimbus/evidence/cold_retention.py",
@@ -9277,8 +9287,8 @@
         {
           "path": "src/maalimbus/evidence/evidence_capacity.py",
           "symbol": "EvidenceCapacity.admit",
-          "line": 176,
-          "sha256": "c546260e971b17790d22756c78f40600eab3c1aa5af0af8c8d75465c0705107f"
+          "line": 229,
+          "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
           "path": "src/maalimbus/evidence/native_image_archive.py",
@@ -9289,26 +9299,26 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "prune_discarded_plan",
-          "line": 1104,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1145,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "_discarded_capacity_plans",
-          "line": 454,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 473,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 4870,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 9439,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "Journal.before_input",
-          "line": 252,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 251,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -9391,14 +9401,14 @@
         {
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "drive_menu_probe",
-          "line": 725,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "line": 724,
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "classify",
-          "line": 701,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "line": 700,
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/screen/drive_menu_native.py",
@@ -9409,14 +9419,14 @@
         {
           "path": "agent/recognition.py",
           "symbol": "LimbusRecognition.observe",
-          "line": 485,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 857,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "LimbusRecognition.analyze",
-          "line": 915,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 954,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "assets/resource/base/pipeline/mirror.json",
@@ -9433,14 +9443,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "run_node",
-          "line": 3605,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3673,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "AgentTasker.post_task",
-          "line": 1679,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1717,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },
@@ -9568,20 +9578,20 @@
         {
           "path": "src/maalimbus/screen/vision.py",
           "symbol": "classify",
-          "line": 701,
-          "sha256": "ef4f05d2c707949efa7cc0d9a1f677170b6580399ef1d56d7781e1cd88b1c329"
+          "line": 700,
+          "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._startup_handoff",
-          "line": 9920,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10550,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "run_node",
-          "line": 3605,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 3673,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -9592,14 +9602,14 @@
         {
           "path": "agent/recognition.py",
           "symbol": "MainTaskAction.run",
-          "line": 2189,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 2233,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._service_handoff",
-          "line": 9950,
-          "sha256": "4da21801342aa2777955626a45ea6e5d361864d2a439d6a4f6ecb7ef0744b80b"
+          "line": 10580,
+          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
         },
         {
           "path": "src/maalimbus/screen/service_notice.py",
@@ -9616,26 +9626,26 @@
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration.reserve",
-          "line": 124,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 123,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         },
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration.acknowledge",
-          "line": 143,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 142,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         },
         {
           "path": "src/maalimbus/screen/unknown_exploration.py",
           "symbol": "Exploration.finish",
-          "line": 177,
-          "sha256": "00f19b3c86bedefb3d110d0c73f89d301e23d8eb90e61712ce887f5dc504f64d"
+          "line": 176,
+          "sha256": "4b1f9ad6347faf78747057b045211da061d7c1a1f8802dfa3aca5978beb63543"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
           "symbol": "plan_step",
           "line": 153,
-          "sha256": "5a36e03dbbcb3c679e7dbe91c1ff9e064c3e6ff81d9ddad748380e1fa0687779"
+          "sha256": "6732dc295d956b737e6b31e7d58f91d5d72b91bb0c7c476919dbe81423c66df1"
         },
         {
           "path": "src/maalimbus/screen/service_notice.py",
@@ -9748,8 +9758,8 @@
         {
           "path": "tools/check_public_tree.py",
           "symbol": "examine",
-          "line": 76,
-          "sha256": "8213eaa48ce59ac3af7f34c96eaf2c71ebbaa77215912a9ab83f522834dc8cfc"
+          "line": 75,
+          "sha256": "2eb379f1f0665b544b1b31db403e73752c715f67682ccc29bdcacab865fe58b1"
         }
       ]
     },
@@ -9897,20 +9907,20 @@
         {
           "path": "src/maalimbus/release/own_capture.py",
           "symbol": "offer",
-          "line": 252,
-          "sha256": "ed19ce21be206eb586e07022f5f66adc77745692f6db83366eb445b989ad58b0"
+          "line": 340,
+          "sha256": "2ac52cf236aa05c0f233564b2c6a93bab72caa394e2f4704400a0a2dd18f0dd8"
         },
         {
           "path": "src/maalimbus/release/own_capture.py",
           "symbol": "gate",
-          "line": 383,
-          "sha256": "ed19ce21be206eb586e07022f5f66adc77745692f6db83366eb445b989ad58b0"
+          "line": 397,
+          "sha256": "2ac52cf236aa05c0f233564b2c6a93bab72caa394e2f4704400a0a2dd18f0dd8"
         },
         {
           "path": "src/maalimbus/mirror/theme_vision.py",
           "symbol": "ThemeCatalog",
           "line": 71,
-          "sha256": "f7a7a945839b9c7984d52eb0f70f73cb0f041f5b7d528e2734137d84174a4577"
+          "sha256": "74c60b706abf132b4eb7c56b21b7c1444653d106884cb67fe52c88702de357a4"
         },
         {
           "path": "src/maalimbus/release/local_assets.py",
@@ -9921,14 +9931,14 @@
         {
           "path": "agent/recognition.py",
           "symbol": "InputPreflight.run",
-          "line": 1105,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1144,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
           "path": "src/maalimbus/gifts/gift_vision.py",
           "symbol": "GiftCatalog",
           "line": 26,
-          "sha256": "6bf54b988dcfddb7f0c9106b846f585c98a907ec41364be1e748901143a376ab"
+          "sha256": "49b9c97c2861e55650d6303bcdca6576a1e74712eed44f7ae53fcf97dbd3c170"
         },
         {
           "path": "tools/data/import_lix_assets.py",
@@ -10083,14 +10093,14 @@
         {
           "path": "src/maalimbus/device/game_launch.py",
           "symbol": "open_game",
-          "line": 53,
-          "sha256": "d0ba987b91e5337db4eea85d0e6c1dfb96595b1cc5158cbf12e57a4fbd532b43"
+          "line": 76,
+          "sha256": "3fed8b7c76cd89f9f3ffd00ae594faf5f12cd997207d986ef5c47641d5058853"
         },
         {
           "path": "agent/main.py",
           "needle": "if sys.argv[1:2] == ['--pretask']:",
-          "line": 33,
-          "sha256": "dcbece4b3309f88a03479ea70e05a4bc28d47c937ce64590393e7f01b2bf723c"
+          "line": 97,
+          "sha256": "82364c42be7580ff8cf1620b478653e62bb970f7fefda2f89b82f72416adaa4b"
         },
         {
           "path": "tools/make_local_app.py",
@@ -10242,26 +10252,26 @@
         {
           "path": "src/maalimbus/gifts/fusion_vision.py",
           "symbol": "next_input",
-          "line": 241,
-          "sha256": "a547fd89e1ac213c4eec4b6615a0451f4727fc3dc17b2012b19a012908e42acf"
+          "line": 301,
+          "sha256": "716f03a5b5dc07e93c70b4c67cc709303f6e1271f0a943805836d051c0eb3a63"
         },
         {
           "path": "src/maalimbus/gifts/fusion_vision.py",
           "symbol": "bind",
-          "line": 448,
-          "sha256": "a547fd89e1ac213c4eec4b6615a0451f4727fc3dc17b2012b19a012908e42acf"
+          "line": 466,
+          "sha256": "716f03a5b5dc07e93c70b4c67cc709303f6e1271f0a943805836d051c0eb3a63"
         },
         {
           "path": "src/maalimbus/gifts/fusion_vision.py",
           "symbol": "read_panel",
           "line": 135,
-          "sha256": "a547fd89e1ac213c4eec4b6615a0451f4727fc3dc17b2012b19a012908e42acf"
+          "sha256": "716f03a5b5dc07e93c70b4c67cc709303f6e1271f0a943805836d051c0eb3a63"
         },
         {
           "path": "src/maalimbus/gifts/fusion_vision.py",
           "symbol": "page",
           "line": 98,
-          "sha256": "a547fd89e1ac213c4eec4b6615a0451f4727fc3dc17b2012b19a012908e42acf"
+          "sha256": "716f03a5b5dc07e93c70b4c67cc709303f6e1271f0a943805836d051c0eb3a63"
         },
         {
           "path": "src/maalimbus/gifts/gift_fusion.py",
@@ -10408,20 +10418,20 @@
         {
           "path": "src/maalimbus/gifts/floor_gifts.py",
           "symbol": "rank",
-          "line": 537,
-          "sha256": "236acc70e908c1494e27235165d76f121dcba052a9fc4bfb9288087b4c491f6a"
+          "line": 549,
+          "sha256": "b6bc51e37e935760daa31256ae9d2048eb3245710679e2a6d613476cee189081"
         },
         {
           "path": "src/maalimbus/gifts/floor_gifts.py",
           "symbol": "Trial.penalty",
-          "line": 29,
-          "sha256": "236acc70e908c1494e27235165d76f121dcba052a9fc4bfb9288087b4c491f6a"
+          "line": 30,
+          "sha256": "b6bc51e37e935760daa31256ae9d2048eb3245710679e2a6d613476cee189081"
         },
         {
           "path": "src/maalimbus/gifts/floor_gifts.py",
           "symbol": "parse_trial",
-          "line": 117,
-          "sha256": "236acc70e908c1494e27235165d76f121dcba052a9fc4bfb9288087b4c491f6a"
+          "line": 118,
+          "sha256": "b6bc51e37e935760daa31256ae9d2048eb3245710679e2a6d613476cee189081"
         },
         {
           "path": "src/maalimbus/gifts/gift_facts.py",
@@ -10653,7 +10663,7 @@
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.retire_after_restart",
           "line": 694,
-          "sha256": "ba54eab444136f954af0ad24df7e5f9fb41779a1b5dab5a77bdd23f4077891b6"
+          "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -10735,14 +10745,14 @@
         {
           "path": "src/maalimbus/daily/lux_run.py",
           "symbol": "run",
-          "line": 162,
-          "sha256": "61613adafc7455aca86e8ecc3cc56d64363ccdfcde93c5069df8424a4070a3a2"
+          "line": 344,
+          "sha256": "c32d717734b8cc3f3153c7e724ccdf66b559c182bbf99332d42900c4053ef705"
         },
         {
           "path": "src/maalimbus/daily/lux_run.py",
           "symbol": "choose",
-          "line": 69,
-          "sha256": "61613adafc7455aca86e8ecc3cc56d64363ccdfcde93c5069df8424a4070a3a2"
+          "line": 70,
+          "sha256": "c32d717734b8cc3f3153c7e724ccdf66b559c182bbf99332d42900c4053ef705"
         },
         {
           "path": "src/maalimbus/daily/lux_pages.py",
@@ -10772,7 +10782,7 @@
           "path": "src/maalimbus/daily/daily_ledger.py",
           "symbol": "DailyLedger.book",
           "line": 128,
-          "sha256": "68f1912e77c28145b1f61ef1f9d75f5d689eab4d5721809a66034ce76b2b0968"
+          "sha256": "f6bc07b279a3f3f8f62ddc2acbab79372e26253d8b6fc8d176f72e4c600c60be"
         }
       ]
     },
@@ -11079,50 +11089,50 @@
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "run",
-          "line": 305,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 303,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "decide",
-          "line": 276,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 274,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "reschedule",
-          "line": 216,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 214,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "clear_of_other_lists",
-          "line": 190,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 188,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "client",
-          "line": 144,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 142,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "other_list_running",
-          "line": 243,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 241,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "target",
-          "line": 72,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 70,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         },
         {
           "path": "src/maalimbus/daily/stamina_watch.py",
           "symbol": "after_reading",
-          "line": 289,
-          "sha256": "91a6bcce36389b97688c2beea20a0cb62b458ca95608974ec4bfa3832092b32b"
+          "line": 287,
+          "sha256": "0d8683608419f494a5241bc057c7a1c13c487c0c37f73a9cb1c080b49f28ada4"
         }
       ]
     },
@@ -11192,20 +11202,20 @@
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "storage_switch",
-          "line": 1271,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1312,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
           "symbol": "archive_policy",
-          "line": 1303,
-          "sha256": "b8c481e2caa98022448a4fdd9eaa13a0e66839ba324e90dddd44e0621a553830"
+          "line": 1344,
+          "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
           "path": "agent/recognition.py",
           "symbol": "tidy_run_logs",
-          "line": 1601,
-          "sha256": "5996ccab2cd11cd342ef087356d346367689827cb4ad31df8e729eb5039067b4"
+          "line": 1639,
+          "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         }
       ]
     },

@@ -19,7 +19,6 @@ It prints the category and the member path, never the matched text.  Exit status
 nothing is found, 1 otherwise.  It reads; it changes nothing.
 """
 import argparse
-import io
 import re
 import struct
 import subprocess

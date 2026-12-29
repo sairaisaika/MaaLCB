@@ -77,7 +77,6 @@ def main():
     from maa.library import Library
     from maa.resource import Resource
     from maa.tasker import Tasker
-    from maa.controller import CustomController
     from maa.pipeline import JRecognitionType,JNeuralNetworkDetect
     from maalimbus.common.jobs import wait_job
     manifest=read_json(args.gallery)

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from maalimbus.mirror import runner
+from maalimbus.mirror.whole_source import whole_function
 
 
 BOXES = [{'box': (400, 300, 190, 190), 'kind': 'gold_badge_node'},
@@ -101,7 +102,7 @@ def test_the_floor_cache_is_bounded_and_cleared_by_a_new_floor(monkeypatch):
     """The step hands the reader the last point of THIS floor, never one from another."""
     from maalimbus.mirror import runner as r
     import inspect
-    body = inspect.getsource(r.MirrorRunner.step)
+    body = whole_function(r.MirrorRunner.step)
     assert 'MAP_PARTY_CACHE_SECONDS' in body
     assert "self.state.get('map_party_floor') == floor" in body
     assert 0 < r.MAP_PARTY_CACHE_SECONDS <= 120

@@ -14,6 +14,7 @@ import pytest
 
 from maalimbus.mirror import mirror_schedule
 from maalimbus.daily.daily_ledger import DailyLedger
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 KST = timezone(timedelta(hours=9))
@@ -146,7 +147,7 @@ def test_a_start_the_day_does_not_owe_ends_before_anything_looks_at_the_game(age
 
 
 def test_the_wiring_bounds_the_loop_and_books_what_it_delivered():
-    source = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'agent/recognition.py')
     body = source[source.index('class MainTaskAction'):]
     gate = body.index('mirror_schedule.gate(')
     assert gate < body.index("config/'user-run-ledger.json'") < body.index('mirror_schedule.run_count(')

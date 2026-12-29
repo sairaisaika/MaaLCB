@@ -9,7 +9,6 @@ from onnx import helper,numpy_helper,TensorProto
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maa.controller import CustomController
 from maa.pipeline import JRecognitionType,JNeuralNetworkDetect
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'src'))
 from maalimbus.common.jobs import wait_job

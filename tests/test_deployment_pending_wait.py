@@ -10,8 +10,9 @@ must spend a bounded read or two letting the page answer (D116).
 import pathlib
 
 import maalimbus.mirror.runner as runner
+from maalimbus.mirror.whole_source import whole_file
 
-SOURCE = pathlib.Path(runner.__file__).read_text(encoding='utf-8')
+SOURCE = whole_file(pathlib.Path(runner.__file__))
 
 
 def test_the_bound_is_a_small_number_of_reads():

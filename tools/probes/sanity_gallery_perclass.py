@@ -4,8 +4,8 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(ROOT/'tools'))
 from maalimbus.learning.learning_dataset import digest,local_file,read_image
 from maalimbus.learning.sinner_detection import LABELS
-from compare_sinner_preprocessing import proposals,square,letterbox
-import cv2,numpy as np
+from compare_sinner_preprocessing import proposals,square
+import cv2
 parser=argparse.ArgumentParser()
 parser.add_argument('--model',type=Path,required=True)
 parser.add_argument('--gallery',type=Path,required=True)

@@ -3710,6 +3710,10 @@
           "symbol": "producers"
         },
         {
+          "path": "src/maalimbus/mirror/whole_source.py",
+          "symbol": "whole"
+        },
+        {
           "path": "src/maalimbus/mirror/plan_reasons.py",
           "symbol": "consumers"
         },

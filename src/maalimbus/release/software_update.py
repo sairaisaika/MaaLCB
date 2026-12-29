@@ -14,7 +14,6 @@ A local development build (`build-info.json` with `packaged_app: false`) only ch
 reports; it is never replaced by a release package.
 """
 import json
-import os
 import subprocess
 from pathlib import Path
 

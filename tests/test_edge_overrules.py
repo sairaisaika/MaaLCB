@@ -6,9 +6,10 @@ pointed at was the one box `adjacent_to` refused, so the loop clicked nothing wh
 game was saying which step it would take.
 """
 import pathlib
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+SOURCE = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
 
 
 def _branch():

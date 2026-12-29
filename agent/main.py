@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 import os
 from pathlib import Path
 import sys
@@ -18,7 +19,70 @@ from recognition import MapObservation, BattleObservation
 from recognition import MirrorLoopAction, MainTaskAction
 
 
+def _self_test(seen):
+    """Read the installed resources and load the native libraries; no controller."""
+    import json
+    # Read actual installed resources and load native libraries; no controller.
+    import cv2
+    import numpy as np
+    probe=np.arange(48,dtype=np.uint8).reshape(4,4,3)
+    ok,encoded=cv2.imencode('.png',probe,[cv2.IMWRITE_PNG_COMPRESSION,6])
+    if not ok or not np.array_equal(cv2.imdecode(encoded,cv2.IMREAD_COLOR),probe):
+        raise RuntimeError('Frozen image PNG roundtrip failed')
+    if cv2.resize(probe,(8,8)).shape!=(8,8,3):
+        raise RuntimeError('Frozen image resize failed')
+    text=text_self_test()
+    from maalimbus.device.capture_geometry import analysis_image,frame_coordinates
+    if (frame_coordinates((960,540),(1280,720))!=(640,360)
+            or analysis_image(np.zeros((720,1280,3),dtype=np.uint8)).shape!=(1080,1920,3)):
+        raise RuntimeError('Frozen capture calibration contract failed')
+    from maalimbus.device.capture_profiles import BattleCaptureObserver
+    from maalimbus.battle.battle_vision import dial_control
+    battle=np.zeros((720,1280,3),dtype=np.uint8)
+    cv2.circle(battle,(926,545),40,(40,120,235),-1)
+    if BattleCaptureObserver.successor_size!=(1920,1080) or dial_control(battle) is None:
+        raise RuntimeError('Frozen battle capture calibration contract failed')
+    Library.open(ROOT / 'maafw', agent_server=True)
+    # A package without the touch helpers clicks through `adb shell input tap`, which the
+    # game ignores: v0.3.0 was published like that (GitHub issue 1) and passed this test.
+    from maalimbus.device import input_helpers
+    helpers=input_helpers.report(ROOT)
+    if input_helpers.warning(helpers):raise RuntimeError(input_helpers.warning(helpers))
+    for locale in ('en', 'jp'):
+        LimbusRecognition(locale)
+    # Game bitmaps are supplied locally and never packaged. A catalog is loaded only when
+    # its bitmaps are installed; otherwise the result states the absence by group, so a
+    # package without game assets can be checked without pretending the assets work.
+    from maalimbus.release import local_assets
+    absent=local_assets.incomplete(local_assets.inventory(ROOT))
+    if 'gifts' not in absent:
+        from maalimbus.gifts.gift_vision import GiftCatalog
+        GiftCatalog(ROOT / 'assets/resource/base')
+    if 'themes' not in absent:
+        from maalimbus.mirror.theme_vision import ThemeCatalog
+        ThemeCatalog(ROOT / 'assets/resource/base')
+    from maalimbus.mirror import runner
+    from maalimbus.learning.shop_value_shadow import diagnostic
+    from maalimbus.common.runtime_paths import data_directory
+    if runner.ROOT != ROOT or not runner.REGISTRY.is_file():
+        raise RuntimeError('Runner resolved the wrong installed resource directory')
+    print(json.dumps({'passed': True, 'application_root': str(ROOT),
+                      'runner_root': str(runner.ROOT),
+                      'private_state_directory': str(data_directory(ROOT)),
+                      'device_controller': False, 'locales': ['en', 'jp'],
+                      'text_runtime': text,
+                      'input_helpers': input_helpers.line(helpers),
+                      'local_game_assets': {'complete': not absent, 'missing_groups': sorted(absent),
+                                            'catalogs_loaded': sorted({'gifts','themes'}-set(absent)),
+                                            'guide': local_assets.GUIDE},
+                      'image_runtime': {'png_roundtrip': True, 'resize': True,'capture_calibration':True,
+                                        'battle_capture_calibration':True},
+                      'shop_value_diagnostic': diagnostic(ROOT/'assets/resource/base/model/shop-value')}))
+    return
+
+
 def main():
+    seen = SimpleNamespace()
     import json
     if sys.argv[1:]==['--lease-self-test']:
         from maalimbus.common.controller_lease import ControllerLease
@@ -56,63 +120,7 @@ def main():
                               feature=group['feature']) for name,group in groups.items()})))
         raise SystemExit(2 if absent else 0)
     if sys.argv[1:] == ['--self-test']:
-        # Read actual installed resources and load native libraries; no controller.
-        import cv2
-        import numpy as np
-        probe=np.arange(48,dtype=np.uint8).reshape(4,4,3)
-        ok,encoded=cv2.imencode('.png',probe,[cv2.IMWRITE_PNG_COMPRESSION,6])
-        if not ok or not np.array_equal(cv2.imdecode(encoded,cv2.IMREAD_COLOR),probe):
-            raise RuntimeError('Frozen image PNG roundtrip failed')
-        if cv2.resize(probe,(8,8)).shape!=(8,8,3):
-            raise RuntimeError('Frozen image resize failed')
-        text=text_self_test()
-        from maalimbus.device.capture_geometry import analysis_image,frame_coordinates
-        if (frame_coordinates((960,540),(1280,720))!=(640,360)
-                or analysis_image(np.zeros((720,1280,3),dtype=np.uint8)).shape!=(1080,1920,3)):
-            raise RuntimeError('Frozen capture calibration contract failed')
-        from maalimbus.device.capture_profiles import BattleCaptureObserver
-        from maalimbus.battle.battle_vision import dial_control
-        battle=np.zeros((720,1280,3),dtype=np.uint8)
-        cv2.circle(battle,(926,545),40,(40,120,235),-1)
-        if BattleCaptureObserver.successor_size!=(1920,1080) or dial_control(battle) is None:
-            raise RuntimeError('Frozen battle capture calibration contract failed')
-        Library.open(ROOT / 'maafw', agent_server=True)
-        # A package without the touch helpers clicks through `adb shell input tap`, which the
-        # game ignores: v0.3.0 was published like that (GitHub issue 1) and passed this test.
-        from maalimbus.device import input_helpers
-        helpers=input_helpers.report(ROOT)
-        if input_helpers.warning(helpers):raise RuntimeError(input_helpers.warning(helpers))
-        for locale in ('en', 'jp'):
-            LimbusRecognition(locale)
-        # Game bitmaps are supplied locally and never packaged. A catalog is loaded only when
-        # its bitmaps are installed; otherwise the result states the absence by group, so a
-        # package without game assets can be checked without pretending the assets work.
-        from maalimbus.release import local_assets
-        absent=local_assets.incomplete(local_assets.inventory(ROOT))
-        if 'gifts' not in absent:
-            from maalimbus.gifts.gift_vision import GiftCatalog
-            GiftCatalog(ROOT / 'assets/resource/base')
-        if 'themes' not in absent:
-            from maalimbus.mirror.theme_vision import ThemeCatalog
-            ThemeCatalog(ROOT / 'assets/resource/base')
-        from maalimbus.mirror import runner
-        from maalimbus.learning.shop_value_shadow import diagnostic
-        from maalimbus.common.runtime_paths import data_directory
-        if runner.ROOT != ROOT or not runner.REGISTRY.is_file():
-            raise RuntimeError('Runner resolved the wrong installed resource directory')
-        print(json.dumps({'passed': True, 'application_root': str(ROOT),
-                          'runner_root': str(runner.ROOT),
-                          'private_state_directory': str(data_directory(ROOT)),
-                          'device_controller': False, 'locales': ['en', 'jp'],
-                          'text_runtime': text,
-                          'input_helpers': input_helpers.line(helpers),
-                          'local_game_assets': {'complete': not absent, 'missing_groups': sorted(absent),
-                                                'catalogs_loaded': sorted({'gifts','themes'}-set(absent)),
-                                                'guide': local_assets.GUIDE},
-                          'image_runtime': {'png_roundtrip': True, 'resize': True,'capture_calibration':True,
-                                            'battle_capture_calibration':True},
-                          'shop_value_diagnostic': diagnostic(ROOT/'assets/resource/base/model/shop-value')}))
-        return
+        return _self_test(seen)
     if len(sys.argv)==3 and sys.argv[1]=='--native-frame-readback':
         import json
         from maalimbus.evidence.capture_retention import roots

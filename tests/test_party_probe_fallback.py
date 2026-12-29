@@ -1,8 +1,9 @@
 """A second reading of the same frame may stand in for a null party field (D287)."""
 import pathlib
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+SOURCE = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
 
 
 def test_the_second_reading_happens_before_the_candidates_are_asked_for():

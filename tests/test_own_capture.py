@@ -14,6 +14,7 @@ import pytest
 from maalimbus.release import asset_fetch, local_assets, own_capture
 from maalimbus.mirror.theme_vision import ThemeCatalog
 from maalimbus.screen.vision import Text
+from maalimbus.mirror.whole_source import whole_function
 
 SIZE = (1920, 1080)
 REWARD_PAGE = [('Exploration Reward', (800, 150, 320, 40)), ('Floor 5', (480, 620, 90, 28)),
@@ -302,7 +303,7 @@ def test_the_fetch_summary_says_the_rest_is_cut_by_the_program(tmp_path):
     # Every page a cut can come from has a name the player reads.
     import inspect
     import re
-    named = set(re.findall(r"keep\([^\n]*, '([a-z ]+)'\)", inspect.getsource(own_capture.offer)))
+    named = set(re.findall(r"keep\([^\n]*, '([a-z ]+)'\)", whole_function(own_capture.offer)))
     assert named == set(own_capture.PAGES)
 
 

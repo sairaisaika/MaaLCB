@@ -84,7 +84,6 @@ def manifest(root,annotations,minimum=20):
 
 def export(root,data,out,*,research=False,native_resize=False):
     """Export hash-checked YOLO labels; reject incomplete data before creating files."""
-    import shutil
     root=Path(root).resolve();out=Path(out).resolve()
     if out.exists():raise ValueError('Dataset destination must be new')
     if not data.get('training_ready') and not research:raise ValueError('Dataset coverage is not ready')

@@ -10,15 +10,11 @@ import time
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 import cv2
-from maa.controller import AdbController
-from maa.define import MaaAdbInputMethodEnum, MaaAdbScreencapMethodEnum
 from maa.library import Library
 from maalimbus.common.controller_lease import ControllerLease
 from maalimbus.common.jobs import wait_job
-from maalimbus.device.adb_device import (build, discover, foreground_of, input_policy,
-                                   names)
+from maalimbus.device.adb_device import (build, discover, foreground_of)
 from maalimbus.common.storage import write_json
-from maalimbus.device.adb_preflight import foreground
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

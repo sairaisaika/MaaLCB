@@ -16,6 +16,7 @@ from maalimbus.evidence import capture_retention as retention
 from maalimbus.common import workspace
 from maalimbus.common.storage import write_json
 from test_capture_retention import run
+from maalimbus.mirror.whole_source import whole_file
 
 
 @pytest.fixture(autouse=True)
@@ -148,7 +149,7 @@ def test_a_task_run_outside_the_installation_writes_nothing_about_storage(tmp_pa
 
 
 def test_every_main_task_settles_before_it_releases_the_controller():
-    source = (Path(__file__).resolve().parents[1] / 'agent/recognition.py').read_text(encoding='utf-8')
+    source = whole_file(Path(__file__).resolve().parents[1] / 'agent/recognition.py')
     body = source[source.index('class MainTaskAction'):]
     following = body.find('\nclass ', 10)
     body = body if following < 0 else body[:following]

@@ -1,6 +1,5 @@
 """Software startup update check; no game controller or game input."""
 import json
-import re
 from datetime import datetime
 from pathlib import Path
 

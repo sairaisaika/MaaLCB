@@ -24,11 +24,10 @@ def main():
     a=p.parse_args();data=verify_export(ROOT,a.dataset,research=a.research)
     if a.research_fit and not a.research:raise ValueError('Fit-only replay is research only')
     if a.model.is_symlink() or not a.model.is_file():raise ValueError('Local trained ONNX required')
-    import cv2,numpy as np
+    import numpy as np
     from maa.library import Library
     from maa.resource import Resource
     from maa.tasker import Tasker
-    from maa.controller import CustomController
     from maa.pipeline import JRecognitionType,JNeuralNetworkDetect
     from maalimbus.common.jobs import wait_job
     class Offline(ReplayController):

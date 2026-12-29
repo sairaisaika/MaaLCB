@@ -71,7 +71,6 @@ def persist_frame_proposals(root,frame_path,episode,locale,out,*,sample_limit=No
     """
     from ..common.storage import write_json
     from .sinner_detection import proposals
-    import cv2
     if not isinstance(episode,str) or not episode or locale not in ('en','jp'):
         raise ValueError('Actual run episode and supported locale required')
     root=Path(root).resolve();frame=local_file(root,frame_path)
@@ -229,7 +228,7 @@ def review_gallery_pair(root,index_path,before_path,after_path,episode,locale,ou
     or fixed slot hypotheses. Exact IDs are reconciled independently from OCR.
     Existing captures lacking those measurements are refused rather than guessed.
     """
-    import datetime,re,cv2
+    import datetime,re
     from ..common.storage import write_json
     from ..team.owned_inventory import normalized
     from .sinner_detection import LABELS,box

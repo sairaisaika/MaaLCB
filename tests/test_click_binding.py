@@ -17,6 +17,7 @@ import pytest
 
 import maalimbus.mirror.runner as runner
 from maalimbus.mirror.runner import MaaDevice, binding_is_empty
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -136,7 +137,7 @@ def test_the_predicate_is_one_answer_for_every_door():
 
 def test_the_flow_click_path_asks_before_it_posts():
     """run_flow posts through the raw controller, so it needs the guard too."""
-    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     body = source.split('def run_flow', 1)[1]
     head = body.split('on_soft=lambda', 1)[0]
     assert 'binding_is_empty(controller)' in head

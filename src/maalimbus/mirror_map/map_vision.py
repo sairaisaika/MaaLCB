@@ -10,6 +10,7 @@ neighbour of the chosen node other than a single unvisited candidate already has
 positive cleared evidence. Anything else returns an explicit refusal instead of a
 fabricated click target. No function here calls an input API.
 """
+from types import SimpleNamespace
 from dataclasses import dataclass
 import re
 
@@ -428,7 +429,6 @@ def yellow_flame_player(markers, image):
     """
     if not markers:
         return None
-    import numpy as np
     blue = image[:, :, 0].astype(int)
     green = image[:, :, 1].astype(int)
     red = image[:, :, 2].astype(int)
@@ -490,7 +490,6 @@ def flame_count(image, point, *, radius=PLAYER_FLAME_RADIUS, band=(.12, .80)):
     """
     if image is None or point is None:
         return 0
-    import numpy as np
     height, width = image.shape[:2]
     x, y = int(point[0]), int(point[1])
     x0, x1 = max(0, x - radius), min(width, x + radius)
@@ -1411,83 +1410,11 @@ def relaxed_nodes(image, *, band=(.18, .78), node_side=190, min_side=12, area_fl
     return out
 
 
-def map_clicks(image, *, template=None, node_side=None, player=None):
-    # The badge node's side is a fraction of the screen, not a 1080p constant: the
-    # emulator has served both 1920x1080 and 1280x720 frames in one day, and on the
-    # smaller one a 190 px box swallowed tiles and missed every node (D275).
-    if node_side is None:
-        node_side = max(40, round(BADGE_NODE_SIDE * image.shape[0] / 1080.0))
-    """Ordered click boxes for a MAP page: the marked step first, then the nodes.
-
-    Live run window-20261006-040751 is why the highlight is consulted first: four
-    crescent-badge nodes around the player were all refused clicks while the
-    highlighted, badge-less gate in the row above opened the encounter panel. Node
-    connectivity is still not readable from a frame, so this only orders candidates --
-    the caller tries them in turn and stops at the first one that opens the panel, and
-    a click on an unreachable node is a harmless no-op.
-    """
-    if image is None:
-        return []
-    height, width = image.shape[:2]
-    markers = node_markers(image, template=template, node_side=node_side)
-    # A caller that already knows where the player stands (a live run that read the
-    # locomotive on an earlier frame) hands the point in: on a zoomed-out page every
-    # detector here fails -- live evidence/runtime/window-20261006-233633/frame-0001.png
-    # where train_player is None and flame_centroid returns a header icon -- and the path
-    # reading, which is the one proven to open the panel, would be lost with it.
-    if player is None:
-        readings = player_readings(image, markers)
-        player = readings[0] if readings else None
-    else:
-        readings = []
-    # The lit path is drawn from the player, so it is also the one reading on the page
-    # that can settle which point really is the player: live
-    # evidence/runtime/window-20261007-174525/frame-0002.png is a frame where the
-    # flame-scored reading is the badge lift at (751,425) and the path off it lands on
-    # the node the click really opened, while the locomotive pair reads (636,510) -- 137
-    # px away, outside PATH_REACH -- and leaves the path with nothing to start from. So
-    # when the best reading walks nowhere, the other readings are tried before the page
-    # is given back without a path candidate at all.
-    walk = path_end(image, player) if player else None
-    if walk is None:
-        for other in readings[1:]:
-            walk = path_end(image, other)
-            if walk:
-                player = other
-                break
-    clicks = []
-
-    # The right column of circular buttons (info, guide, party, help) is page furniture, not
-    # map: live packaged-mirror-20261021-200907/frame-0053 had two guesses land on it at
-    # (1791,324) and (1801,254) while the floor's three offered nodes sat at (1247,264),
-    # (1439,264) and (1055,424).  A guess may not propose that column at all.
-    def _furniture(point):
-        return point[0] >= .88*width and point[1] < .45*height
-
-    def add(point, kind, side):
-        # Candidate probes belong to the map canvas, never the header or party.
-        if not .10*height<=point[1]<.84*height or point[0]>=.94*width:return
-        if (kind in ('neutral_outline_candidate','lit_icon','bright_lit_icon','lattice_step')
-                and point[0]<.30*width and point[1]<.215*height):return
-        if (kind in ('node_away_from_player','badge_mark','lattice_step',
-                     'bright_lit_icon','neutral_outline_candidate') and _furniture(point)):
-            return
-        x = min(max(0, point[0] - side // 2), max(0, width - side))
-        y = min(max(0, point[1] - side // 2), max(0, height - side))
-        for item in clicks:
-            box_x, box_y, box_w, box_h = item['box']
-            if ((x + side // 2 - box_x - box_w // 2) ** 2
-                    + (y + side // 2 - box_y - box_h // 2) ** 2 <= 50 * 50):
-                return
-        # The click point is the hexagon, not the box centre the badge sits on (D345):
-        # every candidate reports `node_point(box)` so a click lands where the game
-        # accepts one, and the box keeps its own geometry for matching.
-        clicks.append(dict(box=(x, y, side, side), kind=kind,
-                           point=node_point((x, y, side, side))))
-
-    highlighted = []
-    chevrons = []
-    for box in marker_boxes(image):
+def _read_marks(view):
+    """Read every mark the page draws on or beside a node."""
+    view.highlighted = []
+    view.chevrons = []
+    for box in marker_boxes(view.image):
         x, y, box_w, box_h, area = box
         centre = (x + box_w // 2, y + box_h // 2)
         fill = area / float(max(1, box_w * box_h))
@@ -1498,63 +1425,71 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
         # 70 px of the party also excluded the one mark that says which step the page
         # will accept -- live `packaged-mirror-20261025-135349` emitted no `chevron_target`
         # at all while the arrow stood one tile to the party's right.
-        near_player = bool(player) and (
-            (centre[0] - player[0]) ** 2 + (centre[1] - player[1]) ** 2) <= 70 * 70
+        near_player = bool(view.player) and (
+            (centre[0] - view.player[0]) ** 2 + (centre[1] - view.player[1]) ** 2) <= 70 * 70
         # A highlighted hexagon is a compact ring (live fill 0.12-0.21); the path glow
         # that shares this mask is a large sparse wash (fill 0.03) and the chevron is a
         # flat bar (ratio above 3), so neither can pass for the marked node.
         if box_w >= 90 and ratio <= 3.0 and fill >= 0.08:
             if near_player:
                 continue
-            highlighted.append(centre)
+            view.highlighted.append(centre)
         elif ratio > 3.0:
-            target = chevron_target(player, centre)
+            target = chevron_target(view.player, centre)
             if target:
-                chevrons.append(target)
-    if not chevrons:
+                view.chevrons.append(target)
+    if not view.chevrons:
         # The paired-glyph reader is the one that sees the chevron on the 720p reading; the
         # flat-bar rule above was calibrated on 1080p captures and never fires here.
-        for centre in chevron_glyph_pairs(image):
-            target = chevron_target(player, centre)
+        for centre in chevron_glyph_pairs(view.image):
+            target = chevron_target(view.player, centre)
             if target:
-                chevrons.append(target)
-    if player:
-        nearby = lambda point: (point[0] - player[0]) ** 2 + (point[1] - player[1]) ** 2
-        highlighted.sort(key=nearby)
-        chevrons.sort(key=nearby)
+                view.chevrons.append(target)
+    if view.player:
+        nearby = lambda point: (point[0] - view.player[0]) ** 2 + (point[1] - view.player[1]) ** 2
+        view.highlighted.sort(key=nearby)
+        view.chevrons.sort(key=nearby)
     else:
         # With no player on the page a compact bright ring cannot be told from the
         # player's own glow (live floor-2 probe: the locomotive's halo was the
         # "highlighted node" and the first click went to it), so nothing is claimed
         # as marked and the chevron/lattice candidates carry the step instead.
-        highlighted = []
+        view.highlighted = []
     # The ring is the game's own "this is the step" mark, so it outranks every reading
     # taken off a badge or the lattice, whichever hue the floor draws it in. The player's
     # own flame is saturated too and is dropped by radius; the node icons are kept for
     # later, because on this page they are the ordinary nodes rather than the offer.
-    lit = [point for point in lit_nodes(image)
-           if not player or (point[0] - player[0]) ** 2 + (point[1] - player[1]) ** 2 > 90 * 90]
-    rings = [point for point in lit_rings(image)
-             if not player or (point[0] - player[0]) ** 2 + (point[1] - player[1]) ** 2 > 90 * 90]
-    icons = [point for point in lit if point not in rings]
-    cyan = list(highlighted_nodes(image))
+    lit = [point for point in lit_nodes(view.image)
+           if not view.player or (point[0] - view.player[0]) ** 2 + (point[1] - view.player[1]) ** 2 > 90 * 90]
+    view.rings = [point for point in lit_rings(view.image)
+             if not view.player or (point[0] - view.player[0]) ** 2 + (point[1] - view.player[1]) ** 2 > 90 * 90]
+    view.icons = [point for point in lit if point not in view.rings]
+    view.cyan = list(highlighted_nodes(view.image))
+
+
+def _offer_path_end(view):
+    """The far end of the lit path is the step the run may still walk."""
     # The lit path leaving the player is the direction the run may still walk, so its far
     # end is the strongest reading on the page: live evidence/runtime/
     # window-20261006-233633/frame-0001.png, where an ADB tap on it opened the node panel
     # after the ring and every badge candidate had been refused.
-    if walk:
+    if view.walk:
         # The path names which node the run may step to; the node's own ring names the
         # pixel the game accepts. Live evidence/runtime/window-20261006-201831/frame-0065.png
         # (floor 1): the line's far end lands at (1029,705), 66 px off the centre of the
         # ringed node at (1087,737) and outside its hexagon, while that ring is the click
         # the panel really opened on.
-        marked = cyan + rings
+        marked = view.cyan + view.rings
         near = [point for point in marked
-                if (point[0] - walk[0]) ** 2 + (point[1] - walk[1]) ** 2 <= PATH_SNAP * PATH_SNAP]
+                if (point[0] - view.walk[0]) ** 2 + (point[1] - view.walk[1]) ** 2 <= PATH_SNAP * PATH_SNAP]
         if near:
-            walk = min(near, key=lambda point: (point[0] - walk[0]) ** 2
-                       + (point[1] - walk[1]) ** 2)
-        add(walk, 'path_node', CLICK_SIDE)
+            view.walk = min(near, key=lambda point: (point[0] - view.walk[0]) ** 2
+                       + (point[1] - view.walk[1]) ** 2)
+        view.add(view.walk, 'path_node', CLICK_SIDE)
+
+
+def _offer_drawn_marks(view):
+    """The nodes the game itself highlights, strongest first."""
     # The lit node is the step the game is offering, so it outranks everything else:
     # live evidence/runtime/window-20261006-200505/frame-0081.png -- the click that
     # opened the panel landed on the cyan node while the crescent-badge nodes around it
@@ -1562,20 +1497,24 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # Reuse the existing lit-icon candidate lane and independent successor
     # judgment. In the Sisyphus half zoom the real neutral glyph is32x23 while
     # the bright diagonal is143x117: the old large-marker gate kept the latter.
-    for glyph in neutral_node_glyphs(image):
-        before=len(clicks)
-        add(glyph['point'],'lit_icon',CLICK_SIDE)
-        if len(clicks)>before:
-            clicks[-1]['native_glyph']=glyph
-    for point in cyan:
-        add(point, 'cyan_node', CLICK_SIDE)
+    for glyph in neutral_node_glyphs(view.image):
+        before=len(view.clicks)
+        view.add(glyph['point'],'lit_icon',CLICK_SIDE)
+        if len(view.clicks)>before:
+            view.clicks[-1]['native_glyph']=glyph
+    for point in view.cyan:
+        view.add(point, 'cyan_node', CLICK_SIDE)
     # The highlighted node is the step the game will accept, so it goes first; the
     # chevron only points along the path towards it, and the badge nodes are the
     # ordinary case where nothing on the page is marked at all.
-    for point in highlighted:
-        add(point, 'highlighted_node', CLICK_SIDE)
-    for point in chevrons:
-        add(point, 'chevron_target', node_side)
+    for point in view.highlighted:
+        view.add(point, 'highlighted_node', CLICK_SIDE)
+    for point in view.chevrons:
+        view.add(point, 'chevron_target', view.node_side)
+
+
+def _offer_lit_rings(view):
+    """The lit ring around an offered node, then the bright icons that agree with it."""
     # A floor that paints its background the same gold as the offer needs the brighter
     # threshold to see the ring at all: live evidence/runtime/window-20261007-175552/
     # frame-0052.png (floor 3) yields exactly one ring at 150 -- the node the game was
@@ -1587,17 +1526,17 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # frame the flame-scored reading (1126,433) *is* the offered node's ring -- the ring is
     # painted in the flame's own orange -- so filtering by it discarded the one candidate
     # the game was actually offering.
-    corroborated = player if walk else None
-    bright_rings = [point for point in lit_rings(image, min_value=LIT_RING_MIN_VALUE)
-                    if not corroborated or (point[0] - corroborated[0]) ** 2
-                    + (point[1] - corroborated[1]) ** 2 > 90 * 90]
-    for point in bright_rings:
-        add(point, 'lit_ring', CLICK_SIDE)
+    view.corroborated = view.player if view.walk else None
+    view.bright_rings = [point for point in lit_rings(view.image, min_value=LIT_RING_MIN_VALUE)
+                    if not view.corroborated or (point[0] - view.corroborated[0]) ** 2
+                    + (point[1] - view.corroborated[1]) ** 2 > 90 * 90]
+    for point in view.bright_rings:
+        view.add(point, 'lit_ring', CLICK_SIDE)
     # The ring is the only reading that survives a floor which draws the offer in
     # another hue -- floor 3 draws it orange, where ``highlighted_nodes`` and the
     # chevrons read nothing at all (build/window-run78.json), so these come next.
-    for point in rings:
-        add(point, 'lit_node', CLICK_SIDE)
+    for point in view.rings:
+        view.add(point, 'lit_node', CLICK_SIDE)
     # A node's own icon is saturated too, so the reader offers those blobs as well; they
     # are read off the frame, so they outrank the badge lift and the lattice. Live
     # evidence/runtime/window-20261007-023156/frame-0053.png ("The Forgotten", floor 1):
@@ -1608,16 +1547,20 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # (1080,428) opened that node's panel, so the icon is the step. Live
     # 040938/frame-0001: the offered gate there is a paler hexagon, and the leftmost
     # node's icon was the only other thing the reader could name.
-    bright_icons=lit_components(image, min_value=LIT_RING_MIN_VALUE)
+    view.bright_icons=lit_components(view.image, min_value=LIT_RING_MIN_VALUE)
     # A wide, dense icon is stronger evidence than small reward/buff badges.
     # Keep path/ring precedence while ensuring it fits the bounded candidates.
-    for item in bright_icons:
+    for item in view.bright_icons:
         # Actual GUI frame0095 question glyph is54x54/.455; reward badges
         # are46px. This orders candidates only, never proves a node successor.
         if max(item['box'][2:])>=50 and item['fill']>=.4:
             point=item['point']
-            if not corroborated or (point[0]-corroborated[0])**2+(point[1]-corroborated[1])**2>90*90:
-                add(point,'bright_lit_icon',CLICK_SIDE)
+            if not view.corroborated or (point[0]-view.corroborated[0])**2+(point[1]-view.corroborated[1])**2>90*90:
+                view.add(point,'bright_lit_icon',CLICK_SIDE)
+
+
+def _offer_named_nodes(view):
+    """Nodes named by a badge, an ornament or their own icon."""
     # The gold ring is the game's own offer mark, and it is the one reading that names a
     # node on a floor whose badge art the stored template does not match: live
     # pi-20261021-185251/frame-0119 above. It comes after the readings a live run has
@@ -1647,39 +1590,43 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # is why those points are computed before the rings are added even though the readings
     # themselves are added after them.
     named = [(marker.node[0] + marker.node[2] // 2, marker.node[1] + marker.node[3] // 2)
-             for marker in advance_candidates(markers, player)]
+             for marker in advance_candidates(view.markers, view.player)]
     named += [(marker.ornament[0] + marker.ornament[2] // 2,
                marker.ornament[1] + marker.ornament[3] // 2)
-              for marker in advance_candidates(markers, player)]
-    named += list(highlighted) + list(icons)
-    lift = gold_badge_drop(image)
-    for point in gold_marks(image):
+              for marker in advance_candidates(view.markers, view.player)]
+    named += list(view.highlighted) + list(view.icons)
+    lift = gold_badge_drop(view.image)
+    for point in gold_marks(view.image):
         lifted = (point[0], point[1] + lift)
         if any((lifted[0]-x)**2 + (lifted[1]-y)**2 <= 90*90 for x, y in named):
             continue
-        add(lifted, 'gold_badge_node', node_side)
-    for point in neutral_node_outlines(image):
-        add(point,'neutral_outline_candidate',CLICK_SIDE)
-    for point in icons:
-        add(point, 'lit_icon', CLICK_SIDE)
+        view.add(lifted, 'gold_badge_node', view.node_side)
+    for point in neutral_node_outlines(view.image):
+        view.add(point,'neutral_outline_candidate',CLICK_SIDE)
+    for point in view.icons:
+        view.add(point, 'lit_icon', CLICK_SIDE)
     # Vain Pride frame20261009-053703/0102 retains the offered icon at
     # (1087,409) only at the brighter threshold. Preserve existing path/ring/
     # icon precedence, then offer these before inferred badge/lattice points.
-    for item in bright_icons:
+    for item in view.bright_icons:
         point=item['point']
-        if point in bright_rings:
+        if point in view.bright_rings:
             continue
-        if corroborated and (point[0]-corroborated[0])**2+(point[1]-corroborated[1])**2 <= 90*90:
+        if view.corroborated and (point[0]-view.corroborated[0])**2+(point[1]-view.corroborated[1])**2 <= 90*90:
             continue
-        add(point, 'bright_lit_icon', CLICK_SIDE)
+        view.add(point, 'bright_lit_icon', CLICK_SIDE)
+
+
+def _offer_lattice(view):
+    """Badge nodes and the lattice steps beside the player."""
     # The badge nodes are read off the frame, so they outrank a guessed lattice step:
     # live run build/window-run35 clicked four lattice points around the player while
     # the one real node (center 1095,429) sat 48 px from the third guess and was
     # deduplicated away, which ended the run with no_candidate_node_observed. They sit
     # behind the icons because the lift is a guess from the badge and the icon is not.
-    for marker in advance_candidates(markers, player):
-        add((marker.node[0] + marker.node[2] // 2,
-             marker.node[1] + marker.node[3] // 2), 'node_away_from_player', node_side)
+    for marker in advance_candidates(view.markers, view.player):
+        view.add((marker.node[0] + marker.node[2] // 2,
+             marker.node[1] + marker.node[3] // 2), 'node_away_from_player', view.node_side)
     # The badge is drawn *under* an ordinary node, but the lit ring's own crescent sits
     # inside its ring, so a badge read is two candidate points, not one: the box lifted
     # to the hexagon, and the badge's own centre. Live floor-4 frame
@@ -1687,9 +1634,9 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # (310,173,34,28) hangs inside the orange ring whose node centre is (327,187) -- the
     # registered lift put that candidate at (232,14,190,190), off the top of the map,
     # while the badge's own centre is the node the game is offering.
-    for marker in advance_candidates(markers, player):
+    for marker in advance_candidates(view.markers, view.player):
         x, y, box_w, box_h = marker.ornament
-        add((x + box_w // 2, y + box_h // 2), 'badge_mark', node_side)
+        view.add((x + box_w // 2, y + box_h // 2), 'badge_mark', view.node_side)
     # A step away from the player on the lattice is connected to the player by a path
     # in the live game, and a click on an unconnected node only does nothing, so the
     # four lattice steps are the last resort, kept for floors whose badges are not
@@ -1702,9 +1649,9 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # not.  Snap each lattice point onto the nearest badge it is trying to name, and drop
     # it when there is no badge within reach rather than click bare background.
     anchors = [(marker.ornament[0] + marker.ornament[2] // 2,
-                marker.ornament[1] + marker.ornament[3] // 2) for marker in markers]
-    for point in lattice_neighbours(player):
-        if not (0 <= point[0] < width and 0 <= point[1] < height):
+                marker.ornament[1] + marker.ornament[3] // 2) for marker in view.markers]
+    for point in lattice_neighbours(view.player):
+        if not (0 <= point[0] < view.width and 0 <= point[1] < view.height):
             continue
         near = None
         best = 141
@@ -1712,7 +1659,11 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
             reach = max(abs(anchor[0] - point[0]), abs(anchor[1] - point[1]))
             if reach < best:
                 best, near = reach, anchor
-        add(near if near else point, 'lattice_step', node_side)
+        view.add(near if near else point, 'lattice_step', view.node_side)
+
+
+def _rank_clicks(view):
+    """Put the clicks in order: the drawn path, the gold marks, then the rest by kind and distance."""
     # The game marks the steps it will accept with a gold ring; anything else on this
     # page is a guess (a lit ring, a bright icon, an outline read as a node).  Live run
     # evidence/runtime/packaged-mirror-20261022-050759 asked for the two 40x40 `lit_ring`
@@ -1727,8 +1678,8 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     # lit edges connect to the party.  So the reachable ones lead; the rest stay in the
     # list rather than being dropped, so a floor whose party was not located still has
     # something to try and the verdict stays a measurement.
-    here = (player if player is not None
-            else yellow_flame_player(markers, image) or player_by_ring(image))
+    here = (view.player if view.player is not None
+            else yellow_flame_player(view.markers, view.image) or player_by_ring(view.image))
     reach_x, reach_y = 1.5 * LATTICE_PITCH[0], 1.5 * LATTICE_PITCH[1]
 
     def distant(click):
@@ -1741,9 +1692,9 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
     def strength(click):
         if here is None:
             return 0.0
-        return bridge_strength(image, here, click['point'])
+        return bridge_strength(view.image, here, click['point'])
 
-    marks = sorted((c for c in clicks if c['kind'] == 'gold_badge_node'),
+    marks = sorted((c for c in view.clicks if c['kind'] == 'gold_badge_node'),
                    key=lambda c: (-distant(c), -strength(c)))
     # The ranking is one explicit table (D300).  Two retained frames constrain it and they do
     # not contradict each other once the levels are written down: `-050759` requires the gold
@@ -1766,17 +1717,102 @@ def map_clicks(image, *, template=None, node_side=None, player=None):
             return (weighted, -distant(click), -strength(click))
         return (weighted, 0, 0)
 
-    clicks = [c for c in clicks if c['kind'] == 'path_node'] + marks + [
-        c for c in clicks if c['kind'] not in ('path_node', 'gold_badge_node')]
-    clicks = sorted(clicks, key=by_kind)
+    view.clicks = [c for c in view.clicks if c['kind'] == 'path_node'] + marks + [
+        c for c in view.clicks if c['kind'] not in ('path_node', 'gold_badge_node')]
+    view.clicks = sorted(view.clicks, key=by_kind)
     # A page nothing above could read is offered its dim ornaments here (D257): a loose
     # read only fills gaps, and it is offered before the boss room (which is a destination
     # the player may not yet be next to) but after every proven kind.
-    if len(clicks) < 3:
-        for marker in relaxed_nodes(image, node_side=node_side):
-            add((marker.node[0] + marker.node[2] // 2,
+    if len(view.clicks) < 3:
+        for marker in relaxed_nodes(view.image, node_side=view.node_side):
+            view.add((marker.node[0] + marker.node[2] // 2,
                  marker.node[1] + marker.node[3] // 2), 'relaxed_node', CLICK_SIDE)
-    return _with_bosses(image, clicks)
+
+
+def map_clicks(image, *, template=None, node_side=None, player=None):
+    view = SimpleNamespace(image=image, node_side=node_side, player=player)
+    # The badge node's side is a fraction of the screen, not a 1080p constant: the
+    # emulator has served both 1920x1080 and 1280x720 frames in one day, and on the
+    # smaller one a 190 px box swallowed tiles and missed every node (D275).
+    if view.node_side is None:
+        view.node_side = max(40, round(BADGE_NODE_SIDE * view.image.shape[0] / 1080.0))
+    """Ordered click boxes for a MAP page: the marked step first, then the nodes.
+
+    Live run window-20261006-040751 is why the highlight is consulted first: four
+    crescent-badge nodes around the player were all refused clicks while the
+    highlighted, badge-less gate in the row above opened the encounter panel. Node
+    connectivity is still not readable from a frame, so this only orders candidates --
+    the caller tries them in turn and stops at the first one that opens the panel, and
+    a click on an unreachable node is a harmless no-op.
+    """
+    if view.image is None:
+        return []
+    view.height, view.width = view.image.shape[:2]
+    view.markers = node_markers(view.image, template=template, node_side=view.node_side)
+    # A caller that already knows where the player stands (a live run that read the
+    # locomotive on an earlier frame) hands the point in: on a zoomed-out page every
+    # detector here fails -- live evidence/runtime/window-20261006-233633/frame-0001.png
+    # where train_player is None and flame_centroid returns a header icon -- and the path
+    # reading, which is the one proven to open the panel, would be lost with it.
+    if view.player is None:
+        readings = player_readings(view.image, view.markers)
+        view.player = readings[0] if readings else None
+    else:
+        readings = []
+    # The lit path is drawn from the player, so it is also the one reading on the page
+    # that can settle which point really is the player: live
+    # evidence/runtime/window-20261007-174525/frame-0002.png is a frame where the
+    # flame-scored reading is the badge lift at (751,425) and the path off it lands on
+    # the node the click really opened, while the locomotive pair reads (636,510) -- 137
+    # px away, outside PATH_REACH -- and leaves the path with nothing to start from. So
+    # when the best reading walks nowhere, the other readings are tried before the page
+    # is given back without a path candidate at all.
+    view.walk = path_end(view.image, view.player) if view.player else None
+    if view.walk is None:
+        for other in readings[1:]:
+            view.walk = path_end(view.image, other)
+            if view.walk:
+                view.player = other
+                break
+    view.clicks = []
+
+    # The right column of circular buttons (info, guide, party, help) is page furniture, not
+    # map: live packaged-mirror-20261021-200907/frame-0053 had two guesses land on it at
+    # (1791,324) and (1801,254) while the floor's three offered nodes sat at (1247,264),
+    # (1439,264) and (1055,424).  A guess may not propose that column at all.
+    def _furniture(point):
+        return point[0] >= .88*view.width and point[1] < .45*view.height
+
+    def add(point, kind, side):
+        # Candidate probes belong to the map canvas, never the header or party.
+        if not .10*view.height<=point[1]<.84*view.height or point[0]>=.94*view.width:return
+        if (kind in ('neutral_outline_candidate','lit_icon','bright_lit_icon','lattice_step')
+                and point[0]<.30*view.width and point[1]<.215*view.height):return
+        if (kind in ('node_away_from_player','badge_mark','lattice_step',
+                     'bright_lit_icon','neutral_outline_candidate') and _furniture(point)):
+            return
+        x = min(max(0, point[0] - side // 2), max(0, view.width - side))
+        y = min(max(0, point[1] - side // 2), max(0, view.height - side))
+        for item in view.clicks:
+            box_x, box_y, box_w, box_h = item['box']
+            if ((x + side // 2 - box_x - box_w // 2) ** 2
+                    + (y + side // 2 - box_y - box_h // 2) ** 2 <= 50 * 50):
+                return
+        # The click point is the hexagon, not the box centre the badge sits on (D345):
+        # every candidate reports `node_point(box)` so a click lands where the game
+        # accepts one, and the box keeps its own geometry for matching.
+        view.clicks.append(dict(box=(x, y, side, side), kind=kind,
+                           point=node_point((x, y, side, side))))
+    view.add = add
+
+    _read_marks(view)
+    _offer_path_end(view)
+    _offer_drawn_marks(view)
+    _offer_lit_rings(view)
+    _offer_named_nodes(view)
+    _offer_lattice(view)
+    _rank_clicks(view)
+    return _with_bosses(view.image, view.clicks)
 
 
 # The page's own captions drift between runs: the live frames read the button as
@@ -2203,7 +2239,6 @@ def _party_point_legacy(image):
     because the flame sprite is drawn above and below the sprite's hood.
     """
     import cv2
-    import numpy as np
     height, width = image.shape[:2]
     # The board runs to the right-hand chrome, not to 0.79 of the width: a party that
     # has walked east stands at ~0.80-0.85 and was outside the old band, which made
@@ -2599,16 +2634,45 @@ def locomotive_marker(image):
     return found[0] if len(found)==1 else None
 
 
+def _single_reader_party(view):
+    """The two colour readers do not agree: the flame, a ring the page drew, or the tile's glow."""
+    # Neither the pair nor the two agreeing readers found the party: the only reading
+    # left is the flame's own shape (D293).  It is measured, not guessed -- live
+    # `packaged-mirror-20261025-075711` answers (670,467) and the board without a flame
+    # answers None, so an empty answer here means the party truly was not on screen.
+    flame = _flame_corroborated(view.image, view.marker, view.ring)
+    if flame is not None:
+        return flame
+    # A lone ring is noise (D291), but a ring reading that lands on a ring the page itself
+    # drew is two independent readings agreeing: live `-143225/frame-0001` answers
+    # `player_by_ring` (1091,252) while `lit_rings` puts its ring at (1056,246) -- 35 px on
+    # a lattice whose step is 192 -- and with the marker absent every other reader was
+    # silent, so `party_point` said None and the run offered no node at all
+    # (`no_candidate_node_observed`, three frames of eight candidates each).  The
+    # tolerance is a quarter of a step: enough for two readers disagreeing about one
+    # ring's centre, far too small to reach a neighbouring node.
+    if view.ring is not None:
+        for centre in lit_rings(view.image):
+            if (abs(int(centre[0]) - int(view.ring[0])) <= 48
+                    and abs(int(centre[1]) - int(view.ring[1])) <= 48):
+                return (int(view.ring[0]), int(view.ring[1]))
+    # Neither colour nor the flame answered: the tile's own glow is the last reading
+    # with a shape behind it (D293/D294), and `packaged-mirror-20261025-134415` shows the
+    # flame hidden behind the tile icon while the glow is measured at (508,242).
+    return pick_party_fallback(glow_point(view.image), flame_point(view.image))
+
+
 def party_point(image):
     """`party_point` for either channel order; BGR first, RGB(A) as the fallback."""
+    view = SimpleNamespace(image=image)
 
-    if image.shape[1] < REFERENCE_WIDTH - 1:
-        return _at_reference_width(image, party_point)
-    locomotive=locomotive_marker(image)
+    if view.image.shape[1] < REFERENCE_WIDTH - 1:
+        return _at_reference_width(view.image, party_point)
+    locomotive=locomotive_marker(view.image)
     if locomotive is not None:return locomotive
-    found = _bgr_party_point(image)
-    if found is not None and _on_the_board(found, image):
-        flame = flame_point(image)
+    found = _bgr_party_point(view.image)
+    if found is not None and _on_the_board(found, view.image):
+        flame = flame_point(view.image)
         if (flame is not None
                 and abs(int(found[0]) - flame[0]) + abs(int(found[1]) - flame[1]) > 200):
             # Being inside the board band is not enough: on the red theme the same colour
@@ -2620,9 +2684,9 @@ def party_point(image):
             return flame
         return found
     import cv2
-    if image is None or getattr(image, 'ndim', 0) != 3 or image.shape[2] not in (3, 4):
+    if view.image is None or getattr(view.image, 'ndim', 0) != 3 or view.image.shape[2] not in (3, 4):
         return None
-    swapped = cv2.cvtColor(image, cv2.COLOR_RGB2BGR if image.shape[2] == 3
+    swapped = cv2.cvtColor(view.image, cv2.COLOR_RGB2BGR if view.image.shape[2] == 3
                            else cv2.COLOR_RGBA2BGR)
     found = _bgr_party_point(swapped)
     if found is not None:
@@ -2639,43 +2703,20 @@ def party_point(image):
     # `player_marker` answering (48,273) on one frame and (1795,834) on the next while
     # the party had not moved, so a lone marker is noise dressed as a fact.  Two
     # independent readers that agree to within a card's width are the party (D291).
-    marker = player_marker(image)
-    if marker is None:
-        marker = player_marker(swapped)
-    ring = player_by_ring(image)
-    if ring is None:
-        ring = player_by_ring(swapped)
-    if (marker is None or ring is None
-            or abs(int(marker[0]) - int(ring[0])) > 80
-            or abs(int(marker[1]) - int(ring[1])) > 80):
-        # Neither the pair nor the two agreeing readers found the party: the only reading
-        # left is the flame's own shape (D293).  It is measured, not guessed -- live
-        # `packaged-mirror-20261025-075711` answers (670,467) and the board without a flame
-        # answers None, so an empty answer here means the party truly was not on screen.
-        flame = _flame_corroborated(image, marker, ring)
-        if flame is not None:
-            return flame
-        # A lone ring is noise (D291), but a ring reading that lands on a ring the page itself
-        # drew is two independent readings agreeing: live `-143225/frame-0001` answers
-        # `player_by_ring` (1091,252) while `lit_rings` puts its ring at (1056,246) -- 35 px on
-        # a lattice whose step is 192 -- and with the marker absent every other reader was
-        # silent, so `party_point` said None and the run offered no node at all
-        # (`no_candidate_node_observed`, three frames of eight candidates each).  The
-        # tolerance is a quarter of a step: enough for two readers disagreeing about one
-        # ring's centre, far too small to reach a neighbouring node.
-        if ring is not None:
-            for centre in lit_rings(image):
-                if (abs(int(centre[0]) - int(ring[0])) <= 48
-                        and abs(int(centre[1]) - int(ring[1])) <= 48):
-                    return (int(ring[0]), int(ring[1]))
-        # Neither colour nor the flame answered: the tile's own glow is the last reading
-        # with a shape behind it (D293/D294), and `packaged-mirror-20261025-134415` shows the
-        # flame hidden behind the tile icon while the glow is measured at (508,242).
-        return pick_party_fallback(glow_point(image), flame_point(image))
-    height, width = image.shape[:2]
-    x, y = int(marker[0]), int(marker[1])
+    view.marker = player_marker(view.image)
+    if view.marker is None:
+        view.marker = player_marker(swapped)
+    view.ring = player_by_ring(view.image)
+    if view.ring is None:
+        view.ring = player_by_ring(swapped)
+    if (view.marker is None or view.ring is None
+            or abs(int(view.marker[0]) - int(view.ring[0])) > 80
+            or abs(int(view.marker[1]) - int(view.ring[1])) > 80):
+        return _single_reader_party(view)
+    height, width = view.image.shape[:2]
+    x, y = int(view.marker[0]), int(view.marker[1])
     if not (0 <= x < int(.95 * width)) or not (int(.10 * height) <= y < int(.86 * height)):
-        flame = _flame_corroborated(image, marker, ring)
+        flame = _flame_corroborated(view.image, view.marker, view.ring)
         if flame is not None:
             return flame
         # Two independent readings that agree are the party (D291), and a ring reading that
@@ -2686,11 +2727,11 @@ def party_point(image):
         # (`no_candidate_node_observed` with three frames of eight candidates each).  The
         # tolerance is a quarter of a step: large enough for two readers disagreeing about
         # the centre of one ring, far too small to match a neighbouring node.
-        if ring is not None:
-            for centre in lit_rings(image):
-                if (abs(int(centre[0]) - int(ring[0])) <= 48
-                        and abs(int(centre[1]) - int(ring[1])) <= 48):
-                    return (int(ring[0]), int(ring[1]))
+        if view.ring is not None:
+            for centre in lit_rings(view.image):
+                if (abs(int(centre[0]) - int(view.ring[0])) <= 48
+                        and abs(int(centre[1]) - int(view.ring[1])) <= 48):
+                    return (int(view.ring[0]), int(view.ring[1]))
         return None
     # The two colour readers can point at the same ring from different distances, and a
     # reading that is 87 px below the flame is a reading of the wrong thing: live
@@ -2698,7 +2739,7 @@ def party_point(image):
     # (P + 2(A - P)) then landed 96 px off.  The flame is the party's own marker and cheap to
     # read, so use it as the tie-breaker: when both exist and disagree by more than half a
     # step, trust the flame (D382).
-    flame = flame_point(image) if image is not None else None
+    flame = flame_point(view.image) if view.image is not None else None
     if flame is not None and (abs(int(flame[0]) - int(x)) > 96 or abs(int(flame[1]) - int(y)) > 96):
         return (int(flame[0]), int(flame[1]))
     return x, y
@@ -2762,7 +2803,6 @@ def cyan_step_boxes(image, party, *, near=120.0, far=400.0):
     `near` and `far` from the party, which is exactly one step of the lattice.
     """
     import cv2
-    import numpy as np
     if party is None:
         return []
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
@@ -3008,7 +3048,6 @@ def tile_centre(image, box, *, lit=25):
     box is measured per box instead.
     """
     import cv2
-    import numpy as np
 
     x, y, w, h = [int(v) for v in box[:4]]
     crop = image[max(0, y):y + h, max(0, x):x + w]
@@ -3038,7 +3077,6 @@ def direction_arrow(image, party, *, contrast_cut=16, reach=200):
     party wins, and the vector between its halves is the direction the page is offering.
     """
     import cv2
-    import numpy as np
 
     grey = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
     blur = cv2.GaussianBlur(grey, (9, 9), 0)

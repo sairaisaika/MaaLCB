@@ -16,7 +16,7 @@ import numpy as np
 
 from ..release.local_assets import missing
 from ..common.policies import Gift, rank_gifts
-from ..screen.vision import Text, close_to, find, inset_box
+from ..screen.vision import close_to, find, inset_box
 
 
 def normalized(text):

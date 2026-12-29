@@ -12,6 +12,7 @@ that plays from the team page until the stage list is seen again and returns the
 result. A stage is booked in the daily ledger only when that result shows the Victory
 page was confirmed.
 """
+from types import SimpleNamespace
 import re
 import time
 from pathlib import Path
@@ -159,6 +160,187 @@ def count_plan(texts, size, decision, wanted, page):
                 target=target, shown=shown, control='plus' if step > 0 else 'minus')
 
 
+def _show_team(clear):
+    """The page shows another team: press the saved team's row, or drag the list to it."""
+    row = team_row(clear.texts, clear.size, clear.build.slot)
+    if clear.shown is not None and row is None:
+        # The saved team's row is out of view: the list keeps where it was
+        # last scrolled to. Live pi-20261210-044528: after "read the team
+        # orders" had walked ten teams the list showed #7..#10, team 2 was
+        # wanted, and the stage stopped a whole scheduled list (ten Mirror
+        # runs behind it). The list is dragged the way the Mirror task and
+        # the order reader drag it (team_navigation.browse).
+        step = team_navigation.browse(clear.texts, clear.size, clear.build.slot, clear.browsing)
+        if step.get('start'):
+            x, y, w, h = step['start']
+            clear.journal.record('lux_intent', task=clear.task, label='team_list_drag', slot=clear.build.slot, shown=clear.shown,
+                           direction=step.get('direction'), rows=step.get('rows'))
+            clear.sent += 1
+            runner.one_shot_swipe(clear.device, clear.observer, [x + w // 2, y + h // 2, step['to'][0], step['to'][1], 600],
+                                  label='lux_team_list', journal=clear.journal, deadline=clear.deadline, rounds=2,
+                                  interval=1.0)
+            return None
+        if step.get('reason') in ('team_list_search_stalled', 'team_list_search_budget_exhausted',
+                                  'saved_team_slot_invalid'):
+            return clear.stop('lux_saved_team_not_reachable_on_the_team_page', shown=clear.shown, wanted=clear.build.slot,
+                        search=step.get('reason'), rows=step.get('rows'))
+    if clear.shown is None or row is None:
+        clear.waits += 1
+        if clear.waits > 3:
+            return clear.stop('lux_saved_team_not_reachable_on_the_team_page', shown=clear.shown, wanted=clear.build.slot)
+        time.sleep(1.0)
+        return None
+    clear.press(row, 'team_row', slot=clear.build.slot, shown=clear.shown)
+    return None
+
+
+def _fight(clear):
+    """Hand the fight to the loop, book the clear and leave the stage list."""
+    clear.journal.record('lux_battle_handed_to_the_loop', task=clear.task, team=clear.build.slot, stage=clear.entered,
+                   input_sent=False)
+    result = clear.battle(clear.build.slot) if clear.fights == 1 else clear.battle(clear.build.slot, battles=clear.fights)
+    clicks = clear.sent + int((result or {}).get('clicks_sent') or 0)
+    if not won(result):
+        DailyLedger(clear.config / LEDGER).fail(clear.task, clear.now, (result or {}).get('reason') or 'lux_battle_not_won')
+        clear.journal.record('lux_stopped', task=clear.task, reason=(result or {}).get('reason'), input_sent=True)
+        return dict(clear.base, passed=False, reason=(result or {}).get('reason') or 'lux_battle_not_won',
+                    input_sent=True, clicks_sent=clicks, stage=clear.entered, battle=_brief(result))
+    done = DailyLedger(clear.config / LEDGER).book(clear.task, clear.now, proof=clear.directory.name)
+    clear.journal.record('lux_clear_booked', task=clear.task, done_today=done, stage=clear.entered, battles=clear.fights,
+                   input_sent=False)
+    # Leave the stage list for Drive: the next task may be one that only waits on
+    # this page (the Mirror loop does). The clear is booked whatever this does.
+    # Live 2026-12-01 (pi-20261201-190312 and -191217): both clears were booked and
+    # the back arrow was never pressed. The device bound before the fight was dead
+    # after it ("access violation reading ..."), and the walk's own clock, set
+    # before a six-minute fight, had run out. The Mirror task that followed found
+    # the stage list and stopped on page_unreadable_after_waiting.
+    try:
+        if clear.rebind is not None:
+            clear.observer, clear.device = clear.rebind()
+        clear.deadline = time.monotonic() + 45.0
+        left_for = clear.press(list(BACK), 'back_to_drive')['settled'].get('scene')
+    except (ValueError, KeyError, OSError, RuntimeError, TimeoutError) as error:
+        left_for = None
+        clear.journal.record('lux_back_not_sent', task=clear.task, error=str(error)[:120])
+    clicks = clear.sent + int((result or {}).get('clicks_sent') or 0)
+    return dict(clear.base, passed=True, reason='lux_stage_cleared', verified_clear=True, input_sent=True,
+                clicks_sent=clicks, stage=clear.entered, done_today=done, page_after=left_for,
+                battles=clear.fights, battle=_brief(result))
+
+
+def _choose_stage(clear):
+    """The Luxcavation pages: the right tab, the highest stage and its Enter button."""
+    decision = choose(clear.texts, clear.size, clear.task)
+    if decision is None or decision['action'] == 'wait':
+        clear.waits += 1
+        if clear.waits > 3:
+            return clear.stop((decision or {}).get('reason') or 'lux_page_not_read')
+        time.sleep(1.0)
+        return None
+    if decision['action'] == 'stop':
+        return clear.stop(decision['reason'], modules=decision.get('modules'), cost=decision.get('cost'))
+    if decision.get('level') is not None:
+        # This Enter starts the fight: the consecutive-battle count is set first.
+        plan = count_plan(clear.texts, clear.size, decision, clear.battles, clear.scene)
+        if plan['action'] == 'wait' or (plan['action'] != 'enter' and clear.counting['tries'] >= COUNT_TRIES):
+            if plan['action'] == 'wait' and clear.counting['tries'] < COUNT_TRIES:
+                clear.counting['tries'] += 1
+                time.sleep(1.0)
+                return None
+            # The count could not be set: enter with what the caption shows.
+            clear.shown = lux_pages.consecutive(clear.texts, clear.size, near=decision['box'] if clear.scene == 'LUXCAVATION' else None)
+            plan = dict(action='enter', count=clear.shown['count'] if clear.shown else None,
+                        note='the_count_chooser_did_not_answer')
+        if plan['action'] in ('open', 'press'):
+            clear.counting['tries'] += 1
+            clear.journal.record('lux_count_intent', task=clear.task, wanted=clear.battles, **{k: v for k, v in plan.items()
+                                                                            if k != 'action'}, step=plan['action'])
+            if plan['action'] == 'open':
+                clear.press(plan['box'], 'consecutive_battle_chooser')
+            else:
+                clear.press(plan['box'], 'consecutive_battle_' + plan['control'])
+                x, y, w, h = plan['box']
+                for _extra in range(plan['times'] - 1):
+                    time.sleep(COUNT_GAP)
+                    clear.device.click(int(x + w / 2), int(y + h / 2))
+                    clear.sent += 1
+            return None
+        clear.fights = plan['count'] or 1
+        if plan.get('note') or clear.fights != clear.battles:
+            clear.journal.record('lux_count_settled', task=clear.task, wanted=clear.battles, count=plan['count'],
+                           note=plan.get('note'), input_sent=False)
+        clear.entered = dict(level=decision['level'], cost=decision.get('cost'), modules=decision.get('modules'))
+    clear.press(decision['box'], decision['reason'], **{k: decision[k] for k in ('level', 'cost') if k in decision})
+    return None
+
+
+def _look_and_press(clear):
+    """One look at the page, and the one press it asks for."""
+    record = runner.observe(clear.observer, clear.deadline)
+    clear.scene = record.get('scene')
+    clear.size = tuple(record.get('size') or (1920, 1080))
+    clear.texts = _texts(record)
+    notice = service_notice.known_service_notice(clear.texts, clear.size)
+    if notice is not None:
+        # Maintenance, a client update, a shutdown: nothing to press and no stage today.
+        return clear.stop(service_notice.ENDINGS[notice['kind']], page=clear.scene, notice=notice['kind'],
+                    resume=notice.get('resume_text'))
+    if not clear.sent and startup_wait.state(clear.texts, clear.size) is not None:
+        # The game is still starting (the list began with it closed): wait it out,
+        # then give the walk its own clock back.
+        startup_wait.wait(clear.observer, clear.device, clear.journal, clear.task)
+        clear.deadline = time.monotonic() + SECONDS
+        return None
+    if clear.scene == 'PRE_BATTLE_TEAM' and not clear.sent and mirror_run_open(clear.config):
+        if clear.start_over(clear.scene):
+            return None
+        return clear.lost('lux_unexpected_page', clear.scene)
+    if clear.scene == 'PRE_BATTLE_TEAM':
+        clear.shown = shown_team(clear.texts, clear.size)
+        if clear.shown != clear.build.slot:
+            decided = _show_team(clear)
+            if decided is not None:
+                return decided
+            return None
+        return _fight(clear)
+    if clear.scene in ('LUXCAVATION', 'LUX_LEVEL_SELECT'):
+        decided = _choose_stage(clear)
+        if decided is not None:
+            return decided
+        return None
+    if clear.scene == 'DRIVE':
+        # The caption is read enlarged by the agent (drive_menu_native.repair).
+        from ..screen.drive_menu_native import LUX_BAND, LUX_CAPTION
+        captions = find(clear.texts, LUX_CAPTION, LUX_BAND, clear.size, .85)
+        if not captions:
+            clear.waits += 1
+            if clear.waits > 3:
+                return clear.stop('lux_menu_control_missing', page=clear.scene)
+            time.sleep(1.0)
+            return None
+        clear.press(list(max(captions, key=lambda t: t.score).box), 'menu_drive')
+        return None
+    if clear.scene == 'HOME':
+        try:
+            box, _successor = menu_target(record)
+        except ValueError as error:
+            return clear.stop('lux_menu_control_missing', error=str(error), page=clear.scene)
+        clear.press(box, 'menu_home')
+        return None
+    if clear.scene in ('LOADING', 'UNKNOWN'):
+        clear.waits += 1
+        if clear.waits > 6:
+            if clear.start_over(clear.scene):
+                return None
+            return clear.lost('lux_page_never_became_readable', clear.scene)
+        time.sleep(1.5)
+        return None
+    if clear.start_over(clear.scene):
+        return None
+    return clear.lost('lux_unexpected_page', clear.scene)
+
+
 def run(config, directory, observer, device, journal, task, build, battle, *, now, times=1, rebind=None,
         restart=None, battles=1):
     """Play one clear of `task` if today still owes one. Returns the task's result.
@@ -172,21 +354,23 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
     `restart`, when given, stops the game and starts it again (`game_restart.restart`);
     it is used once, before anything was pressed, for a page the task cannot start from.
     """
-    if task not in TASKS:
+    clear = SimpleNamespace(config=config, directory=directory, observer=observer, device=device, journal=journal, task=task, build=build, now=now, rebind=rebind, battle=battle, battles=battles)
+    if clear.task not in TASKS:
         raise ValueError('Unknown Lux task')
-    config, directory = Path(config), Path(directory)
-    left = owed(config, task, times, now)
-    base = dict(task=task, team=build.slot, verified_clear=False)
+    clear.config, clear.directory = Path(clear.config), Path(clear.directory)
+    left = owed(clear.config, clear.task, times, clear.now)
+    clear.base = dict(task=clear.task, team=clear.build.slot, verified_clear=False)
     if left <= 0:
-        journal.record('lux_already_done_today', task=task, times=times, input_sent=False)
-        return dict(base, passed=True, reason='lux_done_today', input_sent=False, clicks_sent=0)
-    deadline = time.monotonic() + SECONDS
-    sent = 0
-    entered = None
+        clear.journal.record('lux_already_done_today', task=clear.task, times=times, input_sent=False)
+        return dict(clear.base, passed=True, reason='lux_done_today', input_sent=False, clicks_sent=0)
+    clear.deadline = time.monotonic() + SECONDS
+    clear.sent = 0
+    clear.entered = None
 
     def stop(reason, **extra):
-        journal.record('lux_stopped', task=task, reason=reason, input_sent=bool(sent), **extra)
-        return dict(base, passed=False, reason=reason, input_sent=bool(sent), clicks_sent=sent, **extra)
+        clear.journal.record('lux_stopped', task=clear.task, reason=reason, input_sent=bool(clear.sent), **extra)
+        return dict(clear.base, passed=False, reason=reason, input_sent=bool(clear.sent), clicks_sent=clear.sent, **extra)
+    clear.stop = stop
 
     def lost(reason, page):
         """A page this task did not open itself: with a Mirror run open it is that run's.
@@ -194,204 +378,53 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
         Without this the team page of a Mirror battle would be taken for the stage's
         own and the fight handed to the loop as a Luxcavation clear.
         """
-        if not sent and mirror_run_open(config):
-            journal.record('lux_left_for_the_mirror_run', task=task, page=page, input_sent=False)
-            return dict(base, passed=True, reason=MIRROR_RUN_OPEN, input_sent=False, clicks_sent=0, page=page)
-        return stop(reason, page=page)
+        if not clear.sent and mirror_run_open(clear.config):
+            clear.journal.record('lux_left_for_the_mirror_run', task=clear.task, page=page, input_sent=False)
+            return dict(clear.base, passed=True, reason=MIRROR_RUN_OPEN, input_sent=False, clicks_sent=0, page=page)
+        return clear.stop(reason, page=page)
+    clear.lost = lost
 
     restarted = False
 
     def start_over(page):
         """Restart the game for a page this task cannot start from; True when it did."""
-        nonlocal restarted, deadline, waits, observer, device
-        if sent or restarted or restart is None:
+        nonlocal restarted
+        if clear.sent or restarted or restart is None:
             return False
         restarted = True
-        journal.record('lux_restart_intent', task=task, page=page, input_sent=False)
+        clear.journal.record('lux_restart_intent', task=clear.task, page=page, input_sent=False)
         if not restart():
             return False
-        if rebind is not None:
+        if clear.rebind is not None:
             # The pair made before the restart does not outlive it (daily_tasks.Walk).
-            observer, device = rebind()
-        startup_wait.wait(observer, device, journal, task)
-        if rebind is not None:
+            clear.observer, clear.device = clear.rebind()
+        startup_wait.wait(clear.observer, clear.device, clear.journal, clear.task)
+        if clear.rebind is not None:
             # The title screen can outlast the pair's own clock: live pi-20261210-050824
             # waited 73 s for HOME, and the first press there timed out at once, which
             # stopped a whole scheduled list with ten Mirror runs behind it.
-            observer, device = rebind()
-        deadline = time.monotonic() + SECONDS
-        waits = 0
+            clear.observer, clear.device = clear.rebind()
+        clear.deadline = time.monotonic() + SECONDS
+        clear.waits = 0
         return True
+    clear.start_over = start_over
 
     def press(box, label, **note):
-        nonlocal sent
-        journal.record('lux_intent', task=task, label=label, box=list(box), **note)
-        sent += 1
-        return runner.one_shot_click(device, observer, box, label='lux_' + label, journal=journal,
-                                     deadline=deadline, rounds=3, interval=1)
+        clear.journal.record('lux_intent', task=clear.task, label=label, box=list(box), **note)
+        clear.sent += 1
+        return runner.one_shot_click(clear.device, clear.observer, box, label='lux_' + label, journal=clear.journal,
+                                     deadline=clear.deadline, rounds=3, interval=1)
+    clear.press = press
 
-    waits = 0
-    browsing = {}
-    counting = dict(tries=0)
-    fights = 1
+    clear.waits = 0
+    clear.browsing = {}
+    clear.counting = dict(tries=0)
+    clear.fights = 1
     for _ in range(STEPS):
-        record = runner.observe(observer, deadline)
-        scene = record.get('scene')
-        size = tuple(record.get('size') or (1920, 1080))
-        texts = _texts(record)
-        notice = service_notice.known_service_notice(texts, size)
-        if notice is not None:
-            # Maintenance, a client update, a shutdown: nothing to press and no stage today.
-            return stop(service_notice.ENDINGS[notice['kind']], page=scene, notice=notice['kind'],
-                        resume=notice.get('resume_text'))
-        if not sent and startup_wait.state(texts, size) is not None:
-            # The game is still starting (the list began with it closed): wait it out,
-            # then give the walk its own clock back.
-            startup_wait.wait(observer, device, journal, task)
-            deadline = time.monotonic() + SECONDS
-            continue
-        if scene == 'PRE_BATTLE_TEAM' and not sent and mirror_run_open(config):
-            if start_over(scene):
-                continue
-            return lost('lux_unexpected_page', scene)
-        if scene == 'PRE_BATTLE_TEAM':
-            shown = shown_team(texts, size)
-            if shown != build.slot:
-                row = team_row(texts, size, build.slot)
-                if shown is not None and row is None:
-                    # The saved team's row is out of view: the list keeps where it was
-                    # last scrolled to. Live pi-20261210-044528: after "read the team
-                    # orders" had walked ten teams the list showed #7..#10, team 2 was
-                    # wanted, and the stage stopped a whole scheduled list (ten Mirror
-                    # runs behind it). The list is dragged the way the Mirror task and
-                    # the order reader drag it (team_navigation.browse).
-                    step = team_navigation.browse(texts, size, build.slot, browsing)
-                    if step.get('start'):
-                        x, y, w, h = step['start']
-                        journal.record('lux_intent', task=task, label='team_list_drag', slot=build.slot, shown=shown,
-                                       direction=step.get('direction'), rows=step.get('rows'))
-                        sent += 1
-                        runner.one_shot_swipe(device, observer, [x + w // 2, y + h // 2, step['to'][0], step['to'][1], 600],
-                                              label='lux_team_list', journal=journal, deadline=deadline, rounds=2,
-                                              interval=1.0)
-                        continue
-                    if step.get('reason') in ('team_list_search_stalled', 'team_list_search_budget_exhausted',
-                                              'saved_team_slot_invalid'):
-                        return stop('lux_saved_team_not_reachable_on_the_team_page', shown=shown, wanted=build.slot,
-                                    search=step.get('reason'), rows=step.get('rows'))
-                if shown is None or row is None:
-                    waits += 1
-                    if waits > 3:
-                        return stop('lux_saved_team_not_reachable_on_the_team_page', shown=shown, wanted=build.slot)
-                    time.sleep(1.0)
-                    continue
-                press(row, 'team_row', slot=build.slot, shown=shown)
-                continue
-            journal.record('lux_battle_handed_to_the_loop', task=task, team=build.slot, stage=entered,
-                           input_sent=False)
-            result = battle(build.slot) if fights == 1 else battle(build.slot, battles=fights)
-            clicks = sent + int((result or {}).get('clicks_sent') or 0)
-            if not won(result):
-                DailyLedger(config / LEDGER).fail(task, now, (result or {}).get('reason') or 'lux_battle_not_won')
-                journal.record('lux_stopped', task=task, reason=(result or {}).get('reason'), input_sent=True)
-                return dict(base, passed=False, reason=(result or {}).get('reason') or 'lux_battle_not_won',
-                            input_sent=True, clicks_sent=clicks, stage=entered, battle=_brief(result))
-            done = DailyLedger(config / LEDGER).book(task, now, proof=directory.name)
-            journal.record('lux_clear_booked', task=task, done_today=done, stage=entered, battles=fights,
-                           input_sent=False)
-            # Leave the stage list for Drive: the next task may be one that only waits on
-            # this page (the Mirror loop does). The clear is booked whatever this does.
-            # Live 2026-12-01 (pi-20261201-190312 and -191217): both clears were booked and
-            # the back arrow was never pressed. The device bound before the fight was dead
-            # after it ("access violation reading ..."), and the walk's own clock, set
-            # before a six-minute fight, had run out. The Mirror task that followed found
-            # the stage list and stopped on page_unreadable_after_waiting.
-            try:
-                if rebind is not None:
-                    observer, device = rebind()
-                deadline = time.monotonic() + 45.0
-                left_for = press(list(BACK), 'back_to_drive')['settled'].get('scene')
-            except (ValueError, KeyError, OSError, RuntimeError, TimeoutError) as error:
-                left_for = None
-                journal.record('lux_back_not_sent', task=task, error=str(error)[:120])
-            clicks = sent + int((result or {}).get('clicks_sent') or 0)
-            return dict(base, passed=True, reason='lux_stage_cleared', verified_clear=True, input_sent=True,
-                        clicks_sent=clicks, stage=entered, done_today=done, page_after=left_for,
-                        battles=fights, battle=_brief(result))
-        if scene in ('LUXCAVATION', 'LUX_LEVEL_SELECT'):
-            decision = choose(texts, size, task)
-            if decision is None or decision['action'] == 'wait':
-                waits += 1
-                if waits > 3:
-                    return stop((decision or {}).get('reason') or 'lux_page_not_read')
-                time.sleep(1.0)
-                continue
-            if decision['action'] == 'stop':
-                return stop(decision['reason'], modules=decision.get('modules'), cost=decision.get('cost'))
-            if decision.get('level') is not None:
-                # This Enter starts the fight: the consecutive-battle count is set first.
-                plan = count_plan(texts, size, decision, battles, scene)
-                if plan['action'] == 'wait' or (plan['action'] != 'enter' and counting['tries'] >= COUNT_TRIES):
-                    if plan['action'] == 'wait' and counting['tries'] < COUNT_TRIES:
-                        counting['tries'] += 1
-                        time.sleep(1.0)
-                        continue
-                    # The count could not be set: enter with what the caption shows.
-                    shown = lux_pages.consecutive(texts, size, near=decision['box'] if scene == 'LUXCAVATION' else None)
-                    plan = dict(action='enter', count=shown['count'] if shown else None,
-                                note='the_count_chooser_did_not_answer')
-                if plan['action'] in ('open', 'press'):
-                    counting['tries'] += 1
-                    journal.record('lux_count_intent', task=task, wanted=battles, **{k: v for k, v in plan.items()
-                                                                                    if k != 'action'}, step=plan['action'])
-                    if plan['action'] == 'open':
-                        press(plan['box'], 'consecutive_battle_chooser')
-                    else:
-                        press(plan['box'], 'consecutive_battle_' + plan['control'])
-                        x, y, w, h = plan['box']
-                        for _extra in range(plan['times'] - 1):
-                            time.sleep(COUNT_GAP)
-                            device.click(int(x + w / 2), int(y + h / 2))
-                            sent += 1
-                    continue
-                fights = plan['count'] or 1
-                if plan.get('note') or fights != battles:
-                    journal.record('lux_count_settled', task=task, wanted=battles, count=plan['count'],
-                                   note=plan.get('note'), input_sent=False)
-                entered = dict(level=decision['level'], cost=decision.get('cost'), modules=decision.get('modules'))
-            press(decision['box'], decision['reason'], **{k: decision[k] for k in ('level', 'cost') if k in decision})
-            continue
-        if scene == 'DRIVE':
-            # The caption is read enlarged by the agent (drive_menu_native.repair).
-            from ..screen.drive_menu_native import LUX_BAND, LUX_CAPTION
-            captions = find(texts, LUX_CAPTION, LUX_BAND, size, .85)
-            if not captions:
-                waits += 1
-                if waits > 3:
-                    return stop('lux_menu_control_missing', page=scene)
-                time.sleep(1.0)
-                continue
-            press(list(max(captions, key=lambda t: t.score).box), 'menu_drive')
-            continue
-        if scene == 'HOME':
-            try:
-                box, _successor = menu_target(record)
-            except ValueError as error:
-                return stop('lux_menu_control_missing', error=str(error), page=scene)
-            press(box, 'menu_home')
-            continue
-        if scene in ('LOADING', 'UNKNOWN'):
-            waits += 1
-            if waits > 6:
-                if start_over(scene):
-                    continue
-                return lost('lux_page_never_became_readable', scene)
-            time.sleep(1.5)
-            continue
-        if start_over(scene):
-            continue
-        return lost('lux_unexpected_page', scene)
-    return stop('lux_step_bound_reached')
+        decided = _look_and_press(clear)
+        if decided is not None:
+            return decided
+    return clear.stop('lux_step_bound_reached')
 
 
 def _brief(result):

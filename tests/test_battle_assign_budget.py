@@ -6,6 +6,7 @@ the missing dial with the same mode switch instead of naming it.
 """
 from maalimbus.screen import pages
 from maalimbus.mirror import window
+from maalimbus.mirror.whole_source import whole_file
 
 SIZE = (1920, 1080)
 TOGGLES = {'win_rate': [1590, 794, 120, 44], 'damage': [1590, 856, 120, 44]}
@@ -49,7 +50,7 @@ def test_the_named_missing_dial_is_a_missing_control():
 
 
 def test_the_submit_still_resets_the_budget_from_the_runner_side():
-    source = __import__('pathlib').Path('src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(__import__('pathlib').Path('src/maalimbus/mirror/runner.py'))
     assert "state['battle_assigns']=int(state.get('battle_assigns') or 0)+1" in source
     assert "state['battle_assigns']=0" in source
 

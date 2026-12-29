@@ -1,8 +1,9 @@
 """The view normalisation is part of the map branch, not a helper nobody calls (D292)."""
 import pathlib
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+SOURCE = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
 
 
 def test_the_map_branch_normalises_the_view_before_it_asks_for_candidates():
@@ -50,8 +51,8 @@ def test_the_result_event_names_the_two_paths():
 
 
 def test_a_drag_is_followed_by_an_observation():
-    body = SOURCE[SOURCE.index('def _normalise_view_once'):SOURCE.index('def _frame_and_record')]
-    drag_at = body.index('def drag(dx, dy):')
+    body = SOURCE[SOURCE.index('class ViewHands'):SOURCE.index('class MirrorRunner')]
+    drag_at = body.index('def drag(self, dx, dy):')
     swipe_at = body.index('device.swipe(', drag_at)
     observe_at = body.index("refresh('view_drag')", swipe_at)
     assert swipe_at < observe_at, 'the observation must come after the gesture'

@@ -15,7 +15,7 @@ from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
 from maalimbus.evidence.replay import ReplayController as Replay
-from verify_map_replay import PIPELINE, directory
+from verify_map_replay import directory
 ROOT=_pathlib.Path(__file__).resolve().parents[2]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from recognition import Journal,LimbusRecognition,LimbusTerminal

@@ -8,7 +8,6 @@ from pinned_lalc import with_source
 import json
 from pathlib import Path
 import shutil
-import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 COMMIT = '431b432e22f0b0da08b95d7c478fa213be20b3e8'

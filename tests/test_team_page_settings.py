@@ -24,6 +24,7 @@ from maalimbus.settings.mirror_task_options import collect as collect_task_optio
 from maalimbus.common.policies import Team
 from maalimbus.common.storage import KEYWORDS, SINNERS, ProfileStore, write_json
 from maalimbus.settings.task_preferences import TASKS
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 PI = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
@@ -46,7 +47,7 @@ def test_the_step_bound_is_not_offered_and_a_pipeline_without_it_still_starts():
                 'MirrorBattleAssignment': dict(attach=dict(mode='saved'))}.get(name, dict(attach={}))
     assert collect_task_options(get) == dict(run_count=3)
     # The net under the loop is in the agent, above anything the asked runs can use.
-    source = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'agent/recognition.py')
     assert "window = max(window, 4000, 1500 * int(getattr(settings, 'run_count', 0) or 0))" in source
 
 
@@ -289,7 +290,7 @@ def test_the_record_mode_and_its_show_and_delete_are_gone():
     for language in ('zh_cn', 'en_us', 'ja_jp'):
         text = json.loads((ROOT / 'assets/i18n' / (language + '.json')).read_text(encoding='utf-8'))
         assert not [key for key in text if key.startswith('read_team_action') or key == 'mirror_team_order_record']
-    source = (ROOT / 'agent/recognition.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'agent/recognition.py')
     assert '_team_order_choice' not in source and 'mxu_settings.write_orders(client,lines)' in source
 
 

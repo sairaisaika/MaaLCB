@@ -18,11 +18,10 @@ def main():
     p.add_argument('--maafw',type=Path,default=ROOT/'dist/MaaLimbus/maafw');p.add_argument('--out',type=Path,required=True)
     p.add_argument('--verified-card-rois',action='store_true')
     a=p.parse_args();policy=read_json(a.resource/'neural-learning.json');sha,card,native=verified_model(a.resource,policy)
-    import cv2,numpy as np
+    import numpy as np
     from maa.library import Library
     from maa.resource import Resource
     from maa.tasker import Tasker
-    from maa.controller import CustomController
     from maa.pipeline import JRecognitionType,JNeuralNetworkDetect
     from maalimbus.common.jobs import wait_job
     class Offline(ReplayController):

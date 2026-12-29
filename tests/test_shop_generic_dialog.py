@@ -5,6 +5,7 @@ import pathlib
 
 from maalimbus.shop.shop_vision import native_purchase_dialog
 from maalimbus.screen.vision import Text
+from maalimbus.mirror.whole_source import whole_file
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
@@ -31,7 +32,7 @@ def test_the_generic_question_prints_no_price():
 
 
 def test_the_runner_falls_back_to_the_dialog_control():
-    source = (REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    source = whole_file(REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     assert "if shop['confirm'] is None:" in source
     assert "shop['confirm']=dialog['purchase']" in source
     assert "shop_generic_dialog_confirm" in source
@@ -43,5 +44,5 @@ def test_a_question_without_a_purchase_control_is_not_a_dialog():
 
 
 def test_the_runner_guards_the_missing_dialog():
-    source = (REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    source = whole_file(REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     assert "if dialog and dialog.get('purchase') is not None:" in source

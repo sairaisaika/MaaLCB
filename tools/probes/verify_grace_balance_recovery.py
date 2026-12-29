@@ -10,7 +10,7 @@ exact delta stays pending; this tool cannot invent an outcome.
 import pathlib as _pathlib
 import sys as _sys
 _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / 'src'))
-import argparse,hashlib,json,shutil,sys,time,uuid,datetime
+import argparse,hashlib,json,shutil,sys,time,uuid
 from pathlib import Path
 import cv2
 ROOT=Path(__file__).resolve().parents[2]

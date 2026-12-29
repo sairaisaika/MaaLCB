@@ -27,6 +27,7 @@ from pathlib import Path
 
 import cv2
 import pytest
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -271,8 +272,7 @@ def test_maa_device_applies_the_scale_it_was_asked_for():
 def test_the_runner_reaches_for_neither_the_framework_nor_the_agent():
     """The loop must import on its own: that is what lets an agent action reuse it."""
     imports = set()
-    for node in ast.walk(ast.parse((ROOT / 'src/maalimbus/mirror/runner.py')
-                                   .read_text(encoding='utf-8'))):
+    for node in ast.walk(ast.parse(whole_file(ROOT / 'src/maalimbus/mirror/runner.py'))):
         if isinstance(node, ast.Import):
             imports.update(alias.name.split('.')[0] for alias in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
@@ -1311,7 +1311,7 @@ def test_a_click_with_an_empty_binding_is_carried_before_it_gives_up():
 
 def test_a_map_click_that_lands_on_another_page_is_progress(tmp_path, monkeypatch):
     """地图点完到了商店/礼物页：那是前进，不是 `unexpected_successor`（D363）。"""
-    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    body = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     assert "reason='the_map_moved_the_run_to_another_page'" in body
     assert "map_successor_elsewhere" in body
 
@@ -1325,7 +1325,7 @@ def test_an_unjudged_map_click_still_buys_the_action_right(tmp_path):
     What it stood for is asked of the write itself: a click that was sent and not
     refused buys the action right, and a refused one does not.
     """
-    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    body = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     assert "'accepted', 'unjudged', 'superseded'" in body
     for outcome, acted in (('unjudged', True), ('superseded', True), ('rejected', False)):
         loop = MirrorRunner(FakeDevice([]), directory=tmp_path / outcome, settings={})
@@ -1335,6 +1335,6 @@ def test_an_unjudged_map_click_still_buys_the_action_right(tmp_path):
 
 def test_a_map_click_that_moves_nothing_is_retried_not_fatal():
     """地图点了没动 = 没被接受的输入；有界重试，不当场结束（D366）。"""
-    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    body = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     assert "map_click_did_not_move_the_run" in body
     assert "and plan.get('action') == CLICK)" in body

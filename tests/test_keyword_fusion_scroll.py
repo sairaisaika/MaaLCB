@@ -20,6 +20,7 @@ import numpy as np
 
 from maalimbus.gifts import fusion_grid
 from maalimbus.gifts.fusion_vision import next_input
+from maalimbus.mirror.whole_source import whole_file
 
 TEAM = ['Burn', 'Charge', 'Tremor']
 TITLE = [790, 138, 340, 48]
@@ -252,5 +253,5 @@ def test_economic_gifts_fall_under_the_cut_line_on_the_final_floor():
 
 def test_the_runner_passes_the_final_floor_to_the_fusion():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py')
     assert 'final_floor=self._final_floor_shop(state),' in source and 'score_policy=_gift_score_policy(),' in source

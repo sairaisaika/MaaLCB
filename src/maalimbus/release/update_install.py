@@ -2,7 +2,6 @@
 import base64
 import json
 import os
-import re
 
 from ..common import versions
 from pathlib import Path

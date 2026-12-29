@@ -17,11 +17,9 @@ if getattr(sys, 'frozen', False):
 from maalimbus.device.code_page import use_utf8
 use_utf8()
 
-from maa.controller import Win32Controller, AdbController
-from maa.define import MaaAdbInputMethodEnum, MaaAdbScreencapMethodEnum
+from maa.controller import Win32Controller
 from maalimbus.device.adb_preflight import foreground, controller_foreground
 from maalimbus.device.adb_device import build, discover, input_policy
-from maa.define import MaaWin32ScreencapMethodEnum, MaaWin32InputMethodEnum
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker

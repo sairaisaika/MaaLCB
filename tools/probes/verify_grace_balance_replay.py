@@ -3,8 +3,6 @@ import pathlib as _pathlib
 import sys as _sys
 _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[2] / 'src'))
 import json,time,cv2
-from pathlib import Path
-from maa.controller import CustomController
 ROOT=_pathlib.Path(__file__).resolve().parents[2]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from maa.library import Library

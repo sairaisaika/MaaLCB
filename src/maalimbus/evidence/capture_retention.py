@@ -3,6 +3,7 @@
 JSON, business/review proof, input boundaries and representative page changes
 survive. This never deletes a run directory or changes an account transaction.
 """
+from types import SimpleNamespace
 from pathlib import Path
 import ast
 import hashlib
@@ -88,6 +89,47 @@ def _statements(node):
         for field in ('body','handlers','orelse','finalbody','cases'):pending.extend(getattr(node,field,()))
 
 
+def _fixture_runs(source):
+    """The runs each fixture names, also through the fixtures it depends on."""
+    source.function=(ast.FunctionDef,ast.AsyncFunctionDef)
+    functions=[n for n in _statements(source.tree) if isinstance(n,source.function)]
+    def fixture(node):
+        for decorator in node.decorator_list:
+            target=decorator.func if isinstance(decorator,ast.Call) else decorator
+            if ((isinstance(target,ast.Attribute) and target.attr=='fixture')
+                    or (isinstance(target,ast.Name) and target.id=='fixture')):return True
+        return False
+    fixture_runs={}
+    for node in functions:
+        if fixture(node):fixture_runs.setdefault(node.name,set()).update(source.runs(node,source.aliases))
+    def dependencies(node):
+        args=node.args.posonlyargs+node.args.args+node.args.kwonlyargs
+        return set().union(*(fixture_runs.get(arg.arg,set()) for arg in args))
+    source.dependencies = dependencies
+    # Indirect parametrization names its frames on the test, while the local
+    # fixture owns the run path. Follow that declared dependency, not a module
+    # Cartesian product of unrelated runs and frame literals.
+    for _ in range(len(fixture_runs)):
+        for node in functions:
+            if node.name in fixture_runs:fixture_runs[node.name].update(source.dependencies(node))
+
+
+def _pair_frames(source):
+    """Pair every frame name with the runs its own function or statement speaks of."""
+    units=[n for n in source.framed if not isinstance(n,(*source.function,ast.ClassDef))]
+    units.extend(n for top in source.framed for n in _statements(top) if isinstance(n,source.function))
+    for unit in units:
+        names=source.framed.get(unit) or _frame_names(unit)
+        if not names:continue
+        local=dict(source.aliases)
+        for n in _statements(unit):
+            if isinstance(n,(ast.Assign,ast.AnnAssign)) and n.value is not None:
+                for name in source.assigned(n):local[name]=source.runs(n.value,local)
+        owned=source.runs(unit,local)
+        if isinstance(unit,source.function):owned.update(source.dependencies(unit))
+        source.keep(owned,names)
+
+
 def _source_references(body,root,*,python=False):
     """Conservative literal references, including Python aliases/decorators.
 
@@ -96,6 +138,7 @@ def _source_references(body,root,*,python=False):
     unrelated functions do not become a file-wide Cartesian product. Unknown
     Python syntax aborts reclamation instead of silently dropping its pins.
     """
+    source = SimpleNamespace()
     text=body.decode('utf-8-sig' if python else 'utf8').replace('\r\n','\n').replace('\r','\n');found=set()
     pattern=r'(?:evidence[/\\]runtime[/\\])([\w.-]+)'
     bases=(root/'evidence/runtime',root/'dist/MaaLimbus/evidence/runtime')
@@ -104,22 +147,23 @@ def _source_references(body,root,*,python=False):
             for name in names:
                 for base in bases:
                     p=base/run/name;found.update((p.with_suffix('.png'),p.with_suffix('.json')))
+    source.keep = keep
     # Keep the existing prose/split-reference behavior for non-Python sources.
     for match in re.finditer(pattern,text):
         nearby=text[max(0,match.start()-100):match.end()+300]
-        keep([match[1]],re.findall(r'frame-\d+',nearby))
+        source.keep([match[1]],re.findall(r'frame-\d+',nearby))
     if not python:return found
     # Every module that can be parsed is; an unreadable one that names a frame refuses.
     # The rest is only for a module with a frame name in one of its strings, and then only for the statements and
     # functions that hold one: anything else has nothing to pin. Asking the file's text for
     # the name instead would miss one written in two pieces ('fra' 'me-0005'). Working out
     # which runs every other function speaks of took 8 of this scan's 10 s (2026-12-20).
-    try:tree=ast.parse(text)
+    try:source.tree=ast.parse(text)
     except SyntaxError:
         if 'frame-' in text:raise
         return found
-    framed={node:names for node in tree.body if (names:=_frame_names(node))}
-    if not framed:return found
+    source.framed={node:names for node in source.tree.body if (names:=_frame_names(node))}
+    if not source.framed:return found
     def path_suffix(node):
         # Only static syntax: ROOT / 'evidence' / 'runtime' is a path, not
         # three unrelated literals. An unknown anchor may precede a known
@@ -163,45 +207,17 @@ def _source_references(body,root,*,python=False):
         values=set(direct)
         for name in names:values.update(aliases.get(name,()))
         return values
+    source.runs = runs
     def assigned(node):
         targets=node.targets if isinstance(node,ast.Assign) else [node.target]
         return [n.id for target in targets for n in ast.walk(target) if isinstance(n,ast.Name)]
-    aliases={}
-    for node in tree.body:
+    source.assigned = assigned
+    source.aliases={}
+    for node in source.tree.body:
         if isinstance(node,(ast.Assign,ast.AnnAssign)):
-            for name in assigned(node):aliases[name]=runs(node.value,aliases) if node.value else set()
-    function=(ast.FunctionDef,ast.AsyncFunctionDef)
-    functions=[n for n in _statements(tree) if isinstance(n,function)]
-    def fixture(node):
-        for decorator in node.decorator_list:
-            target=decorator.func if isinstance(decorator,ast.Call) else decorator
-            if ((isinstance(target,ast.Attribute) and target.attr=='fixture')
-                    or (isinstance(target,ast.Name) and target.id=='fixture')):return True
-        return False
-    fixture_runs={}
-    for node in functions:
-        if fixture(node):fixture_runs.setdefault(node.name,set()).update(runs(node,aliases))
-    def dependencies(node):
-        args=node.args.posonlyargs+node.args.args+node.args.kwonlyargs
-        return set().union(*(fixture_runs.get(arg.arg,set()) for arg in args))
-    # Indirect parametrization names its frames on the test, while the local
-    # fixture owns the run path. Follow that declared dependency, not a module
-    # Cartesian product of unrelated runs and frame literals.
-    for _ in range(len(fixture_runs)):
-        for node in functions:
-            if node.name in fixture_runs:fixture_runs[node.name].update(dependencies(node))
-    units=[n for n in framed if not isinstance(n,(*function,ast.ClassDef))]
-    units.extend(n for top in framed for n in _statements(top) if isinstance(n,function))
-    for unit in units:
-        names=framed.get(unit) or _frame_names(unit)
-        if not names:continue
-        local=dict(aliases)
-        for n in _statements(unit):
-            if isinstance(n,(ast.Assign,ast.AnnAssign)) and n.value is not None:
-                for name in assigned(n):local[name]=runs(n.value,local)
-        owned=runs(unit,local)
-        if isinstance(unit,function):owned.update(dependencies(unit))
-        keep(owned,names)
+            for name in source.assigned(node):source.aliases[name]=source.runs(node.value,source.aliases) if node.value else set()
+    _fixture_runs(source)
+    _pair_frames(source)
     return found
 
 
@@ -659,20 +675,110 @@ def _active_scopes(run):
     return found
 
 
+def _collect_answered(kept):
+    """What later evidence of this run already answers, and which frames that leaves in question."""
+    # Legacy events do not declare this role and remain on the existing path.
+    kept.released_polls = {} if kept.current else _released_poll_diagnostics(kept.rows)
+    kept.readonly_home=bool(kept.endings and kept.endings[-1].get('event')=='window_capture_session_closed'
+        and kept.endings[-1].get('input_sealed') is True and kept.endings[-1].get('input_free_home') is True
+        and input_free_home_history(kept.rows))
+    kept.compact_inputs=bool(not kept.current and kept.endings and kept.endings[-1].get('passed') is True)
+    # A completed battle's outcome is independent of whether the entire
+    # controller session has ended. Only answered earlier inputs compact;
+    # the current unfinished battle and its final causal pair stay pinned.
+    kept.settled_inputs=_completed_battle_inputs(kept.run,kept.rows)
+    if kept.settled_inputs is None:return []
+    kept.settled_inputs.update(_older_hud_diagnostics(kept.run,kept.rows))
+    kept.selected_inputs=_older_selection_diagnostics(kept.run,kept.rows)
+    kept.projection=(kept.selection_index or {}).get(kept.run,{})
+    kept.hud=(kept.hud_index or {}).get(kept.run,{})
+    kept.viewport=(kept.viewport_index or {}).get(kept.run,{})
+    kept.settled_inputs.update(kept.hud.get('superseded',set()))
+    kept.settled_inputs.update(kept.hud.get('turn_answers',{}))
+    kept.superseded=kept.projection.get('superseded',set())|kept.projection.get('previews',set())
+    kept.superseded=kept.superseded|kept.hud.get('superseded',set())
+    kept.bootstrap=kept.projection.get('bootstrap',set())|kept.hud.get('bootstrap',set())
+    kept.selected_inputs.update(kept.superseded);kept.selected_inputs.update(kept.bootstrap)
+    kept.map_diagnostics=_settled_map_inputs(kept.run,kept.rows)
+    kept.discarded_plans=_discarded_capacity_plans(kept.run,kept.rows)
+    kept.settled_inputs.update(kept.map_diagnostics)
+    tail=READONLY_HOME_RECENT if kept.readonly_home else kept.recent
+    kept.keep={p.stem for p in kept.records[-tail:]};kept.keep.add(kept.records[0].stem)
+    kept.hard_keep={p.stem for p in kept.records[-tail:]} if kept.current else set()
+    # First/tail positions of a recorder are diagnostic structural pins.
+    # Explicit later domain commits can supersede them across recorders;
+    # real non-selection inputs and all external roots remain stronger.
+    kept.last=None;kept.awaiting_after=None;kept.last_input=None;kept.last_input_after=None;kept.input_after=None
+    return None
+
+
+def _follow_evidence_row(kept):
+    """One journal row: which frames it makes a proof of an input or of its answer."""
+    name=Path(str(kept.row.get('frame') or '')).stem
+    # A map verdict names its original input frame. It is not a new
+    # capture and must not rewind the observation/input-boundary cursor.
+    if FRAME.fullmatch(name) and kept.row.get('event')!='map_click_result':
+        if kept.input_after and name!=kept.input_after:
+            kept.last_input_after=name;kept.input_after=None
+        if kept.awaiting_after:
+            kept.keep.add(name);kept.hard_keep.add(name)
+            if name!=kept.awaiting_after:kept.awaiting_after=None
+        kept.last=name
+    if kept.row.get('event') in ('window_intent','flow_intent','unknown_exploration_intent','map_view_probe','map_view_intent'):
+        if kept.last is None:return []
+        if kept.row.get('event')=='window_intent':
+            kept.last_input=kept.last;kept.last_input_after=None;kept.input_after=kept.last
+        compact_this=(kept.row.get('event')=='window_intent'
+                      and (kept.compact_inputs or kept.last in kept.settled_inputs
+                           or (kept.last in kept.selected_inputs and kept.row.get('reason')=='team_card_joins_the_next_unpicked_identity')))
+        view_diagnostic=(kept.row.get('event')=='map_view_intent' or
+            (kept.row.get('event')=='map_view_probe' and kept.row.get('input_sent') is False))
+        if view_diagnostic and kept.last in kept.viewport.get('superseded',set()):
+            compact_this=True
+        if not compact_this:
+            kept.keep.add(kept.last);kept.hard_keep.add(kept.last);kept.awaiting_after=kept.last
+    if kept.row.get('event')=='view_normalised' and kept.last:kept.keep.add(kept.last)
+    return None
+
+
+def _drop_answered(kept):
+    """Leave out the frames something else answers, and keep every required one."""
+    # A native-verified input-free preflight replica is not the actor's
+    # before-image. Its explicit domain role can supersede structural tail
+    # position; actual last input boundaries and all external roots win.
+    startup=(kept.projection.get('startup_previews',set())|kept.hud.get('startup_previews',set()))-{kept.last_input,kept.last_input_after}
+    kept.hard_keep.difference_update(startup)
+    kept.keep.difference_update((kept.bootstrap | (kept.superseded if not kept.current else set()))-kept.hard_keep)
+    required=kept.projection.get('required',set())|kept.hud.get('required',set())|kept.viewport.get('required',set())
+    kept.discarded_plans.difference_update(required|{kept.last_input,kept.last_input_after})
+    kept.hard_keep.difference_update(kept.discarded_plans);kept.keep.difference_update(kept.discarded_plans)
+    kept.keep.difference_update(kept.hud.get('superseded',set())-kept.hard_keep-required)
+    kept.keep.update(required)
+    kept.keep.difference_update(kept.viewport.get('superseded',set())-kept.hard_keep-required)
+    # A navigation verdict closes that input's diagnostic obligation even
+    # while the exploration continues. Keep the two latest accepted inputs,
+    # current tail/last input, and every independent raw requirement.
+    kept.keep.difference_update(kept.map_diagnostics-required-(kept.hard_keep if kept.current else set()))
+    from ..device.startup_evidence import answered_login_diagnostics
+    kept.login_diagnostics = answered_login_diagnostics(kept.run, kept.rows) - required - kept.hard_keep - {kept.last_input,kept.last_input_after}
+    kept.keep.difference_update(kept.login_diagnostics)
+
+
 def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_index=None,aged=False,
               raw_only=False):
-    records=sorted(run.glob('frame-*.json'))
-    if not records:return []
-    events=run/'events.jsonl'
+    kept = SimpleNamespace(run=run, current=current, hud_index=hud_index, recent=recent, selection_index=selection_index, viewport_index=viewport_index)
+    kept.records=sorted(kept.run.glob('frame-*.json'))
+    if not kept.records:return []
+    events=kept.run/'events.jsonl'
     if not events.is_file():return []
     try:
-        rows=[json.loads(line) for line in events.read_text(encoding='utf8').splitlines()]
-        if any(not isinstance(row,dict) for row in rows):return []
-        if (not current and not any(row.get('event') in CLOSED_EVENTS for row in rows)
-                and _quiet_for(run,ABANDONED_FOLDER_SECONDS)):
+        kept.rows=[json.loads(line) for line in events.read_text(encoding='utf8').splitlines()]
+        if any(not isinstance(row,dict) for row in kept.rows):return []
+        if (not kept.current and not any(row.get('event') in CLOSED_EVENTS for row in kept.rows)
+                and _quiet_for(kept.run,ABANDONED_FOLDER_SECONDS)):
             return [(p,dict(json.loads(p.read_text(encoding='utf8')),_retention='abandoned_task_folder'))
-                    for p in records if not raw_only or p.with_suffix('.png').is_file()]
-        if aged and not current and _finished(run,rows) and not (_scopes(rows) & _active_scopes(run)):
+                    for p in kept.records if not raw_only or p.with_suffix('.png').is_file()]
+        if aged and not kept.current and _finished(kept.run,kept.rows) and not (_scopes(kept.rows) & _active_scopes(kept.run)):
             # An older finished run: every frame may leave for the archive (moved with
             # its record, never deleted). Before 2026-11-28 only a few kinds of frame of
             # a run that ended `passed` could move, almost every task ends on some stop,
@@ -682,10 +788,10 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
             # With `raw_only` the caller drops every frame whose image is gone, so its
             # record is not opened at all (see `diagnostic_groups`).
             return [(p,dict(json.loads(p.read_text(encoding='utf8')),_retention='aged_closed_run'))
-                    for p in records if not raw_only or p.with_suffix('.png').is_file()]
+                    for p in kept.records if not raw_only or p.with_suffix('.png').is_file()]
         readonly=False
-        result=run/'result.json'
-        if not current and run.name.startswith('map-live-') and result.is_file() and not workspace._linked(result):
+        result=kept.run/'result.json'
+        if not kept.current and kept.run.name.startswith('map-live-') and result.is_file() and not workspace._linked(result):
             value=json.loads(result.read_text(encoding='utf8'))
             task=value.get('task_result') or {}
             readonly=bool(value.get('controller')=='Maa AdbController'
@@ -693,77 +799,27 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
                 and value.get('stop_confirmed') is True and task.get('stop_confirmed') is True
                 and task.get('timed_out') is False and task.get('interrupted') is False
                 and not any(row.get('input_sent') or row.get('event') in (
-                    'window_intent','unknown_exploration_intent','party_intent') for row in rows))
-        if not current and not readonly and not any(row.get('event') in CLOSED_EVENTS for row in rows):return []
-        endings=[row for row in rows if row.get('event') in CLOSED_EVENTS]
-        # Legacy events do not declare this role and remain on the existing path.
-        released_polls = {} if current else _released_poll_diagnostics(rows)
-        readonly_home=bool(endings and endings[-1].get('event')=='window_capture_session_closed'
-            and endings[-1].get('input_sealed') is True and endings[-1].get('input_free_home') is True
-            and input_free_home_history(rows))
-        compact_inputs=bool(not current and endings and endings[-1].get('passed') is True)
-        # A completed battle's outcome is independent of whether the entire
-        # controller session has ended. Only answered earlier inputs compact;
-        # the current unfinished battle and its final causal pair stay pinned.
-        settled_inputs=_completed_battle_inputs(run,rows)
-        if settled_inputs is None:return []
-        settled_inputs.update(_older_hud_diagnostics(run,rows))
-        selected_inputs=_older_selection_diagnostics(run,rows)
-        projection=(selection_index or {}).get(run,{})
-        hud=(hud_index or {}).get(run,{})
-        viewport=(viewport_index or {}).get(run,{})
-        settled_inputs.update(hud.get('superseded',set()))
-        settled_inputs.update(hud.get('turn_answers',{}))
-        superseded=projection.get('superseded',set())|projection.get('previews',set())
-        superseded=superseded|hud.get('superseded',set())
-        bootstrap=projection.get('bootstrap',set())|hud.get('bootstrap',set())
-        selected_inputs.update(superseded);selected_inputs.update(bootstrap)
-        map_diagnostics=_settled_map_inputs(run,rows)
-        discarded_plans=_discarded_capacity_plans(run,rows)
-        settled_inputs.update(map_diagnostics)
-        tail=READONLY_HOME_RECENT if readonly_home else recent
-        keep={p.stem for p in records[-tail:]};keep.add(records[0].stem)
-        hard_keep={p.stem for p in records[-tail:]} if current else set()
-        # First/tail positions of a recorder are diagnostic structural pins.
-        # Explicit later domain commits can supersede them across recorders;
-        # real non-selection inputs and all external roots remain stronger.
-        last=None;awaiting_after=None;last_input=None;last_input_after=None;input_after=None
-        for row in rows:
-            name=Path(str(row.get('frame') or '')).stem
-            # A map verdict names its original input frame. It is not a new
-            # capture and must not rewind the observation/input-boundary cursor.
-            if FRAME.fullmatch(name) and row.get('event')!='map_click_result':
-                if input_after and name!=input_after:
-                    last_input_after=name;input_after=None
-                if awaiting_after:
-                    keep.add(name);hard_keep.add(name)
-                    if name!=awaiting_after:awaiting_after=None
-                last=name
-            if row.get('event') in ('window_intent','flow_intent','unknown_exploration_intent','map_view_probe','map_view_intent'):
-                if last is None:return []
-                if row.get('event')=='window_intent':
-                    last_input=last;last_input_after=None;input_after=last
-                compact_this=(row.get('event')=='window_intent'
-                              and (compact_inputs or last in settled_inputs
-                                   or (last in selected_inputs and row.get('reason')=='team_card_joins_the_next_unpicked_identity')))
-                view_diagnostic=(row.get('event')=='map_view_intent' or
-                    (row.get('event')=='map_view_probe' and row.get('input_sent') is False))
-                if view_diagnostic and last in viewport.get('superseded',set()):
-                    compact_this=True
-                if not compact_this:
-                    keep.add(last);hard_keep.add(last);awaiting_after=last
-            if row.get('event')=='view_normalised' and last:keep.add(last)
+                    'window_intent','unknown_exploration_intent','party_intent') for row in kept.rows))
+        if not kept.current and not readonly and not any(row.get('event') in CLOSED_EVENTS for row in kept.rows):return []
+        kept.endings=[row for row in kept.rows if row.get('event') in CLOSED_EVENTS]
+        decided = _collect_answered(kept)
+        if decided is not None:
+            return decided
+        for kept.row in kept.rows:
+            decided = _follow_evidence_row(kept)
+            if decided is not None:
+                return decided
         # Older successfully closed controller sessions can compact ordinary
         # intermediate inputs. Keep the last causal boundary even if that
         # session ended at a step limit; unknown exploration and referenced
         # business/model/review proof never lose their independent protection.
-        if last_input in hud.get('turn_answers',{}):
-            last_input_after=hud['turn_answers'][last_input]
-        keep.update(name for name in (last_input,last_input_after) if name)
-        if current:hard_keep.update(name for name in (last_input,last_input_after) if name)
+        if kept.last_input in kept.hud.get('turn_answers',{}):
+            kept.last_input_after=kept.hud['turn_answers'][kept.last_input]
+        kept.keep.update(name for name in (kept.last_input,kept.last_input_after) if name)
+        if kept.current:kept.hard_keep.update(name for name in (kept.last_input,kept.last_input_after) if name)
         previous=None;transient_seen=set()
         data=[]
-        for path in records:
+        for path in kept.records:
             record=json.loads(path.read_text(encoding='utf8'))
             scene=record['scene']
             # Unreadable/loading observations do not themselves establish a
@@ -773,37 +829,19 @@ def _run_rows(run,current,recent,selection_index=None,hud_index=None,viewport_in
             # actual input pairs and external proof still win independently.
             if scene not in ('UNKNOWN','LOADING'):
                 if scene!=previous:
-                    keep.add(path.stem)
-                    if data:keep.add(data[-1][0].stem)
+                    kept.keep.add(path.stem)
+                    if data:kept.keep.add(data[-1][0].stem)
                     transient_seen=set()
                 previous=scene
             if scene in TRANSIENT_SCENES and scene not in transient_seen:
-                keep.add(path.stem);transient_seen.add(scene)
+                kept.keep.add(path.stem);transient_seen.add(scene)
             data.append((path,record))
-        # A native-verified input-free preflight replica is not the actor's
-        # before-image. Its explicit domain role can supersede structural tail
-        # position; actual last input boundaries and all external roots win.
-        startup=(projection.get('startup_previews',set())|hud.get('startup_previews',set()))-{last_input,last_input_after}
-        hard_keep.difference_update(startup)
-        keep.difference_update((bootstrap | (superseded if not current else set()))-hard_keep)
-        required=projection.get('required',set())|hud.get('required',set())|viewport.get('required',set())
-        discarded_plans.difference_update(required|{last_input,last_input_after})
-        hard_keep.difference_update(discarded_plans);keep.difference_update(discarded_plans)
-        keep.difference_update(hud.get('superseded',set())-hard_keep-required)
-        keep.update(required)
-        keep.difference_update(viewport.get('superseded',set())-hard_keep-required)
-        # A navigation verdict closes that input's diagnostic obligation even
-        # while the exploration continues. Keep the two latest accepted inputs,
-        # current tail/last input, and every independent raw requirement.
-        keep.difference_update(map_diagnostics-required-(hard_keep if current else set()))
-        from ..device.startup_evidence import answered_login_diagnostics
-        login_diagnostics = answered_login_diagnostics(run, rows) - required - hard_keep - {last_input,last_input_after}
-        keep.difference_update(login_diagnostics)
-        return [(p,r) for p,r in data if p.stem not in keep
-                and (readonly or r['scene'] in INTERMEDIATE_SCENES or p.stem in selected_inputs
-                     or p.stem in discarded_plans or p.stem in login_diagnostics
-                     or released_polls.get(p.stem) == (r['scene'], r.get('image_sha256'))
-                     or (readonly_home and r['scene']=='HOME'))]
+        _drop_answered(kept)
+        return [(p,r) for p,r in data if p.stem not in kept.keep
+                and (readonly or r['scene'] in INTERMEDIATE_SCENES or p.stem in kept.selected_inputs
+                     or p.stem in kept.discarded_plans or p.stem in kept.login_diagnostics
+                     or kept.released_polls.get(p.stem) == (r['scene'], r.get('image_sha256'))
+                     or (kept.readonly_home and r['scene']=='HOME'))]
     except (OSError,ValueError,KeyError,TypeError):return []
 
 
@@ -1334,7 +1372,7 @@ def trim_archive(archive,days,max_bytes,*,now=None,keep_runs=None):
     `ARCHIVE_KEEP_RUNS` runs always stay. Every deletion is appended to
     `deletions.jsonl` in the archive. Returns `(folders, bytes)` deleted.
     """
-    import os,shutil,stat,time
+    import os,stat,time
     archive=Path(archive)
     if not archive.is_dir() or workspace._linked(archive):return 0,0
     now=time.time() if now is None else now

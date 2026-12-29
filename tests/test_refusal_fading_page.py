@@ -13,6 +13,7 @@ import pytest
 
 from maalimbus.gifts import floor_gift_transaction as gifts
 from maalimbus.mirror import runner
+from maalimbus.mirror.whole_source import whole_function
 
 
 def test_only_the_refusal_confirm_waits_past_the_gift_page():
@@ -39,7 +40,7 @@ def test_a_gift_page_that_stays_still_stops(tmp_path):
 
 
 def test_the_settle_loop_consults_the_fade_rule():
-    source = inspect.getsource(runner.MirrorRunner)
+    source = whole_function(runner.MirrorRunner)
     assert 'refusal_page_still_fading(plan.get' in source
     assert 'refusal_fade_rounds(plan.get' in source
     assert source.index('refusal_page_still_fading(plan.get') < source.index("if settled_page not in (page, 'UNKNOWN'):")

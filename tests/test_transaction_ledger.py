@@ -15,6 +15,7 @@ import json
 import pytest
 
 from maalimbus.mirror import transaction_ledger as ledger
+from maalimbus.mirror.whole_source import whole_file
 
 
 def test_every_intent_in_the_loop_has_a_reader():
@@ -22,7 +23,7 @@ def test_every_intent_in_the_loop_has_a_reader():
 
 
 def test_the_two_shop_reconcilers_are_readers_even_though_no_call_site_names_them():
-    source = ledger.RUNNER.read_text(encoding='utf-8')
+    source = whole_file(ledger.RUNNER)
     assert 'reconcile_purchase(' not in source
     assert 'reconcile_refresh(' not in source
     book = ledger.ledger()

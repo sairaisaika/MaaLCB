@@ -1,4 +1,5 @@
 """Experimental planning-page anchors; no turn submission or victory inference."""
+from types import SimpleNamespace
 import cv2
 import numpy as np
 
@@ -629,6 +630,68 @@ def detail_back_box(size, *, x0=0.030, x1=0.077, y0=0.023, y1=0.094):
     return (left, top, right - left, bottom - top)
 
 
+def _repair_captions(hud):
+    """One of the two captions was missed: read it from what else the board shows."""
+    if not hud.wave:
+        # The value itself can lose its leading digit to the red backdrop: live
+        # evidence/runtime/window-20261007-151655/frame-0529.json reads "/10"
+        # [98,39,34,24] 0.99 beside a clean "TURN" [20,97,42,22] 1.0 while START, Win,
+        # Rate and Damage are all readable, and the page still fell back to UNKNOWN --
+        # the window then waited the battle out and stopped. The counter shares the
+        # corner with TURN and no other page draws a counter there, so the missing
+        # digit is allowed.
+        # The enemy-count variant draws a red "ENEMY" label beside its counter and the
+        # OCR can return both as one token: live pi-20261210-194218 frame-0037 read
+        # "REMY 9/25" [28,31,116,44] with Win/Rate/Damage/MAX clean, and the battle sat
+        # UNKNOWN until the_battle_stayed_unreadable.  A short letters-only prefix is the
+        # label, not another page's text; that merged token scored 0.80, so it has its
+        # own bar, and without TURN it still needs two of the HUD's controls below.
+        hud.wave = find(hud.records, r'^\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), hud.size, .85)
+        if not hud.wave:
+            hud.wave = find(hud.records, r'^[A-Za-z]{2,6}\s*\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), hud.size, .75)
+    hud.turn = find(hud.records, r'^TURN$', (.0, .06, .06, .13), hud.size, .85)
+    if len(hud.wave) == 1 and not hud.turn:
+        # The TURN caption is drawn in the same corner and this OCR drops it often: live
+        # evidence/runtime/packaged-mirror-20261024-063400/frame-0024 reads a clean
+        # "WAVE" (score 0.9999) beside "MAX", "Win" and "Damage" and no TURN at all, so
+        # a whole battle sat UNKNOWN (D99).  When the wave caption is readable, two of
+        # the HUD's own controls are read in their own bands, and no other page draws
+        # those together, the turn caption is allowed to be the part the OCR lost.
+        controls = hud_controls(hud.records, hud.size)
+        if controls >= 2:
+            # The caption is not the value: `WAVE` says this is the battle, `1/1` would
+            # say which wave.  Reporting the caption as the wave would hand the loop a
+            # signature that can never move, and the stall guard would then end a healthy
+            # fight (live `063942`, `battle_progress_stalled` after one turn).  Both
+            # values stay None, which `battle_progress` already knows is blindness and
+            # not staleness (D100).
+            return dict(wave=None, turn=None, wave_box=hud.wave[0].box, turn_box=None,
+                        diagnostics=controls and ['Win', 'Rate', 'Damage', 'MAX'],
+                        scope='HUD identity from the wave caption plus its own controls; '
+                              'turn caption unreadable, no turn submission or victory claim')
+    if not hud.wave and len(hud.turn)==1 and auto_assign_buttons(hud.records,hud.size,positional=False) is not None:
+        # Regular encounters omit WAVE entirely. A local numeric turn and both
+        # independent assignment controls identify this variant; wave stays None.
+        values=find(hud.records,r'^\d{1,3}$',(.035,.077,.081,.121),hud.size,.9)
+        if len(values)==1 and int(values[0].text)>0:
+            return dict(wave=None,turn=values[0].text,wave_box=None,turn_box=hud.turn[0].box,
+                        diagnostics=['Win','Rate','Damage'],scope='regular HUD identity; wave absent, no turn submission or victory claim')
+    if not hud.wave and not hud.turn:
+        # Both corner captions lost, the speed button and the toggles still read.
+        # Study 2026-12-10 (wiki 9.3.18, 15,994 local frames, two teams): `MAX` in its
+        # top-right band is on 99.5% of battle boards at a position spread of 0.0008,
+        # and on no other named page (1,792 battle frames, 126 UNKNOWN, 0 elsewhere).
+        # Live pi-20261210-200329 frames 0293/0295 read MAX, Win, Rate and Damage with
+        # neither TURN nor the enemy counter, and the run ended on
+        # the_battle_stayed_unreadable.  All four controls are required here.
+        if hud_controls(hud.records, hud.size) >= 4:
+            return dict(wave=None, turn=None, wave_box=None, turn_box=None,
+                        diagnostics=['Win', 'Rate', 'Damage', 'MAX'],
+                        scope='HUD identity from its own four controls; wave and turn '
+                              'captions unreadable, no turn submission or victory claim')
+    return None
+
+
 def battle_hud(records, size):
     """Identify the combat HUD from its own WAVE/TURN captions.
 
@@ -639,6 +702,7 @@ def battle_hud(records, size):
     than treated as a different page. Damage/Win-Rate readouts are diagnostics, never
     victory evidence.
     """
+    hud = SimpleNamespace(records=records, size=size)
     # The W stays readable, but the red battlefield backdrop makes the OCR drop a
     # stroke off it: live evidence/runtime/window-20261006-053000/frame-0030.json reads
     # "NAVE" [28,41,38,24] beside a clean "TURN", and the whole page then fell back to
@@ -653,85 +717,31 @@ def battle_hud(records, size):
     # WAVE/TURN/START/Win/Rate/Damage，只有 `Status`、`Resistances`、`Ineff.`、`Fatal`
     # 与敌人名，页面因此被判成 UNKNOWN，Resume 之后的 18 次读全部落空并超时结束。
     # 面板的三段抗性标题只在战斗中绘制，所以它们自己就是战斗的证据。
-    if (find(records, r'^Resistances$', (.20, .72, .40, .82), size, .9)
-            and find(records, r'^Fatal$', (.33, .72, .46, .82), size, .9)):
+    if (find(hud.records, r'^Resistances$', (.20, .72, .40, .82), hud.size, .9)
+            and find(hud.records, r'^Fatal$', (.33, .72, .46, .82), hud.size, .9)):
         return dict(wave=None, turn=None, wave_box=None, turn_box=None,
                     diagnostics=['Resistances'], detail_panel=True,
                     scope='battle identity from the enemy detail panel; the HUD captions are '
                           'covered by it, so no wave/turn is claimed and no input is planned '
                           'from this record alone')
-    wave = find(records, r'^[WN]AVE$', (.0, .02, .06, .08), size, .85)
-    if not wave:
-        # The value itself can lose its leading digit to the red backdrop: live
-        # evidence/runtime/window-20261007-151655/frame-0529.json reads "/10"
-        # [98,39,34,24] 0.99 beside a clean "TURN" [20,97,42,22] 1.0 while START, Win,
-        # Rate and Damage are all readable, and the page still fell back to UNKNOWN --
-        # the window then waited the battle out and stopped. The counter shares the
-        # corner with TURN and no other page draws a counter there, so the missing
-        # digit is allowed.
-        # The enemy-count variant draws a red "ENEMY" label beside its counter and the
-        # OCR can return both as one token: live pi-20261210-194218 frame-0037 read
-        # "REMY 9/25" [28,31,116,44] with Win/Rate/Damage/MAX clean, and the battle sat
-        # UNKNOWN until the_battle_stayed_unreadable.  A short letters-only prefix is the
-        # label, not another page's text; that merged token scored 0.80, so it has its
-        # own bar, and without TURN it still needs two of the HUD's controls below.
-        wave = find(records, r'^\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), size, .85)
-        if not wave:
-            wave = find(records, r'^[A-Za-z]{2,6}\s*\d{0,2}\s*/\s*\d{1,2}$', (.0, .02, .09, .08), size, .75)
-    turn = find(records, r'^TURN$', (.0, .06, .06, .13), size, .85)
-    if len(wave) == 1 and not turn:
-        # The TURN caption is drawn in the same corner and this OCR drops it often: live
-        # evidence/runtime/packaged-mirror-20261024-063400/frame-0024 reads a clean
-        # "WAVE" (score 0.9999) beside "MAX", "Win" and "Damage" and no TURN at all, so
-        # a whole battle sat UNKNOWN (D99).  When the wave caption is readable, two of
-        # the HUD's own controls are read in their own bands, and no other page draws
-        # those together, the turn caption is allowed to be the part the OCR lost.
-        controls = hud_controls(records, size)
-        if controls >= 2:
-            # The caption is not the value: `WAVE` says this is the battle, `1/1` would
-            # say which wave.  Reporting the caption as the wave would hand the loop a
-            # signature that can never move, and the stall guard would then end a healthy
-            # fight (live `063942`, `battle_progress_stalled` after one turn).  Both
-            # values stay None, which `battle_progress` already knows is blindness and
-            # not staleness (D100).
-            return dict(wave=None, turn=None, wave_box=wave[0].box, turn_box=None,
-                        diagnostics=controls and ['Win', 'Rate', 'Damage', 'MAX'],
-                        scope='HUD identity from the wave caption plus its own controls; '
-                              'turn caption unreadable, no turn submission or victory claim')
-    if not wave and len(turn)==1 and auto_assign_buttons(records,size,positional=False) is not None:
-        # Regular encounters omit WAVE entirely. A local numeric turn and both
-        # independent assignment controls identify this variant; wave stays None.
-        values=find(records,r'^\d{1,3}$',(.035,.077,.081,.121),size,.9)
-        if len(values)==1 and int(values[0].text)>0:
-            return dict(wave=None,turn=values[0].text,wave_box=None,turn_box=turn[0].box,
-                        diagnostics=['Win','Rate','Damage'],scope='regular HUD identity; wave absent, no turn submission or victory claim')
-    if not wave and not turn:
-        # Both corner captions lost, the speed button and the toggles still read.
-        # Study 2026-12-10 (wiki 9.3.18, 15,994 local frames, two teams): `MAX` in its
-        # top-right band is on 99.5% of battle boards at a position spread of 0.0008,
-        # and on no other named page (1,792 battle frames, 126 UNKNOWN, 0 elsewhere).
-        # Live pi-20261210-200329 frames 0293/0295 read MAX, Win, Rate and Damage with
-        # neither TURN nor the enemy counter, and the run ended on
-        # the_battle_stayed_unreadable.  All four controls are required here.
-        if hud_controls(records, size) >= 4:
-            return dict(wave=None, turn=None, wave_box=None, turn_box=None,
-                        diagnostics=['Win', 'Rate', 'Damage', 'MAX'],
-                        scope='HUD identity from its own four controls; wave and turn '
-                              'captions unreadable, no turn submission or victory claim')
-    if len(wave) != 1 or len(turn) != 1:
+    hud.wave = find(hud.records, r'^[WN]AVE$', (.0, .02, .06, .08), hud.size, .85)
+    decided = _repair_captions(hud)
+    if decided is not None:
+        return decided
+    if len(hud.wave) != 1 or len(hud.turn) != 1:
         return None
-    corner = [t for t in records
+    corner = [t for t in hud.records
               if t.score >= .85 and t.text.strip()
-              and .0 <= (t.box[0] + t.box[2] / 2) / size[0] <= .12
-              and .0 <= (t.box[1] + t.box[3] / 2) / size[1] <= .16]
+              and .0 <= (t.box[0] + t.box[2] / 2) / hud.size[0] <= .12
+              and .0 <= (t.box[1] + t.box[3] / 2) / hud.size[1] <= .16]
     wave_value = next((t.text.strip() for t in sorted(corner, key=lambda t: (t.box[1], t.box[0]))
                        if '/' in t.text), None)
     turn_value = next((t.text.strip() for t in sorted(corner, key=lambda t: (t.box[1], t.box[0]))
                        if t.text.strip().isdigit()), None)
-    diagnostics = sorted(t.text.strip() for t in records
+    diagnostics = sorted(t.text.strip() for t in hud.records
                          if t.score >= .85 and t.text.strip() in ('Win', 'Rate', 'Damage'))
-    return {'wave': wave_value, 'turn': turn_value, 'wave_box': wave[0].box,
-            'turn_box': turn[0].box, 'diagnostics': diagnostics,
+    return {'wave': wave_value, 'turn': turn_value, 'wave_box': hud.wave[0].box,
+            'turn_box': hud.turn[0].box, 'diagnostics': diagnostics,
             'scope': 'HUD identity only; no turn submission, coverage or victory claim'}
 
 # Measured on the current layout (`packaged-mirror-20261025-014906/frame-0004.json`: the

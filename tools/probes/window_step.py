@@ -37,7 +37,6 @@ sys.path.insert(0, str(ROOT / 'agent'))
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maa.toolkit import Toolkit
 
 from maalimbus.device.adb_device import (build, discover, foreground_any_of, foreground_of,
                                   input_policy, pin_input)

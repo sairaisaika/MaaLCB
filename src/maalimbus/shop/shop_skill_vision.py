@@ -26,6 +26,7 @@ and no threshold is tuned here.  Evidence paths are only ever read.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 import argparse
 import hashlib
 import json
@@ -791,6 +792,76 @@ def _controls(rows, size, confirm_roi=None, cancel_roi=None):
     return tuple(confirm[0].box), tuple(cancel[0].box), None
 
 
+def _find_fields(panel):
+    """Look for each field the replacement needs, and name the ones that are missing."""
+    panel.missing = []
+    panel.refused = []
+    panel.evidence = []
+
+    # The announced name is the skill the shelf already said is being offered, so it
+    # is the one name this page has to print.  No other skill name is searched for; an
+    # absent one would say nothing about the page and must not block the reading.
+    panel.announced_hit = _field(panel.rows, panel.name, panel.threshold, 'skill_name', panel.missing, panel.refused)
+
+    panel.slot_hits = []
+    for displaced_id in sorted(panel.replaceable):
+        if panel.names.get(displaced_id) is None:
+            continue
+        row = _field(panel.rows, panel.names[displaced_id], panel.threshold,
+                     'replacement_slot:' + str(displaced_id), panel.missing, panel.refused)
+        if row is not None:
+            panel.slot_hits.append((displaced_id, panel.names[displaced_id], row))
+
+    panel.price_box = None
+    seen = {row.text.strip() for row in panel.rows if row.score >= panel.threshold}
+    if panel.price is None:
+        printed = [row for row in panel.rows if row.score >= panel.threshold and PRICE_PATTERN.fullmatch(row.text)]
+        if len(printed) == 1:
+            panel.price = int(PRICE_PATTERN.fullmatch(printed[0].text).group(1))
+            panel.price_box = tuple(printed[0].box)
+        elif not printed:
+            panel.missing.append('price')
+        else:
+            panel.refused.append('price_ambiguous')
+    elif str(panel.price) not in seen:
+        panel.missing.append('price')
+
+    panel.confirm, panel.cancel, control_refusal = _controls(panel.rows, panel.shape, panel.confirm_roi, panel.cancel_roi)
+    if control_refusal is not None:
+        panel.refused.append(control_refusal)
+
+
+def _settle_fields(panel):
+    """Which skill replaces which, and the evidence read for each."""
+    panel.resolved_skill = panel.skill_id if panel.announced_hit is not None else None
+    if panel.resolved_skill is not None and panel.resolved_skill not in panel.bound:
+        panel.refused.append('skill_not_bound_to_identity')
+        panel.resolved_skill = None
+    panel.replaced = panel.slot_hits[0][0] if len(panel.slot_hits) == 1 else None
+    if panel.replaceable and len(panel.slot_hits) != 1:
+        # A replacement is only bounded when the page says which skill it displaces; an
+        # unresolved slot is a missing field, never a licence to displace anything.
+        panel.missing.append('replacement_slot')
+    if panel.replaced is not None and panel.replaced not in panel.bound:
+        panel.refused.append('replacement_slot_not_bound_to_identity')
+        panel.replaced = None
+    if panel.replaced is not None and panel.replaced == panel.resolved_skill:
+        panel.refused.append('replacement_slot_is_the_new_skill')
+        panel.replaced = None
+
+    if panel.announced_hit is not None:
+        panel.evidence.append(dict(field='skill_name', text=panel.name,
+                             box=list(panel.announced_hit.box),
+                             confidence=float(panel.announced_hit.score)))
+    if len(panel.slot_hits) == 1:
+        panel.evidence.append(dict(field='replacement_slot', text=panel.slot_hits[0][1],
+                             box=list(panel.slot_hits[0][2].box),
+                             confidence=float(panel.slot_hits[0][2].score)))
+    if panel.price is not None:
+        panel.evidence.append(dict(field='price', text=str(panel.price),
+                             box=list(panel.price_box) if panel.price_box else None))
+
+
 def read_subpage(records, size=None, *, identity_id, skills, skill_id, name,
                  skill_names=(), replaces=(), price=None, threshold=DEFAULT_THRESHOLD,
                  confirm_roi=None, cancel_roi=None):
@@ -805,102 +876,43 @@ def read_subpage(records, size=None, *, identity_id, skills, skill_id, name,
     no retained live subpage capture this returns ``complete=False`` on any real
     frame, by design, and it never authorizes anything.
     """
-    if not isinstance(threshold, (int, float)) or not 0 < threshold <= 1:
+    panel = SimpleNamespace(skill_id=skill_id, name=name, price=price, threshold=threshold, cancel_roi=cancel_roi, confirm_roi=confirm_roi)
+    if not isinstance(panel.threshold, (int, float)) or not 0 < panel.threshold <= 1:
         raise ValueError('Invalid OCR threshold')
-    shape = _size(size)
-    rows = _texts(records)
+    panel.shape = _size(size)
+    panel.rows = _texts(records)
     if type(identity_id) is not int:
         raise ValueError('Identity id must be an integer')
     if not isinstance(skills, (set, frozenset, list, tuple)):
         raise ValueError('Identity skills must be supplied')
-    bound = set(skills)
-    if not bound or any(type(s) is not int for s in bound):
+    panel.bound = set(skills)
+    if not panel.bound or any(type(s) is not int for s in panel.bound):
         raise ValueError('Identity skills must be integer ids')
-    if type(skill_id) is not int:
+    if type(panel.skill_id) is not int:
         raise ValueError('The announced skill id must be an integer')
-    if not isinstance(name, str) or not name.strip():
+    if not isinstance(panel.name, str) or not panel.name.strip():
         raise ValueError('The announced skill name must be printed text')
-    name = name.strip()
-    if price is not None and (type(price) is not int or price < 0):
+    panel.name = panel.name.strip()
+    if panel.price is not None and (type(panel.price) is not int or panel.price < 0):
         raise ValueError('Price must be a non-negative integer')
-    names = {}
+    panel.names = {}
     for other_id, printed in dict(skill_names or {}).items():
         if type(other_id) is not int or not isinstance(printed, str) or not printed.strip():
             raise ValueError('Skill names must map integer ids to printed names')
-        names[other_id] = printed.strip()
-    replaceable = set(replaces or ())
+        panel.names[other_id] = printed.strip()
+    panel.replaceable = set(replaces or ())
 
-    missing = []
-    refused = []
-    evidence = []
+    _find_fields(panel)
 
-    # The announced name is the skill the shelf already said is being offered, so it
-    # is the one name this page has to print.  No other skill name is searched for; an
-    # absent one would say nothing about the page and must not block the reading.
-    announced_hit = _field(rows, name, threshold, 'skill_name', missing, refused)
-
-    slot_hits = []
-    for displaced_id in sorted(replaceable):
-        if names.get(displaced_id) is None:
-            continue
-        row = _field(rows, names[displaced_id], threshold,
-                     'replacement_slot:' + str(displaced_id), missing, refused)
-        if row is not None:
-            slot_hits.append((displaced_id, names[displaced_id], row))
-
-    price_box = None
-    seen = {row.text.strip() for row in rows if row.score >= threshold}
-    if price is None:
-        printed = [row for row in rows if row.score >= threshold and PRICE_PATTERN.fullmatch(row.text)]
-        if len(printed) == 1:
-            price = int(PRICE_PATTERN.fullmatch(printed[0].text).group(1))
-            price_box = tuple(printed[0].box)
-        elif not printed:
-            missing.append('price')
-        else:
-            refused.append('price_ambiguous')
-    elif str(price) not in seen:
-        missing.append('price')
-
-    confirm, cancel, control_refusal = _controls(rows, shape, confirm_roi, cancel_roi)
-    if control_refusal is not None:
-        refused.append(control_refusal)
-
-    resolved_skill = skill_id if announced_hit is not None else None
-    if resolved_skill is not None and resolved_skill not in bound:
-        refused.append('skill_not_bound_to_identity')
-        resolved_skill = None
-    replaced = slot_hits[0][0] if len(slot_hits) == 1 else None
-    if replaceable and len(slot_hits) != 1:
-        # A replacement is only bounded when the page says which skill it displaces; an
-        # unresolved slot is a missing field, never a licence to displace anything.
-        missing.append('replacement_slot')
-    if replaced is not None and replaced not in bound:
-        refused.append('replacement_slot_not_bound_to_identity')
-        replaced = None
-    if replaced is not None and replaced == resolved_skill:
-        refused.append('replacement_slot_is_the_new_skill')
-        replaced = None
-
-    if announced_hit is not None:
-        evidence.append(dict(field='skill_name', text=name,
-                             box=list(announced_hit.box),
-                             confidence=float(announced_hit.score)))
-    if len(slot_hits) == 1:
-        evidence.append(dict(field='replacement_slot', text=slot_hits[0][1],
-                             box=list(slot_hits[0][2].box),
-                             confidence=float(slot_hits[0][2].score)))
-    if price is not None:
-        evidence.append(dict(field='price', text=str(price),
-                             box=list(price_box) if price_box else None))
-    complete = (resolved_skill is not None and replaced is not None and price is not None
-                and not refused and not missing)
+    _settle_fields(panel)
+    complete = (panel.resolved_skill is not None and panel.replaced is not None and panel.price is not None
+                and not panel.refused and not panel.missing)
     return Subpage(version=SUBPAGE_VERSION, complete=complete, authorized=False,
-                   would_spend=False, skill_id=resolved_skill,
-                   skill_name=name if announced_hit is not None else None,
-                   replaces=replaced, price=price, price_box=price_box, confirm=confirm,
-                   cancel=cancel, missing=tuple(missing), refused=tuple(refused),
-                   evidence=tuple(evidence), synthetic=False, threshold=float(threshold),
+                   would_spend=False, skill_id=panel.resolved_skill,
+                   skill_name=panel.name if panel.announced_hit is not None else None,
+                   replaces=panel.replaced, price=panel.price, price_box=panel.price_box, confirm=panel.confirm,
+                   cancel=panel.cancel, missing=tuple(panel.missing), refused=tuple(panel.refused),
+                   evidence=tuple(panel.evidence), synthetic=False, threshold=float(panel.threshold),
                    live_subpage_evidence=False)
 
 

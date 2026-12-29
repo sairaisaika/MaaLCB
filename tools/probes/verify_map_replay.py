@@ -8,7 +8,6 @@ import time
 from pathlib import Path
 
 import cv2
-from maa.controller import CustomController
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker

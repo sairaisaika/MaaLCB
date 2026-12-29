@@ -9,7 +9,6 @@ enlarged (drive_menu_native.magnified), and each "+N" is given to the card it si
 """
 import re
 
-from ..screen.vision import Text
 
 #: The band of the pack cards' bottom edge, as shares of the frame.
 BAND = (.15, .62, .80, .78)

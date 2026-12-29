@@ -33,12 +33,12 @@ test drives real archived evidence with no device at all.
 """
 from __future__ import annotations
 
+from types import SimpleNamespace
 import argparse
 import hashlib
 import json
 import os
 import random
-import re
 import threading
 import time
 from pathlib import Path
@@ -49,10 +49,10 @@ import numpy as np
 
 from ..evidence.documents import write_document
 from . import session_flow as flows
-from ..screen.anchor import ANCHOR_MISSING, reread_allowed
+from ..screen.anchor import reread_allowed
 from ..mirror_map import map_dispatch
 from ..device.native_gestures import frame_coordinates,map_pinch
-from ..screen.pages import REFUSALS, kind_of, ladder_for, recovery_for, superseded_click
+from ..screen.pages import kind_of, ladder_for, recovery_for, superseded_click
 from ..report.player_log import step_line
 from ..screen import pages as page_vocabulary
 from ..screen.anchors import evaluate
@@ -60,7 +60,7 @@ from .event_vision import (best_check_choice, check_box, check_stage, choice_opt
                            gift_hints, odds_scores, preferred_choice)
 from ..gifts.floor_gift_transaction import RECEIPT_SUCCESSOR_PAGES, receipt_owed
 from ..gifts.gift_plan import load as load_gift_plan, wanted as wanted_gifts
-from .grace_vision import available_starlight, cost_of, plan_purchases, plus_points
+from .grace_vision import available_starlight, plan_purchases
 from ..common.jobs import bounded_limit, call_with_a_deadline, dispatch, screencap, wait_job, wait_task
 from ..mirror_map.map_progress import MapProgress
 from ..mirror_map import map_vision
@@ -68,13 +68,12 @@ from ..mirror_map.map_vision import (
     edge_target,NODE_BADGE_TEMPLATE, adjacent_to, cyan_step_boxes, map_clicks, map_header,
                          gold_marks, movement_between)
 from ..screen.overlay_vision import carousel_dots, page_turn_arrows
-from ..reward.reward_vision import (GIFT_COUNTER_BAND, INITIAL_COUNTER_BAND, counter_state,
-                            gift_cards, initial_gift_box, keyword_panel_point,
-                            select_ready)
+from ..reward.reward_vision import (GIFT_COUNTER_BAND, counter_state,
+                            gift_cards, select_ready)
 from .run_wiring import (earned_its_payout, entry_visit_over, expire, reconcile, settle, settle_entry_successor,
                          start_run_state)
 from ..shop.shop_vision import currency as shop_currency, offers as shop_offers
-from ..shop.shop_vision import (SHELF_PRICE_FAINT_FLOOR, SHELF_PRICE_FLOOR, shelf_tokens,
+from ..shop.shop_vision import (SHELF_PRICE_FAINT_FLOOR, shelf_tokens,
                           wanted_offers)
 from ..shop.shop_settings import CARRY_CAP_COINS, carry_cap_for_visit
 from ..team.team_vision import (CARD_COUNT, assignment_numbers, card_states, participants,
@@ -2591,44 +2590,12 @@ def _gift_score_policy():
     return gift_score.load(ROOT / 'assets/resource/base')
 
 
-def candidates_of(directory, record, *, header_only=False, fallback_party=None,
-                  previous_party=None, mode='box'):
-    """Ordered click boxes for a MAP page, the step the game marks first.
-
-    Which nodes the run may step to depends on the paths drawn under the dots, and
-    that connectivity is not readable from a frame, so the list is ordered and only the
-    page's own chrome is dropped: the window tries the rest in turn and stops at the
-    first that really opens the panel, and a click on an unreachable node is a harmless
-    no-op. The order comes from map_vision.map_clicks: the desaturated-bright glyph the
-    game uses to mark the step it will accept, then the crescent-badge nodes away from
-    the player.
-    """
-    if record['scene'] != 'MAP' and not header_only:
-        return None, None
-    # The frame this record describes, not the newest one on disk (D307).  `latest_frame`
-    # answers the last image written, and by the time a replay or a late verdict asks for
-    # the candidates the directory may already hold a later page: measured 2026-10-25 on
-    # `-144303`, whose `frame-0001.json` says `scene: GIFT_PICK` while `latest_frame`
-    # returned `frame-0059.png` -- so every offline reading of "the candidates of that
-    # record" was taken from a different picture, which is why the pool looked like ten
-    # boxes online and six offline.
-    image, name = frame_for(directory, record)
-    if image is None:
-        return None, None
-    # The train sprite and a coloured outgoing segment measure their own pitch.
-    # A clickable box is not a ruler: the actual post-shop frame has190px boxes
-    # but384px between node centres. Keep this independent measurement out of
-    # the legacy badge/chevron fallback filters that assume the two are equal.
-    from maalimbus.mirror_map.map_node_geometry import connected_nodes, gold_path_support
-    texts = [Text(item['text'], tuple(item['box']), item['score']) for item in record.get('ocr') or ()]
-    header = map_header(texts, (image.shape[1], image.shape[0]))
-    if header is not None and header.floor is not None:
-        record['map_board'] = (header.floor, header.pack.casefold())
-    alternatives = connected_nodes(image,template=node_badge_template())
-    if alternatives:
+def _connected_candidates(look):
+    """The nodes joined to the train by a drawn track, when the page shows them."""
+    if look.alternatives:
         # Measurement returns all independently supported bodies. Keep selection
         # in this planner consumer, using its existing nearest-step preference.
-        alternatives=sorted(alternatives,key=lambda row:
+        look.alternatives=sorted(look.alternatives,key=lambda row:
             (_kind_rank(row.get('candidate_kind','lit_ring')),row['step']))
         # Events first where the map offers one (the player's rule, 2026-12-10): a
         # node without a coin badge is not a fight (map_node_kinds).
@@ -2638,49 +2605,54 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
             weights=event_score.load_policy(ROOT/'assets/resource/base')['map_node']
         except (OSError,ValueError):
             weights=None
-        alternatives,node_kinds=map_node_kinds.order(alternatives,image,weights)
-        for row,kind in zip(alternatives,node_kinds):
+        look.alternatives,node_kinds=map_node_kinds.order(look.alternatives,look.image,weights)
+        for row,kind in zip(look.alternatives,node_kinds):
             row['node_kind']=kind
-        connected=alternatives[0];boxes=[row['target'] for row in alternatives]
+        connected=look.alternatives[0];look.boxes=[row['target'] for row in look.alternatives]
         box = connected['target']
-        record.update(map_connected_step=connected, map_party=connected['party'],
+        look.record.update(map_connected_step=connected, map_party=connected['party'],
                       map_party_source='locomotive', party_node=connected['party'],
                       map_seen_node=True,
-                      map_frame_seen=dict(image=name, size=list(image.shape[:2]),
+                      map_frame_seen=dict(image=look.name, size=list(look.image.shape[:2]),
                                           party=connected['party']),
-                      map_connected_alternatives=alternatives,
+                      map_connected_alternatives=look.alternatives,
                       map_candidate_kinds={box_key(row['target']):row.get('candidate_kind','lit_ring')
-                                           for row in alternatives},
-                      map_step_reach=dict(step=max(row['step'] for row in alternatives),
-                                          reach=round(1.25 * max(row['step'] for row in alternatives)),
-                                          source='measured_connected_segment', before=len(boxes), after=len(boxes)),
+                                           for row in look.alternatives},
+                      map_step_reach=dict(step=max(row['step'] for row in look.alternatives),
+                                          reach=round(1.25 * max(row['step'] for row in look.alternatives)),
+                                          source='measured_connected_segment', before=len(look.boxes), after=len(look.boxes)),
                       map_candidate_scores=[dict(box=row['target'],kind=row.get('candidate_kind','lit_ring'),final_rank=i+1,
                           policy='no_coin_event_first_then_kind_then_nearest_step',distance_px=row['step'],
                           node_kind=row.get('node_kind'),
                           **{k:row[k] for k in ('warm_share','saturated_share','bright_share') if k in row})
-                          for i,row in enumerate(alternatives)])
-        return name, boxes
-    party, _party_source = map_vision.party_tracked(image, previous_party)
-    if _party_source == 'tracked':
-        record['map_party_source'] = 'tracked'
+                          for i,row in enumerate(look.alternatives)])
+        return look.name, look.boxes
+    return None
+
+
+def _read_party(look):
+    """Where the party stands, and which picture and reading said so."""
+    look.party, look._party_source = map_vision.party_tracked(look.image, look.previous_party)
+    if look._party_source == 'tracked':
+        look.record['map_party_source'] = 'tracked'
     # `-154351` answered `adjacency {before: 1, after: 1}` and `offered 0` together, and
     # `party_snap_failed` never fired: the list had already been emptied by the
     # `fallback_party is None` return, while the step's own anchor read (1091,252) was on
     # the same frame.  So the two readings disagree and this line says which way: `read`
     # is this function's own reading, `fallback` is what the caller handed over, and
     # `size` names the frame it was read from (D319).
-    _read_party = None if party is None else [int(v) for v in party]
-    record['map_party_in_candidates'] = {
+    _read_party = None if look.party is None else [int(v) for v in look.party]
+    look.record['map_party_in_candidates'] = {
         'read': _read_party,
-        'size': [int(image.shape[1]), int(image.shape[0])],
-        'fallback': None if fallback_party is None else [int(v) for v in fallback_party]}
+        'size': [int(look.image.shape[1]), int(look.image.shape[0])],
+        'fallback': None if look.fallback_party is None else [int(v) for v in look.fallback_party]}
     # Which picture and which size this process read (D310).  Live `-150912` shows
     # `record_party: None` while the repository, on the same run's archived frame, answers
     # (1091,252) -- the reader itself has been proven right at 720p and 1080p, so the only
     # remaining variable is the input: this line names it.
-    record['map_frame_seen'] = {'image': name,
-                                'size': [int(v) for v in image.shape[:2]],
-                                'party': None if party is None else [int(v) for v in party]}
+    look.record['map_frame_seen'] = {'image': look.name,
+                                'size': [int(v) for v in look.image.shape[:2]],
+                                'party': None if look.party is None else [int(v) for v in look.party]}
     # The chevron the page draws is its own statement of which step it will accept,
     # and every reading of it needs the party: this caller never passed it, so
     # `chevron_target` was answered None for its whole life and the ranking fell back
@@ -2692,87 +2664,99 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
     # candidate was then filtered against that point (D415/D416).  The previous centre is
     # the better answer when the new reading is impossible; without one there is nothing to
     # compare against and the reading stands.
-    _previous_party = record.get('party_node')
-    if party is not None and _previous_party is not None:
-        _jump_limit = 0.12 * image.shape[1]
-        _jump = abs(float(party[0]) - float(_previous_party[0])) + abs(
-            float(party[1]) - float(_previous_party[1]))
+    _previous_party = look.record.get('party_node')
+    if look.party is not None and _previous_party is not None:
+        _jump_limit = 0.12 * look.image.shape[1]
+        _jump = abs(float(look.party[0]) - float(_previous_party[0])) + abs(
+            float(look.party[1]) - float(_previous_party[1]))
         if _jump > _jump_limit:
-            record['party_jumped'] = {'read': [int(v) for v in party],
+            look.record['party_jumped'] = {'read': [int(v) for v in look.party],
                                       'previous': [int(v) for v in _previous_party],
                                       'jump': int(_jump), 'limit': int(_jump_limit)}
-            party = (float(_previous_party[0]), float(_previous_party[1]))
-    clicks = map_clicks(image, template=node_badge_template(), player=party)
-    record['map_native_glyphs']=[item['native_glyph'] for item in clicks if item.get('native_glyph')]
-    record['map_filter_funnel'] = {'raw': len(clicks)}   # D410: 真漏斗，每一层记一次
+            look.party = (float(_previous_party[0]), float(_previous_party[1]))
+
+
+def _read_nodes(look):
+    """The nodes the page offers and the one the party stands on."""
+    look.clicks = map_clicks(look.image, template=node_badge_template(), player=look.party)
+    look.record['map_native_glyphs']=[item['native_glyph'] for item in look.clicks if item.get('native_glyph')]
+    look.record['map_filter_funnel'] = {'raw': len(look.clicks)}   # D410: 真漏斗，每一层记一次
     # A reading has to be on the board the game drew, and the board is exactly the boxes
     # `map_clicks` found -- not a fraction of the screen.  Live `-165116` read the flame at
     # (862,552) while `glow_point` answered (860,209): the grey decoration above the
     # lattice, inside the old 0.10-0.90 h band.  The boxes do not lie (D390).
-    if party is not None and not map_vision.inside_lattice(party, clicks):
-        record['party_outside_lattice'] = {'party': [int(party[0]), int(party[1])],
-                                           'boxes': len(clicks)}
-        party = None
-        clicks = map_clicks(image, template=node_badge_template(), player=None)
+    if look.party is not None and not map_vision.inside_lattice(look.party, look.clicks):
+        look.record['party_outside_lattice'] = {'party': [int(look.party[0]), int(look.party[1])],
+                                           'boxes': len(look.clicks)}
+        look.party = None
+        look.clicks = map_clicks(look.image, template=node_badge_template(), player=None)
     # The party stands on a node and the node does not move, so the reading is only needed
     # once: snap it to that node's centre and keep the centre until the loop actually
     # walks.  Without this the board's 17 fixed boxes get a different "nearest" answer
     # every frame (D393).
     _nearest_px = None
-    if party is not None and clicks:
+    if look.party is not None and look.clicks:
         def _centre(item):
             box = item.get('box') if isinstance(item, dict) else item
             return (box[0] + box[2] / 2.0, box[1] + box[3] / 2.0)
-        _nearest_px = min(int(abs(party[0] - _centre(item)[0])
-                             + abs(party[1] - _centre(item)[1])) for item in clicks)
-    if _party_source=='locomotive' and party is not None:
-        _confirmed=party
-        record['map_locomotive_anchor']=list(party)
+        _nearest_px = min(int(abs(look.party[0] - _centre(item)[0])
+                             + abs(look.party[1] - _centre(item)[1])) for item in look.clicks)
+    if look._party_source=='locomotive' and look.party is not None:
+        _confirmed=look.party
+        look.record['map_locomotive_anchor']=list(look.party)
     else:
-        party, _confirmed = map_vision.lock_party_to_node(
-            party, clicks, previous=record.get('party_node'))
-    record['party_node'] = list(_confirmed) if _confirmed else None
-    record['party_nearest_px'] = _nearest_px
-    record['map_seen_node'] = True
+        look.party, _confirmed = map_vision.lock_party_to_node(
+            look.party, look.clicks, previous=look.record.get('party_node'))
+    look.record['party_node'] = list(_confirmed) if _confirmed else None
+    look.record['party_nearest_px'] = _nearest_px
+    look.record['map_seen_node'] = True
+
+
+def _drop_decorations(look):
+    """Drawings and page buttons are framed like nodes but cannot be walked to."""
     # 节点上画着装饰，装饰也是框：实跑 `-135856` 的 22 次点击里绝大多数 target 是
     # `lattice_step`（装饰），距离我方 297-485 px（1.5-2.5 格），点了页面不动。
     # 只保留“节点语义”的读法，装饰留给 `guess_candidates` 之外的分析。
-    _real = [item for item in clicks if item.get('kind') not in DECORATION_KINDS]
+    _real = [item for item in look.clicks if item.get('kind') not in DECORATION_KINDS]
     if _real:
-        clicks = _real
-    record['map_filter_funnel']['after_decoration'] = len(clicks)
+        look.clicks = _real
+    look.record['map_filter_funnel']['after_decoration'] = len(look.clicks)
 
     # D331: what the drawn line says, recorded before any decision uses it.  The share of lit
     # pixels along the segment is the only reading that separates a connected tile from a bare
     # one on this screen (median grey 4, p90 22), so it is measured here and kept next to the
     # party the step already records.
-    _party_for_line = party if party is not None else fallback_party
+    _party_for_line = look.party if look.party is not None else look.fallback_party
     if _party_for_line is not None:
-        record.setdefault('map_lattice', {})['line_step'] = map_vision.neighbour_by_line(
-            image, _party_for_line, [list(item['box']) for item in clicks])
-    chrome = header_chrome(record)
+        look.record.setdefault('map_lattice', {})['line_step'] = map_vision.neighbour_by_line(
+            look.image, _party_for_line, [list(item['box']) for item in look.clicks])
+    chrome = header_chrome(look.record)
     if chrome:
-        clicks = [item for item in clicks if not inside_chrome(item['box'], chrome)]
+        look.clicks = [item for item in look.clicks if not inside_chrome(item['box'], chrome)]
     # The map page's own progress button is warm and framed like a node, so it was offered
     # as a destination -- and because opening it dims the board, the party reading moved and
     # the click was booked `accepted` (evidence/runtime/packaged-mirror-20261023-050219:
     # the only two acceptances are target=[1780,8,128,104], the progress button, while all
     # six real nodes came back `rejected`).  A control is never a destination.
-    clicks = [item for item in clicks if not overlaps(item['box'], frame_coordinates(MAP_PROGRESS_CONTROL,(image.shape[1],image.shape[0])))]
+    look.clicks = [item for item in look.clicks if not overlaps(item['box'], frame_coordinates(MAP_PROGRESS_CONTROL,(look.image.shape[1],look.image.shape[0])))]
+
+
+def _keep_reachable(look):
+    """Only a node one step from the party can move it; note what each box is."""
     # Only a node one step from the party can move it.  Without this filter the list
     # was ordered but unconstrained, so runs kept clicking nodes two or more steps out
     # and every verdict came back `rejected` while the party stood still
     # (evidence/runtime/packaged-mirror-20261022-085428: party (1052,562), targets from
     # (576,361) outward).  If the party cannot be read the list is left whole, because
     # an unread party must not leave the run with nothing to try.
-    if (party is not None and _party_source!='locomotive'
-            and not party_on_a_node(party, [item['box'] for item in clicks])):
+    if (look.party is not None and look._party_source!='locomotive'
+            and not party_on_a_node(look.party, [item['box'] for item in look.clicks])):
         # Inside the board is not the same as on a node (D280): the live reading
         # (162, 430) passed every fraction gate and then emptied the candidate list.
-        record['map_party_rejected'] = [int(v) for v in party]
+        look.record['map_party_rejected'] = [int(v) for v in look.party]
         # A refused reading is the node's own marker a constant offset away (D306), so the
         # row it belongs to is adopted instead of dropping the anchor altogether.
-        snapped = map_vision.nearest_centre(party, [item['box'] for item in clicks])
+        snapped = map_vision.nearest_centre(look.party, [item['box'] for item in look.clicks])
         if snapped is None:
             # When the row snap also fails the anchor is dropped, and a dropped anchor is
             # what empties the candidate list -- `-154148` answered `adjacency {after: 1}`
@@ -2781,46 +2765,46 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
             # that drop is right or whether the snap rule is too strict (D318), so the
             # measurement is written here instead of being inferred later.
             nearest = None
-            for item in clicks:
+            for item in look.clicks:
                 box = item['box']
-                gap = max(abs(box[0] + box[2] / 2 - party[0]),
-                          abs(box[1] + box[3] / 2 - party[1]))
+                gap = max(abs(box[0] + box[2] / 2 - look.party[0]),
+                          abs(box[1] + box[3] / 2 - look.party[1]))
                 if nearest is None or gap < nearest[0]:
                     nearest = (gap, [int(v) for v in box])
-            record['party_snap_failed'] = {
-                'read': [int(v) for v in party],
+            look.record['party_snap_failed'] = {
+                'read': [int(v) for v in look.party],
                 'nearest_px': None if nearest is None else int(round(nearest[0])),
                 'nearest_box': None if nearest is None else nearest[1]}
-            party = None
+            look.party = None
         else:
-            record['party_snapped'] = {'read': [int(v) for v in party],
+            look.record['party_snapped'] = {'read': [int(v) for v in look.party],
                                        'snapped': [int(v) for v in snapped]}
-            party = snapped
+            look.party = snapped
     # The verdict that follows this click must carry the same party the candidates
     # were filtered against; nothing else records it (see `_map_verdict`).
     # D147: `party_point` can answer with an array, and `if party` on an array is a
     # ValueError, not a truth test.  Measured 2026-10-24
     # (packaged-mirror-20261024-155435): the run ended with "The truth value of an
     # array with more than one element is ambiguous" one event after its first read.
-    party_source=('locomotive' if _party_source=='locomotive' and party is not None
-                  else 'read' if party is not None else 'none')
+    party_source=('locomotive' if look._party_source=='locomotive' and look.party is not None
+                  else 'read' if look.party is not None else 'none')
     # Perception and click targets have different scales. A unique 40px native
     # party mark remains an anchor even when node_sized_boxes drops ornaments
     # from the 190px destination targets. Multiple marks do not name one party.
-    lit_boxes=[item['box'] for item in clicks if item.get('kind')=='lit_node']
+    lit_boxes=[item['box'] for item in look.clicks if item.get('kind')=='lit_node']
     if len(lit_boxes)==1:
         lit_box=lit_boxes[0]
         lit_centre=(int(lit_box[0])+int(lit_box[2])//2,
                     int(lit_box[1])+int(lit_box[3])//2)
-        if party is None:
-            party=lit_centre;party_source='lit_node'
-        elif abs(int(party[0])-lit_centre[0])+abs(int(party[1])-lit_centre[1])<=60:
-            party=lit_centre;party_source='lit_node_refined'
-    record['map_party'] = [int(v) for v in party] if party is not None else None
-    record['map_party_source'] = party_source
-    clicks, _size = node_sized_boxes(clicks, width=image.shape[1])
-    record['map_click_size'] = dict(_size)
-    boxes = [list(item['box']) for item in clicks]
+        if look.party is None:
+            look.party=lit_centre;party_source='lit_node'
+        elif abs(int(look.party[0])-lit_centre[0])+abs(int(look.party[1])-lit_centre[1])<=60:
+            look.party=lit_centre;party_source='lit_node_refined'
+    look.record['map_party'] = [int(v) for v in look.party] if look.party is not None else None
+    look.record['map_party_source'] = party_source
+    look.clicks, _size = node_sized_boxes(look.clicks, width=look.image.shape[1])
+    look.record['map_click_size'] = dict(_size)
+    look.boxes = [list(item['box']) for item in look.clicks]
     # The kind the reader gave a box never reached the journal, so a verdict could say
     # which box was refused but not what the reader thought it was -- and `map_clicks`
     # returns nine kinds across the archive (`gold_badge_node`, `lattice_step`,
@@ -2831,10 +2815,14 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
     # and the final result, and a tuple key makes `json.dumps` raise
     # `TypeError: keys must be str, int, float, bool or None, not tuple` -- live run
     # `packaged-mirror-20261023-233056` ended with `callback_failed` for exactly that.
-    record['map_candidate_kinds'] = {box_key(box): item.get('kind')
-                                     for box, item in zip(boxes, clicks)
+    look.record['map_candidate_kinds'] = {box_key(box): item.get('kind')
+                                     for box, item in zip(look.boxes, look.clicks)
                                      if item.get('kind')}
-    if party is None:
+
+
+def _without_party(look):
+    """No party was read: say what the page did show."""
+    if look.party is None:
         # No party, no adjacency, no click.  Every frame of
         # `evidence/runtime/packaged-mirror-20261022-090550` read None while the board
         # band stopped short of where the party stood, and the "unread party filters
@@ -2844,26 +2832,31 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
         # `evidence/runtime/packaged-mirror-20261025-061838/frame-0001.png` read 8
         # candidates (6 gold badges) with the party unreadable, and the run died with
         # `no_candidate_node_observed`, which points at the nodes and not at the party.
-        if fallback_party is None:
+        if look.fallback_party is None:
             # ... but a frame with a gold badge on it is a frame that says where a walkable
             # node is, and refusing every candidate there is how `-133626` spent 600 s on
             # the first floor: 27 frames offered 6 gold badges each and answered 0
             # candidates.  The badge is the game's own mark for a node reached with one
             # step, so it is a guess with evidence, and the guess is journalled as such.
-            _guess = guess_candidates(image, clicks)
-            record['map_candidates_refused'] = {'party': None, 'read': len(clicks),
+            _guess = guess_candidates(look.image, look.clicks)
+            look.record['map_candidates_refused'] = {'party': None, 'read': len(look.clicks),
                                                 'guessed': len(_guess)}
             if _guess:
-                record['map_candidate_kinds'] = {box_key(b): 'guessed_badge' for b in _guess}
-                return name, _guess
-            return name, []
+                look.record['map_candidate_kinds'] = {box_key(b): 'guessed_badge' for b in _guess}
+                return look.name, _guess
+            return look.name, []
         # The party does not teleport inside one floor, so a frame that cannot read it is
         # not a frame without a party: the last point the same floor produced is the best
         # evidence there is, and it is journalled as such (D266).
-        party = tuple(int(v) for v in fallback_party)
-        record['map_party'] = [int(v) for v in party]
-        record['map_party_from_cache'] = True
-        record['map_party_source'] = 'carried'
+        look.party = tuple(int(v) for v in look.fallback_party)
+        look.record['map_party'] = [int(v) for v in look.party]
+        look.record['map_party_from_cache'] = True
+        look.record['map_party_source'] = 'carried'
+    return None
+
+
+def _measure_steps(look):
+    """Bosses apart, the drawn edge, and the distance between two nodes on this frame."""
     # Which box the loop tries first is a policy, and the reader has already said what
     # each box is.  `map_clicks` claims in its own docstring that the marked step comes
     # first, but it returns the 190x190 badge tiles before the bright glyph, and a tile's
@@ -2875,43 +2868,47 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
     # first; the tie inside a rank keeps the reader's order.
     # D127: rank by what the reader called the box and drop the kinds that have never
     # moved the party.  An empty list is a verdict: the window nudges the view instead.
-    boss_boxes = [list(item['box']) for item in clicks if item.get('kind') == 'boss_node']
-    walkable = [box for box in boxes if list(box) not in boss_boxes]
+    look.boss_boxes = [list(item['box']) for item in look.clicks if item.get('kind') == 'boss_node']
+    walkable = [box for box in look.boxes if list(box) not in look.boss_boxes]
     # The room that ends the floor is drawn beside the last node, not on the ring the
     # player can already reach: the band filter is right for ordinary nodes and wrong for
     # it (measured 2026-10-25: boss centre 711 px from the player against far=430), so the
     # boss keeps its place after the ordered walk rather than being dropped with the rest.
-    kinds = record['map_candidate_kinds']
-    bosses = [box for box in walkable if kinds.get(box_key(box)) == 'boss_node']
-    rest = [box for box in walkable if box not in bosses]
+    look.kinds = look.record['map_candidate_kinds']
+    look.bosses = [box for box in walkable if look.kinds.get(box_key(box)) == 'boss_node']
+    look.rest = [box for box in walkable if box not in look.bosses]
     # The drawn edge names the step the page will accept (D277): the lit segment leaving
     # the party is the game's own statement about which node is reachable, and it is the
     # one adjacency signal that does not depend on the zoom -- `pitch_of` answers None on
     # both retained fixtures, so the distance band kept a two-step box on the 192 px zoom
     # while the same 385 px is one step on the 384 px zoom.
-    edge = edge_target(image, party, rest or walkable)
-    if edge is not None:
-        record['map_edge_target'] = [int(v) for v in edge[:4]]
+    look.edge = edge_target(look.image, look.party, look.rest or walkable)
+    if look.edge is not None:
+        look.record['map_edge_target'] = [int(v) for v in look.edge[:4]]
     # The lattice's own step, measured on this frame (D314).  `adjacent_to` falls back to the
     # constant STEP_CENTRES when it cannot measure, and a page whose zoom changed then looks
     # like "no neighbour at all": live `-152830` answered party (1091,252) and candidates 0
     # on four MAP frames, while the same reader gave four candidates on the previous run's
     # zoom.  Recording the measurement is what turns that from a mystery into a number.
-    measured = map_vision.pitch_of(party, [box for box in (rest or walkable)])
-    record['map_lattice'] = {'pitch': None if measured is None else [int(v) for v in measured],
+    measured = map_vision.pitch_of(look.party, [box for box in (look.rest or walkable)])
+    look.record['map_lattice'] = {'pitch': None if measured is None else [int(v) for v in measured],
                              'step_fallback': measured is None,
-                             'boxes': len(rest or walkable)}
+                             'boxes': len(look.rest or walkable)}
     # The page draws the step it will accept, so when that reading lands the list is cut to
     # the one box it names (D313).  Measured on `-152516`: the party's own tile centre is
     # (1247,264), and the loop spent 14 clicks on (863,264) -- two steps out -- and
     # (1458,264) -- adjacent but with no edge drawn to it, every one `rejected`.  A reading
     # that is empty keeps the old behaviour; nothing is lost when the page says nothing.
-    record['map_filter_funnel']['before_pick'] = len(rest or walkable)
-    picked = rest
-    if edge is not None:
-        near = [box for box in rest
-                if abs((box[0] + box[2] / 2) - (edge[0] + edge[2] / 2)) <= edge[2] / 2
-                and abs((box[1] + box[3] / 2) - (edge[1] + edge[3] / 2)) <= edge[3] / 2]
+    look.record['map_filter_funnel']['before_pick'] = len(look.rest or walkable)
+
+
+def _pick_steps(look):
+    """Cut the list to the steps the page will accept."""
+    picked = look.rest
+    if look.edge is not None:
+        near = [box for box in look.rest
+                if abs((box[0] + box[2] / 2) - (look.edge[0] + look.edge[2] / 2)) <= look.edge[2] / 2
+                and abs((box[1] + box[3] / 2) - (look.edge[1] + look.edge[3] / 2)) <= look.edge[3] / 2]
         if near:
             # The kept box may be the small glyph the edge is drawn from (a 40x40 ring or
             # badge) rather than the 190px tile it points at.  A glyph's kind sits in
@@ -2919,11 +2916,11 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
             # ends with zero candidates while the page named the step -- measured offline on
             # `-154855`: edge [1063,227,40,40], kept 1, offered 0 (D321).  The tile holding
             # the edge's centre is the step the page means.
-            cx = edge[0] + edge[2] / 2
-            cy = edge[1] + edge[3] / 2
-            holders = [box for box in rest
+            cx = look.edge[0] + look.edge[2] / 2
+            cy = look.edge[1] + look.edge[3] / 2
+            holders = [box for box in look.rest
                        if box[0] <= cx <= box[0] + box[2] and box[1] <= cy <= box[1] + box[3]
-                       and box[2] >= edge[2]]
+                       and box[2] >= look.edge[2]]
             promoted = 0
             if holders:
                 # A drawn edge is one reading, not a verdict on the whole page: it may move a
@@ -2931,112 +2928,116 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
                 # `-163056`: this line cut 12 candidates to 1, the kept tile was refused three
                 # times, and the loop had nothing else to try.
                 best = min(holders, key=lambda box: box[2] * box[3])
-                near = [best] + [box for box in rest if box != best]
+                near = [best] + [box for box in look.rest if box != best]
                 promoted = 1
-            record['map_edge_only'] = {'edge': [int(v) for v in edge[:4]],
+            look.record['map_edge_only'] = {'edge': [int(v) for v in look.edge[:4]],
                                        'kept': len(near), 'promoted': promoted,
-                                       'dropped': len(rest) - len(near)}
+                                       'dropped': len(look.rest) - len(near)}
             picked = near
-    near = adjacent_to(party, picked)
-    if edge is not None and picked and not near:
+    near = adjacent_to(look.party, picked)
+    if look.edge is not None and picked and not near:
         # The page drew this step and the step filter disagrees (D317).  Measured on
         # `-153919`: 12 candidates, `map_edge_only {kept: 1, dropped: 11}`, and then
         # `adjacency {before: 1, after: 0}` on all three MAP frames -- the one box the page
         # pointed at was the one box the distance rule refused.  A drawn edge is the game's
         # own statement about reachability; the distance rule is our inference, so the
         # page wins and the disagreement is recorded rather than swallowed.
-        record['map_edge_overrules_adjacency'] = {
-            'edge': [int(v) for v in edge[:4]], 'kept': len(picked)}
+        look.record['map_edge_overrules_adjacency'] = {
+            'edge': [int(v) for v in look.edge[:4]], 'kept': len(picked)}
         near = picked
     # How many candidates the *adjacency* step removed, next to how many the page offered
     # (D316).  `-153050` answered `pitch: None, step_fallback: true` and then `candidates: 0`
     # on three MAP frames without saying whether the page had nothing to give or the step
     # filter ate everything; the two numbers answer that in one line.
-    record['map_lattice']['adjacency'] = {'before': len(picked), 'after': len(near),
+    look.record['map_lattice']['adjacency'] = {'before': len(picked), 'after': len(near),
                                           'dropped': len(picked) - len(near)}
     # The page draws the step it will accept; that arrow is the only statement of reachability
     # the screen makes (D328).  It is tried before distance, which measured 0.00 lit pixels on
     # the box it had chosen.
-    _arrow = map_vision.arrow_target(image, party, near) if (party is not None and near) else None
+    _arrow = map_vision.arrow_target(look.image, look.party, near) if (look.party is not None and near) else None
     if _arrow is not None:
-        record['map_arrow_target'] = {'guess': _arrow['guess'], 'gap': _arrow['gap'],
+        look.record['map_arrow_target'] = {'guess': _arrow['guess'], 'gap': _arrow['gap'],
                                       'direction': _arrow['arrow']['direction'],
                                       'target': _arrow['target']}
-    ordered = order_candidates(near, kinds) + bosses
-    if not ordered and near:
+    look.ordered = order_candidates(near, look.kinds) + look.bosses
+    if not look.ordered and near:
         # No rest box holds the edge's centre, so the edge itself is the only reading the
         # page gave for that step, and its kind has no history in
         # `CLICK_KINDS_WITHOUT_EVIDENCE`.  A kind with no history may not veto a step the
         # page drew: the list is kept as read and the window decides (D321, `-154855`).
-        record['map_edge_without_history'] = {'kept': len(near)}
+        look.record['map_edge_without_history'] = {'kept': len(near)}
         # The edge sits on the tile the party is standing on (`-155344`: ring centre
         # (1083,247) against the party's own (1091,252) -- 9 px apart while one step is
         # 192), so clicking it clicks the party's own tile and the game refuses.  The step
         # the edge is about to take is the neighbour one pitch away along its row (D322).
-        if party is not None:
-            one_step = [box for box in rest if box[2] >= 100
-                        and 150 <= max(abs(box[0] + box[2] / 2 - party[0]),
-                                       abs(box[1] + box[3] / 2 - party[1])) <= 240]
+        if look.party is not None:
+            one_step = [box for box in look.rest if box[2] >= 100
+                        and 150 <= max(abs(box[0] + box[2] / 2 - look.party[0]),
+                                       abs(box[1] + box[3] / 2 - look.party[1])) <= 240]
             if one_step:
                 # A candidate with no drawn line to the party cannot be walked to: measured on
                 # `-160619/frame-0005`, the nearest box scored 0.00 while the other two scored
                 # 0.07 and 0.13, and both clicks on the nearest came back `rejected` (D325).
-                _lit = [(box, map_vision.line_lit(image, party,
+                _lit = [(box, map_vision.line_lit(look.image, look.party,
                                                   (box[0] + box[2] / 2, box[1] + box[3] / 2)))
                         for box in one_step]
                 _lined = [box for box, score in _lit if score > 0.03]
-                record['map_step_line'] = {'scores': [[int(v) for v in box[:4]], score]
+                look.record['map_step_line'] = {'scores': [[int(v) for v in box[:4]], score]
                                            for box, score in _lit[:4]}
                 if _lined:
                     one_step = _lined
                 nearest = min(one_step, key=lambda box:
-                              (box[0] + box[2] / 2 - party[0]) ** 2
-                              + (box[1] + box[3] / 2 - party[1]) ** 2)
-                record['map_edge_step'] = {'from_edge': [int(v) for v in near[0]],
+                              (box[0] + box[2] / 2 - look.party[0]) ** 2
+                              + (box[1] + box[3] / 2 - look.party[1]) ** 2)
+                look.record['map_edge_step'] = {'from_edge': [int(v) for v in near[0]],
                                            'step': [int(v) for v in nearest]}
-                ordered = [nearest]
+                look.ordered = [nearest]
         # D322 set `ordered` to the neighbouring tile; an unconditional `ordered = list(near)`
         # right after it put the party's own ring back, which is why the step was computed
         # and then thrown away (offline: `map_edge_step` right, `offered` wrong).
-        if not ordered:
-            ordered = list(near)
-    if edge is not None:
-        front = [int(v) for v in edge[:4]]
-        ordered = [box for box in ordered if [int(v) for v in box[:4]] == front] +                   [box for box in ordered if [int(v) for v in box[:4]] != front]
+        if not look.ordered:
+            look.ordered = list(near)
+
+
+def _place_marked_nodes(look):
+    """The boss, the hard fight and the marked step, which stand outside the plain grid."""
+    if look.edge is not None:
+        front = [int(v) for v in look.edge[:4]]
+        look.ordered = [box for box in look.ordered if [int(v) for v in box[:4]] == front] +                   [box for box in look.ordered if [int(v) for v in box[:4]] != front]
     # The floor's last node is a red room far outside one pitch, so the band above
     # cannot keep it: measured 2026-10-25 on
     # `evidence/runtime/packaged-mirror-20261025-040555/frame-0004.png`, party (482,347),
     # boss (1026,306,324,248) at 710.9 px while the band keeps 245-406 px.  It is
     # appended after the walk's own steps and never replaces one (D244).
-    for box in boss_boxes:
-        if box not in ordered:
-            ordered.append(box)
+    for box in look.boss_boxes:
+        if box not in look.ordered:
+            look.ordered.append(box)
     # corrected D205 on 2026-10-25 ("这种高亮框一般代表困难的集中战斗关卡，对应的奖励也会高")
     # -- it marks a hard focused battle whose reward sits a tier or two higher.  So it is
     # recorded as evidence about the destination and never used to reorder the list: the
     # ordering answers "which step can I take", and this answers "what is that step".
-    bracket = map_vision.selection_bracket(image)
-    record['map_hard_node'] = None
+    bracket = map_vision.selection_bracket(look.image)
+    look.record['map_hard_node'] = None
     if bracket is not None:
-        for box in ordered:
+        for box in look.ordered:
             if overlaps(bracket, box):
-                record['map_hard_node'] = [int(v) for v in box]
+                look.record['map_hard_node'] = [int(v) for v in box]
                 break
     # The step the game is offering is often a plain cyan outline that the badge template
     # never matches, so it was absent from the list and no ordering could pick it
     # (D240/D241).  Read after the adjacency filter, because that filter would drop the
     # arc again, and put it first: it is the only box the game itself marks as reachable.
-    party_read = party_point(image)
+    party_read = party_point(look.image)
     if party_read is not None:
         try:
-            steps = [list(box) for box in cyan_step_boxes(image, party_read)]
+            steps = [list(box) for box in cyan_step_boxes(look.image, party_read)]
         except (ValueError, TypeError):
             steps = []
         if steps:
-            kinds = record.setdefault('map_candidate_kinds', {})
+            look.kinds = look.record.setdefault('map_candidate_kinds', {})
             for step in steps:
-                kinds[box_key(step)] = 'cyan_step'
-            ordered = [[int(v) for v in step] for step in steps] + list(ordered)
+                look.kinds[box_key(step)] = 'cyan_step'
+            look.ordered = [[int(v) for v in step] for step in steps] + list(look.ordered)
     # The 190px node box wraps the badge above the tile and the arrow base below it, so its
     # centre sits ~34px below the hexagon the game accepts (`-155917` frame-0005: box centre
     # (1247,264), tile centre about (1236,230)).  Shifting the returned box's centre onto the
@@ -3050,143 +3051,203 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
     # party was missed still knows how big a node is here, and the click door needs that
     # number on every map step (measured `-143247`: 3 refusals, and every debug row without
     # `step_reach` because this line sat inside the party branch).
-    _sizes_any = [int(box[2]) for box in ordered if int(box[2]) >= 96]
-    _step_any = _sizes_any[0] if _sizes_any else int(round(0.10 * image.shape[1]))
-    record['map_step_reach'] = {'step': _step_any, 'reach': int(round(1.25 * _step_any)),
-                                'before': len(ordered), 'after': len(ordered)}
-    if party is not None and ordered:
-        _sizes = [int(box[2]) for box in ordered if int(box[2]) >= 96]
-        _step = _sizes[0] if _sizes else int(round(0.10 * image.shape[1]))
+    _sizes_any = [int(box[2]) for box in look.ordered if int(box[2]) >= 96]
+    _step_any = _sizes_any[0] if _sizes_any else int(round(0.10 * look.image.shape[1]))
+    look.record['map_step_reach'] = {'step': _step_any, 'reach': int(round(1.25 * _step_any)),
+                                'before': len(look.ordered), 'after': len(look.ordered)}
+    if look.party is not None and look.ordered:
+        _sizes = [int(box[2]) for box in look.ordered if int(box[2]) >= 96]
+        _step = _sizes[0] if _sizes else int(round(0.10 * look.image.shape[1]))
         _reach = int(round(1.25 * _step))
         # 同一格上的候选不是“下一步”：实跑 `-155429` 点的 (671,264) 距我方 (575,335) 只有
         # 119 px（一格 190），也就是脚下那格的徽章，点下去不动；手动成功那一下在右下一格。
         # 先把不足 0.8 格的候选剔掉，再谈相邻与可达（D373）。
         _stand = int(round(0.8 * _step))
-        _off_my_tile = [b for b in ordered
-                        if max(abs(int(b[0] + b[2] // 2) - int(party[0])),
-                               abs(int(b[1] + b[3] // 2) - int(party[1]))) >= _stand]
+        _off_my_tile = [b for b in look.ordered
+                        if max(abs(int(b[0] + b[2] // 2) - int(look.party[0])),
+                               abs(int(b[1] + b[3] // 2) - int(look.party[1]))) >= _stand]
         if _off_my_tile:
-            ordered = _off_my_tile
+            look.ordered = _off_my_tile
         _near = []
-        for _box in ordered:
+        for _box in look.ordered:
             _cx = int(_box[0] + _box[2] // 2)
             _cy = int(_box[1] + _box[3] // 2) - int(round(0.18 * _box[3]))
-            if abs(_cx - int(party[0])) <= _reach and abs(_cy - int(party[1])) <= _reach:
+            if abs(_cx - int(look.party[0])) <= _reach and abs(_cy - int(look.party[1])) <= _reach:
                 _near.append(_box)
-        record['map_step_reach'] = {'step': _step, 'reach': _reach,
-                                    'before': len(ordered), 'after': len(_near)}
+        look.record['map_step_reach'] = {'step': _step, 'reach': _reach,
+                                    'before': len(look.ordered), 'after': len(_near)}
         if _near:
-            ordered = _near
+            look.ordered = _near
+
+
+def _lead_step(look):
+    """The next stop the game itself draws goes first."""
     # 框中心本来就是六边形中心：在 `-154323/frame-0001` 上并排看了两个点——框中心
     # (671,264) 落在六边形里，而 D345 的 `node_point` (671,230) 落在上方的徽章上。
     # 所以这里**不再平移框**；落点是 `map_clicks` 给的 `point`，框只负责几何（D372）。
-    _centred = [[int(v) for v in _box[:4]] for _box in ordered]
-    ordered = _centred
+    _centred = [[int(v) for v in _box[:4]] for _box in look.ordered]
+    look.ordered = _centred
     # 车头图标 + 2(A-P)：游戏自己画出来的“下一站”，比任何推断出来的 kind 都硬（D377）。
     # 一格约等于 0.10 帧宽（实测 190/1920），用它合成一个框放到候选最前面。
-    if party is not None and ordered:
-        _previous_party = previous_party
-        _side = None
-        if record.get('map_candidates'):
+    if look.party is not None and look.ordered:
+        _previous_party = look.previous_party
+        look._side = None
+        if look.record.get('map_candidates'):
             try:
-                _side = min(int(box[2]) for box in record['map_candidates'] if len(box) >= 4)
+                look._side = min(int(box[2]) for box in look.record['map_candidates'] if len(box) >= 4)
             except (TypeError, ValueError):
-                _side = None
-        _next = map_vision.train_next_point(image, party, previous=_previous_party,
-                                            side=_side)
+                look._side = None
+        _next = map_vision.train_next_point(look.image, look.party, previous=_previous_party,
+                                            side=look._side)
         if _next is None:
             # The head marker is drawn small and is sometimes occluded for a frame or two
             # while the board is still the same board; dropping the extrapolation for those
             # frames lets `edge_target` win alternately, which is what made one step
             # alternate between two different tiles (live `-171940`, D402).
-            _carried = record.get('map_train_carried')
-            if _carried and _same_board(record, _carried.get('board')):
+            _carried = look.record.get('map_train_carried')
+            if _carried and _same_board(look.record, _carried.get('board')):
                 _next = tuple(_carried['point'])
         if _next is not None:
-            _side = int(round(0.10 * image.shape[1]))
-            _low, _high = train_distance_bounds(_side)
-            if not train_distance_ok(_next, party, _side, low=0.8, high=1.6):
-                record['map_train_rejected'] = {
+            look._side = int(round(0.10 * look.image.shape[1]))
+            _low, _high = train_distance_bounds(look._side)
+            if not train_distance_ok(_next, look.party, look._side, low=0.8, high=1.6):
+                look.record['map_train_rejected'] = {
                     'point': [int(_next[0]), int(_next[1])],
-                    'party': [int(party[0]), int(party[1])],
-                    'distance': int(abs(_next[0] - party[0]) + abs(_next[1] - party[1])),
-                    'step': _side}
+                    'party': [int(look.party[0]), int(look.party[1])],
+                    'distance': int(abs(_next[0] - look.party[0]) + abs(_next[1] - look.party[1])),
+                    'step': look._side}
                 _next = None
         if _next is not None:
-            _train_box = [int(_next[0] - _side // 2), int(_next[1] - _side // 2), _side, _side]
-            record['map_train_next'] = {'point': [int(_next[0]), int(_next[1])],
-                                        'party': [int(party[0]), int(party[1])],
+            _train_box = [int(_next[0] - look._side // 2), int(_next[1] - look._side // 2), look._side, look._side]
+            look.record['map_train_next'] = {'point': [int(_next[0]), int(_next[1])],
+                                        'party': [int(look.party[0]), int(look.party[1])],
                                         'box': _train_box}
-            ordered = [_train_box] + [box for box in ordered if box != _train_box]
-            record.setdefault('map_candidate_kinds', {})[box_key(_train_box)] = 'train_next'
-            record['map_train_carried'] = {'point': [int(_next[0]), int(_next[1])],
-                                           'board': _board_key(clicks)}
+            look.ordered = [_train_box] + [box for box in look.ordered if box != _train_box]
+            look.record.setdefault('map_candidate_kinds', {})[box_key(_train_box)] = 'train_next'
+            look.record['map_train_carried'] = {'point': [int(_next[0]), int(_next[1])],
+                                           'board': _board_key(look.clicks)}
     # 空候选也要能返回：`ordered[0]` 在没有候选时是 IndexError，实跑 `-153805` 就是
     # 这么整条 run 崩掉的（D370）。没有候选是正常状态，不是异常。
-    ordered = _promote_lead(ordered, record)
-    record['map_click_centre'] = ({'box': [int(v) for v in ordered[0][:4]],
-                                   'centre': list(map_vision.tile_centre(image, ordered[0][:4]))}
-                                  if ordered else None)
-    if mode == 'box':
-        # The plain path: no extrapolation, no commitment, no next_untried.  Read the
-        # tiles the page draws and keep the ones one step from the party (D429).
-        _party = record.get('map_party') or fallback_party
-        # `record['map_candidates']` is written by the guided path only; reading it here
-        # meant the plain path always saw zero boxes (`-201850`: party read, boxes 0 while
-        # the same frame gives ten offline).  The plain path reads the tiles itself (D432).
-        _boxes = [list(item['box'][:4]) if isinstance(item, dict) else list(item)[:4]
-                  for item in (clicks or ()) if len(item.get('box') if isinstance(item, dict) else item) >= 4]
-        _sides = sorted(int(box[2]) for box in _boxes if int(box[2]) > 100)
-        _side = _sides[len(_sides) // 2] if _sides else None
-        # A silent branch is indistinguishable from a branch that never ran: print the
-        # inputs once per box-mode step so the next run can say which (D432).
-        record['map_box_path'] = {'party': bool(_party), 'side': _side, 'boxes': len(_boxes)}
-        if _party and _side:
-            def _near(box):
+    look.ordered = _promote_lead(look.ordered, look.record)
+    look.record['map_click_centre'] = ({'box': [int(v) for v in look.ordered[0][:4]],
+                                   'centre': list(map_vision.tile_centre(look.image, look.ordered[0][:4]))}
+                                  if look.ordered else None)
+
+
+def _note_boxes(look):
+    """Say which of the boxes stand on the lit path and on which side of the party."""
+    # The plain path: no extrapolation, no commitment, no next_untried.  Read the
+    # tiles the page draws and keep the ones one step from the party (D429).
+    _party = look.record.get('map_party') or look.fallback_party
+    # `record['map_candidates']` is written by the guided path only; reading it here
+    # meant the plain path always saw zero boxes (`-201850`: party read, boxes 0 while
+    # the same frame gives ten offline).  The plain path reads the tiles itself (D432).
+    _boxes = [list(item['box'][:4]) if isinstance(item, dict) else list(item)[:4]
+              for item in (look.clicks or ()) if len(item.get('box') if isinstance(item, dict) else item) >= 4]
+    _sides = sorted(int(box[2]) for box in _boxes if int(box[2]) > 100)
+    look._side = _sides[len(_sides) // 2] if _sides else None
+    # A silent branch is indistinguishable from a branch that never ran: print the
+    # inputs once per box-mode step so the next run can say which (D432).
+    look.record['map_box_path'] = {'party': bool(_party), 'side': look._side, 'boxes': len(_boxes)}
+    if _party and look._side:
+        def _near(box):
+            cx, cy = box[0] + box[2] / 2.0, box[1] + box[3] / 2.0
+            dist = ((cx - _party[0]) ** 2 + (cy - _party[1]) ** 2) ** 0.5
+            return 0.55 * look._side <= dist <= 1.75 * look._side
+        _kept = [box for box in look.boxes if _near(box)]
+        if not _kept:
+            # Every box the page drew sits too far from where the party reads: on
+            # `-200234` that was two boxes with the party at (1236,256), and the run
+            # stopped with "no destination" while the page clearly offered nodes.  The
+            # nearest box is still the best guess the plain path has; a wrong nearest
+            # box at least produces a verdict (D430).
+            def _dist(box):
                 cx, cy = box[0] + box[2] / 2.0, box[1] + box[3] / 2.0
-                dist = ((cx - _party[0]) ** 2 + (cy - _party[1]) ** 2) ** 0.5
-                return 0.55 * _side <= dist <= 1.75 * _side
-            _kept = [box for box in boxes if _near(box)]
-            if not _kept:
-                # Every box the page drew sits too far from where the party reads: on
-                # `-200234` that was two boxes with the party at (1236,256), and the run
-                # stopped with "no destination" while the page clearly offered nodes.  The
-                # nearest box is still the best guess the plain path has; a wrong nearest
-                # box at least produces a verdict (D430).
-                def _dist(box):
-                    cx, cy = box[0] + box[2] / 2.0, box[1] + box[3] / 2.0
-                    return ((cx - _party[0]) ** 2 + (cy - _party[1]) ** 2) ** 0.5
-                _pool = boxes or _boxes
-                _kept = [min(_pool, key=_dist)] if _pool else []
-                record['map_candidates_farthest_fallback'] = {
-                    'kept': [list(v) for v in _kept]}
-            # A contrast ray alone can point at board decoration. Only the
-            # reader that binds this arrow to an independently detected box
-            # may eliminate other one-step options.
-            _arrow = map_vision.arrow_target(image, _party, _kept)
-            _axis = _arrow['arrow']['direction'] if _arrow and _arrow['target'] is not None else None
-            if _axis and _kept:
-                _on = [box for box in _kept if _on_axis(box, _party, _axis)]
-                if _on and len(_on) != len(_kept):
-                    record['map_candidates_off_axis'] = {
-                        'dropped': len(_kept) - len(_on), 'left': len(_on),
-                        'axis': [round(_axis[0], 2), round(_axis[1], 2)]}
-                    _kept = _on
-            if len(_kept) != len(boxes):
-                boxes = _kept
-        # Box mode avoids extrapolated targets, but must keep the explicit kind
-        # policy: raw detector order puts distant badges before the lit step.
-        ordered = order_candidates(boxes,kinds) or boxes
-    rail = gold_path_support(image, record.get('map_party'), ordered) if (
-        record.get('map_board') and record.get('map_party_source') in ('locomotive', 'read')) else {}
+                return ((cx - _party[0]) ** 2 + (cy - _party[1]) ** 2) ** 0.5
+            _pool = look.boxes or _boxes
+            _kept = [min(_pool, key=_dist)] if _pool else []
+            look.record['map_candidates_farthest_fallback'] = {
+                'kept': [list(v) for v in _kept]}
+        # A contrast ray alone can point at board decoration. Only the
+        # reader that binds this arrow to an independently detected box
+        # may eliminate other one-step options.
+        _arrow = map_vision.arrow_target(look.image, _party, _kept)
+        _axis = _arrow['arrow']['direction'] if _arrow and _arrow['target'] is not None else None
+        if _axis and _kept:
+            _on = [box for box in _kept if _on_axis(box, _party, _axis)]
+            if _on and len(_on) != len(_kept):
+                look.record['map_candidates_off_axis'] = {
+                    'dropped': len(_kept) - len(_on), 'left': len(_on),
+                    'axis': [round(_axis[0], 2), round(_axis[1], 2)]}
+                _kept = _on
+        if len(_kept) != len(look.boxes):
+            look.boxes = _kept
+    # Box mode avoids extrapolated targets, but must keep the explicit kind
+    # policy: raw detector order puts distant badges before the lit step.
+    look.ordered = order_candidates(look.boxes,look.kinds) or look.boxes
+
+
+def candidates_of(directory, record, *, header_only=False, fallback_party=None,
+                  previous_party=None, mode='box'):
+    """Ordered click boxes for a MAP page, the step the game marks first.
+
+    Which nodes the run may step to depends on the paths drawn under the dots, and
+    that connectivity is not readable from a frame, so the list is ordered and only the
+    page's own chrome is dropped: the window tries the rest in turn and stops at the
+    first that really opens the panel, and a click on an unreachable node is a harmless
+    no-op. The order comes from map_vision.map_clicks: the desaturated-bright glyph the
+    game uses to mark the step it will accept, then the crescent-badge nodes away from
+    the player.
+    """
+    look = SimpleNamespace(record=record, fallback_party=fallback_party, previous_party=previous_party)
+    if look.record['scene'] != 'MAP' and not header_only:
+        return None, None
+    # The frame this record describes, not the newest one on disk (D307).  `latest_frame`
+    # answers the last image written, and by the time a replay or a late verdict asks for
+    # the candidates the directory may already hold a later page: measured 2026-10-25 on
+    # `-144303`, whose `frame-0001.json` says `scene: GIFT_PICK` while `latest_frame`
+    # returned `frame-0059.png` -- so every offline reading of "the candidates of that
+    # record" was taken from a different picture, which is why the pool looked like ten
+    # boxes online and six offline.
+    look.image, look.name = frame_for(directory, look.record)
+    if look.image is None:
+        return None, None
+    # The train sprite and a coloured outgoing segment measure their own pitch.
+    # A clickable box is not a ruler: the actual post-shop frame has190px boxes
+    # but384px between node centres. Keep this independent measurement out of
+    # the legacy badge/chevron fallback filters that assume the two are equal.
+    from maalimbus.mirror_map.map_node_geometry import connected_nodes, gold_path_support
+    texts = [Text(item['text'], tuple(item['box']), item['score']) for item in look.record.get('ocr') or ()]
+    header = map_header(texts, (look.image.shape[1], look.image.shape[0]))
+    if header is not None and header.floor is not None:
+        look.record['map_board'] = (header.floor, header.pack.casefold())
+    look.alternatives = connected_nodes(look.image,template=node_badge_template())
+    decided = _connected_candidates(look)
+    if decided is not None:
+        return decided
+    _read_party(look)
+    _read_nodes(look)
+    _drop_decorations(look)
+    _keep_reachable(look)
+    decided = _without_party(look)
+    if decided is not None:
+        return decided
+    _measure_steps(look)
+    _pick_steps(look)
+    _place_marked_nodes(look)
+    _lead_step(look)
+    if mode == 'box':
+        _note_boxes(look)
+    rail = gold_path_support(look.image, look.record.get('map_party'), look.ordered) if (
+        look.record.get('map_board') and look.record.get('map_party_source') in ('locomotive', 'read')) else {}
     if rail:
-        ordered = sorted(ordered, key=lambda box: tuple(box) not in rail)
-        record['map_gold_path_supported'] = [list(box) for box in ordered if tuple(box) in rail]
-    record['map_candidate_scores']=[dict(box=list(box),kind=kinds.get(box_key(box)),
-        kind_priority_score=len(CLICK_KIND_ORDER)-_kind_rank(kinds.get(box_key(box))),
+        look.ordered = sorted(look.ordered, key=lambda box: tuple(box) not in rail)
+        look.record['map_gold_path_supported'] = [list(box) for box in look.ordered if tuple(box) in rail]
+    look.record['map_candidate_scores']=[dict(box=list(box),kind=look.kinds.get(box_key(box)),
+        kind_priority_score=len(CLICK_KIND_ORDER)-_kind_rank(look.kinds.get(box_key(box))),
         gold_path_support=rail.get(tuple(box)),
-        final_rank=index+1) for index,box in enumerate(ordered)]
-    return name, ordered
+        final_rank=index+1) for index,box in enumerate(look.ordered)]
+    return look.name, look.ordered
 
 
 def check_of(directory, record, *, page=None):
@@ -3390,6 +3451,81 @@ def pre_battle_identity_evidence(directory, record, saved_order=(), order_badges
     return fields
 
 
+def _spend(shelf):
+    """What this visit may spend its coins on: a wished gift, a refresh, or the coins it may not carry."""
+    from ..shop.shop_vision import refreshes as shop_refreshes
+    affordable = [offer for offer in shelf.wanted_offers_now
+                  if offer.price is not None and offer.price <= shelf.cash-shelf.reserve_coins]
+    if shelf.policy=='learned':
+        from ..learning.shop_learning import rank_offers
+        affordable,shelf.policy_trace=rank_offers(affordable,shelf.learning or [],dict(shelf.value_context or {},
+            coins=shelf.cash,reserve_coins=shelf.reserve_coins,refreshes_used=shelf.refreshes_used,
+            refresh_limit=shelf.refresh_limit,wanted=list(shelf.wanted)))
+    if affordable:
+        offer = affordable[0]
+        shelf.buy = {'box': list(offer.click), 'name': offer.name, 'price': offer.price,
+               'index': offer.index, 'why': 'gift_plan'}
+        shelf.reason = 'the_gift_plan_asked_for_this_offer_and_the_shop_covers_it'
+    elif shelf.wanted_offers_now:
+        shelf.reason = 'every_offer_the_plan_asked_for_costs_more_than_the_shop_holds'
+    elif not wanted_offers(shelf.gift_offers, shelf.wanted):
+        shelf.reason = 'no_offer_matches_the_gift_plan'
+    else:
+        shelf.reason = 'every_offer_the_gift_plan_asked_for_was_already_bought'
+    buttons = shop_refreshes(shelf.records, shelf.size)
+    plain = buttons.get('regular')
+    worth_it = (not affordable
+                and bool(list(shelf.wanted))
+                and shelf.refreshes_used < shelf.refresh_limit
+                and plain is not None and plain.box is not None
+                and plain.cost is not None and shelf.cash is not None
+                and shelf.cash >= 2 * plain.cost and shelf.cash-plain.cost>=shelf.reserve_coins
+                # "Only free refreshes": the button must print a cost of zero. A cost
+                # that was not read is not zero.
+                and (not shelf.free_refresh_only or plain.cost == 0))
+    if worth_it and shelf.policy=='learned':
+        from ..learning.shop_learning import refresh_decision
+        worth_it,shelf.policy_trace=refresh_decision(shelf.learning or [],shelf.policy_trace)
+    if worth_it:
+        shelf.refresh = {'box': list(plain.box), 'cost': plain.cost,
+                   'reason': 'no_offer_matches_the_gift_plan_yet'}
+    # Last, and only when the visit has nothing better: the coins it would carry out
+    # of the shop above its cap are spent on the cheapest offer the shelf itself
+    # prints.  Every guard is the shelf's own reading -- a printed price inside the
+    # budget, a printed box to click -- never a coordinate or a guess, and the same
+    # printed price the purchase then has to prove itself against.  The shelf also
+    # sells skill services. The retained Super Shop shelf prints `??`; full
+    # OCR can read it as `77` even though the actual quote is inside the chooser.
+    # The gift catalog names no such offer (its
+    # closest ratio is .48), so when the catalog's own names are supplied the cap
+    # only spends on an offer the catalog names, and a shelf of services is left.
+    if (shelf.buy is None and shelf.refresh is None and shelf.carry_cap_coins is not None
+            and shelf.cash > shelf.carry_cap_coins):
+        forbidden = {name.strip().casefold() for name in shelf.blocked if isinstance(name, str)}
+        forbidden.update(name.strip().casefold() for name in shelf.bought
+                         if isinstance(name, str))
+        named = {name.strip().casefold() for name in shelf.gift_names if isinstance(name, str)}
+        cheap = [offer for offer in shelf.gift_offers
+                 if offer.click and offer.price is not None
+                 and offer.price <= shelf.cash-shelf.reserve_coins
+                 and offer.name.strip().casefold() not in forbidden
+                 and (not named or offer.name.strip().casefold() in named)]
+        if cheap:
+            offer = min(cheap, key=lambda item: (item.price, item.index))
+            shelf.buy = {'box': list(offer.click), 'name': offer.name, 'price': offer.price,
+                   'index': offer.index, 'why': 'carry_cap'}
+            shelf.reason = ('the_visit_would_carry_out_more_coins_than_its_cap_holds_so_'
+                      'the_shelf_is_spent_on')
+        else:
+            # The cap could not be honoured and the trace has to say so.  The live
+            # window-20261012-221631 spent three cards down to 2400 and then printed
+            # ``no_offer_matches_the_gift_plan`` for a shelf whose only unbought offer
+            # was the service "Replace Don Qubote's Sil" at 77 -- true of the plan,
+            # silent about the 900 coins the cap still wanted to spend.
+            shelf.reason = ('the_visit_would_carry_out_more_coins_than_its_cap_holds_but_no_'
+                      'affordable_unbought_offer_the_shelf_prints_is_the_catalogs')
+
+
 def shop_state(record, wanted=(), bought=(), refreshes_used=0, refresh_limit=2,
                reserve_coins=0, policy='manual', learning=None, value_context=None,
                blocked=(), carry_cap_coins=None, gift_names=(), known_coins=(),
@@ -3423,12 +3559,13 @@ def shop_state(record, wanted=(), bought=(), refreshes_used=0, refresh_limit=2,
     names: the shelf also sells skill-replacement services, and buying one opens a
     chooser the shop's own purchase question never appears in.
     """
+    shelf = SimpleNamespace(wanted=wanted, bought=bought, refreshes_used=refreshes_used, refresh_limit=refresh_limit, reserve_coins=reserve_coins, policy=policy, learning=learning, value_context=value_context, blocked=blocked, carry_cap_coins=carry_cap_coins, gift_names=gift_names, free_refresh_only=free_refresh_only)
     if record.get('scene') not in ('SHOP', 'SHOP_PURCHASE') or not record.get('ocr'):
         return None
-    from ..shop.shop_vision import purchase_confirm_target, refreshes as shop_refreshes
+    from ..shop.shop_vision import purchase_confirm_target
     from ..shop.shop_skill_vision import is_skill_service
-    size = record.get('size') or (1920, 1080)
-    records = [Text(item['text'], tuple(item['box']), item['score'])
+    shelf.size = record.get('size') or (1920, 1080)
+    shelf.records = [Text(item['text'], tuple(item['box']), item['score'])
                for item in record['ocr'] if item['score']>=.9]
     # The shelf's own price badge is read below the currency's floor, so a six-slot
     # shelf whose badge OCRs at .835 is still six offers instead of four -- an
@@ -3441,17 +3578,17 @@ def shop_state(record, wanted=(), bought=(), refreshes_used=0, refresh_limit=2,
     shelf_read = [Text(item['text'], tuple(item['box']), item['score'])
                   for item in record['ocr'] if item['score']>=SHELF_PRICE_FAINT_FLOOR]
     question = record.get('scene') == 'SHOP_PURCHASE'
-    found = shop_offers(shelf_tokens(shelf_read), size)
-    cash = shop_currency(records, size)
-    if cash is None and known_coins:
+    found = shop_offers(shelf_tokens(shelf_read), shelf.size)
+    shelf.cash = shop_currency(shelf.records, shelf.size)
+    if shelf.cash is None and known_coins:
         # A counter read just under the floor, printing the number the shop record
         # already expects (shop_transaction.faint_counter): the visit goes on with it.
         from ..shop.shop_transaction import faint_counter
-        cash = faint_counter(shelf_read, size, known_coins)
-    gift_offers = [offer for offer in found if not is_skill_service(offer.name)]
-    wanted_offers_now = wanted_offers(gift_offers, wanted, bought)
-    buy = None
-    refresh = None
+        shelf.cash = faint_counter(shelf_read, shelf.size, known_coins)
+    shelf.gift_offers = [offer for offer in found if not is_skill_service(offer.name)]
+    shelf.wanted_offers_now = wanted_offers(shelf.gift_offers, shelf.wanted, shelf.bought)
+    shelf.buy = None
+    shelf.refresh = None
     # On the shop's own purchase question the only readable input is its own Confirm:
     # buying, refreshing or leaving behind it would spend or cancel a purchase nobody
     # asked for, so no other answer is offered there.  The modal's own Purchase button
@@ -3461,98 +3598,29 @@ def shop_state(record, wanted=(), bought=(), refreshes_used=0, refresh_limit=2,
     # The live 21:24:38 run died here -- a resumed 159-coin reservation met a dialog
     # whose own badge asked 390, the scene's button was planned anyway, and the
     # transaction layer refused it, ending the whole run.
-    readable = purchase_confirm_target(records, size, require_offers=not question)
+    readable = purchase_confirm_target(shelf.records, shelf.size, require_offers=not question)
     confirm = None if question else readable
     if question:
-        reason = ('the_shop_asked_about_a_purchase_and_its_confirm_is_the_only_input'
+        shelf.reason = ('the_shop_asked_about_a_purchase_and_its_confirm_is_the_only_input'
                   if readable else
                   'the_shop_asked_about_a_purchase_and_its_confirm_was_not_read')
-        return {'currency': cash, 'buy': None, 'refresh': None, 'confirm': confirm,
-                'reason': reason, 'wanted': list(wanted),
+        return {'currency': shelf.cash, 'buy': None, 'refresh': None, 'confirm': confirm,
+                'reason': shelf.reason, 'wanted': list(shelf.wanted),
                 'offers': [{'index': offer.index, 'name': offer.name,
                             'price': offer.price,
                             'click': list(offer.click) if offer.click else None}
                            for offer in found]}
+    shelf.policy_trace = None
     if not found:
-        reason = 'shop_offers_not_read'
-    elif cash is None:
-        reason = 'shop_currency_not_read'
+        shelf.reason = 'shop_offers_not_read'
+    elif shelf.cash is None:
+        shelf.reason = 'shop_currency_not_read'
     else:
-        affordable = [offer for offer in wanted_offers_now
-                      if offer.price is not None and offer.price <= cash-reserve_coins]
-        policy_trace=None
-        if policy=='learned':
-            from ..learning.shop_learning import rank_offers
-            affordable,policy_trace=rank_offers(affordable,learning or [],dict(value_context or {},
-                coins=cash,reserve_coins=reserve_coins,refreshes_used=refreshes_used,
-                refresh_limit=refresh_limit,wanted=list(wanted)))
-        if affordable:
-            offer = affordable[0]
-            buy = {'box': list(offer.click), 'name': offer.name, 'price': offer.price,
-                   'index': offer.index, 'why': 'gift_plan'}
-            reason = 'the_gift_plan_asked_for_this_offer_and_the_shop_covers_it'
-        elif wanted_offers_now:
-            reason = 'every_offer_the_plan_asked_for_costs_more_than_the_shop_holds'
-        elif not wanted_offers(gift_offers, wanted):
-            reason = 'no_offer_matches_the_gift_plan'
-        else:
-            reason = 'every_offer_the_gift_plan_asked_for_was_already_bought'
-        buttons = shop_refreshes(records, size)
-        plain = buttons.get('regular')
-        worth_it = (not affordable
-                    and bool(list(wanted))
-                    and refreshes_used < refresh_limit
-                    and plain is not None and plain.box is not None
-                    and plain.cost is not None and cash is not None
-                    and cash >= 2 * plain.cost and cash-plain.cost>=reserve_coins
-                    # "Only free refreshes": the button must print a cost of zero. A cost
-                    # that was not read is not zero.
-                    and (not free_refresh_only or plain.cost == 0))
-        if worth_it and policy=='learned':
-            from ..learning.shop_learning import refresh_decision
-            worth_it,policy_trace=refresh_decision(learning or [],policy_trace)
-        if worth_it:
-            refresh = {'box': list(plain.box), 'cost': plain.cost,
-                       'reason': 'no_offer_matches_the_gift_plan_yet'}
-        # Last, and only when the visit has nothing better: the coins it would carry out
-        # of the shop above its cap are spent on the cheapest offer the shelf itself
-        # prints.  Every guard is the shelf's own reading -- a printed price inside the
-        # budget, a printed box to click -- never a coordinate or a guess, and the same
-        # printed price the purchase then has to prove itself against.  The shelf also
-        # sells skill services. The retained Super Shop shelf prints `??`; full
-        # OCR can read it as `77` even though the actual quote is inside the chooser.
-        # The gift catalog names no such offer (its
-        # closest ratio is .48), so when the catalog's own names are supplied the cap
-        # only spends on an offer the catalog names, and a shelf of services is left.
-        if (buy is None and refresh is None and carry_cap_coins is not None
-                and cash > carry_cap_coins):
-            forbidden = {name.strip().casefold() for name in blocked if isinstance(name, str)}
-            forbidden.update(name.strip().casefold() for name in bought
-                             if isinstance(name, str))
-            named = {name.strip().casefold() for name in gift_names if isinstance(name, str)}
-            cheap = [offer for offer in gift_offers
-                     if offer.click and offer.price is not None
-                     and offer.price <= cash-reserve_coins
-                     and offer.name.strip().casefold() not in forbidden
-                     and (not named or offer.name.strip().casefold() in named)]
-            if cheap:
-                offer = min(cheap, key=lambda item: (item.price, item.index))
-                buy = {'box': list(offer.click), 'name': offer.name, 'price': offer.price,
-                       'index': offer.index, 'why': 'carry_cap'}
-                reason = ('the_visit_would_carry_out_more_coins_than_its_cap_holds_so_'
-                          'the_shelf_is_spent_on')
-            else:
-                # The cap could not be honoured and the trace has to say so.  The live
-                # window-20261012-221631 spent three cards down to 2400 and then printed
-                # ``no_offer_matches_the_gift_plan`` for a shelf whose only unbought offer
-                # was the service "Replace Don Qubote's Sil" at 77 -- true of the plan,
-                # silent about the 900 coins the cap still wanted to spend.
-                reason = ('the_visit_would_carry_out_more_coins_than_its_cap_holds_but_no_'
-                          'affordable_unbought_offer_the_shelf_prints_is_the_catalogs')
-    return {'currency': cash, 'buy': buy, 'refresh': refresh,
-            'policy_trace':locals().get('policy_trace'),
-            'confirm': purchase_confirm_target(records, size), 'reason': reason,
-            'wanted': list(wanted),
+        _spend(shelf)
+    return {'currency': shelf.cash, 'buy': shelf.buy, 'refresh': shelf.refresh,
+            'policy_trace': shelf.policy_trace,
+            'confirm': purchase_confirm_target(shelf.records, shelf.size), 'reason': shelf.reason,
+            'wanted': list(shelf.wanted),
             'offers': [{'index': offer.index, 'name': offer.name, 'price': offer.price,
                         'click': list(offer.click) if offer.click else None}
                        for offer in found]}
@@ -3660,6 +3728,60 @@ def record_ledger_event(store, run_id, directory, page, plan, floor_now, journal
 # --------------------------------------------------------------------------- flows
 
 
+def _await_token(flow):
+    """Look until the step's caption shows, or its time is up."""
+    limit = time.monotonic() + flow.step.timeout_s
+    flow.record, flow.token = None, None
+    while True:
+        flow.record = flow.first_record if flow.first_record is not None else observe(flow.observer, flow.deadline)
+        flow.first_record = None
+        flow.token = flow_token(flow.record, flow.step)
+        if flow.token is not None or flow.step.optional or time.monotonic() >= limit:
+            break
+        time.sleep(min(flow.interval, 2.0))
+    flow.entry.update(page=flow.record.get('scene'), observation=flow.record, token=flow.token)
+
+
+def _press_token(flow):
+    """Press the caption as often as the step asks, reading the page after each press."""
+    for _index in range(max(1, flow.step.repeat)):
+        before_sha = flow.record.get('image_sha256')
+        x, y, w, h = flows.center(flow.token['box'])
+        point = (random.randint(x, x + max(1, w - 1)),
+                 random.randint(y, y + max(1, h - 1)))
+        delay = random.randint(350, 750)
+        flow.journal.record('flow_intent', step=flow.step.id, note=flow.step.note,
+                       pattern=flow.step.pattern, target=list(flow.token['box']),
+                       point=list(point), delay_ms=delay)
+        # The framework rejects a click whose controller_id is empty while
+        # screenshots keep working, so record what the handle says about itself
+        # right before the click. One line per click; nothing here changes input.
+        flow.journal.record('flow_controller_state',controller_id=getattr(flow.controller,'id',None))
+        # The flow path posts through the raw controller, so it needs the same answer
+        # the device door gives: an empty binding cannot route a click (D71).
+        if binding_is_empty(flow.controller):
+            raise RuntimeError('the_controller_binding_is_empty')
+        # A click that never returns must not stay pending: the next capture
+        # would talk to a request that is still in flight (the 0xC0000409 crash).
+        dispatch(flow.controller, flow.controller.post_click(*point), timeout=10, deadline=flow.deadline,
+                 probe=lambda: screencap(flow.controller, timeout=5) is not None,
+                 on_soft=lambda why: flow.journal.record('window_intent_soft', reason=why))
+        flow.sent += 1
+        time.sleep(delay / 1000)
+        settled = flow.record
+        for round_index in range(max(1, flow.rounds)):
+            if round_index:
+                time.sleep(flow.interval)
+            settled = observe(flow.observer, flow.deadline)
+            if settled.get('image_sha256') not in (None, before_sha):
+                break
+        flow.changed = settled.get('image_sha256') not in (None, before_sha)
+        flow.record = settled
+        flow.token = flow_token(settled, flow.step)
+        if flow.token is None:
+            break
+
+
 def run_flow(tasker, controller, journal, directory, deadline, steps, *, observer=None,
              registry=None, observe_only=False, interval=4.0, rounds=3):
     """Walk a named flow and return one record per step.
@@ -3669,110 +3791,67 @@ def run_flow(tasker, controller, journal, directory, deadline, steps, *, observe
     never guesses a coordinate for a control it has not recognised, and never sends a
     second input to a page that did not move.
     """
-    if observer is None:
-        observer = MaaObserver(tasker, directory)
+    flow = SimpleNamespace(controller=controller, journal=journal, deadline=deadline, observer=observer, interval=interval, rounds=rounds)
+    if flow.observer is None:
+        flow.observer = MaaObserver(tasker, directory)
     records = []
     resume_at = None
-    first_record = None
-    for step_index, step in enumerate(steps):
-        entry = {'step': step.id, 'kind': step.kind, 'pattern': step.pattern,
-                 'roi': None if step.roi is None else list(step.roi),
-                 'optional': bool(step.optional), 'repeat': step.repeat, 'clicks': 0,
-                 'note': step.note}
-        if step.kind == 'start_app':
+    flow.first_record = None
+    for step_index, flow.step in enumerate(steps):
+        flow.entry = {'step': flow.step.id, 'kind': flow.step.kind, 'pattern': flow.step.pattern,
+                 'roi': None if flow.step.roi is None else list(flow.step.roi),
+                 'optional': bool(flow.step.optional), 'repeat': flow.step.repeat, 'clicks': 0,
+                 'note': flow.step.note}
+        if flow.step.kind == 'start_app':
             if observe_only:
-                entry.update(passed=False, reason='observe_only')
-                records.append(entry)
+                flow.entry.update(passed=False, reason='observe_only')
+                records.append(flow.entry)
                 continue
-            dispatch(controller, controller.post_start_app(flows.LAUNCH_INTENT), timeout=30,
-                     deadline=deadline)
-            journal.record('flow_start_app', intent=flows.LAUNCH_INTENT)
-            entry.update(passed=True, reason='start_app_sent')
-            records.append(entry)
-            time.sleep(min(interval, 3.0))
+            dispatch(flow.controller, flow.controller.post_start_app(flows.LAUNCH_INTENT), timeout=30,
+                     deadline=flow.deadline)
+            flow.journal.record('flow_start_app', intent=flows.LAUNCH_INTENT)
+            flow.entry.update(passed=True, reason='start_app_sent')
+            records.append(flow.entry)
+            time.sleep(min(flow.interval, 3.0))
             continue
         if resume_at is None and any(item.resume_page is not None for item in steps):
-            first_record = observe(observer, deadline)
-            resume_at = flows.checkpoint_index(first_record, steps)
+            flow.first_record = observe(flow.observer, flow.deadline)
+            resume_at = flows.checkpoint_index(flow.first_record, steps)
             if resume_at > step_index:
-                journal.record('flow_checkpoint_observed', step=steps[resume_at].id,
-                               page=first_record.get('scene'), frame=first_record.get('frame'),
-                               image_sha256=first_record.get('image_sha256'), input_sent=False)
+                flow.journal.record('flow_checkpoint_observed', step=steps[resume_at].id,
+                               page=flow.first_record.get('scene'), frame=flow.first_record.get('frame'),
+                               image_sha256=flow.first_record.get('image_sha256'), input_sent=False)
         if resume_at is not None and step_index < resume_at:
-            entry.update(passed=True, skipped=True, reason='flow_checkpoint_already_observed',
-                         page=first_record.get('scene'), input_sent=False,
+            flow.entry.update(passed=True, skipped=True, reason='flow_checkpoint_already_observed',
+                         page=flow.first_record.get('scene'), input_sent=False,
                          checkpoint_step=steps[resume_at].id)
-            records.append(entry)
+            records.append(flow.entry)
             continue
-        limit = time.monotonic() + step.timeout_s
-        record, token = None, None
-        while True:
-            record = first_record if first_record is not None else observe(observer, deadline)
-            first_record = None
-            token = flow_token(record, step)
-            if token is not None or step.optional or time.monotonic() >= limit:
-                break
-            time.sleep(min(interval, 2.0))
-        entry.update(page=record.get('scene'), observation=record, token=token)
-        if token is None:
-            entry.update(passed=bool(step.optional),
-                         reason=('flow_token_absent_skipped' if step.optional
+        _await_token(flow)
+        if flow.token is None:
+            flow.entry.update(passed=bool(flow.step.optional),
+                         reason=('flow_token_absent_skipped' if flow.step.optional
                                  else 'flow_token_not_seen'))
-            records.append(entry)
-            if not step.optional:
+            records.append(flow.entry)
+            if not flow.step.optional:
                 return records
             continue
-        if step.kind == 'wait':
-            entry.update(passed=True, reason='flow_token_seen')
-            records.append(entry)
+        if flow.step.kind == 'wait':
+            flow.entry.update(passed=True, reason='flow_token_seen')
+            records.append(flow.entry)
             continue
         if observe_only:
-            entry.update(passed=False, reason='observe_only')
-            records.append(entry)
+            flow.entry.update(passed=False, reason='observe_only')
+            records.append(flow.entry)
             continue
-        sent, changed = 0, False
-        for _index in range(max(1, step.repeat)):
-            before_sha = record.get('image_sha256')
-            x, y, w, h = flows.center(token['box'])
-            point = (random.randint(x, x + max(1, w - 1)),
-                     random.randint(y, y + max(1, h - 1)))
-            delay = random.randint(350, 750)
-            journal.record('flow_intent', step=step.id, note=step.note,
-                           pattern=step.pattern, target=list(token['box']),
-                           point=list(point), delay_ms=delay)
-            # The framework rejects a click whose controller_id is empty while
-            # screenshots keep working, so record what the handle says about itself
-            # right before the click. One line per click; nothing here changes input.
-            journal.record('flow_controller_state',controller_id=getattr(controller,'id',None))
-            # The flow path posts through the raw controller, so it needs the same answer
-            # the device door gives: an empty binding cannot route a click (D71).
-            if binding_is_empty(controller):
-                raise RuntimeError('the_controller_binding_is_empty')
-            # A click that never returns must not stay pending: the next capture
-            # would talk to a request that is still in flight (the 0xC0000409 crash).
-            dispatch(controller, controller.post_click(*point), timeout=10, deadline=deadline,
-                     probe=lambda: screencap(controller, timeout=5) is not None,
-                     on_soft=lambda why: journal.record('window_intent_soft', reason=why))
-            sent += 1
-            time.sleep(delay / 1000)
-            settled = record
-            for round_index in range(max(1, rounds)):
-                if round_index:
-                    time.sleep(interval)
-                settled = observe(observer, deadline)
-                if settled.get('image_sha256') not in (None, before_sha):
-                    break
-            changed = settled.get('image_sha256') not in (None, before_sha)
-            record = settled
-            token = flow_token(settled, step)
-            if token is None:
-                break
-        entry.update(clicks=sent, changed=bool(changed), token_after=token,
-                     page_after=record.get('scene'), settled=record,
-                     passed=bool(changed or token is None),
-                     reason='flow_step_clicked' if changed else 'flow_step_unchanged')
-        records.append(entry)
-        if not entry['passed']:
+        flow.sent, flow.changed = 0, False
+        _press_token(flow)
+        flow.entry.update(clicks=flow.sent, changed=bool(flow.changed), token_after=flow.token,
+                     page_after=flow.record.get('scene'), settled=flow.record,
+                     passed=bool(flow.changed or flow.token is None),
+                     reason='flow_step_clicked' if flow.changed else 'flow_step_unchanged')
+        records.append(flow.entry)
+        if not flow.entry['passed']:
             return records
     return records
 
@@ -3876,6 +3955,82 @@ def battle_progress(state, signature, *, rounds, frame=None, read_only_refresh=F
     else:
         state['battle_sig'], state['battle_rounds'] = signature, 1
     return 'stalled' if state['battle_rounds'] > rounds else 'progress'
+
+
+class ViewHands:
+    """What one normalisation of the map view may do: measure, zoom out, drag, look again."""
+    def __init__(self, runner, device, record, picture):
+        self.runner, self.device, self.picture = runner, device, picture
+        self.current = record          # the newest reading; None when a look failed
+        self.moved = False             # whether any gesture reached the game
+
+    def refresh(self, phase):
+        self.current=None
+        try:
+            observed=self.runner._observe(phase=phase)
+            if isinstance(observed,dict):self.current=observed
+        except Exception as error:
+            self.runner.note('view_successor_read_failed',phase=phase,
+                      error=type(error).__name__,input_sent=False)
+
+    def intent(self, kind):
+        self.runner.note('map_view_intent',kind=kind,frame=self.current.get('frame'),
+                  image_sha256=self.current.get('image_sha256'),input_sent=False)
+        self.runner.artifacts['last_step_sent']=True
+
+    def measure(self):
+        # The party can be read two ways: this process's `party_point` on the newest
+        # stored frame, or the `map_party` the observation node already wrote into the
+        # record this step is holding.  Measured 2026-10-25: the main process answered
+        # None on every live frame while the record carried `[1458,221]`, and the
+        # normalisation gave up (`steps:0`) with a reading in hand.  Either answer is a
+        # measurement; having neither still means "do not drag".
+        if not self.current or not map_dispatch.is_map(self.current.get('scene')):
+            return (None,None)
+        image, name = frame_for(self.runner.directory, self.current)
+        if image is None:
+            self.refresh('view_normalise')
+            if not self.current or not map_dispatch.is_map(self.current.get('scene')):
+                return (None,None)
+            image,name=frame_for(self.runner.directory,self.current)
+        if image is None:
+            return (None, None)
+        party = party_point(image)
+        if party is None:
+            candidate = self.current.get('map_party')
+            # The record's reading earns the same band check: measured 2026-10-25, the
+            # fallback handed the normalisation the very HUD point `party_point` had
+            # just refused, so the drag loop ran on chrome again.
+            if candidate and map_vision._on_the_board(candidate, image):
+                party = candidate
+        size = tuple(self.current.get('size') or (image.shape[1], image.shape[0]))
+        return (party, size)
+
+    def zoom(self, trial=None):
+        if not self.current or not map_dispatch.is_map(self.current.get('scene')):return
+        self.intent('zoom')
+        # Use the sole device input owner, including its capacity admission
+        # and callback task route. Changing interpolation step count never
+        # changed the old pinch's endpoints; keep that calibrated geometry.
+        centre,radius=map_pinch(self.current.get('size') or (self.picture.shape[1],self.picture.shape[0]))
+        self.device.pinch(centre,radius,
+                     MAP_ZOOM_OUT['factor'], MAP_ZOOM_OUT['seconds'])
+        self.moved=True
+        self.refresh('view_zoom')
+
+    def drag(self, dx, dy):
+        if not self.current or not map_dispatch.is_map(self.current.get('scene')):return
+        width, height = self.measure()[1] or (1920, 1080)
+        if not self.current or not map_dispatch.is_map(self.current.get('scene')):return
+        self.intent('drag')
+        self.device.swipe(width // 2, height // 2,
+                     width // 2 + int(dx), height // 2 + int(dy), 350)
+        self.moved=True
+        # Observe *after* the gesture: frames are only written when the loop observes,
+        # so without this the next self.measure() reads the picture from before the drag and
+        # the displacement is always zero -- which is exactly the self-contradicting
+        # `dragged:1 / steps:0` pair measured on 2026-10-25.
+        self.refresh('view_drag')
 
 
 class MirrorRunner:
@@ -4511,89 +4666,16 @@ class MirrorRunner:
                   record_party=(record or {}).get('map_party'),
                   image_party=party_point(image_now) if image_now is not None else None)
         state['view_normalised'] = True
-        current=record
-        moved=False
-
-        def refresh(phase):
-            nonlocal current
-            current=None
-            try:
-                observed=self._observe(phase=phase)
-                if isinstance(observed,dict):current=observed
-            except Exception as error:
-                self.note('view_successor_read_failed',phase=phase,
-                          error=type(error).__name__,input_sent=False)
-
-        def intent(kind):
-            self.note('map_view_intent',kind=kind,frame=current.get('frame'),
-                      image_sha256=current.get('image_sha256'),input_sent=False)
-            self.artifacts['last_step_sent']=True
-
-        def measure():
-            # The party can be read two ways: this process's `party_point` on the newest
-            # stored frame, or the `map_party` the observation node already wrote into the
-            # record this step is holding.  Measured 2026-10-25: the main process answered
-            # None on every live frame while the record carried `[1458,221]`, and the
-            # normalisation gave up (`steps:0`) with a reading in hand.  Either answer is a
-            # measurement; having neither still means "do not drag".
-            if not current or not map_dispatch.is_map(current.get('scene')):
-                return (None,None)
-            image, name = frame_for(self.directory, current)
-            if image is None:
-                refresh('view_normalise')
-                if not current or not map_dispatch.is_map(current.get('scene')):
-                    return (None,None)
-                image,name=frame_for(self.directory,current)
-            if image is None:
-                return (None, None)
-            party = party_point(image)
-            if party is None:
-                candidate = current.get('map_party')
-                # The record's reading earns the same band check: measured 2026-10-25, the
-                # fallback handed the normalisation the very HUD point `party_point` had
-                # just refused, so the drag loop ran on chrome again.
-                if candidate and map_vision._on_the_board(candidate, image):
-                    party = candidate
-            size = tuple(current.get('size') or (image.shape[1], image.shape[0]))
-            return (party, size)
-
-        def zoom(trial=None):
-            nonlocal moved
-            if not current or not map_dispatch.is_map(current.get('scene')):return
-            intent('zoom')
-            # Use the sole device input owner, including its capacity admission
-            # and callback task route. Changing interpolation step count never
-            # changed the old pinch's endpoints; keep that calibrated geometry.
-            centre,radius=map_pinch(current.get('size') or (image_now.shape[1],image_now.shape[0]))
-            device.pinch(centre,radius,
-                         MAP_ZOOM_OUT['factor'], MAP_ZOOM_OUT['seconds'])
-            moved=True
-            refresh('view_zoom')
-
-        def drag(dx, dy):
-            nonlocal moved
-            if not current or not map_dispatch.is_map(current.get('scene')):return
-            width, height = measure()[1] or (1920, 1080)
-            if not current or not map_dispatch.is_map(current.get('scene')):return
-            intent('drag')
-            device.swipe(width // 2, height // 2,
-                         width // 2 + int(dx), height // 2 + int(dy), 350)
-            moved=True
-            # Observe *after* the gesture: frames are only written when the loop observes,
-            # so without this the next measure() reads the picture from before the drag and
-            # the displacement is always zero -- which is exactly the self-contradicting
-            # `dragged:1 / steps:0` pair measured on 2026-10-25.
-            refresh('view_drag')
-
+        hands = ViewHands(self, device, record, image_now)
         from ..evidence.evidence_capacity import FreshPlanningRequired
         try:
-            result = normalise_view(measure, zoom, drag)
+            result = normalise_view(hands.measure, hands.zoom, hands.drag)
         except FreshPlanningRequired:
             # This optional gesture never reached the controller. Keep any
             # earlier successful gesture and re-read before ordinary routing.
             state['view_read_pending']=True
-            state['view_refresh_input_sent']=moved
-            self.note('map_view_deferred',reason='fresh_frame_required_after_storage_maintenance',input_sent=moved)
+            state['view_refresh_input_sent']=hands.moved
+            self.note('map_view_deferred',reason='fresh_frame_required_after_storage_maintenance',input_sent=hands.moved)
             return None
         except Exception as error:  # noqa: BLE001 - record the stack before it leaves
             import traceback as _traceback
@@ -4608,8 +4690,8 @@ class MirrorRunner:
                   dragged=result.get('dragged'), party=result.get('party'),
                   zoomed=result.get('zoomed'),
                   scale_lost_party=bool(result.get('scale_lost_party')))
-        state['view_read_pending']=current is None
-        return current
+        state['view_read_pending']=hands.current is None
+        return hands.current
 
     def _prepare_view_change(self):
         expired=map_dispatch.prepare_view_change(self.state)
@@ -4867,209 +4949,222 @@ class MirrorRunner:
         self._shop_review_cache = key, samples
         return samples
 
-    def step(self):
-        """One observe -> plan -> act iteration; returns its record.
+    def _step_name_page(self, tick):
+        """Name the page: wait out a start, read an unreadable frame again, carry the last name over."""
+        decided = self._step_reread(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_settle_page(tick)
+        if decided is not None:
+            return decided
+        return None
 
-        The returned dict carries the page it read, the reason the plan gives, the
-        target box it aimed at (or ``None``), whether input was sent, the journal
-        event that decision produced, the stop reason when this step ended the
-        window, whether the window is done, and the observation record itself --
-        the same JSON the CLI writes into ``build/window-debug/<label>/frame-*.json``.
-        """
-        self.artifacts['execution_thread_id']=threading.get_ident()
-        if getattr(self.device,'dispatch_uncertain',False):
-            raise InputDispatchUncertain('Previous native input must be reconciled; no next plan')
-        self.artifacts['last_step_sent'] = False
-        settings = self.settings
-        state = self.state
-        directory = self.directory
-        record = self._observe()
-        startup=self._startup_handoff(record)
-        if startup is not None:return startup
+    def _step_reread(self, tick):
+        """A native start still loading, a picture that never changes, or a frame to read once more."""
         # Only a successful native cold launch grants this one absolute window.
         # Rich unknown controls keep their normal exploration path; loading and
         # empty startup pictures need fresh reads, never map gestures.
         remaining=(min(float(self.startup_deadline),self.deadline or float('inf'))-time.monotonic()
                    if self.startup_deadline is not None else 0)
-        if (remaining>0 and record.get('scene') in ('UNKNOWN','LOADING')
-                and (record.get('scene')=='LOADING' or looks_like_transition(record))):
-            self.note('cold_start_wait',scene=record.get('scene'),frame=record.get('frame'),
+        if (remaining>0 and tick.record.get('scene') in ('UNKNOWN','LOADING')
+                and (tick.record.get('scene')=='LOADING' or looks_like_transition(tick.record))):
+            self.note('cold_start_wait',scene=tick.record.get('scene'),frame=tick.record.get('frame'),
                       remaining_seconds=round(remaining,2),input_sent=False)
-            result=self._result(record.get('scene'),None,False,None,waiting=True,
+            result=self._result(tick.record.get('scene'),None,False,None,waiting=True,
                                 pause=min(1.5,remaining),transition=True)
             result['startup']=True
-            if not settings.observe_only and record.get('scene') == 'LOADING' and record.get('frame'):
+            if not tick.settings.observe_only and tick.record.get('scene') == 'LOADING' and tick.record.get('frame'):
                 result['diagnostic_sample'] = ('cold_start_loader', 'LOADING',
-                                               record['frame'], record.get('image_sha256'))
+                                               tick.record['frame'], tick.record.get('image_sha256'))
             return result
-        frame_sha = record.get('image_sha256')
+        frame_sha = tick.record.get('image_sha256')
         # D104: the same picture, read again and again, is the one fault no page rule can
         # repair -- the device is frozen.  Counted here, before a plan exists, so a frozen
         # screen costs reads and never inputs.
-        if not frame_sha and not state.get('still_unmeasured'):
+        if not frame_sha and not tick.state.get('still_unmeasured'):
             # D105: a missing identity is not a frozen screen. It means the row cannot
             # answer the question, and a guard that silently cannot fire is the defect
             # this series keeps finding -- so it says so, once per run.
-            state['still_unmeasured'] = True
-            self.note('frozen_check_unmeasured', page=state.get('last_named_page'),
+            tick.state['still_unmeasured'] = True
+            self.note('frozen_check_unmeasured', page=tick.state.get('last_named_page'),
                       reason='the_read_did_not_record_the_picture_it_read')
-        if frame_sha and frame_sha == state.get('last_frame_sha'):
-            state['same_frames'] = state.get('same_frames', 0) + 1
+        if frame_sha and frame_sha == tick.state.get('last_frame_sha'):
+            tick.state['same_frames'] = tick.state.get('same_frames', 0) + 1
         else:
-            state['same_frames'] = 0
+            tick.state['same_frames'] = 0
             if frame_sha:
-                state['last_frame_sha'] = frame_sha
-        if (state.get('same_frames', 0) >= settings.still_frames
-                and not page_vocabulary.is_loading(record.get('scene'))):
-            self.note('screen_frozen', reads=state['same_frames'], budget=settings.still_frames,
-                      page=state.get('last_named_page'), reason=STILL_FRAME_REASON)
-            self._end_session(STILL_FRAME_REASON, reads=state['same_frames'],
-                              budget=settings.still_frames)
-            return {'page': state.get('last_named_page'), 'stopped': STILL_FRAME_REASON,
+                tick.state['last_frame_sha'] = frame_sha
+        if (tick.state.get('same_frames', 0) >= tick.settings.still_frames
+                and not page_vocabulary.is_loading(tick.record.get('scene'))):
+            self.note('screen_frozen', reads=tick.state['same_frames'], budget=tick.settings.still_frames,
+                      page=tick.state.get('last_named_page'), reason=STILL_FRAME_REASON)
+            self._end_session(STILL_FRAME_REASON, reads=tick.state['same_frames'],
+                              budget=tick.settings.still_frames)
+            return {'page': tick.state.get('last_named_page'), 'stopped': STILL_FRAME_REASON,
                     'reason': STILL_FRAME_REASON}
-        page = resolve_scene(self.registry, directory, record)
+        tick.page = resolve_scene(self.registry, tick.directory, tick.record)
         # 读不出名字时立刻再读一次（D360）。实测 `-150529` 的序列是“相邻两帧一好一坏”：
         # 等 6 s 再读，等于把一次误判拖成一整轮等待；多读一次的代价是 0.6 s。
         from ..screen.page_carry import unknown_needs_reread
         # Inside a battle with the unrecorded look available, the wait below looks again
         # within half a second; a second stored read of the same animation adds nothing.
-        peeking = self._can_peek() and str(state.get('last_named_page') or '').startswith('BATTLE')
-        if unknown_needs_reread(page, observe_only=settings.observe_only) and not peeking:
+        peeking = self._can_peek() and str(tick.state.get('last_named_page') or '').startswith('BATTLE')
+        if unknown_needs_reread(tick.page, observe_only=tick.settings.observe_only) and not peeking:
             try:
                 again = self._observe(phase='reread_unknown')
             except Exception:
                 again = None
             if again is not None:
-                second = resolve_scene(self.registry, directory, again)
+                second = resolve_scene(self.registry, tick.directory, again)
                 if not page_vocabulary.is_unreadable(second):
-                    self.note('unknown_reread_recovered', was=page, now=second,
-                              first_method='native_scene', first_frame=record.get('frame'),
+                    self.note('unknown_reread_recovered', was=tick.page, now=second,
+                              first_method='native_scene', first_frame=tick.record.get('frame'),
                               fallback_method='fresh_native_reread', frame=again.get('frame'),
                               image_sha256=again.get('image_sha256'), input_sent=False)
-                    record, page = again, second
-                    startup=self._startup_handoff(record)
+                    tick.record, tick.page = again, second
+                    startup=self._startup_handoff(tick.record)
                     if startup is not None:return startup
-        if page_vocabulary.is_unreadable(page):
+        if page_vocabulary.is_unreadable(tick.page):
             # 文字读不出时还有结构：地图页上同时躺着好几个六边形节点框（D361）。
             from ..screen.page_carry import map_by_structure
             from ..mirror_map.map_vision import map_clicks
             try:
-                image = cv2.imread(str(frame_file(directory)))
+                image = cv2.imread(str(frame_file(tick.directory)))
             except Exception:
                 image = None
             if image is not None:
                 boxes = [item['box'] for item in map_clicks(image)]
                 if map_by_structure(boxes):
                     self.note('page_recovered_by_structure', boxes=len(boxes))
-                    page = 'MAP'
+                    tick.page = 'MAP'
+        return None
+
+    def _step_settle_page(self, tick):
+        """The page has a name: settle what the last step left waiting for it."""
         # 同一张图不会既是地图又不是地图：实测 `-143700` 的页面序列在 MAP 与 UNKNOWN
         # 之间来回跳，一层就这么耗掉半小时。这里只沿用上一帧的页面名，且只在字节完全
         # 相同、上一帧确实是 MAP 时（D354，判定在 maalimbus.screen.page_carry）。
         from ..screen.page_carry import carry_page as _carry_page
-        _carried = _carry_page(page, state.get('last_named_page'),
-                               record.get('image_sha256'), state.get('frame_sha'))
-        if _carried is not page:
-            self.note('page_carried', page=_carried, read=page,
+        _carried = _carry_page(tick.page, tick.state.get('last_named_page'),
+                               tick.record.get('image_sha256'), tick.state.get('frame_sha'))
+        if _carried is not tick.page:
+            self.note('page_carried', page=_carried, read=tick.page,
                       reason='the_frame_is_the_one_that_was_read_as_a_map')
-            page = _carried
+            tick.page = _carried
         # A frame that differs from the last one is the game doing something, not a
         # deadlock.  Measured on evidence/runtime/packaged-mirror-20261025-055035: eleven
         # frames were read as battle cutscenes and paused the transaction counter, but the
         # other unreadable frames still advanced it to exhaustion, so the pause has to be
         # the moving picture, not one specific kind of frame.
-        sha = record.get('image_sha256')
-        previous = state.get('frame_sha')
-        state['frame_changed'] = bool(sha and previous and sha != previous)
-        state['frame_sha'] = sha or previous
-        if not page_vocabulary.is_unreadable(page):
-            state.pop('battle_unknown_since', None)
-            state.pop('battle_chrome_since', None)
-            state.pop('battle_chrome_noted', None)
-            state.pop('board_unread_reads', None)
-            state.pop('board_presses', None)
+        tick.sha = tick.record.get('image_sha256')
+        previous = tick.state.get('frame_sha')
+        tick.state['frame_changed'] = bool(tick.sha and previous and tick.sha != previous)
+        tick.state['frame_sha'] = tick.sha or previous
+        if not page_vocabulary.is_unreadable(tick.page):
+            tick.state.pop('battle_unknown_since', None)
+            tick.state.pop('battle_chrome_since', None)
+            tick.state.pop('battle_chrome_noted', None)
+            tick.state.pop('board_unread_reads', None)
+            tick.state.pop('board_presses', None)
             from ..battle.battle_chrome import forget_outside_battle
-            forget_outside_battle(state, page)
+            forget_outside_battle(tick.state, tick.page)
             # D81: the last page the reader could name, kept so that an unknown page can
             # say what it followed.  Only a name is stored; the unreadable page is the
             # absence of one, and asking which page it is belongs to the page vocabulary.
-            state['last_named_page'] = page
+            tick.state['last_named_page'] = tick.page
             # Generic memory of the last press on each page: whether the screen has
             # since shown another page, and when the pressed page came back after that.
             # The planner decides what a returning page means (window.py).  A press
             # older than CLICK_MEMORY_SECONDS is forgotten.
-            clicks = state.setdefault('clicks', {})
+            clicks = tick.state.setdefault('clicks', {})
             for pressed, clicked in list(clicks.items()):
                 if time.monotonic() - float(clicked['at']) > CLICK_MEMORY_SECONDS:
                     clicks.pop(pressed)
-                elif pressed != page:
+                elif pressed != tick.page:
                     clicked['left'] = True
                 elif clicked.get('left'):
                     clicked.setdefault('returned_at', time.monotonic())
-            state.pop('battle_cutscene', None)
-            state.pop('battle_cutscene_paused', None)
-            state.pop('transition_since', None)
-            if not page_vocabulary.is_battle(page):
+            tick.state.pop('battle_cutscene', None)
+            tick.state.pop('battle_cutscene_paused', None)
+            tick.state.pop('transition_since', None)
+            if not page_vocabulary.is_battle(tick.page):
                 # The battle's speed toggle is pressed once per fight; leaving the battle
                 # pages starts a new fight, and only then may it be pressed again.
-                state.pop('battle_speed', None)
-                state.pop('battle_speed_presses', None)
-                state.pop('battle_speed_opening', None)
+                tick.state.pop('battle_speed', None)
+                tick.state.pop('battle_speed_presses', None)
+                tick.state.pop('battle_speed_opening', None)
                 # Progress belongs to this fight. A later encounter may show the
                 # same wave/turn numbers; neither its stall nor blind budget can
                 # inherit the previous encounter. Unknown/loading and battle
                 # overlays do not establish this boundary.
-                if not page_vocabulary.is_loading(page):
-                    state['battle_sig'],state['battle_rounds']=None,0
-                    state.pop('battle_blind',None)
-                    state.pop('battle_frame_sig',None)
-        self._turn_signal(page, record)
-        self._resolve_map_click(page, observation=record)
+                if not page_vocabulary.is_loading(tick.page):
+                    tick.state['battle_sig'],tick.state['battle_rounds']=None,0
+                    tick.state.pop('battle_blind',None)
+                    tick.state.pop('battle_frame_sig',None)
+        self._turn_signal(tick.page, tick.record)
+        self._resolve_map_click(tick.page, observation=tick.record)
         if self.exploration is not None and self.exploration.data.get('pending') is not None:
-            outcome=self.exploration.finish(frame_file(directory),page)
+            outcome=self.exploration.finish(frame_file(tick.directory),tick.page)
             self.note('unknown_exploration_reconciled',**outcome,input_sent=False)
-        if self.exploration is not None:self.exploration.resolve_episode(frame_file(directory),page)
+        if self.exploration is not None:self.exploration.resolve_episode(frame_file(tick.directory),tick.page)
         # The map floor numeral blinks. A missing digit is not a failed drag:
         # reread the current page within the existing bounded settle budget.
-        if page=='MAP' and self.theme_transaction is not None and self.theme_transaction.data and self.theme_transaction.data.get('pending'):
+        if tick.page=='MAP' and self.theme_transaction is not None and self.theme_transaction.data and self.theme_transaction.data.get('pending'):
             from .theme_vision import ThemeCatalog
             theme_catalog=ThemeCatalog(ROOT/'assets/resource/base')
-            for attempt in range(max(1,settings.unknown_rounds)-1):
-                texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-                header=map_header(texts,record.get('size') or (1920,1080))
+            for attempt in range(max(1,tick.settings.unknown_rounds)-1):
+                tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+                header=map_header(tick.texts,tick.record.get('size') or (1920,1080))
                 if self.theme_transaction.matches(self.run_id,header,theme_catalog):break
                 self.note('theme_successor_read_retry',attempt=attempt+1,input_sent=False,
                           expected=self.theme_transaction.data['pending'])
-                time.sleep(settings.interval)
-                record=self._observe()
-                page=resolve_scene(self.registry,directory,record)
-                if page!='MAP':break
-        self._settle_incoming_floor_checkpoint(page)
-        handoff = self._incoming_handoff(page, record)
+                time.sleep(tick.settings.interval)
+                tick.record=self._observe()
+                tick.page=resolve_scene(self.registry,tick.directory,tick.record)
+                if tick.page!='MAP':break
+        self._settle_incoming_floor_checkpoint(tick.page)
+        handoff = self._incoming_handoff(tick.page, tick.record)
         if handoff is not None:
             return handoff
-        view_record=self._normalise_view_once(record)
-        if state.pop('view_read_pending',False):
-            self._record(page,record,str(frame_file(directory)),[],None,'map_view_successor_awaiting_capture')
+        return None
+
+    def _step_read_map(self, tick):
+        """Everything the map says: the party, the nodes it can reach, and why there may be none."""
+        decided = self._step_find_party(tick)
+        if decided is not None:
+            return decided
+        self._step_commit_node(tick)
+        self._step_drop_refused(tick)
+        decided = self._step_note_map(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_find_party(self, tick):
+        """Where the party stands, from this frame or from the last sure reading on this floor."""
+        view_record=self._normalise_view_once(tick.record)
+        if tick.state.pop('view_read_pending',False):
+            self._record(tick.page,tick.record,str(frame_file(tick.directory)),[],None,'map_view_successor_awaiting_capture')
             self.artifacts['steps'][-1]['passed']=True
-            return self._result(page,None,state.pop('view_refresh_input_sent',True),None,waiting=True)
+            return self._result(tick.page,None,tick.state.pop('view_refresh_input_sent',True),None,waiting=True)
         if view_record is not None:
-            record=view_record
-            page=resolve_scene(self.registry,directory,record)
-            if not map_dispatch.is_map(page):
-                self._record(page,record,str(frame_file(directory)),[],None,'map_view_successor_requires_reobserve')
+            tick.record=view_record
+            tick.page=resolve_scene(self.registry,tick.directory,tick.record)
+            if not map_dispatch.is_map(tick.page):
+                self._record(tick.page,tick.record,str(frame_file(tick.directory)),[],None,'map_view_successor_requires_reobserve')
                 self.artifacts['steps'][-1]['passed']=True
-                return self._result(page,None,True,None,waiting=True)
+                return self._result(tick.page,None,True,None,waiting=True)
         # The party does not teleport inside one floor (D266): remember the last point this
         # floor produced, and hand it back to the reader when a frame cannot read it.
-        cached = self.state.get('map_party_point')
-        floor = record.get('floor') or self.state.get('map_floor')
-        if record.get('floor') is not None:
-            self.state['map_floor'] = record.get('floor')
-        now = time.monotonic()
-        fallback = None
-        if (cached and floor is not None and self.state.get('map_party_floor') == floor
-                and now - float(cached.get('at', 0.0)) <= MAP_PARTY_CACHE_SECONDS):
-            fallback = tuple(cached['point'])
+        tick.cached = self.state.get('map_party_point')
+        tick.floor = tick.record.get('floor') or self.state.get('map_floor')
+        if tick.record.get('floor') is not None:
+            self.state['map_floor'] = tick.record.get('floor')
+        tick.now = time.monotonic()
+        tick.fallback = None
+        if (tick.cached and tick.floor is not None and self.state.get('map_party_floor') == tick.floor
+                and tick.now - float(tick.cached.get('at', 0.0)) <= MAP_PARTY_CACHE_SECONDS):
+            tick.fallback = tuple(tick.cached['point'])
         # A party the agent could not read is not the same fact as a frame with no
         # party: the loop's own process can read the very frame the agent wrote
         # (`packaged-mirror-20261025-083716`: probe read (1012,595) while the field was
@@ -5084,59 +5179,63 @@ class MirrorRunner:
         # Only a MAP frame: `candidates_of` answers (None, None) for any other scene, so on
         # 2,113 non-map steps of five Mirror runs (2026-12-11) these two readings cost 592 s
         # and nothing used the party they reported on 2,087 of them.
-        probe_party = None
-        on_map = map_dispatch.is_map(record.get('scene'))
-        if on_map and record.get('map_party') is None:
+        tick.probe_party = None
+        tick.on_map = map_dispatch.is_map(tick.record.get('scene'))
+        if tick.on_map and tick.record.get('map_party') is None:
             # A null party now names the reader that came back empty (D294): the next live
             # run says whether it was the torch pair, the marker or the ring, instead of
             # leaving three rounds to guess.
             try:
-                readings = map_vision.party_readings(cv2.imread(str(frame_file(directory).with_suffix('.png'))))
+                readings = map_vision.party_readings(cv2.imread(str(frame_file(tick.directory).with_suffix('.png'))))
             except Exception as error:  # a diagnostic may never end a run
                 readings = {'failed': type(error).__name__}
             if readings.get('chosen') is None:
                 self.note('map_party_readings', input_sent=False, **readings)
-            probe = party_probe(directory, record)
+            probe = party_probe(tick.directory, tick.record)
             if probe and probe.get('read'):
                 # `candidates_of` re-reads the frame, so handing the reading over as
                 # the fallback party is the only way it is actually used (D288: live
                 # `packaged-mirror-20261025-083843` wrote the point and still produced
                 # zero candidates because the record was rebuilt from disk).
-                probe_party = tuple(probe['point'])
+                tick.probe_party = tuple(probe['point'])
                 self.note('map_party_from_probe', point=list(probe['point']),
                           size=probe.get('size'), channels=probe.get('channels'))
-        frame, candidates = candidates_of(directory, record,
-                                          fallback_party=fallback or probe_party,
+        return None
+
+    def _step_commit_node(self, tick):
+        """Keep to the node already chosen while it is still offered, and note what was read."""
+        tick.frame, tick.candidates = candidates_of(tick.directory, tick.record,
+                                          fallback_party=tick.fallback or tick.probe_party,
                                           previous_party=self.state.get('last_party'))
-        _side_hint = None
+        tick._side_hint = None
         try:
-            _sides = [int(box[2]) for box in (candidates or ()) if len(box) >= 4 and int(box[2]) > 100]
+            _sides = [int(box[2]) for box in (tick.candidates or ()) if len(box) >= 4 and int(box[2]) > 100]
             if _sides:
                 _sides.sort()
-                _side_hint = _sides[len(_sides) // 2]
+                tick._side_hint = _sides[len(_sides) // 2]
         except (TypeError, ValueError, IndexError):
-            _side_hint = None
+            tick._side_hint = None
         # Every frame re-votes on which node to take, and the vote legitimately alternates
         # between two mechanisms (edge said [1345,94] on every frame of `-191823`, while the
         # intent target flipped to [768,169] every other frame -- 578 px, three tiles).  A
         # click that has already gone out is a decision, so it holds until it is answered or
         # the retry budget runs out, instead of being re-decided on each frame (D424).
-        committed = self.state.get('map_committed')
-        if committed and candidates and box_key(candidates[0]) != box_key(committed):
-            self.note('map_commitment_held', committed=[int(v) for v in committed],
-                      planned=[int(v) for v in candidates[0]])
-            candidates = [committed] + [box for box in candidates
-                                        if box_key(box) != box_key(committed)]
-        if record.get('map_party'):
-            self.state['last_party'] = [int(v) for v in record['map_party']]
+        tick.committed = self.state.get('map_committed')
+        if tick.committed and tick.candidates and box_key(tick.candidates[0]) != box_key(tick.committed):
+            self.note('map_commitment_held', committed=[int(v) for v in tick.committed],
+                      planned=[int(v) for v in tick.candidates[0]])
+            tick.candidates = [tick.committed] + [box for box in tick.candidates
+                                        if box_key(box) != box_key(tick.committed)]
+        if tick.record.get('map_party'):
+            self.state['last_party'] = [int(v) for v in tick.record['map_party']]
         # The one-step rule is enforced at every map click, so the numbers it needs travel
         # with the step: the reach the candidate list measured and the party it measured it
         # from.  Without this the door would always open (D352).
-        _reach = record.get('map_step_reach')
+        _reach = tick.record.get('map_step_reach')
         if _reach:
             self.state['map_step_reach'] = _reach
-        if record.get('map_party') is not None:
-            self.state['map_party'] = list(record['map_party'])
+        if tick.record.get('map_party') is not None:
+            self.state['map_party'] = list(tick.record['map_party'])
 
         # A record field is not a log line (D310 shipped one and no wire): `party_snap_failed`
         # and `map_party_in_candidates` were written onto the record and never appeared in the
@@ -5146,7 +5245,7 @@ class MirrorRunner:
         # It now collects every `map_*` field by prefix and only skips the ones too large
         # to be useful in a journal line.
         _BULKY = ('map_candidates', 'map_candidate_kinds', 'map_step_line')
-        _debug = {name: value for name, value in record.items()
+        _debug = {name: value for name, value in tick.record.items()
                   if name.startswith('map_') and name not in _BULKY
                   and value is not None}
         if _debug:
@@ -5154,36 +5253,39 @@ class MirrorRunner:
         # A field whose value is legitimately None never reaches `_debug` (the dict filters
         # on `is not None`), so "party_node is absent" reads exactly like "locking never
         # ran".  This line always fires once per map step, so absence means absence (D397).
-        if record.get('map_seen_node') is not None or record.get('party_node') is not None:
-            self.note('map_party_node', node=record.get('party_node'),
-                      read=record.get('map_party'), nearest_px=record.get('party_nearest_px'),
-                      seen=record.get('map_seen_node'))
+        if tick.record.get('map_seen_node') is not None or tick.record.get('party_node') is not None:
+            self.note('map_party_node', node=tick.record.get('party_node'),
+                      read=tick.record.get('map_party'), nearest_px=tick.record.get('party_nearest_px'),
+                      seen=tick.record.get('map_seen_node'))
+
+    def _step_drop_refused(self, tick):
+        """Leave out the nodes this party was already refused."""
         # The record knows which picture and which size this process read; that fact has to
         # reach the journal explicitly, because a field written into `record` is only
         # serialised by a `note(...)` that names it (D310 shipped the field and no wire).
-        seen = (record or {}).get('map_frame_seen')
-        if seen:
-            self.note('map_frame_seen', **seen)
+        tick.seen = (tick.record or {}).get('map_frame_seen')
+        if tick.seen:
+            self.note('map_frame_seen', **tick.seen)
         # Drop the nodes this party has already been refused on (see the refused_targets note
         # below); the set is keyed by box *and* party so moving the party clears the verdict.
         relative_refusals = self.state.get('map_refused_relative')
-        if relative_refusals and candidates and not committed:
-            untried = [box for box in candidates if not any(map_dispatch.same_relative_destination(
-                previous, map_dispatch.relative_destination(record, box)) for previous in relative_refusals)]
-            if len(untried) != len(candidates):
-                self.note('map_relative_refusals_retained', dropped=len(candidates)-len(untried), left=len(untried))
-                candidates = untried
+        if relative_refusals and tick.candidates and not tick.committed:
+            untried = [box for box in tick.candidates if not any(map_dispatch.same_relative_destination(
+                previous, map_dispatch.relative_destination(tick.record, box)) for previous in relative_refusals)]
+            if len(untried) != len(tick.candidates):
+                self.note('map_relative_refusals_retained', dropped=len(tick.candidates)-len(untried), left=len(untried))
+                tick.candidates = untried
         refused = self.state.get('refused_targets')
-        if refused and candidates:
-            party_now = record.get('map_party')
+        if refused and tick.candidates:
+            party_now = tick.record.get('map_party')
             key_party = tuple(party_now) if party_now else None
-            kept = [box for box in candidates
+            kept = [box for box in tick.candidates
                     if (box_key(box), key_party) not in refused]
-            if len(kept) != len(candidates):
-                dropped = len(candidates) - len(kept)
+            if len(kept) != len(tick.candidates):
+                dropped = len(tick.candidates) - len(kept)
                 if kept:
                     self.note('map_candidates_refused_before', dropped=dropped, left=len(kept))
-                    candidates = kept
+                    tick.candidates = kept
                 else:
                     # Refusing every candidate refuses every input: the memory may narrow the
                     # list but never empty it (D335).  Measured on `-162808`, where one refused
@@ -5193,103 +5295,117 @@ class MirrorRunner:
                     # Every destination ahead was pressed and ignored: the battle the party
                     # stands on may still be owed, so its own node is tried once first.
                     from .run_wiring import own_node_offer
-                    own_node = own_node_offer(self.state, party_now, _side_hint, candidates, refused_all=True)
+                    own_node = own_node_offer(self.state, party_now, tick._side_hint, tick.candidates, refused_all=True)
                     if own_node is not None:
                         self.note('map_own_node_offered', box=own_node, party=list(party_now),
                                   after='every_destination_ahead_was_refused', input_sent=False)
-                        candidates = [own_node]
+                        tick.candidates = [own_node]
         # A click can only take the party one tile: `-194702` alternated between a target 1.1
         # tiles away and one 2.0 tiles away, and the far one can never be walked to, so half
         # the intents were dead on arrival (D427).  Measured with the frame's own box side as
         # the ruler, never a constant.
-        if candidates and record.get('map_party') and isinstance(_side_hint, int) and _side_hint > 0:
-            _party = record['map_party']
-            _pitch_hint = ((record.get('map_connected_step') or {}).get('step')
-                           or _side_hint)
+        if tick.candidates and tick.record.get('map_party') and isinstance(tick._side_hint, int) and tick._side_hint > 0:
+            _party = tick.record['map_party']
+            _pitch_hint = ((tick.record.get('map_connected_step') or {}).get('step')
+                           or tick._side_hint)
             def _reachable_ish(box):
                 bx = box['box'] if isinstance(box, dict) else box
                 cx, cy = bx[0] + bx[2] / 2.0, bx[1] + bx[3] / 2.0
                 dist = ((cx - _party[0]) ** 2 + (cy - _party[1]) ** 2) ** 0.5
                 return 0.55 * _pitch_hint <= dist <= 1.75 * _pitch_hint
-            _kept = [box for box in candidates if _reachable_ish(box)]
-            if len(_kept) != len(candidates):
+            _kept = [box for box in tick.candidates if _reachable_ish(box)]
+            if len(_kept) != len(tick.candidates):
                 # An empty list must also replace the old one: keeping the unfiltered list
                 # whenever every candidate was too far is how a 4.1-tile target still got
                 # clicked on `-195204` (dropped=1 left=1 repeated while the click went 770 px
                 # away).  Nothing reachable is a real answer -- the recovery ladder owns it.
-                self.note('map_candidates_too_far', dropped=len(candidates) - len(_kept),
-                          left=len(_kept), side=_side_hint)
-                candidates = _kept
-        if self.state.get('battle_may_be_owed') and record.get('map_party') and candidates is not None:
+                self.note('map_candidates_too_far', dropped=len(tick.candidates) - len(_kept),
+                          left=len(_kept), side=tick._side_hint)
+                tick.candidates = _kept
+        if self.state.get('battle_may_be_owed') and tick.record.get('map_party') and tick.candidates is not None:
             # The previous session ended in a battle: the game takes it back by a press
             # on the node under the party (session_resume), offered once.
             self.state.pop('battle_may_be_owed', None)
             from .run_wiring import own_node_box
-            _owed = own_node_box(record['map_party'], _side_hint)
-            self.note('map_own_node_offered', box=_owed, party=list(record['map_party']),
+            _owed = own_node_box(tick.record['map_party'], tick._side_hint)
+            self.note('map_own_node_offered', box=_owed, party=list(tick.record['map_party']),
                       after='the_previous_session_ended_in_a_battle', input_sent=False)
-            candidates = [_owed]
-        if candidates is not None:
+            tick.candidates = [_owed]
+        if tick.candidates is not None:
             # Nothing ahead, twice: the party may be standing on a battle it still owes.
             from .run_wiring import own_node_offer
-            own_node = own_node_offer(self.state, record.get('map_party'), _side_hint, candidates)
+            own_node = own_node_offer(self.state, tick.record.get('map_party'), tick._side_hint, tick.candidates)
             if own_node is not None:
-                self.note('map_own_node_offered', box=own_node, party=list(record['map_party']),
+                self.note('map_own_node_offered', box=own_node, party=list(tick.record['map_party']),
                           empty_reads=self.state['map_empty_offers'], input_sent=False)
-                candidates = [own_node]
+                tick.candidates = [own_node]
+
+    def _step_note_map(self, tick):
+        """Keep the reading for the next step, and note why a map shows no node."""
+        self._step_note_party(tick)
+        decided = self._step_note_no_node(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_note_party(self, tick):
+        """Hold the commitment through the filters and note how the party was found."""
         # The commitment has to be re-applied after every filter that may drop it: the
         # refused-target memory above is exactly a list of tiles this party already failed
         # on, so a committed target that was refused once vanished here and the plan went
         # back to the new vote (D424's first live run: `map_commitment_held` fired five
         # times, yet `window_intent` still carried the planned target).
-        committed = self.state.get('map_committed')
-        if committed and candidates and box_key(candidates[0]) != box_key(committed):
-            self.note('map_commitment_restored', committed=[int(v) for v in committed],
-                      planned=[int(v) for v in candidates[0]])
-            candidates = [committed] + [box for box in candidates
-                                        if box_key(box) != box_key(committed)]
+        tick.committed = self.state.get('map_committed')
+        if tick.committed and tick.candidates and box_key(tick.candidates[0]) != box_key(tick.committed):
+            self.note('map_commitment_restored', committed=[int(v) for v in tick.committed],
+                      planned=[int(v) for v in tick.candidates[0]])
+            tick.candidates = [tick.committed] + [box for box in tick.candidates
+                                        if box_key(box) != box_key(tick.committed)]
         # The source says where the anchor *came from*, not whether a probe also answered.
         # The old rule (`'probe' if probe_party is not None else ...`) labelled every step
         # `probe` as soon as the D286 probe answered -- which it almost always does -- so the
         # journal claimed the main reader was silent while `map_frame_seen` showed it
         # answering (1091,252) on the same frames (D312).  Eight rounds were spent chasing a
         # fallback that was never used.
-        lattice = (record or {}).get('map_lattice')
+        lattice = (tick.record or {}).get('map_lattice')
         if lattice:
             self.note('map_lattice', **lattice)
             # D333: the line reading is its own event, so a MAP frame says what it pointed at
-            if (record.get('map_lattice') or {}).get('line_step'):
-                self.note('map_line_step', **(record['map_lattice']['line_step']))
-        if on_map:
+            if (tick.record.get('map_lattice') or {}).get('line_step'):
+                self.note('map_line_step', **(tick.record['map_lattice']['line_step']))
+        if tick.on_map:
             self.note('map_party_anchor',
-                      source=(party_anchor_source(record) if record.get('map_party')
-                              else ('probe' if probe_party is not None else 'none')),
-                      party=record.get('map_party') or probe_party,
-                      candidates=len(candidates or ()))
+                      source=(party_anchor_source(tick.record) if tick.record.get('map_party')
+                              else ('probe' if tick.probe_party is not None else 'none')),
+                      party=tick.record.get('map_party') or tick.probe_party,
+                      candidates=len(tick.candidates or ()))
         # Off the map there is no party to miss: a row here counted as a failed reading in
         # the run history, 2,113 of the 2,120 it reported for those runs.
-        gap = party_anchor_gap(record.get('map_party'), candidates) if on_map else None
+        gap = party_anchor_gap(tick.record.get('map_party'), tick.candidates) if tick.on_map else None
         if gap:
             # Live `packaged-mirror-20261025-083025` stopped as `no_candidate_node_observed`
             # with three frames whose party read as null: the missing fact was the party,
             # not the nodes (D285).
-            self.note('map_party_unread', page=page, scene=record.get('scene'),
-                      source=party_anchor_source(record), cached=fallback is not None,
-                      candidates=len(candidates or ()), reason=gap)
+            self.note('map_party_unread', page=tick.page, scene=tick.record.get('scene'),
+                      source=party_anchor_source(tick.record), cached=tick.fallback is not None,
+                      candidates=len(tick.candidates or ()), reason=gap)
 
-        if record.get('map_party_from_cache'):
+        if tick.record.get('map_party_from_cache'):
             # `candidates_of` may report a cached party while this loop holds no cache
             # of its own (the probe reading is handed over as `fallback_party`), so the
             # age is optional rather than assumed (D289: live run 084116 crashed here).
-            self.note('map_party_from_cache', floor=floor,
-                      age_s=(round(now - float(cached['at']), 1) if cached else None))
-        elif record.get('map_party'):
-            self.state['map_party_point'] = {'point': [int(v) for v in record['map_party']],
-                                             'at': now}
-            self.state['map_party_floor'] = floor
-        self.state['map_party'] = record.get('map_party')
-        self.state['map_candidate_kinds'] = record.get('map_candidate_kinds')
-        if candidates is not None:
+            self.note('map_party_from_cache', floor=tick.floor,
+                      age_s=(round(tick.now - float(tick.cached['at']), 1) if tick.cached else None))
+        elif tick.record.get('map_party'):
+            self.state['map_party_point'] = {'point': [int(v) for v in tick.record['map_party']],
+                                             'at': tick.now}
+            self.state['map_party_floor'] = tick.floor
+
+    def _step_note_no_node(self, tick):
+        """Remember the candidates; when there are none, say which kind of none it is."""
+        self.state['map_party'] = tick.record.get('map_party')
+        self.state['map_candidate_kinds'] = tick.record.get('map_candidate_kinds')
+        if tick.candidates is not None:
             # `candidates_of` answers None for every page that offers no destinations, so
             # this is the map case without spending another page comparison on it (D44
             # ratchets the runner's page checks; D65 only needed the offer recorded).
@@ -5301,12 +5417,12 @@ class MirrorRunner:
             # that is what the loop was really allowed to choose from.
             kinds = self.state.get('map_candidate_kinds') or {}
             boxes = [[int(v) for v in (item['box'] if isinstance(item, dict)
-                                       else item)] for item in (candidates or ())]
-            self.note('map_nodes_offered', offered=len(candidates or ()),
+                                       else item)] for item in (tick.candidates or ())]
+            self.note('map_nodes_offered', offered=len(tick.candidates or ()),
                       boxes=boxes,
                       kinds=[kinds.get(box_key(box)) for box in boxes],
-                      scores=record.get('map_candidate_scores'),
-                      native_glyphs=record.get('map_native_glyphs',[]),
+                      scores=tick.record.get('map_candidate_scores'),
+                      native_glyphs=tick.record.get('map_native_glyphs',[]),
                       party=self.state.get('map_party'),
                       reason='the_destinations_this_map_frame_offered_to_the_loop')
         # When a MAP page yields no candidate the reason is one of two very different
@@ -5315,21 +5431,21 @@ class MirrorRunner:
         # answers it instead of being guessed at: the offline reading of the same PNG
         # gives the party every time (evidence/runtime/packaged-mirror-20261022-092529/
         # frame-0002.png -> (1628,558)) while the packaged loop reported no candidate.
-        if page=='MAP' and not candidates and hasattr(frame,'shape'):
-            here=party_point(frame)
-            self.note('map_candidates_empty',size=[int(frame.shape[1]),int(frame.shape[0])],
+        if tick.page=='MAP' and not tick.candidates and hasattr(tick.frame,'shape'):
+            here=party_point(tick.frame)
+            self.note('map_candidates_empty',size=[int(tick.frame.shape[1]),int(tick.frame.shape[0])],
                       party=list(here) if here else None,
-                      ocr=len(record.get('ocr') or []))
+                      ocr=len(tick.record.get('ocr') or []))
         # D236: a map whose theme pack the reader could not read still offers
         # destinations, and the only screen that fakes them is the node panel -- the
         # page that prints `Enter`.  So when the header says what the page is, no
         # panel is on screen and this run has not clicked a map yet, one click goes
         # out; the settle read judges it like any other, and the page stays UNKNOWN
         # (acting on a page is not identifying it -- `map_header` keeps failing closed).
-        if map_dispatch.can_probe_header_only(page) and _header_was_read(record):
+        if map_dispatch.can_probe_header_only(tick.page) and _header_was_read(tick.record):
             tried = self.state.setdefault('map_blind_tried', [])
-            panel = _panel_on_screen(record)
-            boxes = list(candidates or ())
+            panel = _panel_on_screen(tick.record)
+            boxes = list(tick.candidates or ())
             if panel is None and not boxes:
                 # `candidates_of` refuses an unnamed scene, and the party is often what
                 # could not be read here, so the ranked boxes come from the frame alone.
@@ -5340,8 +5456,8 @@ class MirrorRunner:
                     # m17003: "你要走进boss房和卡包有什么关系").  The ranked list is
                     # the same one a named map uses, so the boss room and the cyan
                     # step are offered instead of three blind boxes.
-                    _, ranked = candidates_of(self.directory, record, header_only=True)
-                    boxes = list(ranked or ()) or blind_map_boxes(self.directory, record)
+                    _, ranked = candidates_of(self.directory, tick.record, header_only=True)
+                    boxes = list(ranked or ()) or blind_map_boxes(self.directory, tick.record)
                 except (OSError, ValueError, RuntimeError):
                     boxes = []
             if boxes:
@@ -5349,42 +5465,56 @@ class MirrorRunner:
             fresh = [item for item in boxes if box_key(item) not in tried]
             if panel is None and fresh and len(tried) < BLIND_MAP_STEPS:
                 box = list(fresh[0])[:4]
-                point = [int(box[0] + box[2] / 2), int(box[1] + box[3] / 2)]
-                if not self._map_click_allowed(point):
+                tick.point = [int(box[0] + box[2] / 2), int(box[1] + box[3] / 2)]
+                if not self._map_click_allowed(tick.point):
                     reason='map_target_outside_current_step'
-                    self.note('map_input_withheld',target=box,point=point,
+                    self.note('map_input_withheld',target=box,point=tick.point,
                               reason=reason,input_sent=False)
-                    recovered=self._recover(page,state,{'reason':reason},
-                                            {'page':page,'action':CLICK,'target':box})
+                    recovered=self._recover(tick.page,tick.state,{'reason':reason},
+                                            {'page':tick.page,'action':CLICK,'target':box})
                     if recovered is not None:return recovered
                     self._end_session(reason)
-                    return self._result(page,None,False,reason,done=True)
-                self._admit_capacity('blind_map', ('click', *point))
-                self.note('acted_on_a_map_without_a_pack_line', target=box, point=point,
-                          frame=record.get('frame'), tried=len(tried) + 1,
+                    return self._result(tick.page,None,False,reason,done=True)
+                self._admit_capacity('blind_map', ('click', *tick.point))
+                self.note('acted_on_a_map_without_a_pack_line', target=box, point=tick.point,
+                          frame=tick.record.get('frame'), tried=len(tried) + 1,
                           budget=BLIND_MAP_STEPS)
                 tried.append(box_key(box))
                 self.state['map_acted_once'] = True
                 self.state['map_pending'] = box
-                self.device.click(*point)
-                return self._result(page, point, True, None)
+                self.device.click(*tick.point)
+                return self._result(tick.page, tick.point, True, None)
             if panel is None and self.state.get('map_blind_boxes') and not fresh:
                 # Every destination this frame offered was already tried: nothing is
                 # left to learn here, so name the ending instead of idling to the clock.
                 self._end_session(MAP_HEADER_UNIDENTIFIED)
-                return self._result(page, None, False, self.state.get('session_ended'))
+                return self._result(tick.page, None, False, self.state.get('session_ended'))
+        return None
+
+    def _step_settle_ledgers(self, tick):
+        """Bring the run's own records up to this page before anything is planned."""
+        decided = self._step_settle_transactions(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_read_choices(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_settle_transactions(self, tick):
+        """Deployment, exploration, run, event and payout records follow the page."""
         # The participant screen (maalimbus/party_vision.py): a node opens it and
         # nothing leaves it until the party is full.  Read here, before the page
         # switch, so a frame the classifier has no name for is still answered --
         # the live loops used to walk into it, leave `Total Participants 0 / 12`
         # untouched, and then sit in front of a battle HUD that never advanced.
         deployment_data=self.deployment_transaction.data if self.deployment_transaction else {}
-        stop_requested = settings.stop_page == page
-        if not settings.observe_only and not stop_requested:
+        tick.stop_requested = tick.settings.stop_page == tick.page
+        if not tick.settings.observe_only and not tick.stop_requested:
             from ..battle import party_vision
-            size = record.get('size') or (1920, 1080)
+            size = tick.record.get('size') or (1920, 1080)
             party_reads = [Text(t['text'], tuple(t['box']), t['score'])
-                           for t in record.get('ocr', [])]
+                           for t in tick.record.get('ocr', [])]
             # The deployment transaction owns this page once it has seen it: it knows
             # the saved order and whether that order is already printed, which is more
             # than "fill the party" can say.  Only an unowned page falls through here.
@@ -5392,7 +5522,7 @@ class MirrorRunner:
             # the saved order and whether that order is printed).  The party plan only
             # answers a page the classifier cannot name.
             party_plan = party_vision.plan(
-                party_reads, size, state.get('party_cards_clicked', 0),scene=page,
+                party_reads, size, tick.state.get('party_cards_clicked', 0),scene=tick.page,
                 unresolved=bool((deployment_data or {}).get('pending')
                                 or (deployment_data or {}).get('submit_pending')))
             if party_plan is None and party_vision.is_page(party_reads, size) is False:
@@ -5406,43 +5536,43 @@ class MirrorRunner:
                               input_sent=False)
             if party_plan is not None:
                 x,y,w,h=party_plan['target']
-                point=(random.randint(x+max(0,w//3),x+max(0,2*w//3)),
+                tick.point=(random.randint(x+max(0,w//3),x+max(0,2*w//3)),
                        random.randint(y+max(0,h//3),y+max(0,2*h//3)))
-                delay=random.randint(350,750)
-                self.note('party_intent', target=list(party_plan['target']),point=list(point),delay_ms=delay,
+                tick.delay=random.randint(350,750)
+                self.note('party_intent', target=list(party_plan['target']),point=list(tick.point),delay_ms=tick.delay,
                           reason=party_plan['reason'],
                           selected=party_plan['selected'], total=party_plan['total'])
-                self.device.click(point[0], point[1])
+                self.device.click(tick.point[0], tick.point[1])
                 self.artifacts['clicks_sent'] += 1
                 if party_plan['action'] == 'select':
-                    state['party_cards_clicked'] = int(state.get('party_cards_clicked', 0)) + 1
-                time.sleep(delay/1000+settings.interval)
-                return self._result(page, list(point), True, None)
-        if (not settings.observe_only and not stop_requested and page=='MAP' and self.exploration is not None
-                and (not candidates or state['map_attempts']>=2
-                     or self.exploration.current_room_ready(record,frame_file(directory))
-                     or self.exploration.continuing_map_recovery(record,frame_file(directory)))):
-            recovered=self._explore_unknown(record,frame,candidates)
+                    tick.state['party_cards_clicked'] = int(tick.state.get('party_cards_clicked', 0)) + 1
+                time.sleep(tick.delay/1000+tick.settings.interval)
+                return self._result(tick.page, list(tick.point), True, None)
+        if (not tick.settings.observe_only and not tick.stop_requested and tick.page=='MAP' and self.exploration is not None
+                and (not tick.candidates or tick.state['map_attempts']>=2
+                     or self.exploration.current_room_ready(tick.record,frame_file(tick.directory))
+                     or self.exploration.continuing_map_recovery(tick.record,frame_file(tick.directory)))):
+            recovered=self._explore_unknown(tick.record,tick.frame,tick.candidates)
             if recovered is not None:
-                state['map_attempts']=0;state['map_progress'].leave()
+                tick.state['map_attempts']=0;tick.state['map_progress'].leave()
                 return recovered
-        if self.store is not None and not settings.observe_only:
+        if self.store is not None and not tick.settings.observe_only:
             active=self.store.data.get('active') or {}
-            if settle_entry_successor(self.store,self.run_id,page=page,proof=frame_file(directory)):
-                self.note('entry_successor_observed',page=page,input_sent=False)
-            if active.get('phase')=='entry_pending' and page=='DUNGEON_TEAM':
-                stopped=self._record(page,record,frame,candidates,None,'entry_confirmation_pending_no_retry')
-                return self._result(page,None,False,stopped,done=True)
-        event_result_page = page == 'EVENT_RESULT'
-        if event_result_page:
+            if settle_entry_successor(self.store,self.run_id,page=tick.page,proof=frame_file(tick.directory)):
+                self.note('entry_successor_observed',page=tick.page,input_sent=False)
+            if active.get('phase')=='entry_pending' and tick.page=='DUNGEON_TEAM':
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'entry_confirmation_pending_no_retry')
+                return self._result(tick.page,None,False,stopped,done=True)
+        tick.event_result_page = tick.page == 'EVENT_RESULT'
+        if tick.event_result_page:
             from .event_vision import result_stalled
-            if result_stalled(state,record.get('ocr'),record.get('size') or (1920,1080)):
-                stopped=self._record(page,record,frame,candidates,None,'event_result_semantic_progress_stalled')
-                return self._result(page,None,False,stopped,done=True)
+            if result_stalled(tick.state,tick.record.get('ocr'),tick.record.get('size') or (1920,1080)):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'event_result_semantic_progress_stalled')
+                return self._result(tick.page,None,False,stopped,done=True)
         else:
-            state['event_unchanged']=0;state['event_signature']=None
-            state.pop('event_result_dispatched',None)
-        self._settle_battle_submission(page)
+            tick.state['event_unchanged']=0;tick.state['event_signature']=None
+            tick.state.pop('event_result_dispatched',None)
+        self._settle_battle_submission(tick.page)
         # Only the screens that *print a module cost* may be stopped for a budget
         # proof.  The closing dialog is the claim step -- it prints the floors and
         # `Last Mirror Complete`, no cost at all -- and gating it stopped every
@@ -5458,24 +5588,36 @@ class MirrorRunner:
         # `reward_module_cost_not_proven` (evidence/runtime/packaged-mirror-20261025-053045:
         # its frame reads "Spend your 'Weekly Bonuses, to claim the bonus rewards?" with
         # `Confirm` [1110,718,116,40] and `Claim` [1680,859,86,42]).
-        if page_vocabulary.is_run_summary(page):
-            self._observe_clear_summary(record)
-        self._observe_lost_summary(record)
-        reward_result = self._paid_reward_handoff(page, record, frame, candidates)
+        if page_vocabulary.is_run_summary(tick.page):
+            self._observe_clear_summary(tick.record)
+        self._observe_lost_summary(tick.record)
+        reward_result = self._paid_reward_handoff(tick.page, tick.record, tick.frame, tick.candidates)
         if reward_result is not None:
             return reward_result
-        choice_index = 0
-        if page == 'EVENT_CHOICE':
-            options = choice_options(record.get('ocr'), record.get('size'))
-            candidates = [box for box, _text in options]
-            choice_index = preferred_choice(options,
-                                            gift_hints(record.get('ocr'),
-                                                       record.get('size')))
+        return None
+
+    def _step_read_choices(self, tick):
+        """An event's choices, the map's next node and the healing offer."""
+        self._step_read_event(tick)
+        decided = self._step_read_healing(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_read_event(self, tick):
+        """Which event choice to take."""
+        tick.choice_index = 0
+        if tick.page == 'EVENT_CHOICE':
+            options = choice_options(tick.record.get('ocr'), tick.record.get('size'))
+            tick.candidates = [box for box, _text in options]
+            tick.choice_index = preferred_choice(options,
+                                            gift_hints(tick.record.get('ocr'),
+                                                       tick.record.get('size')))
             from .event_vision import (cyborg_city_choice, garden_refusal_choice,
                                        refusal_choice)
             try:
-                city_choice=cyborg_city_choice(record.get('ocr'),record.get('size'),options)
-                garden_choice=garden_refusal_choice(record.get('ocr'),record.get('size'),options)
+                city_choice=cyborg_city_choice(tick.record.get('ocr'),tick.record.get('size'),options)
+                garden_choice=garden_refusal_choice(tick.record.get('ocr'),tick.record.get('size'),options)
             except ValueError as error:
                 # An event the loop has not been taught by name is not a stop: the page
                 # still prints the controls it offers, and a page with exactly one
@@ -5484,11 +5626,11 @@ class MirrorRunner:
                           answer='the page\'s own declining control, if it prints one')
                 city_choice = garden_choice = None
             if city_choice is not None:
-                choice_index=city_choice
+                tick.choice_index=city_choice
                 self.note('cyborg_city_choice',answer='No',source='current exact city question and Yes/No labels',
                           strategy='three No answers disable the factory; each page is freshly identified')
             if garden_choice is not None:
-                choice_index=garden_choice
+                tick.choice_index=garden_choice
                 self.note('garden_refusal_choice',answer='Refuse',
                           source='current exact garden dialogue and two high-confidence controls',
                           strategy='bounded refusal; no inferred gift/healing benefit')
@@ -5499,15 +5641,15 @@ class MirrorRunner:
                 # a declining row was taken even over a row announcing a gift.
                 from . import event_score
                 from .event_vision import hinted_options
-                decline=refusal_choice(record.get('ocr'),record.get('size'),options)
+                decline=refusal_choice(tick.record.get('ocr'),tick.record.get('size'),options)
                 base=ROOT/'assets/resource/base'
-                choice_index,_scores=event_score.choose(
-                    options,hinted=hinted_options(options,gift_hints(record.get('ocr'),record.get('size'))),
+                tick.choice_index,_scores=event_score.choose(
+                    options,hinted=hinted_options(options,gift_hints(tick.record.get('ocr'),tick.record.get('size'))),
                     declining=decline,outcomes=event_score.load_outcomes(base),
                     policy=event_score.load_policy(base))
-                self.note('event_option_scores',chosen=choice_index,answer=options[choice_index][1] if options else None,
+                self.note('event_option_scores',chosen=tick.choice_index,answer=options[tick.choice_index][1] if options else None,
                           scores=_scores,input_sent=False)
-                if decline is not None and choice_index==decline:
+                if decline is not None and tick.choice_index==decline:
                     self.note('refusal_choice',answer=options[decline][1],
                               source='the declining row scored highest of the rows read',
                               strategy='bounded refusal; nothing else on the page scored above it')
@@ -5518,58 +5660,61 @@ class MirrorRunner:
             # no repeat guard fired). event_vision.choose_live_option skips greyed rows and
             # moves on after two presses of the same row on the same set of rows.
             from .event_vision import choose_live_option
-            image=cv2.imread(str(frame_file(directory).with_suffix('.png'))) if directory else None
-            picked,why=choose_live_option(options,choice_index,image,state.setdefault('event_choice_presses',{}))
-            candidates=[box for box,_text in options]   # a live card below the read rows may be added
-            if picked!=choice_index:
-                self.note('event_choice_moved',was=choice_index,now=picked,reason=why,
+            image=cv2.imread(str(frame_file(tick.directory).with_suffix('.png'))) if tick.directory else None
+            picked,why=choose_live_option(options,tick.choice_index,image,tick.state.setdefault('event_choice_presses',{}))
+            tick.candidates=[box for box,_text in options]   # a live card below the read rows may be added
+            if picked!=tick.choice_index:
+                self.note('event_choice_moved',was=tick.choice_index,now=picked,reason=why,
                           answer=options[picked][1],input_sent=False)
-            choice_index=picked
-        if map_dispatch.is_map(page):
+            tick.choice_index=picked
+
+    def _step_read_healing(self, tick):
+        """The map's own bookkeeping, then what may be healed here."""
+        if map_dispatch.is_map(tick.page):
             if self.theme_transaction is not None and self.theme_transaction.data.get('pending'):
                 from .theme_vision import ThemeCatalog
-                texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
+                tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
                 try:
-                    self.theme_transaction.observe(self.run_id,map_header(texts,record.get('size') or (1920,1080)),
-                                                   ThemeCatalog(ROOT/'assets/resource/base'),frame_file(directory))
+                    self.theme_transaction.observe(self.run_id,map_header(tick.texts,tick.record.get('size') or (1920,1080)),
+                                                   ThemeCatalog(ROOT/'assets/resource/base'),frame_file(tick.directory))
                 except ValueError as error:
-                    stopped=self._record(page,record,frame,candidates,None,str(error))
-                    return self._result(page,None,False,stopped,done=True)
+                    stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,str(error))
+                    return self._result(tick.page,None,False,stopped,done=True)
             # A node the run has already sent a click to is not offered again on the
             # same floor: live run build/window-run76.json clicked one spot eight times,
             # each time opening the same gift tray over the map and confirming it away.
             # Only a *named* floor change starts a new floor and clears the tried set.
             header = map_header([Text(item['text'], tuple(item['box']), item['score'])
-                                 for item in record.get('ocr') or []],
-                                record.get('size') or (1920, 1080))
-            floor = getattr(header, 'floor', None)
-            state['map_progress'].note_floor(floor)
-            state['floor_now'] = floor
-            if state['map_points']:
+                                 for item in tick.record.get('ocr') or []],
+                                tick.record.get('size') or (1920, 1080))
+            tick.floor = getattr(header, 'floor', None)
+            tick.state['map_progress'].note_floor(tick.floor)
+            tick.state['floor_now'] = tick.floor
+            if tick.state['map_points']:
                 # The calibration path: the caller names the points, so a floor whose
                 # nodes the frame does not read can still be walked while the reading
                 # is being fixed. Scale is taken from the frame, not assumed.
-                frame_width = (record.get('size') or (1920, 1080))[0]
+                frame_width = (tick.record.get('size') or (1920, 1080))[0]
                 scale = frame_width / 1280.0
                 side = max(40, round(60 * scale))
-                candidates = []
-                for x, y in state['map_points']:
+                tick.candidates = []
+                for x, y in tick.state['map_points']:
                     cx, cy = int(round(x * scale)), int(round(y * scale))
-                    candidates.append([cx - side // 2, cy - side // 2, side, side])
-            offered = candidates
-            candidates = state['map_progress'].remaining(offered)
-            if offered and not candidates:
+                    tick.candidates.append([cx - side // 2, cy - side // 2, side, side])
+            offered = tick.candidates
+            tick.candidates = tick.state['map_progress'].remaining(offered)
+            if offered and not tick.candidates:
                 # Every spot this frame offers has already had its turn, but the page
                 # still shows those spots: the bookkeeping is stale, not the reading.
                 # evidence/runtime/packaged-mirror-20261022-070445 stopped on
                 # `no_candidate_node_observed` while its own last four frames read four
                 # candidates each, because all four were already in `tried`.
-                state['map_progress'].tried.clear()
-                candidates = list(offered)
+                tick.state['map_progress'].tried.clear()
+                tick.candidates = list(offered)
                 self.note('map_tried_reset', offered=len(offered),
                           reason='every_offered_node_was_already_tried')
-        heal_options=None
-        if page=='HEAL_SINNERS' or page in ('UNKNOWN','UNKNOWN_DIALOG'):
+        tick.heal_options=None
+        if tick.page=='HEAL_SINNERS' or tick.page in ('UNKNOWN','UNKNOWN_DIALOG'):
             # The shop's Heal Sinners modal is drawn over the shop page: its three
             # numbered options are read from this frame (live
             # window-20261012-212047/frame-0012.json, whose third option reads
@@ -5579,648 +5724,721 @@ class MirrorRunner:
             # structure is named here as well, so a window started while the modal is open
             # still reaches the one input that brings a key saved slot back.
             from ..shop.shop_revive import heal_sinners_options
-            heal_options=heal_sinners_options(
-                [Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
-                record.get('size') or (1920,1080))
-            if heal_options is not None:
-                page='HEAL_SINNERS'
-        sha = record.get('image_sha256')
-        if page_vocabulary.is_loading(page):
+            tick.heal_options=heal_sinners_options(
+                [Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])],
+                tick.record.get('size') or (1920,1080))
+            if tick.heal_options is not None:
+                tick.page='HEAL_SINNERS'
+        tick.sha = tick.record.get('image_sha256')
+        if page_vocabulary.is_loading(tick.page):
             # The loader shares WAIT_PAGES for planning, but owns a separate
             # bounded clock in the running loop.
-            state['unknown_seen'] = 0
-            state['unknown_since'] = None
-            result = self._loading_wait(page, settings)
-            if not settings.observe_only and result.get('waiting') and record.get('scene') == page == 'LOADING':
-                if record.get('frame'):
-                    result['diagnostic_sample'] = ('mirror_loader', page, record['frame'], sha)
+            tick.state['unknown_seen'] = 0
+            tick.state['unknown_since'] = None
+            result = self._loading_wait(tick.page, tick.settings)
+            if not tick.settings.observe_only and result.get('waiting') and tick.record.get('scene') == tick.page == 'LOADING':
+                if tick.record.get('frame'):
+                    result['diagnostic_sample'] = ('mirror_loader', tick.page, tick.record['frame'], tick.sha)
             return result
-        state.pop('loading_since', None)
-        self._a_page_that_reads_ends_the_submit_clock(page)
-        if not settings.observe_only and page in WAIT_PAGES:
-            if page=='UNKNOWN':
-                recovered=self._explore_unknown(record,frame,candidates)
-                if recovered is not None:return recovered
-                if self._pending_transaction_wait():
-                    # The ending must carry its own reason: `_result(done=True)` writes
-                    # `no_step_recorded` when the step never produced a record, which is
-                    # how the first live test of this path named the wrong thing (D96).
-                    ending=(SUBMIT_TRANSITION_UNREADABLE
-                            if 'submit_since' in state else PENDING_TRANSACTION_UNREADABLE)
-                    self._end_session(ending,
-                                      blocked_by=list(state.get('unknown_blockers') or []),
-                                      waited=(round(time.monotonic()-state['submit_since'],1)
-                                              if 'submit_since' in state
-                                              else int(state.get('transaction_waits', 0))))
-                    return self._result(page,None,False,ending,done=True)
-                # An animation is not a page.  A battle's skill cutscene carries a
-                # handful of fragmentary reads and no control of any kind
-                # (evidence/runtime/packaged-mirror-20261022-043142/frame-0069 reads
-                # eight fragments: `scading`, `Gaze of Awe`, `179`, `+5`, `5`, `151`).
-                # Spending the unknown budget on those is what turned an ordinary
-                # end-of-battle animation into `page_unreadable_after_waiting`.
-                # A page holds still; an animation does not.  The same unnameable frame
-                # twice is a page the reader cannot name, and it keeps its budget.  A
-                # frame that changes every time, carrying no control, is a transition.
-                moved = sha != state.get('unknown_sha')
-                state['unknown_sha'] = sha
-                # D129: inside a battle there is no third kind of frame.  An
-                # unreadable read between two turns is the turn's own animation:
-                # the camera moves, the controls are the battle's controls, and
-                # `looks_like_transition` is a guess about *other* pages.  Measured
-                # 2026-10-24 (`packaged-mirror-20261024-142611`): after a submit a
-                # turn held 10-14 `window_unknown_wait` rounds at the unknown
-                # interval while the transition path retired after 1-9 polls, so
-                # the same animation was being paid for twice.
-                in_battle = str(state.get('last_named_page') or '').startswith('BATTLE')
-                # D216: a battle is not a page name, it is a screen that prints its
-                # own controls.  Measured on `packaged-mirror-20261025-015256`: after
-                # the fight the screen kept failing to classify while the name still
-                # said BATTLE_HUD, so the clock below counted twelve rounds of a
-                # page that was no longer a battle and ended the run with
-                # `the_battle_stayed_unreadable`.  A frame that carries none of the
-                # board's captions (`MAX`, `Win Rate`, `Damage`) is not a battle, so
-                # it is handed to the ordinary unknown budget instead.
-                captions = {str(item.get('text') or '').strip().lower()
-                            for item in (record.get('ocr') or []) if isinstance(item, dict)}
-                # D217: a caption-less frame *inside* a battle is the fight's own
-                # animation, not a different page.  D216 handed these to the unknown
-                # budget, and the budget then ended healthy runs: measured on
-                # `packaged-mirror-20261025-015256`, 14 frames of a skill cutscene
-                # (`frame-0035.png`: red/black effect, `TOTAL 27`, the party bar, no
-                # board, no `MAX`) were read as an unreadable *page* and the run
-                # stopped on `the_battle_stayed_unreadable` after 30 s.  The
-                # animation keeps the battle treatment, with its own longer clock.
-                cutscene = in_battle and not captions & {'max', 'win', 'rate', 'damage'}
-                if cutscene:
-                    state.pop('battle_unknown_since', None)
-                    self.note('battle_cutscene_frame', page=page,
-                              after=state.get('last_named_page'))
-                    self.state['battle_cutscene'] = True
-                # D218: a picture that does not change is not a phase.  Measured on
-                # `packaged-mirror-20261025-020815`: 17 caption-less frames over 92.9 s
-                # carried **one** distinct `image_sha256`, i.e. the emulator stopped
-                # producing frames mid-battle and the run waited for a board that could
-                # not arrive.  The frame hash is already on every record, so the loop
-                # can say what happened instead of blaming the board's clock.
-                shot = record.get('image_sha256')
-                if shot:
-                    if state.get('frozen_shot') != shot:
-                        state['frozen_shot'] = shot
-                        state.pop('frozen_since', None)
-                        state['frozen_windows'] = 0
-                    state.setdefault('frozen_since', time.monotonic())
-                    frozen = time.monotonic() - float(state['frozen_since'])
-                    limit = float(getattr(settings, 'frozen_seconds', 30.0))
-                    if frozen >= limit:
-                        # D219: a frozen picture gets one more window before the run
-                        # gives up.  Measured 2026-10-25: a render stall of 93 s hit a
-                        # window of 30 and would have ended a run that was still on a
-                        # battle frame (`frame-0034.png`: damage numbers, `Stormcloud`),
-                        # so the honest first answer is "wait again", not "the game is
-                        # over" -- but only once, so a dead emulator cannot hold the
-                        # budget hostage.
-                        if int(state.get('frozen_windows', 0)) < FROZEN_WINDOWS:
-                            state['frozen_windows'] = int(state.get('frozen_windows', 0)) + 1
-                            state['frozen_since'] = time.monotonic()
-                            self.note('the_picture_was_frozen_and_got_one_more_window',
-                                      page=page, after=state.get('last_named_page'),
-                                      seconds=round(frozen, 1),
-                                      window=state['frozen_windows'])
-                        else:
-                            self.note('the_picture_stopped_changing', page=page,
-                                      after=state.get('last_named_page'),
-                                      seconds=round(frozen, 1),
-                                      windows=state['frozen_windows'])
-                            self._end_session(FROZEN_PICTURE, seconds=round(frozen, 1))
-                            return self._result(page, None, False, FROZEN_PICTURE, done=True)
-                if in_battle and not state.get('battle_unreadable_noted'):
-                    state['battle_unreadable_noted'] = True
-                    self.note('battle_frame_unreadable', page=page,
-                              after=state.get('last_named_page'))
-                if (looks_like_transition(record) and moved) or in_battle:
-                    # D110: a transition is a duration, and its poll is not a page wait.
-                    state['transition_seen'] = int(state.get('transition_seen', 0)) + 1
-                    state.setdefault('transition_since', time.monotonic())
-                    waited = time.monotonic() - float(state['transition_since'])
-                    rounds_cap = int(getattr(settings, 'transition_rounds', 40))
-                    # A battle whose frames stop being readable is not a long
-                    # transition: measured on `packaged-mirror-20261025-013933`, 40 of
-                    # 40 waits followed `BATTLE_HUD`, 36 of them were followed by another
-                    # unreadable frame, and 42 of the 71 battle frames carried no turn
-                    # badge at all -- so the badge cannot judge them and the loop spent
-                    # ~144 s of a 300 s budget waiting for a picture that never resolved.
-                    # Thirty seconds is enough for the longest real animation this
-                    # archive contains (D110 measured 1.6-1.9 s to a named board), and
-                    # past it the run says so instead of burning the budget.
-                    if in_battle:
-                        # Contiguous: the stamp is dropped the moment a page is
-                        # named (`_named_page` below), so a second stall measures
-                        # from its own first unreadable frame and not from the
-                        # first one of the run.
-                        key = 'battle_cutscene_since' if cutscene else 'battle_unknown_since'
-                        if cutscene:
-                            # D220: a phase that keeps producing new pictures is not
-                            # stuck.  Measured 2026-10-25 (`packaged-mirror-20261025-021332`):
-                            # 18 cutscene frames with a changing picture, ended by the
-                            # 90 s clock, so the clock was timing a live animation.
-                            shot = record.get('image_sha256')
-                            if shot and state.get('cutscene_shot') != shot:
-                                state['cutscene_shot'] = shot
-                                state['battle_cutscene_since'] = time.monotonic()
-                                state['cutscene_extensions'] = int(state.get('cutscene_extensions', 0)) + 1
-                        if key not in state:
-                            state['board_extensions'] = 0
-                            state['board_changes'] = 0
-                        state.setdefault(key, time.monotonic())
-                        if not cutscene:
-                            shot = record.get('image_sha256')
-                            if shot and state.get('board_shot') != shot:
-                                if state.get('board_shot') is not None:
-                                    state['board_changes'] = int(state.get('board_changes', 0)) + 1
-                                state['board_shot'] = shot
-                        if not cutscene:
-                            # Wiki 9.3.18: the battle's fixed buttons say "still a
-                            # battle" when its captions do not.  The framed gear matched
-                            # every stored board and 83% of the unreadable frames inside
-                            # a fight, and no other page.  While it shows, the clock is
-                            # held, up to BATTLE_CHROME_SECONDS from the first such frame.
-                            from ..battle.battle_chrome import kind as chrome_kind
-                            held = chrome_kind(record.get('chrome'))
-                            if held == 'board':
-                                # Gear and MAX: the planning board is on screen but neither
-                                # its captions nor its controls are read.  Read again
-                                # TURN_REREADS times, then press this fight's remembered
-                                # spots (BOARD_PRESSES times at most), then stop
-                                # (2026-12-10).  A board whose controls are read is played
-                                # whether or not TURN is read: what counts is that the
-                                # press moves the battle on.
-                                state['board_unread_reads'] = int(state.get('board_unread_reads', 0)) + 1
-                                from ..battle.battle_chrome import BOARD_PRESSES, remembered_presses
-                                presses = remembered_presses(state.get('battle_spots'))
-                                if (state['board_unread_reads'] > TURN_REREADS and presses
-                                        and int(state.get('board_presses', 0)) < BOARD_PRESSES):
-                                    # The user's rule (2026-12-10): what counts is whether
-                                    # the press moves the fight on.  Press the assignment
-                                    # and Start where this fight's last read board had
-                                    # them; MAX vanishing (gear alone: the fight resolving)
-                                    # is the proof, and resets both counts below.
-                                    state['board_presses'] = int(state.get('board_presses', 0)) + 1
-                                    state['board_unread_reads'] = 0
-                                    points = []
-                                    for box in presses:
-                                        x, y, w, h = box
-                                        point = (x + w // 2, y + h // 2)
-                                        self.device.click(*point)
-                                        self.artifacts['clicks_sent'] += 1
-                                        points.append(list(point))
-                                        time.sleep(0.6)
-                                    self.note('battle_pressed_at_remembered_spots', page=page,
-                                              points=points, attempt=state['board_presses'])
-                                    return self._result(page, tuple(points[-1]), True, None)
-                                if state['board_unread_reads'] > TURN_REREADS:
-                                    self.note('battle_stayed_unreadable', page=page, cutscene=False,
-                                              chrome=held, reads=state['board_unread_reads'],
-                                              rounds=state['transition_seen'])
-                                    self._end_session(BATTLE_UNREADABLE, reads=state['board_unread_reads'])
-                                    return self._result(page, None, False, BATTLE_UNREADABLE, done=True)
-                                held = None
-                            elif held == 'resolving':
-                                # MAX gone: the fight moved on, the board counts start over.
-                                state.pop('board_unread_reads', None)
-                                state.pop('board_presses', None)
-                            if held is not None:
-                                state.setdefault('battle_chrome_since', time.monotonic())
-                                spent = time.monotonic() - float(state['battle_chrome_since'])
-                                if spent < BATTLE_CHROME_SECONDS:
-                                    if not state.get('battle_chrome_noted'):
-                                        state['battle_chrome_noted'] = True
-                                        self.note('battle_held_by_its_buttons', page=page,
-                                                  chrome=held, scores=record.get('chrome'))
-                                    state[key] = time.monotonic()
-                                    # The surrounding transition window is held with it,
-                                    # or its 90 s / 40 rounds would end the same fight
-                                    # through the unreadable-page path instead.
-                                    state['transition_since'] = time.monotonic()
-                                    state['transition_seen'] = min(int(state['transition_seen']), rounds_cap)
-                                    waited = 0.0
-                        stuck = time.monotonic() - float(state[key])
-                        if (not cutscene and stuck >= float(getattr(settings, 'battle_unreadable_seconds', 30.0))
-                                and int(state.get('board_changes', 0)) >= 2
-                                and int(state.get('board_extensions', 0)) < BOARD_EXTENSIONS):
-                            # Wiki 9.3.18: a board whose captions the OCR keeps losing is
-                            # still a live fight while its picture keeps changing.  Live
-                            # pi-20261210-200329 ended a turn-4 board after 31.5 s and 129
-                            # rounds of changing frames.  A window in which the picture
-                            # changed earns another window, at most BOARD_EXTENSIONS
-                            # times; a still picture ends on the base clock as before.
-                            state['board_extensions'] = int(state.get('board_extensions', 0)) + 1
-                            self.note('battle_board_still_moving', page=page,
-                                      waited=round(stuck, 1), changes=state['board_changes'],
-                                      window=state['board_extensions'])
-                            state[key] = time.monotonic()
-                            state['board_changes'] = 0
-                            stuck = 0.0
-                        if cutscene:
-                            base = float(getattr(settings, 'cutscene_seconds', 90.0))
-                            span = float(getattr(settings, 'cutscene_seconds_max', 300.0))
-                            grown = base * (1 + min(int(state.get('cutscene_extensions', 0)), 3))
-                            limit = min(span, grown)
-                            ending = CUTSCENE_UNREADABLE
-                        else:
-                            limit = float(getattr(settings, 'battle_unreadable_seconds', 30.0))
-                            ending = BATTLE_UNREADABLE
-                        if stuck >= limit:
-                            self.note('battle_stayed_unreadable', page=page, cutscene=cutscene,
-                                      waited=round(stuck, 1), limit_seconds=limit,
-                                      rounds=state['transition_seen'])
-                            self._end_session(ending, waited=round(stuck, 1))
-                            return self._result(page, None, False, ending, done=True)
-                    if (waited < float(settings.transition_seconds)
-                            and state['transition_seen'] <= rounds_cap):
-                        # The pace this round actually takes, so the journal stops
-                        # claiming a flat 1.0 s while the backoff ramps (D162).
-                        pace = transition_pause(settings.transition_interval,
-                                                state['transition_seen'])
-                        self.note('window_transition_wait', page=page,
-                                  round=state['transition_seen'],
-                                  interval_s=round(pace, 2),
-                                  after=state.get('last_named_page'),
-                                  battle=in_battle,
-                                  waited=round(waited, 1), input_sent=False)
-                        # The loop pauses after a waiting step; handing it this pace is
-                        # what stops a 1 s poll from being added to the 4 s page pause
-                        # (measured: 1.0 + 4.0 per cycle in the first live shape).
-                        # D128: a long animation is polled by a loop that can back off.
-                        # Measured on `packaged-mirror-20261024-135553`: 2..21 transition
-                        # waits per battle turn, each 1.0 s of pause plus a read, so a
-                        # 45 s turn spent most of it re-reading the same animation.
-                        # The pause grows with the count of waits spent on this
-                        # transition and resets the moment the page is named, so a
-                        # short animation still gets a short poll.
-                        pause = transition_pause(settings.transition_interval,
-                                                 state['transition_seen'])
-                        # D149: a battle transition is counted by its own clock, not by
-                        # the loop's "waited without a new page" budget.  Measured
-                        # 2026-10-24 (`packaged-mirror-20261024-172437`): a healthy
-                        # battle spent 41 transition waits at 1-4 s each, WAIT_LIMIT=40
-                        # ended the run at 85 s, and the fight had not finished.  The
-                        # transition clock (20 s) and the run's own budget still bound it.
-                        if in_battle and self._can_peek():
-                            # The poll of this animation is the unrecorded look; the
-                            # loop's own pause would only add to it.
-                            self._peek_wait(PEEK_WAIT_SECONDS)
-                            pause = 0.01
-                        result = self._result(page, None, False, None, waiting=True,
-                                              pause=pause, battle=in_battle, transition=True)
-                        if (cutscene and record.get('scene') == page == 'UNKNOWN'
-                                and record.get('frame') and not state.get('unknown_blockers')
-                                and 'submit_since' not in state):
-                            result['diagnostic_sample'] = ('battle_animation', page, record['frame'], sha)
-                        return result
-                else:
-                    state['transition_seen'] = 0
-            # D232: a page whose floor header IS readable but whose theme pack line is
-            # not cannot be identified by this reader at all -- the worst retained run
-            # spent 420 s and 0 clicks on exactly that screen (evidence/runtime/
-            # packaged-mirror-20261025-022715).  Name it after one retry instead of
-            # letting the unknown clock idle a whole budget away.
-            if record and record.get('ocr'):
-                from ..mirror_map.map_vision import floor_label as _floor_label
-                header = _floor_label(
-                    [Text(r.get('text', ''), tuple(r.get('box') or ()), r.get('score', 0.0))
-                     for r in record['ocr']],
-                    tuple(record.get('size') or (1920, 1080)))
-                if header is not None:
-                    state['map_header_unidentified'] = state.get('map_header_unidentified', 0) + 1
-                    state['map_header_since'] = state.get('map_header_since') or time.monotonic()
-                    waited = time.monotonic() - float(state['map_header_since'])
-                    self.note('map_header_without_a_pack_line', floor_text=header.text,
-                              page=page, round=state['map_header_unidentified'],
-                              waited_s=round(waited, 1), frame=record.get('frame'))
-                    # D232: two reads was too eager -- the pack line can be hidden by a panel
-                    # that closes on its own, so the ending waits for its own clock.  The
-                    # count stays as a floor for the case where the clock never moves (a
-                    # paused harness).
-                    # A run that already sent an input to a map keeps its action rights:
-                    # this screen is a map on the way, and an ending costs the whole floor.
-                    # Only a run that never acted on a map treats a header-only screen as
-                    # fatal.  The flag is set where the click is recorded, not when the page
-                    # is named -- "identified" and "acted on" are two different states.
-                    if (state['map_header_unidentified'] >= 6 or waited >= 20.0)                             and not state.get('map_acted_once'):
-                        self._end_session(MAP_HEADER_UNIDENTIFIED)
-                        return self._result(page, None, False, None)
-                else:
-                    state['map_header_unidentified'] = 0
-                    state['map_header_since'] = None
-            state['unknown_seen'] += 1
-            # D163: a page nobody can name is bounded by its clock, not only by a count
-            # of rounds.  Measured over the retained archive: 38 of 251 runs hold ten or
-            # more consecutive unreadable reads, the longest 52 -- at 1.4 s a read and a
-            # 4 s poll that is minutes of a run spent asking the same question.
-            state['unknown_since'] = state.get('unknown_since') or time.monotonic()
-            turn_waiting=time.monotonic()<state.get('turn_wait_until',0)
-            spent = time.monotonic() - float(state['unknown_since'])
-            if (state['unknown_seen'] > settings.unknown_rounds
-                    or spent >= float(settings.unknown_seconds)) and not turn_waiting:
-                # A page this reader cannot name is still one view: give it the same
-                # ladder of gestures before calling the run unreadable.  A battle that
-                # is mid-animation and a screen we simply do not know yet look alike
-                # from here, and both answer a tap or a drag.
-                waiter = dict(reason='page_unreadable_after_waiting')
-                recovered = self._recover(page, state, waiter, {})
-                if recovered is not None:
-                    state['unknown_seen'] = 0
-                    state['unknown_since'] = None
-                    return recovered
-                stopped = self._record(page, record, frame, candidates, None,
-                                       'page_unreadable_after_waiting')
-                return self._result(page, None, False, stopped)
-            # Loading screens, turn animations and the battle result clear themselves;
-            # they are not a refusal, so wait them out instead of stopping the window.
-            # D81: an unknown page is not one behaviour.  Waiting on a loading screen
-            # after a battle and waiting on a transition after the mirror menu have
-            # nothing in common, and the group's cost cannot be judged until the journal
-            # says which one it was.  `last_named_page` is the last page the reader could
-            # name -- the unknown page itself is not a name.
-            # D126: a battle animation is not an unknown page.  When the last nameable
-            # page was a battle, this frame is the fight playing itself: the measured
-            # archive shows 9-17 consecutive unreadable reads after `BATTLE_HUD`, each
-            # costing a read plus a wait, and nothing to click until the board returns.
-            # Poll it slower, and say in the row which of the two waits it was.
-            after = state.get('last_named_page')
-            battle_phase = str(after or '').startswith('BATTLE')
-            interval = (settings.battle_phase_interval if battle_phase
-                        else settings.unknown_interval)
-            self.note('window_unknown_wait', page=page, round=state['unknown_seen'],
-                      interval_s=interval,
-                      after=after, battle_phase=battle_phase,
-                      submitted_turn_wait=turn_waiting)
-            if battle_phase and self._can_peek():
-                self._peek_wait(PEEK_WAIT_SECONDS)
+        tick.state.pop('loading_since', None)
+        self._a_page_that_reads_ends_the_submit_clock(tick.page)
+        return None
+
+    def _step_wait(self, tick):
+        """Nothing to press on this page: wait for the next one, by a clock of its own."""
+        if tick.page=='UNKNOWN':
+            decided = self._step_wait_unknown(tick)
+            if decided is not None:
+                return decided
+        return self._step_wait_round(tick)
+
+    def _step_wait_unknown(self, tick):
+        """A page without a name: an animation, a cutscene, or a page nobody taught us."""
+        recovered=self._explore_unknown(tick.record,tick.frame,tick.candidates)
+        if recovered is not None:return recovered
+        if self._pending_transaction_wait():
+            # The ending must carry its own reason: `_result(done=True)` writes
+            # `no_step_recorded` when the step never produced a record, which is
+            # how the first live test of this path named the wrong thing (D96).
+            ending=(SUBMIT_TRANSITION_UNREADABLE
+                    if 'submit_since' in tick.state else PENDING_TRANSACTION_UNREADABLE)
+            self._end_session(ending,
+                              blocked_by=list(tick.state.get('unknown_blockers') or []),
+                              waited=(round(time.monotonic()-tick.state['submit_since'],1)
+                                      if 'submit_since' in tick.state
+                                      else int(tick.state.get('transaction_waits', 0))))
+            return self._result(tick.page,None,False,ending,done=True)
+        # An animation is not a page.  A battle's skill cutscene carries a
+        # handful of fragmentary reads and no control of any kind
+        # (evidence/runtime/packaged-mirror-20261022-043142/frame-0069 reads
+        # eight fragments: `scading`, `Gaze of Awe`, `179`, `+5`, `5`, `151`).
+        # Spending the unknown budget on those is what turned an ordinary
+        # end-of-battle animation into `page_unreadable_after_waiting`.
+        # A page holds still; an animation does not.  The same unnameable frame
+        # twice is a page the reader cannot name, and it keeps its budget.  A
+        # frame that changes every time, carrying no control, is a transition.
+        moved = tick.sha != tick.state.get('unknown_sha')
+        tick.state['unknown_sha'] = tick.sha
+        # D129: inside a battle there is no third kind of frame.  An
+        # unreadable read between two turns is the turn's own animation:
+        # the camera moves, the controls are the battle's controls, and
+        # `looks_like_transition` is a guess about *other* pages.  Measured
+        # 2026-10-24 (`packaged-mirror-20261024-142611`): after a submit a
+        # turn held 10-14 `window_unknown_wait` rounds at the unknown
+        # interval while the transition path retired after 1-9 polls, so
+        # the same animation was being paid for twice.
+        tick.in_battle = str(tick.state.get('last_named_page') or '').startswith('BATTLE')
+        # D216: a battle is not a page name, it is a screen that prints its
+        # own controls.  Measured on `packaged-mirror-20261025-015256`: after
+        # the fight the screen kept failing to classify while the name still
+        # said BATTLE_HUD, so the clock below counted twelve rounds of a
+        # page that was no longer a battle and ended the run with
+        # `the_battle_stayed_unreadable`.  A frame that carries none of the
+        # board's captions (`MAX`, `Win Rate`, `Damage`) is not a battle, so
+        # it is handed to the ordinary unknown budget instead.
+        captions = {str(item.get('text') or '').strip().lower()
+                    for item in (tick.record.get('ocr') or []) if isinstance(item, dict)}
+        # D217: a caption-less frame *inside* a battle is the fight's own
+        # animation, not a different page.  D216 handed these to the unknown
+        # budget, and the budget then ended healthy runs: measured on
+        # `packaged-mirror-20261025-015256`, 14 frames of a skill cutscene
+        # (`frame-0035.png`: red/black effect, `TOTAL 27`, the party bar, no
+        # board, no `MAX`) were read as an unreadable *page* and the run
+        # stopped on `the_battle_stayed_unreadable` after 30 s.  The
+        # animation keeps the battle treatment, with its own longer clock.
+        tick.cutscene = tick.in_battle and not captions & {'max', 'win', 'rate', 'damage'}
+        if tick.cutscene:
+            tick.state.pop('battle_unknown_since', None)
+            self.note('battle_cutscene_frame', page=tick.page,
+                      after=tick.state.get('last_named_page'))
+            self.state['battle_cutscene'] = True
+        # D218: a picture that does not change is not a phase.  Measured on
+        # `packaged-mirror-20261025-020815`: 17 caption-less frames over 92.9 s
+        # carried **one** distinct `image_sha256`, i.e. the emulator stopped
+        # producing frames mid-battle and the run waited for a board that could
+        # not arrive.  The frame hash is already on every record, so the loop
+        # can say what happened instead of blaming the board's clock.
+        tick.shot = tick.record.get('image_sha256')
+        if tick.shot:
+            decided = self._step_same_picture(tick)
+            if decided is not None:
+                return decided
+        if tick.in_battle and not tick.state.get('battle_unreadable_noted'):
+            tick.state['battle_unreadable_noted'] = True
+            self.note('battle_frame_unreadable', page=tick.page,
+                      after=tick.state.get('last_named_page'))
+        if (looks_like_transition(tick.record) and moved) or tick.in_battle:
+            decided = self._step_wait_transition(tick)
+            if decided is not None:
+                return decided
+        else:
+            tick.state['transition_seen'] = 0
+        return None
+
+    def _step_same_picture(self, tick):
+        """The picture did not change: how long has it been standing still?"""
+        if tick.state.get('frozen_shot') != tick.shot:
+            tick.state['frozen_shot'] = tick.shot
+            tick.state.pop('frozen_since', None)
+            tick.state['frozen_windows'] = 0
+        tick.state.setdefault('frozen_since', time.monotonic())
+        frozen = time.monotonic() - float(tick.state['frozen_since'])
+        limit = float(getattr(tick.settings, 'frozen_seconds', 30.0))
+        if frozen >= limit:
+            # D219: a frozen picture gets one more window before the run
+            # gives up.  Measured 2026-10-25: a render stall of 93 s hit a
+            # window of 30 and would have ended a run that was still on a
+            # battle frame (`frame-0034.png`: damage numbers, `Stormcloud`),
+            # so the honest first answer is "wait again", not "the game is
+            # over" -- but only once, so a dead emulator cannot hold the
+            # budget hostage.
+            if int(tick.state.get('frozen_windows', 0)) < FROZEN_WINDOWS:
+                tick.state['frozen_windows'] = int(tick.state.get('frozen_windows', 0)) + 1
+                tick.state['frozen_since'] = time.monotonic()
+                self.note('the_picture_was_frozen_and_got_one_more_window',
+                          page=tick.page, after=tick.state.get('last_named_page'),
+                          seconds=round(frozen, 1),
+                          window=tick.state['frozen_windows'])
             else:
-                time.sleep(interval)
-            result = self._result(page, None, False, None, waiting=True)
-            # A battle's own animation, polled until the board comes back: 760 of the
-            # 1,420 frames of one Mirror run (live pi-20261130-173854) were these, and
-            # none was declared, so every one stayed on disk until the tidy after the
-            # run. Declared, the journal keeps the first and the latest of each wait and
-            # releases the ones between as the wait goes on. Same guards as the
-            # transition wait above: nothing pending, no submitted turn on its clock.
-            if (battle_phase and record.get('scene') == page == 'UNKNOWN' and record.get('frame')
-                    and not state.get('unknown_blockers') and 'submit_since' not in state):
-                result['diagnostic_sample'] = ('battle_animation', page, record['frame'], sha)
+                self.note('the_picture_stopped_changing', page=tick.page,
+                          after=tick.state.get('last_named_page'),
+                          seconds=round(frozen, 1),
+                          windows=tick.state['frozen_windows'])
+                self._end_session(FROZEN_PICTURE, seconds=round(frozen, 1))
+                return self._result(tick.page, None, False, FROZEN_PICTURE, done=True)
+        return None
+
+    def _step_wait_transition(self, tick):
+        """The picture is moving: count its time, not its frames."""
+        # D110: a transition is a duration, and its poll is not a page wait.
+        tick.state['transition_seen'] = int(tick.state.get('transition_seen', 0)) + 1
+        tick.state.setdefault('transition_since', time.monotonic())
+        tick.waited = time.monotonic() - float(tick.state['transition_since'])
+        tick.rounds_cap = int(getattr(tick.settings, 'transition_rounds', 40))
+        # A battle whose frames stop being readable is not a long
+        # transition: measured on `packaged-mirror-20261025-013933`, 40 of
+        # 40 waits followed `BATTLE_HUD`, 36 of them were followed by another
+        # unreadable frame, and 42 of the 71 battle frames carried no turn
+        # badge at all -- so the badge cannot judge them and the loop spent
+        # ~144 s of a 300 s budget waiting for a picture that never resolved.
+        # Thirty seconds is enough for the longest real animation this
+        # archive contains (D110 measured 1.6-1.9 s to a named board), and
+        # past it the run says so instead of burning the budget.
+        if tick.in_battle:
+            decided = self._step_wait_in_battle(tick)
+            if decided is not None:
+                return decided
+        if (tick.waited < float(tick.settings.transition_seconds)
+                and tick.state['transition_seen'] <= tick.rounds_cap):
+            # The pace this round actually takes, so the journal stops
+            # claiming a flat 1.0 s while the backoff ramps (D162).
+            pace = transition_pause(tick.settings.transition_interval,
+                                    tick.state['transition_seen'])
+            self.note('window_transition_wait', page=tick.page,
+                      round=tick.state['transition_seen'],
+                      interval_s=round(pace, 2),
+                      after=tick.state.get('last_named_page'),
+                      battle=tick.in_battle,
+                      waited=round(tick.waited, 1), input_sent=False)
+            # The loop pauses after a waiting step; handing it this pace is
+            # what stops a 1 s poll from being added to the 4 s page pause
+            # (measured: 1.0 + 4.0 per cycle in the first live shape).
+            # D128: a long animation is polled by a loop that can back off.
+            # Measured on `packaged-mirror-20261024-135553`: 2..21 transition
+            # waits per battle turn, each 1.0 s of pause plus a read, so a
+            # 45 s turn spent most of it re-reading the same animation.
+            # The pause grows with the count of waits spent on this
+            # transition and resets the moment the page is named, so a
+            # short animation still gets a short poll.
+            pause = transition_pause(tick.settings.transition_interval,
+                                     tick.state['transition_seen'])
+            # D149: a battle transition is counted by its own clock, not by
+            # the loop's "waited without a new page" budget.  Measured
+            # 2026-10-24 (`packaged-mirror-20261024-172437`): a healthy
+            # battle spent 41 transition waits at 1-4 s each, WAIT_LIMIT=40
+            # ended the run at 85 s, and the fight had not finished.  The
+            # transition clock (20 s) and the run's own budget still bound it.
+            if tick.in_battle and self._can_peek():
+                # The poll of this animation is the unrecorded look; the
+                # loop's own pause would only add to it.
+                self._peek_wait(PEEK_WAIT_SECONDS)
+                pause = 0.01
+            result = self._result(tick.page, None, False, None, waiting=True,
+                                  pause=pause, battle=tick.in_battle, transition=True)
+            if (tick.cutscene and tick.record.get('scene') == tick.page == 'UNKNOWN'
+                    and tick.record.get('frame') and not tick.state.get('unknown_blockers')
+                    and 'submit_since' not in tick.state):
+                result['diagnostic_sample'] = ('battle_animation', tick.page, tick.record['frame'], tick.sha)
             return result
-        state['unknown_seen'] = 0
-        state['unknown_since'] = None
-        resume_hold = False
-        if state.get('session_resume') and not settings.observe_only:
+        return None
+
+    def _step_wait_in_battle(self, tick):
+        """A battle that stopped being readable: a cutscene, or a fight that is stuck."""
+        # Contiguous: the stamp is dropped the moment a page is
+        # named (`_named_page` below), so a second stall measures
+        # from its own first unreadable frame and not from the
+        # first one of the run.
+        tick.key = 'battle_cutscene_since' if tick.cutscene else 'battle_unknown_since'
+        if tick.cutscene:
+            # D220: a phase that keeps producing new pictures is not
+            # stuck.  Measured 2026-10-25 (`packaged-mirror-20261025-021332`):
+            # 18 cutscene frames with a changing picture, ended by the
+            # 90 s clock, so the clock was timing a live animation.
+            tick.shot = tick.record.get('image_sha256')
+            if tick.shot and tick.state.get('cutscene_shot') != tick.shot:
+                tick.state['cutscene_shot'] = tick.shot
+                tick.state['battle_cutscene_since'] = time.monotonic()
+                tick.state['cutscene_extensions'] = int(tick.state.get('cutscene_extensions', 0)) + 1
+        if tick.key not in tick.state:
+            tick.state['board_extensions'] = 0
+            tick.state['board_changes'] = 0
+        tick.state.setdefault(tick.key, time.monotonic())
+        if not tick.cutscene:
+            tick.shot = tick.record.get('image_sha256')
+            if tick.shot and tick.state.get('board_shot') != tick.shot:
+                if tick.state.get('board_shot') is not None:
+                    tick.state['board_changes'] = int(tick.state.get('board_changes', 0)) + 1
+                tick.state['board_shot'] = tick.shot
+        if not tick.cutscene:
+            decided = self._step_battle_unreadable(tick)
+            if decided is not None:
+                return decided
+        stuck = time.monotonic() - float(tick.state[tick.key])
+        if (not tick.cutscene and stuck >= float(getattr(tick.settings, 'battle_unreadable_seconds', 30.0))
+                and int(tick.state.get('board_changes', 0)) >= 2
+                and int(tick.state.get('board_extensions', 0)) < BOARD_EXTENSIONS):
+            # Wiki 9.3.18: a board whose captions the OCR keeps losing is
+            # still a live fight while its picture keeps changing.  Live
+            # pi-20261210-200329 ended a turn-4 board after 31.5 s and 129
+            # rounds of changing frames.  A window in which the picture
+            # changed earns another window, at most BOARD_EXTENSIONS
+            # times; a still picture ends on the base clock as before.
+            tick.state['board_extensions'] = int(tick.state.get('board_extensions', 0)) + 1
+            self.note('battle_board_still_moving', page=tick.page,
+                      waited=round(stuck, 1), changes=tick.state['board_changes'],
+                      window=tick.state['board_extensions'])
+            tick.state[tick.key] = time.monotonic()
+            tick.state['board_changes'] = 0
+            stuck = 0.0
+        if tick.cutscene:
+            base = float(getattr(tick.settings, 'cutscene_seconds', 90.0))
+            span = float(getattr(tick.settings, 'cutscene_seconds_max', 300.0))
+            grown = base * (1 + min(int(tick.state.get('cutscene_extensions', 0)), 3))
+            limit = min(span, grown)
+            ending = CUTSCENE_UNREADABLE
+        else:
+            limit = float(getattr(tick.settings, 'battle_unreadable_seconds', 30.0))
+            ending = BATTLE_UNREADABLE
+        if stuck >= limit:
+            self.note('battle_stayed_unreadable', page=tick.page, cutscene=tick.cutscene,
+                      waited=round(stuck, 1), limit_seconds=limit,
+                      rounds=tick.state['transition_seen'])
+            self._end_session(ending, waited=round(stuck, 1))
+            return self._result(tick.page, None, False, ending, done=True)
+        return None
+
+    def _step_battle_unreadable(self, tick):
+        """Mid-fight and unreadable: look again without recording, then press on or stop."""
+        # Wiki 9.3.18: the battle's fixed buttons say "still a
+        # battle" when its captions do not.  The framed gear matched
+        # every stored board and 83% of the unreadable frames inside
+        # a fight, and no other page.  While it shows, the clock is
+        # held, up to BATTLE_CHROME_SECONDS from the first such frame.
+        from ..battle.battle_chrome import kind as chrome_kind
+        held = chrome_kind(tick.record.get('chrome'))
+        if held == 'board':
+            # Gear and MAX: the planning board is on screen but neither
+            # its captions nor its controls are read.  Read again
+            # TURN_REREADS times, then press this fight's remembered
+            # spots (BOARD_PRESSES times at most), then stop
+            # (2026-12-10).  A board whose controls are read is played
+            # whether or not TURN is read: what counts is that the
+            # press moves the battle on.
+            tick.state['board_unread_reads'] = int(tick.state.get('board_unread_reads', 0)) + 1
+            from ..battle.battle_chrome import BOARD_PRESSES, remembered_presses
+            presses = remembered_presses(tick.state.get('battle_spots'))
+            if (tick.state['board_unread_reads'] > TURN_REREADS and presses
+                    and int(tick.state.get('board_presses', 0)) < BOARD_PRESSES):
+                # The user's rule (2026-12-10): what counts is whether
+                # the press moves the fight on.  Press the assignment
+                # and Start where this fight's last read board had
+                # them; MAX vanishing (gear alone: the fight resolving)
+                # is the proof, and resets both counts below.
+                tick.state['board_presses'] = int(tick.state.get('board_presses', 0)) + 1
+                tick.state['board_unread_reads'] = 0
+                tick.points = []
+                for box in presses:
+                    x, y, w, h = box
+                    tick.point = (x + w // 2, y + h // 2)
+                    self.device.click(*tick.point)
+                    self.artifacts['clicks_sent'] += 1
+                    tick.points.append(list(tick.point))
+                    time.sleep(0.6)
+                self.note('battle_pressed_at_remembered_spots', page=tick.page,
+                          points=tick.points, attempt=tick.state['board_presses'])
+                return self._result(tick.page, tuple(tick.points[-1]), True, None)
+            if tick.state['board_unread_reads'] > TURN_REREADS:
+                self.note('battle_stayed_unreadable', page=tick.page, cutscene=False,
+                          chrome=held, reads=tick.state['board_unread_reads'],
+                          rounds=tick.state['transition_seen'])
+                self._end_session(BATTLE_UNREADABLE, reads=tick.state['board_unread_reads'])
+                return self._result(tick.page, None, False, BATTLE_UNREADABLE, done=True)
+            held = None
+        elif held == 'resolving':
+            # MAX gone: the fight moved on, the board counts start over.
+            tick.state.pop('board_unread_reads', None)
+            tick.state.pop('board_presses', None)
+        if held is not None:
+            tick.state.setdefault('battle_chrome_since', time.monotonic())
+            spent = time.monotonic() - float(tick.state['battle_chrome_since'])
+            if spent < BATTLE_CHROME_SECONDS:
+                if not tick.state.get('battle_chrome_noted'):
+                    tick.state['battle_chrome_noted'] = True
+                    self.note('battle_held_by_its_buttons', page=tick.page,
+                              chrome=held, scores=tick.record.get('chrome'))
+                tick.state[tick.key] = time.monotonic()
+                # The surrounding transition window is held with it,
+                # or its 90 s / 40 rounds would end the same fight
+                # through the unreadable-page path instead.
+                tick.state['transition_since'] = time.monotonic()
+                tick.state['transition_seen'] = min(int(tick.state['transition_seen']), tick.rounds_cap)
+                tick.waited = 0.0
+        return None
+
+    def _step_wait_round(self, tick):
+        """One more round of waiting, or the stop when the page used up its time."""
+        # D232: a page whose floor header IS readable but whose theme pack line is
+        # not cannot be identified by this reader at all -- the worst retained run
+        # spent 420 s and 0 clicks on exactly that screen (evidence/runtime/
+        # packaged-mirror-20261025-022715).  Name it after one retry instead of
+        # letting the unknown clock idle a whole budget away.
+        if tick.record and tick.record.get('ocr'):
+            from ..mirror_map.map_vision import floor_label as _floor_label
+            header = _floor_label(
+                [Text(r.get('text', ''), tuple(r.get('box') or ()), r.get('score', 0.0))
+                 for r in tick.record['ocr']],
+                tuple(tick.record.get('size') or (1920, 1080)))
+            if header is not None:
+                tick.state['map_header_unidentified'] = tick.state.get('map_header_unidentified', 0) + 1
+                tick.state['map_header_since'] = tick.state.get('map_header_since') or time.monotonic()
+                tick.waited = time.monotonic() - float(tick.state['map_header_since'])
+                self.note('map_header_without_a_pack_line', floor_text=header.text,
+                          page=tick.page, round=tick.state['map_header_unidentified'],
+                          waited_s=round(tick.waited, 1), frame=tick.record.get('frame'))
+                # D232: two reads was too eager -- the pack line can be hidden by a panel
+                # that closes on its own, so the ending waits for its own clock.  The
+                # count stays as a floor for the case where the clock never moves (a
+                # paused harness).
+                # A run that already sent an input to a map keeps its action rights:
+                # this screen is a map on the way, and an ending costs the whole floor.
+                # Only a run that never acted on a map treats a header-only screen as
+                # fatal.  The flag is set where the click is recorded, not when the page
+                # is named -- "identified" and "acted on" are two different states.
+                if (tick.state['map_header_unidentified'] >= 6 or tick.waited >= 20.0)                             and not tick.state.get('map_acted_once'):
+                    self._end_session(MAP_HEADER_UNIDENTIFIED)
+                    return self._result(tick.page, None, False, None)
+            else:
+                tick.state['map_header_unidentified'] = 0
+                tick.state['map_header_since'] = None
+        tick.state['unknown_seen'] += 1
+        # D163: a page nobody can name is bounded by its clock, not only by a count
+        # of rounds.  Measured over the retained archive: 38 of 251 runs hold ten or
+        # more consecutive unreadable reads, the longest 52 -- at 1.4 s a read and a
+        # 4 s poll that is minutes of a run spent asking the same question.
+        tick.state['unknown_since'] = tick.state.get('unknown_since') or time.monotonic()
+        turn_waiting=time.monotonic()<tick.state.get('turn_wait_until',0)
+        spent = time.monotonic() - float(tick.state['unknown_since'])
+        if (tick.state['unknown_seen'] > tick.settings.unknown_rounds
+                or spent >= float(tick.settings.unknown_seconds)) and not turn_waiting:
+            # A page this reader cannot name is still one view: give it the same
+            # ladder of gestures before calling the run unreadable.  A battle that
+            # is mid-animation and a screen we simply do not know yet look alike
+            # from here, and both answer a tap or a drag.
+            waiter = dict(reason='page_unreadable_after_waiting')
+            recovered = self._recover(tick.page, tick.state, waiter, {})
+            if recovered is not None:
+                tick.state['unknown_seen'] = 0
+                tick.state['unknown_since'] = None
+                return recovered
+            stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
+                                   'page_unreadable_after_waiting')
+            return self._result(tick.page, None, False, stopped)
+        # Loading screens, turn animations and the battle result clear themselves;
+        # they are not a refusal, so wait them out instead of stopping the window.
+        # D81: an unknown page is not one behaviour.  Waiting on a loading screen
+        # after a battle and waiting on a transition after the mirror menu have
+        # nothing in common, and the group's cost cannot be judged until the journal
+        # says which one it was.  `last_named_page` is the last page the reader could
+        # name -- the unknown page itself is not a name.
+        # D126: a battle animation is not an unknown page.  When the last nameable
+        # page was a battle, this frame is the fight playing itself: the measured
+        # archive shows 9-17 consecutive unreadable reads after `BATTLE_HUD`, each
+        # costing a read plus a wait, and nothing to click until the board returns.
+        # Poll it slower, and say in the row which of the two waits it was.
+        after = tick.state.get('last_named_page')
+        battle_phase = str(after or '').startswith('BATTLE')
+        interval = (tick.settings.battle_phase_interval if battle_phase
+                    else tick.settings.unknown_interval)
+        self.note('window_unknown_wait', page=tick.page, round=tick.state['unknown_seen'],
+                  interval_s=interval,
+                  after=after, battle_phase=battle_phase,
+                  submitted_turn_wait=turn_waiting)
+        if battle_phase and self._can_peek():
+            self._peek_wait(PEEK_WAIT_SECONDS)
+        else:
+            time.sleep(interval)
+        result = self._result(tick.page, None, False, None, waiting=True)
+        # A battle's own animation, polled until the board comes back: 760 of the
+        # 1,420 frames of one Mirror run (live pi-20261130-173854) were these, and
+        # none was declared, so every one stayed on disk until the tidy after the
+        # run. Declared, the journal keeps the first and the latest of each wait and
+        # releases the ones between as the wait goes on. Same guards as the
+        # transition wait above: nothing pending, no submitted turn on its clock.
+        if (battle_phase and tick.record.get('scene') == tick.page == 'UNKNOWN' and tick.record.get('frame')
+                and not tick.state.get('unknown_blockers') and 'submit_since' not in tick.state):
+            result['diagnostic_sample'] = ('battle_animation', tick.page, tick.record['frame'], tick.sha)
+        return result
+
+    def _step_prepare(self, tick):
+        """What this page needs known before its plan: the team, a defeat, a skill offer."""
+        decided = self._step_read_team(tick)
+        if decided is not None:
+            return decided
+        if tick.page=='PRE_BATTLE_TEAM' and tick.team is not None and tick.team.get('order'):
+            decided = self._step_read_order(tick)
+            if decided is not None:
+                return decided
+        decided = self._step_read_defeat(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_read_notice(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_read_team(self, tick):
+        """The team page: which team is shown, and which order it carries."""
+        tick.state['unknown_seen'] = 0
+        tick.state['unknown_since'] = None
+        tick.resume_hold = False
+        if tick.state.get('session_resume') and not tick.settings.observe_only:
             from .session_resume import reconcile as resume_reconcile
             try:
-                for action in resume_reconcile(self, page, frame_file(directory)):
+                for action in resume_reconcile(self, tick.page, frame_file(tick.directory)):
                     self.note('session_resume_settled', input_sent=False, **action)
             except (ValueError, OSError) as error:
-                self.note('session_resume_refused', page=page, error=str(error)[:200], input_sent=False)
-            resume_hold = bool((state.get('session_resume') or {}).get('hold'))
-        if not settings.observe_only and page == 'TUTORIAL' and sha in state['tutorial_cards']:
-            stopped = self._record(page, record, frame, candidates, None,
+                self.note('session_resume_refused', page=tick.page, error=str(error)[:200], input_sent=False)
+            tick.resume_hold = bool((tick.state.get('session_resume') or {}).get('hold'))
+        if not tick.settings.observe_only and tick.page == 'TUTORIAL' and tick.sha in tick.state['tutorial_cards']:
+            stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
                                    'tutorial_card_repeated')
-            return self._result(page, None, False, stopped, done=True)
-        if page == 'TUTORIAL' and sha:
-            state['tutorial_cards'].add(sha)
-        if page in BATTLE_PAGES:
+            return self._result(tick.page, None, False, stopped, done=True)
+        if tick.page == 'TUTORIAL' and tick.sha:
+            tick.state['tutorial_cards'].add(tick.sha)
+        if tick.page in BATTLE_PAGES:
             # The battle is exempt from the repeated-plan guard because assigning and
             # submitting legitimately repeat the same two controls for many turns, but
             # it is not exempt from progress: the wave and turn readouts have to move.
-            signature = (record.get('wave'), record.get('turn'))
-            verdict = battle_progress(state, signature, rounds=settings.battle_rounds,
-                                      frame=frame,
-                                      read_only_refresh=bool(state.get('capacity_reobservations')))
+            signature = (tick.record.get('wave'), tick.record.get('turn'))
+            verdict = battle_progress(tick.state, signature, rounds=tick.settings.battle_rounds,
+                                      frame=tick.frame,
+                                      read_only_refresh=bool(tick.state.get('capacity_reobservations')))
             if verdict == 'stalled':
-                stopped = self._record(page, record, frame, candidates, None,
+                stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
                                        'battle_progress_stalled')
-                return self._result(page, None, False, stopped, done=True)
+                return self._result(tick.page, None, False, stopped, done=True)
             if verdict == 'blind_long':
                 waiter = dict(reason='battle_readouts_unreadable_for_a_whole_fight')
-                recovered = self._recover(page, state, waiter, candidates)
+                recovered = self._recover(tick.page, tick.state, waiter, tick.candidates)
                 if recovered is not None:
-                    state['battle_blind'] = 0
+                    tick.state['battle_blind'] = 0
                     return recovered
-                stopped = self._record(page, record, frame, candidates, None,
+                stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
                                        'battle_readouts_unreadable_for_a_whole_fight')
-                return self._result(page, None, False, stopped, done=True)
-        team = team_state(record, self.controls) if page == 'PRE_BATTLE_TEAM' else None
-        if page=='DEPLOYMENT_RESET':
-            d=self.deployment_transaction.data if self.deployment_transaction else None
-            pending=d.get('pending') if d else None
-            team={'reset_pending':bool(d and d['scope']==self.run_id and pending
+                return self._result(tick.page, None, False, stopped, done=True)
+        tick.team = team_state(tick.record, self.controls) if tick.page == 'PRE_BATTLE_TEAM' else None
+        if tick.page=='DEPLOYMENT_RESET':
+            tick.d=self.deployment_transaction.data if self.deployment_transaction else None
+            pending=tick.d.get('pending') if tick.d else None
+            tick.team={'reset_pending':bool(tick.d and tick.d['scope']==self.run_id and pending
                   and pending['kind']=='clear' and not pending.get('confirm_sent'))}
-        if team is not None:
+        if tick.team is not None:
             # Any page that produced a team reading is asked which saved team it
             # shows; only the pre-battle page and the deployment-reset stand-in ever
             # do, and the stand-in carries no header, so it writes nothing (D90).
-            verdict = self._check_team(team, page=page)
+            verdict = self._check_team(tick.team, page=tick.page)
             if (verdict or {}).get('kind') == 'mismatch':
                 # A real TEAMS contradiction cannot silently substitute a different
                 # saved build. Preset-only pages do not produce this verdict.
-                stopped=self._record(page,record,frame,candidates,None,
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,
                     'the_board_shows_a_different_saved_team_than_the_plan_deploys')
                 self._detail(expected=verdict['wanted'],observed=verdict['seen'])
-                return self._result(page,None,False,stopped,done=True)
-            team['shown'] = (verdict or {}).get('seen')
-        if team is not None:
+                return self._result(tick.page,None,False,stopped,done=True)
+            tick.team['shown'] = (verdict or {}).get('seen')
+        if tick.team is not None:
             from ..common.storage import ProfileStore, SINNERS
-            slot = self.store.team_slot if self.store is not None else settings.team
+            slot = self.store.team_slot if self.store is not None else tick.settings.team
             from ..common.runtime_paths import data_directory
             saved = ProfileStore(data_directory(ROOT) / 'user-team-profiles.json').team(slot)
             if saved is not None and saved.deployment:
-                team['order'] = [SINNERS.index(sinner) + 1 for sinner in saved.deployment]
-        if (page=='PRE_BATTLE_TEAM' and team is not None and not team.get('order')
-                and team.get('numbers') and not state.get('team_order_recorded')):
+                tick.team['order'] = [SINNERS.index(sinner) + 1 for sinner in saved.deployment]
+        if (tick.page=='PRE_BATTLE_TEAM' and tick.team is not None and not tick.team.get('order')
+                and tick.team.get('numbers') and not tick.state.get('team_order_recorded')):
             # No saved order: the run follows the order the game shows for this team. What it
             # read is written down with its frame, because the settings cannot show it back.
             from ..common.runtime_paths import data_directory as _data_directory
             from ..team import team_order_record
             try:
-                slot=self.store.team_slot if self.store is not None else settings.team
-                entry=team_order_record.record(_data_directory(ROOT),slot,team['numbers'],frame_file(self.directory))
+                slot=self.store.team_slot if self.store is not None else tick.settings.team
+                tick.entry=team_order_record.record(_data_directory(ROOT),slot,tick.team['numbers'],frame_file(self.directory))
             except (OSError,ValueError,TypeError):
-                entry=None
-            if entry:
-                state['team_order_recorded']=True
-                self.note('deployment_order_read_from_game',slot=slot,order=entry['order'],
-                          frame=entry['frame'],changed=entry['changed'],input_sent=False)
-                step_line(getattr(self,'journal',None),team_order_record.line(slot,entry))
-        if page=='PRE_BATTLE_TEAM' and team is not None and team.get('order'):
-            # Badges verify reuse of the saved order; they do not replace the user's
-            # desired order merely because another permutation is readable.
-            from ..team.team_order import order_from_badges
-            read_order, read_reason = order_from_badges(team.get('numbers') or ())
-            if read_order is not None:
-                if read_order != list(team['order']):
-                    self.note('deployment_order_from_badges', order=read_order,
-                              configured=list(team['order']),
-                              reason='observed_order_must_match_the_saved_order_for_reuse')
-                state['deployment_order_source'] = ('saved_verified_on_page'
-                    if read_order==list(team['order']) else 'config')
-            elif team.get('numbers'):
-                self.note('deployment_order_badges_unreadable', reason=read_reason,
-                          configured=list(team['order']))
-                state['deployment_order_source'] = 'config'
+                tick.entry=None
+            if tick.entry:
+                tick.state['team_order_recorded']=True
+                self.note('deployment_order_read_from_game',slot=slot,order=tick.entry['order'],
+                          frame=tick.entry['frame'],changed=tick.entry['changed'],input_sent=False)
+                step_line(getattr(self,'journal',None),team_order_record.line(slot,tick.entry))
+        return None
 
-            if self.deployment_transaction is None:
-                stopped=self._record(page,record,frame,candidates,None,'deployment_transaction_or_counter_missing')
-                return self._result(page,None,False,stopped,done=True)
-            if not team.get('participants'):
-                # The counter rolls up while it changes, so a frame that carries none is
-                # a frame rather than a page (see _unread_deployment_retry): spend a
-                # bounded round re-reading before the run gives up on the deployment.
-                retry=self._unread_deployment_retry(state,page,'deployment_counter_not_read')
-                if retry is not None:
-                    return retry
-                stopped=self._record(page,record,frame,candidates,None,'deployment_transaction_or_counter_missing')
-                return self._result(page,None,False,stopped,done=True)
-            try:
-                availability=team.get('availability')
-                if availability:
-                    if hashlib.sha256(frame_file(directory).with_suffix('.png').read_bytes()).hexdigest()!=record.get('image_sha256'):
-                        raise ValueError('Deployment availability frame bytes differ')
-                    availability=dict(availability,frame=str(frame_file(directory)),image_sha256=record.get('image_sha256'))
-                if team['participants'][1]!=len(team['order']) and not team.get('unavailable'):
-                    retry=self._unread_deployment_retry(state,page,'deployment_availability_not_read')
-                    if retry is not None:return retry
-                pending=self.deployment_transaction.data.get('pending') if self.deployment_transaction.data else None
-                if pending and self.deployment_transaction.data['scope']==self.run_id:
-                    if pending['kind']=='clear' and team['participants'][0]==0:
-                        self.deployment_transaction.observe(tuple(team['participants']))
-                    elif pending['kind']=='card' and pending.get('then'):
-                        landed=self.deployment_transaction.observe_burst(tuple(team['participants']),team['states'])
-                        self.note('deployment_burst_booked',landed=landed,
-                                  participants=list(team['participants']),input_sent=False)
-                    elif (pending['kind']=='card' and team['participants'][0]==pending['before']+1
-                          and team['states'][pending['card']-1] in ('selected','backup')):
-                        self.deployment_transaction.observe(tuple(team['participants']))
-                    elif (pending['kind']=='card' and pending.get('before')==0
-                          and tuple(team['participants'])==(pending['capacity']-1,pending['capacity'])
-                          and team['states'][pending['card']-1] not in ('selected','backup')):
-                        # The page had not shown the saved team yet when the card was
-                        # clicked; the whole board now says what the click really did.
-                        self.deployment_transaction.reconcile_toggled_off(self.run_id,
-                            tuple(team['participants']),team['states'],str(frame_file(directory)))
-                        self.note('deployment_click_took_a_card_off_a_loaded_team',card=pending['card'],
-                                  participants=list(team['participants']),input_sent=False)
-                    elif pending['kind']=='card' and pending['card'] in team.get('unavailable',[]):
-                        self.deployment_transaction.reconcile_unavailable(self.run_id,tuple(team['participants']),
-                                                                         team['unavailable'],availability)
-                        self.note('deployment_unavailable_attempt_reconciled',card=pending['card'],proof=availability)
-                team.update(self.deployment_transaction.prepare(self.run_id,team['order'],
-                    tuple(team['participants']),team.get('numbers'),team.get('unavailable',[]),availability))
-                if team.get('order_uncertain'):
-                    retry=self._unread_deployment_retry(state,page,'deployment_order_digits_incomplete')
-                    if retry is not None:return retry
-                    stopped=self._record(page,record,frame,candidates,None,'deployment_order_digits_incomplete_after_retries')
-                    return self._result(page,None,False,stopped,done=True)
-            except ValueError as error:
-                text=str(error)
-                if text=='Unverified deployment input remains pending':
-                    # The input went out and the page still looks like it did: what is
-                    # pending is the *verification*, not a decision. Ending the run here
-                    # costs everything after the deployment (`packaged-mirror-20261024-
-                    # 105501` stopped at 35 s on the first deployment it clicked), so the
-                    # loop waits a bounded number of reads for the page to answer and only
-                    # then names the pending input (D116).
-                    waited=int(state.get('deployment_pending_waits') or 0)+1
-                    state['deployment_pending_waits']=waited
-                    if waited<=DEPLOYMENT_PENDING_WAITS:
-                        self.note('deployment_input_awaiting_verification', page=page,
-                                  waits=waited, limit=DEPLOYMENT_PENDING_WAITS)
-                        return self._result(page,None,False,None,waiting=True,
-                                            pause=self.settings.transition_interval)
-                    state['deployment_pending_waits']=0
-                stopped=self._record(page,record,frame,candidates,None,text)
-                return self._result(page,None,False,stopped,done=True)
-        if page == 'DUNGEON_TEAM':
+    def _step_read_order(self, tick):
+        """The order on the page against the saved one: deploy, reset, or submit."""
+        # Badges verify reuse of the saved order; they do not replace the user's
+        # desired order merely because another permutation is readable.
+        from ..team.team_order import order_from_badges
+        read_order, read_reason = order_from_badges(tick.team.get('numbers') or ())
+        if read_order is not None:
+            if read_order != list(tick.team['order']):
+                self.note('deployment_order_from_badges', order=read_order,
+                          configured=list(tick.team['order']),
+                          reason='observed_order_must_match_the_saved_order_for_reuse')
+            tick.state['deployment_order_source'] = ('saved_verified_on_page'
+                if read_order==list(tick.team['order']) else 'config')
+        elif tick.team.get('numbers'):
+            self.note('deployment_order_badges_unreadable', reason=read_reason,
+                      configured=list(tick.team['order']))
+            tick.state['deployment_order_source'] = 'config'
+
+        if self.deployment_transaction is None:
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'deployment_transaction_or_counter_missing')
+            return self._result(tick.page,None,False,stopped,done=True)
+        if not tick.team.get('participants'):
+            # The counter rolls up while it changes, so a frame that carries none is
+            # a frame rather than a page (see _unread_deployment_retry): spend a
+            # bounded round re-reading before the run gives up on the deployment.
+            retry=self._unread_deployment_retry(tick.state,tick.page,'deployment_counter_not_read')
+            if retry is not None:
+                return retry
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'deployment_transaction_or_counter_missing')
+            return self._result(tick.page,None,False,stopped,done=True)
+        try:
+            availability=tick.team.get('availability')
+            if availability:
+                if hashlib.sha256(frame_file(tick.directory).with_suffix('.png').read_bytes()).hexdigest()!=tick.record.get('image_sha256'):
+                    raise ValueError('Deployment availability frame bytes differ')
+                availability=dict(availability,frame=str(frame_file(tick.directory)),image_sha256=tick.record.get('image_sha256'))
+            if tick.team['participants'][1]!=len(tick.team['order']) and not tick.team.get('unavailable'):
+                retry=self._unread_deployment_retry(tick.state,tick.page,'deployment_availability_not_read')
+                if retry is not None:return retry
+            pending=self.deployment_transaction.data.get('pending') if self.deployment_transaction.data else None
+            if pending and self.deployment_transaction.data['scope']==self.run_id:
+                if pending['kind']=='clear' and tick.team['participants'][0]==0:
+                    self.deployment_transaction.observe(tuple(tick.team['participants']))
+                elif pending['kind']=='card' and pending.get('then'):
+                    landed=self.deployment_transaction.observe_burst(tuple(tick.team['participants']),tick.team['states'])
+                    self.note('deployment_burst_booked',landed=landed,
+                              participants=list(tick.team['participants']),input_sent=False)
+                elif (pending['kind']=='card' and tick.team['participants'][0]==pending['before']+1
+                      and tick.team['states'][pending['card']-1] in ('selected','backup')):
+                    self.deployment_transaction.observe(tuple(tick.team['participants']))
+                elif (pending['kind']=='card' and pending.get('before')==0
+                      and tuple(tick.team['participants'])==(pending['capacity']-1,pending['capacity'])
+                      and tick.team['states'][pending['card']-1] not in ('selected','backup')):
+                    # The page had not shown the saved team yet when the card was
+                    # clicked; the whole board now says what the click really did.
+                    self.deployment_transaction.reconcile_toggled_off(self.run_id,
+                        tuple(tick.team['participants']),tick.team['states'],str(frame_file(tick.directory)))
+                    self.note('deployment_click_took_a_card_off_a_loaded_team',card=pending['card'],
+                              participants=list(tick.team['participants']),input_sent=False)
+                elif pending['kind']=='card' and pending['card'] in tick.team.get('unavailable',[]):
+                    self.deployment_transaction.reconcile_unavailable(self.run_id,tuple(tick.team['participants']),
+                                                                     tick.team['unavailable'],availability)
+                    self.note('deployment_unavailable_attempt_reconciled',card=pending['card'],proof=availability)
+            tick.team.update(self.deployment_transaction.prepare(self.run_id,tick.team['order'],
+                tuple(tick.team['participants']),tick.team.get('numbers'),tick.team.get('unavailable',[]),availability))
+            if tick.team.get('order_uncertain'):
+                retry=self._unread_deployment_retry(tick.state,tick.page,'deployment_order_digits_incomplete')
+                if retry is not None:return retry
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'deployment_order_digits_incomplete_after_retries')
+                return self._result(tick.page,None,False,stopped,done=True)
+        except ValueError as error:
+            text=str(error)
+            if text=='Unverified deployment input remains pending':
+                # The input went out and the page still looks like it did: what is
+                # pending is the *verification*, not a decision. Ending the run here
+                # costs everything after the deployment (`packaged-mirror-20261024-
+                # 105501` stopped at 35 s on the first deployment it clicked), so the
+                # loop waits a bounded number of reads for the page to answer and only
+                # then names the pending input (D116).
+                tick.waited=int(tick.state.get('deployment_pending_waits') or 0)+1
+                tick.state['deployment_pending_waits']=tick.waited
+                if tick.waited<=DEPLOYMENT_PENDING_WAITS:
+                    self.note('deployment_input_awaiting_verification', page=tick.page,
+                              waits=tick.waited, limit=DEPLOYMENT_PENDING_WAITS)
+                    return self._result(tick.page,None,False,None,waiting=True,
+                                        pause=self.settings.transition_interval)
+                tick.state['deployment_pending_waits']=0
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,text)
+            return self._result(tick.page,None,False,stopped,done=True)
+        return None
+
+    def _step_read_defeat(self, tick):
+        """The dungeon team, a lost battle, and a skill question still open in the shop."""
+        if tick.page == 'DUNGEON_TEAM':
             from ..team.team_vision import selected_saved_team
             # A click is intent; the fresh TEAMS header proves which slot is selected.
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            team = {'wanted': self.store.team_slot if self.store is not None
-                    else settings.team,
-                    'selected': selected_saved_team(texts,record.get('size') or (1920,1080))}
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            tick.team = {'wanted': self.store.team_slot if self.store is not None
+                    else tick.settings.team,
+                    'selected': selected_saved_team(tick.texts,tick.record.get('size') or (1920,1080))}
         else:
-            state['team_slot_picked'] = None
-        defeat = None
-        if page == 'BATTLE_DEFEAT':
+            tick.state['team_slot_picked'] = None
+        tick.defeat = None
+        if tick.page == 'BATTLE_DEFEAT':
             # A wipe is the one page where the run's survival is decided. The row is
             # sent once, then its own Confirm; a retry is counted only when that Confirm
             # has landed, so --defeat-tries counts finished retries and a retry in
             # flight is never cut in half. Once the tries are spent nothing is sent at
             # all and the decision goes back to the player, unless --defeat-accept.
-            spent = (not state['defeat_row_sent']
-                     and state['defeat_attempts'] >= max(1, settings.defeat_tries))
-            defeat = {'row_sent': state['defeat_row_sent'], 'spent': spent,
-                      'accept': bool(settings.defeat_accept),
-                      'accept_sent': bool(state.get('defeat_accept_sent'))}
+            spent = (not tick.state['defeat_row_sent']
+                     and tick.state['defeat_attempts'] >= max(1, tick.settings.defeat_tries))
+            tick.defeat = {'row_sent': tick.state['defeat_row_sent'], 'spent': spent,
+                      'accept': bool(tick.settings.defeat_accept),
+                      'accept_sent': bool(tick.state.get('defeat_accept_sent'))}
             if spent:
-                self.note('window_defeat', page=page, retries=state['defeat_attempts'],
-                          sent=bool(settings.defeat_accept))
+                self.note('window_defeat', page=tick.page, retries=tick.state['defeat_attempts'],
+                          sent=bool(tick.settings.defeat_accept))
         else:
-            state['defeat_row_sent'] = False
-            state['defeat_accept_sent'] = False
-        shop = None
-        shop_gave_up = False
-        shop_tx=self.shop_transaction
-        notice_ack=None
-        skill_chooser=False
-        skill_question=None
-        pending_skill=(shop_tx.data or {}).get('pending') if shop_tx is not None else None
-        if not settings.observe_only and pending_skill and pending_skill['kind'] in ('skill_service','skill_replacement'):
+            tick.state['defeat_row_sent'] = False
+            tick.state['defeat_accept_sent'] = False
+        tick.shop = None
+        tick.shop_gave_up = False
+        tick.shop_tx=self.shop_transaction
+        tick.notice_ack=None
+        tick.skill_chooser=False
+        tick.skill_question=None
+        tick.pending_skill=(tick.shop_tx.data or {}).get('pending') if tick.shop_tx is not None else None
+        if not tick.settings.observe_only and tick.pending_skill and tick.pending_skill['kind'] in ('skill_service','skill_replacement'):
             # The game left the shop before anything could be bought (an opened chooser, or
             # the chooser's Confirm whose question was never answered): nothing was spent.
             # The transaction decides from the frame's own page; elsewhere it answers None.
             try:
-                retired=shop_tx.retire_unanswered_skill_away(self.run_id,pending_skill['visit'],frame_file(directory))
+                retired=tick.shop_tx.retire_unanswered_skill_away(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory))
             except (ValueError,OSError) as error:
                 retired=None
-                self.note('shop_skill_retire_refused',page=page,error=str(error),input_sent=False)
+                self.note('shop_skill_retire_refused',page=tick.page,error=str(error),input_sent=False)
             if retired is not None:
-                self.note('shop_skill_retired_unspent',page=page,sinner=pending_skill['skill'].get('sinner'),
-                          stage=pending_skill.get('stage'),settled_on=retired['settled_on'],input_sent=False)
-                pending_skill=None
-        if not settings.observe_only and pending_skill and pending_skill['kind'] in ('skill_service','skill_replacement'):
+                self.note('shop_skill_retired_unspent',page=tick.page,sinner=tick.pending_skill['skill'].get('sinner'),
+                          stage=tick.pending_skill.get('stage'),settled_on=retired['settled_on'],input_sent=False)
+                tick.pending_skill=None
+        if not tick.settings.observe_only and tick.pending_skill and tick.pending_skill['kind'] in ('skill_service','skill_replacement'):
             try:
-                if pending_skill['kind']=='skill_service':
-                    outcome=shop_tx.reconcile_skill_service(self.run_id,pending_skill['visit'],frame_file(directory))
-                    skill_chooser=outcome=='chooser'
+                if tick.pending_skill['kind']=='skill_service':
+                    outcome=tick.shop_tx.reconcile_skill_service(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory))
+                    tick.skill_chooser=outcome=='chooser'
                     self.note('shop_skill_service_observed',outcome=outcome,input_sent=False)
                 else:
-                    receipt=shop_tx.reconcile_skill_replacement(self.run_id,pending_skill['visit'],frame_file(directory))
+                    receipt=tick.shop_tx.reconcile_skill_replacement(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory))
                     if receipt.get('question'):
                         # "Spend N Cost to replace this Skill?": the purchase is its Confirm.
-                        skill_question=receipt
-                        self.note('shop_skill_question_observed',sinner=pending_skill['skill'].get('sinner'),
-                                  price=pending_skill.get('price'),target=receipt['confirm_box'],input_sent=False)
+                        tick.skill_question=receipt
+                        self.note('shop_skill_question_observed',sinner=tick.pending_skill['skill'].get('sinner'),
+                                  price=tick.pending_skill.get('price'),target=receipt['confirm_box'],input_sent=False)
                     elif receipt.get('unspent'):
                         self.note('shop_skill_confirm_spent_nothing',settled_on=receipt['settled_on'],input_sent=False)
                         if receipt['settled_on']=='chooser':
                             # The open intent is back; the next, independent chooser frame is
                             # read as its own and answered with Cancel.
-                            return self._result(page,None,False,None,waiting=True)
+                            return self._result(tick.page,None,False,None,waiting=True)
                     else:
                         self.note('shop_skill_receipt_verified',receipt=receipt,input_sent=False)
                         step_line(getattr(self,'journal',None),'商店技能替换已购买：%s 的 %d 阶技能换成 3 阶，花费 %d 金币，剩 %d。'%(
                             receipt['sinner'],receipt['from_tier'],receipt['price'],receipt['coins_after']))
             except (ValueError,OSError) as error:
-                waits=state.setdefault('shop_settle_waits',{})
-                key=pending_skill['kind']+':'+str(pending_skill['before'].get('png_sha256','unknown'))
-                waits[key]=waits.get(key,0)+1
-                self.note('shop_skill_receipt_unproven',page=page,frame=record.get('frame'),error=str(error),
-                          attempt=waits[key],input_sent=False)
-                if waits[key]<=settings.transaction_waits:
-                    return self._result(page,None,False,None,waiting=True)
-                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                waits=tick.state.setdefault('shop_settle_waits',{})
+                tick.key=tick.pending_skill['kind']+':'+str(tick.pending_skill['before'].get('png_sha256','unknown'))
+                waits[tick.key]=waits.get(tick.key,0)+1
+                self.note('shop_skill_receipt_unproven',page=tick.page,frame=tick.record.get('frame'),error=str(error),
+                          attempt=waits[tick.key],input_sent=False)
+                if waits[tick.key]<=tick.settings.transaction_waits:
+                    return self._result(tick.page,None,False,None,waiting=True)
+                return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
                                                   'shop_skill_receipt_successor_not_proven',str(error))
-        if not skill_chooser and skill_question is None and not resume_hold and not settings.observe_only and shop_tx is not None and shop_tx.data and shop_tx.data.get('pending') and page not in ('SHOP','SHOP_PURCHASE'):
-            pending=shop_tx.data['pending']
+        return None
+
+    def _step_read_notice(self, tick):
+        """A skill chooser or a notice over the page, and the map's own preparation."""
+        if not tick.skill_chooser and tick.skill_question is None and not tick.resume_hold and not tick.settings.observe_only and tick.shop_tx is not None and tick.shop_tx.data and tick.shop_tx.data.get('pending') and tick.page not in ('SHOP','SHOP_PURCHASE'):
+            pending=tick.shop_tx.data['pending']
             # A purchase's own ``E.G.O Gift GET!`` notice is the one successor a pending
             # purchase may be answered through, and it is answered exactly once: the
             # acknowledgement is written down before the click goes out, so a run that
@@ -6228,7 +6446,7 @@ class MirrorRunner:
             # same notice twice.  Anything else -- another pending kind, a purchase whose
             # notice was already acknowledged, an unread notice, observe-only -- keeps the
             # pending bytes untouched and stops the run where it stands.
-            answerable=(page=='GIFT_GET' and not settings.observe_only
+            answerable=(tick.page=='GIFT_GET' and not tick.settings.observe_only
                         and pending.get('kind')=='purchase'
                         and pending.get('stage')=='confirm_intent'
                         and not pending.get('overlay_acknowledgement'))
@@ -6240,629 +6458,700 @@ class MirrorRunner:
             # UNKNOWN_DIALOG plan) and the page after it is where the intent is either
             # booked or dropped unspent.  Nothing else is allowed through: any other
             # successor still keeps the pending bytes untouched and stops the run.
-            recoverable=(page=='UNKNOWN_DIALOG' and not settings.observe_only
+            recoverable=(tick.page=='UNKNOWN_DIALOG' and not tick.settings.observe_only
                          and pending.get('kind')=='purchase'
                          and pending.get('stage')=='card_intent')
             if answerable:
                 from ..shop.shop_transaction import ShopNoticeNameUnproven
                 try:
-                    notice_ack=shop_tx.preview_overlay_acknowledgement(
-                        self.run_id,pending['visit'],frame_file(directory))
+                    tick.notice_ack=tick.shop_tx.preview_overlay_acknowledgement(
+                        self.run_id,pending['visit'],frame_file(tick.directory))
                 except ShopNoticeNameUnproven as error:
-                    waits=state.setdefault('shop_settle_waits',{})
-                    key='shop_notice_name:'+pending['before']['png_sha256']
-                    waits[key]=waits.get(key,0)+1
-                    self.note('shop_notice_name_wait',page=page,frame=record.get('frame'),item=pending['name'],
-                              attempt=waits[key],input_sent=False)
-                    if waits[key]<=settings.transaction_waits:
-                        return self._result(page,None,False,None,waiting=True)
-                    return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                    waits=tick.state.setdefault('shop_settle_waits',{})
+                    tick.key='shop_notice_name:'+pending['before']['png_sha256']
+                    waits[tick.key]=waits.get(tick.key,0)+1
+                    self.note('shop_notice_name_wait',page=tick.page,frame=tick.record.get('frame'),item=pending['name'],
+                              attempt=waits[tick.key],input_sent=False)
+                    if waits[tick.key]<=tick.settings.transaction_waits:
+                        return self._result(tick.page,None,False,None,waiting=True)
+                    return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
                                                       'shop_notice_name_unproven',str(error))
                 except (ValueError,OSError) as error:
-                    waits=state.setdefault('shop_settle_waits',{})
-                    key='shop_notice:'+str(error)+':'+str(pending.get('before',{}).get('png_sha256'))
-                    waits[key]=waits.get(key,0)+1
-                    if waits[key]<=MISMATCH_REREADS:
-                        self.note('mismatch_reread',page=page,reason=str(error),attempt=waits[key],input_sent=False)
-                        return self._result(page,None,False,None,waiting=True)
-                    return self._accept_shop_mismatch(shop_tx,page,record,directory,str(error),str(error))
+                    waits=tick.state.setdefault('shop_settle_waits',{})
+                    tick.key='shop_notice:'+str(error)+':'+str(pending.get('before',{}).get('png_sha256'))
+                    waits[tick.key]=waits.get(tick.key,0)+1
+                    if waits[tick.key]<=MISMATCH_REREADS:
+                        self.note('mismatch_reread',page=tick.page,reason=str(error),attempt=waits[tick.key],input_sent=False)
+                        return self._result(tick.page,None,False,None,waiting=True)
+                    return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,str(error),str(error))
             elif recoverable:
-                self.note('shop_receipt_recovery_modal',page=page,stage=pending.get('stage'),
+                self.note('shop_receipt_recovery_modal',page=tick.page,stage=pending.get('stage'),
                           reason='the_intent_click_opened_a_modal_and_the_shop_is_behind_it',
                           input_sent=False)
             else:
-                self.note('shop_receipt_blocked',page=page,frame=record.get('frame'),
+                self.note('shop_receipt_blocked',page=tick.page,frame=tick.record.get('frame'),
                           pending_kind=pending.get('kind'),pending_stage=pending.get('stage'),
                           scope=pending.get('scope'),visit=pending.get('visit'),
                           item=pending.get('name'),price=pending.get('price'),
                           expected_page='SHOP',input_sent=False)
-                waits=state.setdefault('shop_settle_waits',{})
-                key='shop_blocked:'+str(page)+':'+str(pending.get('before',{}).get('png_sha256'))
-                waits[key]=waits.get(key,0)+1
-                if waits[key]<=MISMATCH_REREADS:
-                    self.note('mismatch_reread',page=page,reason='shop_receipt_successor_not_proven',
-                              attempt=waits[key],input_sent=False)
-                    return self._result(page,None,False,None,waiting=True)
-                return self._accept_shop_mismatch(shop_tx,page,record,directory,
+                waits=tick.state.setdefault('shop_settle_waits',{})
+                tick.key='shop_blocked:'+str(tick.page)+':'+str(pending.get('before',{}).get('png_sha256'))
+                waits[tick.key]=waits.get(tick.key,0)+1
+                if waits[tick.key]<=MISMATCH_REREADS:
+                    self.note('mismatch_reread',page=tick.page,reason='shop_receipt_successor_not_proven',
+                              attempt=waits[tick.key],input_sent=False)
+                    return self._result(tick.page,None,False,None,waiting=True)
+                return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
                                                   'shop_receipt_successor_not_proven',None)
-        if page=='MAP':
-            state.pop('shop_leaves',None)
-            if not settings.observe_only and shop_tx is not None and shop_tx.data:
-                visit=shop_tx.data['current_visit']
-                if not shop_tx.data['visits'][visit].get('closed'):
-                    shop_tx.close_visit(self.run_id,visit,frame_file(directory))
-        if page in ('SHOP', 'SHOP_PURCHASE'):
-            on_shelf = page == 'SHOP'
-            names=wanted_gifts(state['gift_plan'],settings.gift_keyword,fallback=())
-            keywords=[]
-            gift_vocabulary=()
-            profile=None
-            gift_facts=catalog=None
-            if self.store is not None:
-                from ..gifts.gift_plan import shop_wanted
-                from ..gifts.gift_vision import GiftCatalog
-                profile=self._saved_team()
-                if profile is None:raise ValueError('Current saved shop team absent')
-                catalog=GiftCatalog(ROOT/'assets/resource/base')
-                from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
-                fusion_recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE)
-                # The carry cap spends only on names it knows are gifts; the recipe table
-                # names gifts the pinned catalogue does not.
-                from ..gifts.gift_facts import load as load_gift_facts
-                gift_facts=load_gift_facts(ROOT/'assets/resource/base')
-                # Gifts learned from three reads join the facts under their system and
-                # tier (learned_gifts), so the shop sorts them like any other.
-                from ..gifts import learned_gifts
-                learned_gifts.add_to_facts(gift_facts,learned_gifts.load(self.store.path.parent))
-                gift_vocabulary=(tuple(catalog.entries)+tuple(fusion_recipes.names)
-                                 +tuple(row['name'] for row in gift_facts.by_name.values()))
-                from ..shop.shop_priority import load as load_shop_priorities
-                explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',catalog)
-                # The player's own weights from the Mirror task settings (shop_weights).
-                from ..shop import shop_weights
-                economic=set(explicit_priorities)   # every packaged preset is an economic gift
-                players,unread=shop_weights.load(self.store.path.parent,catalog)
-                explicit_priorities=shop_weights.overlay(explicit_priorities,players)
-                final=self._final_floor_shop(state)
-                if final:
-                    explicit_priorities=shop_weights.demote_economy(
-                        explicit_priorities,economic,
-                        weight=_gift_score_policy()['economy_final_floor'])
-                said=(self.run_id,final,tuple(sorted(players.items())),len(unread))
-                if said!=getattr(self,'_shop_weights_said',None):
-                    self._shop_weights_said=said
-                    self.note('shop_manual_weights_applied',weights=players,problems=unread,
-                              final_floor_economy_demoted=sorted(economic) if final else [],
-                              input_sent=False)
-                names=shop_wanted(profile,catalog,explicit_priorities,fusion_recipes,gift_facts)
-                keywords=sorted(profile.keywords)
-                # Most important first (keyword_order.priority): fusion looks under the
-                # first one, and every keyword here is kept out of a keyword fusion.
-                from ..gifts.keyword_order import priority as keyword_priority
-                state['shop_keywords']=list(keyword_priority(profile))
-                self.note('shop_saved_team_plan',team=profile.slot,keywords=keywords,
-                          wanted=names,blocked=sorted(profile.block),input_sent=False,
-                          manual_priorities=explicit_priorities,manual_weights_are_learned=False)
+        if tick.page=='MAP':
+            tick.state.pop('shop_leaves',None)
+            if not tick.settings.observe_only and tick.shop_tx is not None and tick.shop_tx.data:
+                tick.visit=tick.shop_tx.data['current_visit']
+                if not tick.shop_tx.data['visits'][tick.visit].get('closed'):
+                    tick.shop_tx.close_visit(self.run_id,tick.visit,frame_file(tick.directory))
+        return None
+
+    def _step_shop(self, tick):
+        """The shop: open its record, read the shelf, choose what to buy."""
+        tick.on_shelf = tick.page == 'SHOP'
+        tick.names=wanted_gifts(tick.state['gift_plan'],tick.settings.gift_keyword,fallback=())
+        tick.keywords=[]
+        tick.gift_vocabulary=()
+        tick.profile=None
+        tick.gift_facts=tick.catalog=None
+        if self.store is not None:
+            self._step_shop_wishes(tick)
+        try:
+            if not tick.settings.observe_only:
+                decided = self._step_shop_visit(tick)
+                if decided is not None:
+                    return decided
+        except (ValueError,OSError) as error:
+            # The player's rule (2026-12-10, again 2026-12-11): a shop reading that
+            # does not fit never ends the run. The page is read twice more; then
+            # whatever the shop left pending is booked unproven and this visit buys
+            # nothing more -- the plan leaves (or cancels a question), which spends
+            # nothing. Live 2026-12-11 01:49 stopped here on a Super Shop counter.
+            # A record this run cannot own (no scope, another run's scope) is no
+            # reading: no input is sent without the run's own shop record.
+            if isinstance(error,OSError) or 'scope' in str(error):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,str(error))
+                return self._result(tick.page,None,False,stopped,done=True)
+            waits=tick.state.setdefault('shop_settle_waits',{})
+            tick.key='shop_refused:'+str(error)
+            waits[tick.key]=waits.get(tick.key,0)+1
+            if waits[tick.key]<=MISMATCH_REREADS:
+                self.note('mismatch_reread',page=tick.page,reason=str(error),attempt=waits[tick.key],input_sent=False)
+                return self._result(tick.page,None,False,None,waiting=True)
+            waits.pop(tick.key,None)
+            accepted=None
+            if tick.shop_tx is not None and (tick.shop_tx.data or {}).get('pending'):
+                try:
+                    accepted=tick.shop_tx.accept_unproven(self.run_id,tick.shop_tx.data.get('current_visit'),
+                                                     frame_file(tick.directory),str(error))
+                except (ValueError,OSError,KeyError,TypeError) as unbooked:
+                    accepted=dict(unbooked=str(unbooked))
+            self.note('mismatch_accepted_and_continued',page=tick.page,reason=str(error),
+                      accepted=accepted,leaving_the_shop=True,input_sent=False)
+            tick.shop_gave_up=True
+            tick.shop=unfit_shop(tick.record)
+        if not tick.shop_gave_up and not tick.settings.observe_only and tick.shop_tx.gave_up(tick.visit):
+            # The visit's own record says so, so a restart in this shop leaves too.
+            tick.shop_gave_up=True
+            tick.shop=unfit_shop(tick.record)
+            self.note('shop_visit_buys_nothing_more',page=tick.page,visit=tick.visit,
+                      unproven=tick.shop_tx.unproven_total(tick.visit),leaving_the_shop=True,input_sent=False)
+        if not tick.shop_gave_up:
+            self._step_shop_shelf(tick)
+        return None
+
+    def _step_shop_wishes(self, tick):
+        """What this team wants from a shelf: its gifts, keywords and recipes."""
+        from ..gifts.gift_plan import shop_wanted
+        from ..gifts.gift_vision import GiftCatalog
+        tick.profile=self._saved_team()
+        if tick.profile is None:raise ValueError('Current saved shop team absent')
+        tick.catalog=GiftCatalog(ROOT/'assets/resource/base')
+        from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
+        fusion_recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE)
+        # The carry cap spends only on names it knows are gifts; the recipe table
+        # names gifts the pinned catalogue does not.
+        from ..gifts.gift_facts import load as load_gift_facts
+        tick.gift_facts=load_gift_facts(ROOT/'assets/resource/base')
+        # Gifts learned from three reads join the facts under their system and
+        # tier (learned_gifts), so the shop sorts them like any other.
+        from ..gifts import learned_gifts
+        learned_gifts.add_to_facts(tick.gift_facts,learned_gifts.load(self.store.path.parent))
+        tick.gift_vocabulary=(tuple(tick.catalog.entries)+tuple(fusion_recipes.names)
+                         +tuple(row['name'] for row in tick.gift_facts.by_name.values()))
+        from ..shop.shop_priority import load as load_shop_priorities
+        tick.explicit_priorities=load_shop_priorities(ROOT/'assets/resource/base/shop-priorities.json',tick.catalog)
+        # The player's own weights from the Mirror task settings (shop_weights).
+        from ..shop import shop_weights
+        economic=set(tick.explicit_priorities)   # every packaged preset is an economic gift
+        players,unread=shop_weights.load(self.store.path.parent,tick.catalog)
+        tick.explicit_priorities=shop_weights.overlay(tick.explicit_priorities,players)
+        final=self._final_floor_shop(tick.state)
+        if final:
+            tick.explicit_priorities=shop_weights.demote_economy(
+                tick.explicit_priorities,economic,
+                weight=_gift_score_policy()['economy_final_floor'])
+        said=(self.run_id,final,tuple(sorted(players.items())),len(unread))
+        if said!=getattr(self,'_shop_weights_said',None):
+            self._shop_weights_said=said
+            self.note('shop_manual_weights_applied',weights=players,problems=unread,
+                      final_floor_economy_demoted=sorted(economic) if final else [],
+                      input_sent=False)
+        tick.names=shop_wanted(tick.profile,tick.catalog,tick.explicit_priorities,fusion_recipes,tick.gift_facts)
+        tick.keywords=sorted(tick.profile.keywords)
+        # Most important first (keyword_order.priority): fusion looks under the
+        # first one, and every keyword here is kept out of a keyword fusion.
+        from ..gifts.keyword_order import priority as keyword_priority
+        tick.state['shop_keywords']=list(keyword_priority(tick.profile))
+        self.note('shop_saved_team_plan',team=tick.profile.slot,keywords=tick.keywords,
+                  wanted=tick.names,blocked=sorted(tick.profile.block),input_sent=False,
+                  manual_priorities=tick.explicit_priorities,manual_weights_are_learned=False)
+
+    def _step_shop_visit(self, tick):
+        """This visit's record: settle a purchase still open, then count refreshes and purchases."""
+        if tick.shop_tx is None:
+            raise ValueError('shop_transaction_scope_missing')
+        tick.d=tick.shop_tx.data
+        if tick.d and tick.d.get('pending') and tick.on_shelf:
+            decided = self._step_shop_settle_open(tick)
+            if decided is not None:
+                return decided
+        tick.d=tick.shop_tx.data
+        if tick.on_shelf:
+            tick.visit=(tick.d['current_visit'] if tick.d and not tick.d['visits'][tick.d['current_visit']].get('closed')
+                   else str(len(tick.d['visits'])+1 if tick.d else 1))
+            # A faint counter on the first look is read again; the same faint
+            # value on two looks opens the visit (shop_transaction.faint_reading).
+            from ..shop.shop_transaction import faint_reading
+            entry_looks=tick.state.get('shop_entry_faint') or {}
+            if entry_looks.get('visit')!=(self.run_id,tick.visit):
+                entry_looks=tick.state['shop_entry_faint']=dict(visit=(self.run_id,tick.visit),looks=[])
+            faint_looks=entry_looks['looks']
             try:
-                if not settings.observe_only:
-                    if shop_tx is None:
-                        raise ValueError('shop_transaction_scope_missing')
-                    d=shop_tx.data
-                    if d and d.get('pending') and on_shelf:
-                        shop_reconcile=(shop_tx.reconcile_purchase if d['pending']['kind']=='purchase' else shop_tx.reconcile_refresh)
-                        kind=d['pending']['kind']
-                        try:
-                            reconciled=shop_reconcile(self.run_id,d['current_visit'],frame_file(directory))
-                        except (ValueError,OSError) as error:
-                            # A refresh's successor frame can be caught while the shelf is still
-                            # being redrawn.  The live window of 2026-10-14 (run
-                            # pi-20261014-193945, frame-0004) read two of the six slots and the
-                            # counter still showed the pre-refresh coins, so that one frame
-                            # proved neither the delta nor the changed shelf.  Wait for a
-                            # settled frame instead of stopping -- bounded, and only for a
-                            # refresh: the pending intent stays unclaimed through the wait, so
-                            # nothing is booked by waiting, and an unchanged page still stops.
-                            key=f'{kind}:{d["current_visit"]}'
-                            waits=state.setdefault('shop_settle_waits',{})
-                            if kind=='purchase':
-                                # The player's rule (2026-12-10): a mismatch is read twice
-                                # more, then the purchase is closed as unproven and the run
-                                # goes on. Live pi-20261210-112638 stopped here on
-                                # "Exact shop purchase currency delta not proven".
-                                pkey='shop_purchase_delta:'+str(d['pending'].get('before',{}).get('png_sha256'))
-                                waits[pkey]=waits.get(pkey,0)+1
-                                if waits[pkey]<=MISMATCH_REREADS:
-                                    self.note('mismatch_reread',page=page,reason=str(error),
-                                              attempt=waits[pkey],input_sent=False)
-                                    return self._result(page,None,False,None,waiting=True)
-                                return self._accept_shop_mismatch(shop_tx,page,record,directory,
-                                                                  'shop_purchase_delta_unproven',str(error))
-                            if kind!='refresh':
-                                raise
-                            if waits.get(key,0)>=3:
-                                return self._accept_shop_mismatch(shop_tx,page,record,directory,
-                                                                  'shop_refresh_delta_unproven',str(error))
-                            waits[key]=waits.get(key,0)+1
-                            self.note('shop_refresh_settling',page=page,kind=kind,
-                                      reason='the_refresh_successor_frame_is_mid_change',
-                                      error=str(error),attempt=waits[key],input_sent=False)
-                            return self._result(page,None,False,None,waiting=True)
-                        if not reconciled:
-                            key='shop_currency:'+d['pending']['before']['png_sha256']
-                            waits=state.setdefault('shop_settle_waits',{})
-                            waits[key]=waits.get(key,0)+1
-                            self.note('shop_purchase_receipt_wait',page=page,frame=record.get('frame'),
-                                      item=d['pending']['name'],attempt=waits[key],input_sent=False)
-                            if waits[key]<=settings.transaction_waits:
-                                return self._result(page,None,False,None,waiting=True)
-                            return self._accept_shop_mismatch(shop_tx,page,record,directory,
-                                                              'shop_purchase_balance_unreadable',None)
-                        self.note('shop_receipt_verified',kind=kind,input_sent=False)
-                    d=shop_tx.data
-                    if on_shelf:
-                        visit=(d['current_visit'] if d and not d['visits'][d['current_visit']].get('closed')
-                               else str(len(d['visits'])+1 if d else 1))
-                        # A faint counter on the first look is read again; the same faint
-                        # value on two looks opens the visit (shop_transaction.faint_reading).
-                        from ..shop.shop_transaction import faint_reading
-                        entry_looks=state.get('shop_entry_faint') or {}
-                        if entry_looks.get('visit')!=(self.run_id,visit):
-                            entry_looks=state['shop_entry_faint']=dict(visit=(self.run_id,visit),looks=[])
-                        faint_looks=entry_looks['looks']
-                        try:
-                            shop_tx.begin_visit(self.run_id,visit,frame_file(directory),
-                                learning_context=dict(keywords=keywords,wanted=sorted(names),reserve_coins=settings.shop_reserve_coins),
-                                agreed_coins=faint_looks[-1] if len(faint_looks)>=2 and faint_looks[-1]==faint_looks[-2] else None)
-                        except ValueError as error:
-                            reading=faint_reading([Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
-                                                  record.get('size') or (1920,1080))
-                            if str(error)!='Unique high-confidence shop currency not proven':
-                                raise
-                            if len(faint_looks)>=MISMATCH_REREADS:
-                                # The reading seen most often is tried once more; if it
-                                # still does not open the visit, the catch below leaves
-                                # the shop without its own re-reads (already spent here).
-                                seen=[value for value in faint_looks+[reading] if value is not None]
-                                state.setdefault('shop_settle_waits',{})['shop_refused:'+str(error)]=MISMATCH_REREADS
-                                if not seen:
-                                    raise
-                                chosen=max(set(seen),key=lambda value:(seen.count(value),len(seen)-seen[::-1].index(value)))
-                                shop_tx.begin_visit(self.run_id,visit,frame_file(directory),
-                                    learning_context=dict(keywords=keywords,wanted=sorted(names),reserve_coins=settings.shop_reserve_coins),
-                                    agreed_coins=chosen)
-                                self.note('mismatch_resolved_by_majority',reason=str(error),reads=faint_looks+[reading],
-                                          chosen=chosen,input_sent=False)
-                                state['shop_settle_waits'].pop('shop_refused:'+str(error),None)
-                            else:
-                                faint_looks.append(reading)
-                                self.note('mismatch_reread',page=page,reason=str(error),attempt=len(faint_looks),
-                                          read=reading,input_sent=False)
-                                return self._result(page,None,False,None,waiting=True)
-                        state.pop('shop_entry_faint',None)
-                    else:
-                        if not d or not d.get('pending') or d['pending']['kind']!='purchase' or d['pending']['stage']!='card_intent':
-                            raise ValueError('shop_purchase_question_has_no_unsent_matching_intent')
-                        visit=d['current_visit']
-                    state['shop_refreshes']=shop_tx.refreshes_used(self.run_id,visit)
-                    state['shop_bought']=list(shop_tx.data['bought'])
-                    # A card this visit opened and cancelled twice is left on the shelf.
-                    held=shop_tx.held_back(visit)
-                    if held!=state.get('shop_held_back'):
-                        self.note('shop_offers_held_back_after_repeated_cancels',names=held,
-                                  visit=visit,input_sent=False)
-                    state['shop_held_back']=held
-            except (ValueError,OSError) as error:
-                # The player's rule (2026-12-10, again 2026-12-11): a shop reading that
-                # does not fit never ends the run. The page is read twice more; then
-                # whatever the shop left pending is booked unproven and this visit buys
-                # nothing more -- the plan leaves (or cancels a question), which spends
-                # nothing. Live 2026-12-11 01:49 stopped here on a Super Shop counter.
-                # A record this run cannot own (no scope, another run's scope) is no
-                # reading: no input is sent without the run's own shop record.
-                if isinstance(error,OSError) or 'scope' in str(error):
-                    stopped=self._record(page,record,frame,candidates,None,str(error))
-                    return self._result(page,None,False,stopped,done=True)
-                waits=state.setdefault('shop_settle_waits',{})
-                key='shop_refused:'+str(error)
-                waits[key]=waits.get(key,0)+1
-                if waits[key]<=MISMATCH_REREADS:
-                    self.note('mismatch_reread',page=page,reason=str(error),attempt=waits[key],input_sent=False)
-                    return self._result(page,None,False,None,waiting=True)
-                waits.pop(key,None)
-                accepted=None
-                if shop_tx is not None and (shop_tx.data or {}).get('pending'):
-                    try:
-                        accepted=shop_tx.accept_unproven(self.run_id,shop_tx.data.get('current_visit'),
-                                                         frame_file(directory),str(error))
-                    except (ValueError,OSError,KeyError,TypeError) as unbooked:
-                        accepted=dict(unbooked=str(unbooked))
-                self.note('mismatch_accepted_and_continued',page=page,reason=str(error),
-                          accepted=accepted,leaving_the_shop=True,input_sent=False)
-                shop_gave_up=True
-                shop=unfit_shop(record)
-            if not shop_gave_up and not settings.observe_only and shop_tx.gave_up(visit):
-                # The visit's own record says so, so a restart in this shop leaves too.
-                shop_gave_up=True
-                shop=unfit_shop(record)
-                self.note('shop_visit_buys_nothing_more',page=page,visit=visit,
-                          unproven=shop_tx.unproven_total(visit),leaving_the_shop=True,input_sent=False)
-            if not shop_gave_up:
-                learning=[]
-                if (on_shelf and settings.shop_policy=='learned' and
-                        not settings.observe_only and self.store is not None):
-                    learning=self._shop_review_samples(visit,names,keywords)
-                active = ((self.store.data or {}).get('active') or {}) if self.store else {}
-                visit_cap = carry_cap_for_visit(settings.shop_carry_cap_coins, settings.shop_reserve_coins,
-                                                active=active, scope=self.run_id,
-                                                observed_floor=state['floor_now'])
-                shop = shop_state(record, names,
-                                  # A read-only window asks the shop record nothing but its data.
-                                  known_coins=(shop_tx.held_coins() if shop_tx is not None
-                                               and not settings.observe_only else ()),
-                                  bought=[entry['name'] for entry in state['shop_bought']]
-                                         +list(state.get('shop_held_back') or ()),
-                                  refreshes_used=state['shop_refreshes'],
-                                  refresh_limit=settings.shop_refreshes,reserve_coins=settings.shop_reserve_coins,
-                                  free_refresh_only=bool(settings.shop_free_refresh_only),
-                                  policy=settings.shop_policy,learning=learning,
-                                  blocked=sorted(profile.block) if profile else (),
-                                  carry_cap_coins=visit_cap,
-                                  gift_names=gift_vocabulary,
-                                  value_context=dict(floor=state['floor_now'],keywords=keywords))
-                if on_shelf and shop and self.store is not None and gift_facts is not None:
-                    try:
-                        self._learn_unknown_offers(shop,catalog,gift_facts,directory,state)
-                    except Exception as error:  # learning is an extra: it never ends a run
-                        self.note('unknown_gift_learning_skipped', error=type(error).__name__,
-                                  detail=str(error)[:200], input_sent=False)
-                if on_shelf and not settings.observe_only and shop and settings.shop_skill_mode!='off':
-                    from ..shop.shop_skill_policy import choose_skill_service
-                    from ..shop.shop_skill_vision import named_skill_services
-                    deployment=self.deployment_transaction.data if self.deployment_transaction else None
-                    current=shop['buy'] or {}
-                    if current.get('why')!='gift_plan':
-                        attempted=shop_tx.data['visits'][visit].get('skill_service_attempts', ())
-                        service=choose_skill_service(named_skill_services(record['ocr'],record['size']),
-                                                     shop['currency'],settings.shop_reserve_coins,
-                                                     deployment,self.run_id,attempted,profile.block if profile else (),
-                                                     mode=settings.shop_skill_mode)
-                        if service is not None:
-                            shop['buy']=service
-                if on_shelf and settings.shop_skill_mode != 'off' and record.get('frame_ref'):
-                    from ..evidence.native_image_archive import read_png
-                    from ..shop.shop_skill_vision import identity_skill_search
-                    if any(row['text'].strip().casefold() == 'id skill search' for row in record['ocr']):
-                        try:
-                            png = read_png(Path(directory) / (record['frame'] + '.png'))
-                            if hashlib.sha256(png).hexdigest() == record['image_sha256']:
-                                pixels = cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_COLOR)
-                                search = identity_skill_search(record['ocr'], pixels)
-                                if search is not None:
-                                    self.note('shop_identity_skill_search_observed', frame=record['frame'],
-                                              image_sha256=record['image_sha256'], **search, input_sent=False)
-                        except (OSError, ValueError, cv2.error):
-                            pass  # The optional read cannot change the shop's plan.
-                if on_shelf and shop:
-                    # A revive planned at this shop is booked from the shop's own counter: the
-                    # Heal Sinner service is paid for with the run's in-run currency, so the
-                    # step back onto the panel has to show it lower by exactly the price the
-                    # modal printed.  The receipt is consumed once, and a panel that does not
-                    # prove it is recorded instead of believed.
-                    receipt=state.pop('revive_receipt',None)
-                    if receipt:
-                        before=receipt.get('coins_before'); cost=receipt.get('cost')
-                        after=shop.get('currency')
-                        proof=dict(source='shop_currency_delta',
-                                   image_sha256=record.get('image_sha256'))
-                        if (self.deployment_transaction is not None and isinstance(before,int)
-                                and isinstance(after,int) and isinstance(cost,int)
-                                and before-after==cost):
-                            self.deployment_transaction.book_revive(
-                                receipt['card'],cost,before,after,proof=proof)
-                            self.note('shop_revive_booked',card=receipt['card'],cost=cost,
-                                      coins_before=before,coins_after=after,proof=proof,
-                                      reason='the_shop_s_own_counter_moved_by_the_price_the_modal_printed',
-                                      input_sent=False)
-                        else:
-                            self.note('shop_revive_receipt_not_proven',card=receipt.get('card'),
-                                      cost=cost,coins_before=before,coins_after=after,proof=proof,
-                                      reason='the_shop_s_counter_did_not_show_the_revive_price',
-                                      input_sent=False)
-                    # A key slot the deployment page's own proof could not field comes back
-                    # before the visit spends anything else: the operator's standing rule is
-                    # that a Sinner in the first seven slots of the saved order must be
-                    # revived, and the shop's Heal Sinner service is the only way back.  The
-                    # card list is the deployment transaction's own proof, never a guess at
-                    # a portrait, and the click box is the service's own two label tokens.
-                    from ..shop.shop_revive import heal_sinner,key_losses,saved_order,unavailable_sinners
-                    store_state=self.deployment_transaction.data if self.deployment_transaction is not None else None
-                    lost=key_losses(unavailable_sinners(store_state),saved_order(store_state))
-                    service=heal_sinner([Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']],
-                                        record.get('size')) if lost else None
-                    if service is not None:
-                        shop['revive']={'box':list(service.box),'cost':service.cost,
-                                        'cost_box':list(service.cost_box) if service.cost_box else None,
-                                        'cards':lost}
-                        state['revive_receipt']=dict(card=lost[0],cost=service.cost,
-                                                     coins_before=shop.get('currency'))
-                        self.note('shop_revive_planned',cards=lost,cost=service.cost,
-                                  coins_before=shop.get('currency'),
-                                  reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
-                                  input_sent=False)
-                self.note('shop_policy',mode=settings.shop_policy,refresh_limit=settings.shop_refreshes,
-                          reserve_coins=settings.shop_reserve_coins,
-                          carry_cap_coins=visit_cap,
-                          decision=shop.get('policy_trace'),input_sent=False)
-                if page=='SHOP' and shop:
-                    chosen=shop.get('buy') or {};offers=shop.get('offers') or []
-                    from ..shop.shop_vision import wanted_offers,Offer
-                    # Reuse the exact matching/order function that chose the purchase.
-                    matches=wanted_offers([Offer(o['index'],o['name'],(),o['price'],None,tuple(o['click']) if o.get('click') else None) for o in offers],names,
-                        [entry['name'] for entry in state['shop_bought']])
-                    ranks={o.index:len(matches)-n for n,o in enumerate(matches)}
-                    rows=[]
-                    for offer in offers:
-                        price=offer['price'];eligible=offer['index'] in ranks
-                        affordable=price is not None and shop['currency'] is not None and price<=shop['currency']-settings.shop_reserve_coins
-                        rows.append(dict(name=offer['name'],price=price,manual_weight=(explicit_priorities if profile else {}).get(offer['name'],0),
-                            score=ranks.get(offer['index']),status='可购买' if eligible and affordable else '不在候选队列' if not eligible else '超过可用金币',
-                            chosen=chosen.get('index')==offer['index']))
-                    self.note('shop_decision_ranking',ranking=rows,currency=shop['currency'],reserve=settings.shop_reserve_coins,
-                        refresh_limit=settings.shop_refreshes,refreshes_used=state['shop_refreshes'],
-                        carry_cap_coins=visit_cap,reason=shop['reason'],learning=shop.get('policy_trace'),input_sent=False)
-                if page=='SHOP_PURCHASE' and shop:
-                    from ..shop.shop_vision import (matching_purchase_question, native_purchase_dialog,
-                                              purchase_dialog_answer)
-                    texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record['ocr']]
-                    pending=shop_tx.data.get('pending') if shop_tx is not None else None
-                    # The gate below decides whether this frame can answer the dialog at
-                    # all, and its three conditions live in two different objects (the
-                    # ledger's pending record and this frame's OCR). Write which one was
-                    # missing, so a cancelled purchase says why instead of looking like a
-                    # shop that refused to buy (D418).
-                    self.note('shop_pending_at_dialog',
-                              present=pending is not None,
-                              keys=sorted(pending) if isinstance(pending, dict) else None,
-                              has_name=bool(pending and pending.get('name')),
-                              has_price=bool(pending and pending.get('price')),
-                              visit=shop_tx.data.get('current_visit') if shop_tx is not None else None)
-                    if pending and pending.get('name') and pending.get('price'):
-                        answer=purchase_dialog_answer(texts,pending['name'],pending['price'],record['size'],
-                                                      coins=pending.get('coins'))
-                        if answer is None:
-                            shop['confirm']=matching_purchase_question(texts,pending['name'],pending['price'],record['size'],coins=pending.get('coins'))
-                            if shop['confirm'] is None:
-                                # The generic "Purchase E.G.O Gifts?" question prints no item
-                                # name and no price, so a matcher that looks for both finds
-                                # nothing and the loop cancels a purchase it had reserved
-                                # (-185214: ten rounds of buy -> this dialog -> cancel). The
-                                # dialog's own Purchase control is still the answer (D419).
-                                dialog=native_purchase_dialog(texts,record['size'])
-                                if dialog and dialog.get('purchase') is not None:
-                                    shop['confirm']=dialog['purchase']
-                                    self.note('shop_generic_dialog_confirm',
-                                              text=getattr(dialog['purchase'],'text',None),
-                                              box=list(getattr(dialog['purchase'],'box',()) or ()))
-                        elif answer[0]=='purchase':
-                            shop['confirm']=answer[1]
-                        else:
-                            # The modal's own Cancel answers a question this project did not
-                            # reserve, so the shelf is re-read on the next frame instead of
-                            # the run ending over one unreadable band or a drifted counter.
-                            shop['cancel']=answer[1]
-                            shop['cancel_reason']='the_dialog_does_not_name_the_reserved_gift_at_its_price'
-                    else:
-                        # A question nobody reserved (the operator's own click, or a run that
-                        # died mid-dialog): nothing may authorize a purchase this project did
-                        # not plan, so the modal's own Cancel is the only input offered here.
-                        dialog=native_purchase_dialog(texts,record['size'])
-                        if dialog is not None:
-                            shop['cancel']=list(dialog['cancel'].box)
-                            shop['cancel_reason']='a_purchase_question_this_run_never_reserved'
-                self.note('shop_offers', currency=shop['currency'] if shop else None,
-                          reason=shop['reason'] if shop else 'shop_page_not_read',
-                          buy=shop['buy'] if shop else None,
-                          refresh=shop['refresh'] if shop else None,
-                          confirm=shop['confirm'] if shop else None,
-                          offers=shop['offers'] if shop else [])
-        reward = reward_state(record) if page == 'REWARD_CARD' else None
-        if reward is not None:
-            clicked = (state.get('clicks') or {}).get(page) or {}
-            reward['last_click'] = dict(reason=clicked.get('reason'), page=page if clicked else None,
+                tick.shop_tx.begin_visit(self.run_id,tick.visit,frame_file(tick.directory),
+                    learning_context=dict(keywords=tick.keywords,wanted=sorted(tick.names),reserve_coins=tick.settings.shop_reserve_coins),
+                    agreed_coins=faint_looks[-1] if len(faint_looks)>=2 and faint_looks[-1]==faint_looks[-2] else None)
+            except ValueError as error:
+                reading=faint_reading([Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])],
+                                      tick.record.get('size') or (1920,1080))
+                if str(error)!='Unique high-confidence shop currency not proven':
+                    raise
+                if len(faint_looks)>=MISMATCH_REREADS:
+                    # The reading seen most often is tried once more; if it
+                    # still does not open the visit, the catch below leaves
+                    # the shop without its own re-reads (already spent here).
+                    tick.seen=[value for value in faint_looks+[reading] if value is not None]
+                    tick.state.setdefault('shop_settle_waits',{})['shop_refused:'+str(error)]=MISMATCH_REREADS
+                    if not tick.seen:
+                        raise
+                    chosen=max(set(tick.seen),key=lambda value:(tick.seen.count(value),len(tick.seen)-tick.seen[::-1].index(value)))
+                    tick.shop_tx.begin_visit(self.run_id,tick.visit,frame_file(tick.directory),
+                        learning_context=dict(keywords=tick.keywords,wanted=sorted(tick.names),reserve_coins=tick.settings.shop_reserve_coins),
+                        agreed_coins=chosen)
+                    self.note('mismatch_resolved_by_majority',reason=str(error),reads=faint_looks+[reading],
+                              chosen=chosen,input_sent=False)
+                    tick.state['shop_settle_waits'].pop('shop_refused:'+str(error),None)
+                else:
+                    faint_looks.append(reading)
+                    self.note('mismatch_reread',page=tick.page,reason=str(error),attempt=len(faint_looks),
+                              read=reading,input_sent=False)
+                    return self._result(tick.page,None,False,None,waiting=True)
+            tick.state.pop('shop_entry_faint',None)
+        else:
+            if not tick.d or not tick.d.get('pending') or tick.d['pending']['kind']!='purchase' or tick.d['pending']['stage']!='card_intent':
+                raise ValueError('shop_purchase_question_has_no_unsent_matching_intent')
+            tick.visit=tick.d['current_visit']
+        tick.state['shop_refreshes']=tick.shop_tx.refreshes_used(self.run_id,tick.visit)
+        tick.state['shop_bought']=list(tick.shop_tx.data['bought'])
+        # A card this visit opened and cancelled twice is left on the shelf.
+        held=tick.shop_tx.held_back(tick.visit)
+        if held!=tick.state.get('shop_held_back'):
+            self.note('shop_offers_held_back_after_repeated_cancels',names=held,
+                      visit=tick.visit,input_sent=False)
+        tick.state['shop_held_back']=held
+        return None
+
+    def _step_shop_settle_open(self, tick):
+        """An input of this visit is still open: did the shelf answer it?"""
+        shop_reconcile=(tick.shop_tx.reconcile_purchase if tick.d['pending']['kind']=='purchase' else tick.shop_tx.reconcile_refresh)
+        kind=tick.d['pending']['kind']
+        try:
+            reconciled=shop_reconcile(self.run_id,tick.d['current_visit'],frame_file(tick.directory))
+        except (ValueError,OSError) as error:
+            # A refresh's successor frame can be caught while the shelf is still
+            # being redrawn.  The live window of 2026-10-14 (run
+            # pi-20261014-193945, frame-0004) read two of the six slots and the
+            # counter still showed the pre-refresh coins, so that one frame
+            # proved neither the delta nor the changed shelf.  Wait for a
+            # settled frame instead of stopping -- bounded, and only for a
+            # refresh: the pending intent stays unclaimed through the wait, so
+            # nothing is booked by waiting, and an unchanged page still stops.
+            tick.key=f'{kind}:{tick.d["current_visit"]}'
+            waits=tick.state.setdefault('shop_settle_waits',{})
+            if kind=='purchase':
+                # The player's rule (2026-12-10): a mismatch is read twice
+                # more, then the purchase is closed as unproven and the run
+                # goes on. Live pi-20261210-112638 stopped here on
+                # "Exact shop purchase currency delta not proven".
+                pkey='shop_purchase_delta:'+str(tick.d['pending'].get('before',{}).get('png_sha256'))
+                waits[pkey]=waits.get(pkey,0)+1
+                if waits[pkey]<=MISMATCH_REREADS:
+                    self.note('mismatch_reread',page=tick.page,reason=str(error),
+                              attempt=waits[pkey],input_sent=False)
+                    return self._result(tick.page,None,False,None,waiting=True)
+                return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
+                                                  'shop_purchase_delta_unproven',str(error))
+            if kind!='refresh':
+                raise
+            if waits.get(tick.key,0)>=3:
+                return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
+                                                  'shop_refresh_delta_unproven',str(error))
+            waits[tick.key]=waits.get(tick.key,0)+1
+            self.note('shop_refresh_settling',page=tick.page,kind=kind,
+                      reason='the_refresh_successor_frame_is_mid_change',
+                      error=str(error),attempt=waits[tick.key],input_sent=False)
+            return self._result(tick.page,None,False,None,waiting=True)
+        if not reconciled:
+            tick.key='shop_currency:'+tick.d['pending']['before']['png_sha256']
+            waits=tick.state.setdefault('shop_settle_waits',{})
+            waits[tick.key]=waits.get(tick.key,0)+1
+            self.note('shop_purchase_receipt_wait',page=tick.page,frame=tick.record.get('frame'),
+                      item=tick.d['pending']['name'],attempt=waits[tick.key],input_sent=False)
+            if waits[tick.key]<=tick.settings.transaction_waits:
+                return self._result(tick.page,None,False,None,waiting=True)
+            return self._accept_shop_mismatch(tick.shop_tx,tick.page,tick.record,tick.directory,
+                                              'shop_purchase_balance_unreadable',None)
+        self.note('shop_receipt_verified',kind=kind,input_sent=False)
+        return None
+
+    def _step_shop_shelf(self, tick):
+        """Read the shelf and rank it."""
+        learning=[]
+        if (tick.on_shelf and tick.settings.shop_policy=='learned' and
+                not tick.settings.observe_only and self.store is not None):
+            learning=self._shop_review_samples(tick.visit,tick.names,tick.keywords)
+        active = ((self.store.data or {}).get('active') or {}) if self.store else {}
+        tick.visit_cap = carry_cap_for_visit(tick.settings.shop_carry_cap_coins, tick.settings.shop_reserve_coins,
+                                        active=active, scope=self.run_id,
+                                        observed_floor=tick.state['floor_now'])
+        tick.shop = shop_state(tick.record, tick.names,
+                          # A read-only window asks the shop record nothing but its data.
+                          known_coins=(tick.shop_tx.held_coins() if tick.shop_tx is not None
+                                       and not tick.settings.observe_only else ()),
+                          bought=[entry['name'] for entry in tick.state['shop_bought']]
+                                 +list(tick.state.get('shop_held_back') or ()),
+                          refreshes_used=tick.state['shop_refreshes'],
+                          refresh_limit=tick.settings.shop_refreshes,reserve_coins=tick.settings.shop_reserve_coins,
+                          free_refresh_only=bool(tick.settings.shop_free_refresh_only),
+                          policy=tick.settings.shop_policy,learning=learning,
+                          blocked=sorted(tick.profile.block) if tick.profile else (),
+                          carry_cap_coins=tick.visit_cap,
+                          gift_names=tick.gift_vocabulary,
+                          value_context=dict(floor=tick.state['floor_now'],keywords=tick.keywords))
+        if tick.on_shelf and tick.shop and self.store is not None and tick.gift_facts is not None:
+            try:
+                self._learn_unknown_offers(tick.shop,tick.catalog,tick.gift_facts,tick.directory,tick.state)
+            except Exception as error:  # learning is an extra: it never ends a run
+                self.note('unknown_gift_learning_skipped', error=type(error).__name__,
+                          detail=str(error)[:200], input_sent=False)
+        if tick.on_shelf and not tick.settings.observe_only and tick.shop and tick.settings.shop_skill_mode!='off':
+            from ..shop.shop_skill_policy import choose_skill_service
+            from ..shop.shop_skill_vision import named_skill_services
+            deployment=self.deployment_transaction.data if self.deployment_transaction else None
+            current=tick.shop['buy'] or {}
+            if current.get('why')!='gift_plan':
+                attempted=tick.shop_tx.data['visits'][tick.visit].get('skill_service_attempts', ())
+                service=choose_skill_service(named_skill_services(tick.record['ocr'],tick.record['size']),
+                                             tick.shop['currency'],tick.settings.shop_reserve_coins,
+                                             deployment,self.run_id,attempted,tick.profile.block if tick.profile else (),
+                                             mode=tick.settings.shop_skill_mode)
+                if service is not None:
+                    tick.shop['buy']=service
+        if tick.on_shelf and tick.settings.shop_skill_mode != 'off' and tick.record.get('frame_ref'):
+            from ..evidence.native_image_archive import read_png
+            from ..shop.shop_skill_vision import identity_skill_search
+            if any(row['text'].strip().casefold() == 'id skill search' for row in tick.record['ocr']):
+                try:
+                    png = read_png(Path(tick.directory) / (tick.record['frame'] + '.png'))
+                    if hashlib.sha256(png).hexdigest() == tick.record['image_sha256']:
+                        pixels = cv2.imdecode(np.frombuffer(png, dtype=np.uint8), cv2.IMREAD_COLOR)
+                        search = identity_skill_search(tick.record['ocr'], pixels)
+                        if search is not None:
+                            self.note('shop_identity_skill_search_observed', frame=tick.record['frame'],
+                                      image_sha256=tick.record['image_sha256'], **search, input_sent=False)
+                except (OSError, ValueError, cv2.error):
+                    pass  # The optional read cannot change the shop's plan.
+        if tick.on_shelf and tick.shop:
+            self._step_shop_judge(tick)
+        self._step_shop_card(tick)
+
+    def _step_shop_judge(self, tick):
+        """Judge every offer on the shelf by the player's policy."""
+        # A revive planned at this shop is booked from the shop's own counter: the
+        # Heal Sinner service is paid for with the run's in-run currency, so the
+        # step back onto the panel has to show it lower by exactly the price the
+        # modal printed.  The receipt is consumed once, and a panel that does not
+        # prove it is recorded instead of believed.
+        receipt=tick.state.pop('revive_receipt',None)
+        if receipt:
+            before=receipt.get('coins_before'); cost=receipt.get('cost')
+            after=tick.shop.get('currency')
+            proof=dict(source='shop_currency_delta',
+                       image_sha256=tick.record.get('image_sha256'))
+            if (self.deployment_transaction is not None and isinstance(before,int)
+                    and isinstance(after,int) and isinstance(cost,int)
+                    and before-after==cost):
+                self.deployment_transaction.book_revive(
+                    receipt['card'],cost,before,after,proof=proof)
+                self.note('shop_revive_booked',card=receipt['card'],cost=cost,
+                          coins_before=before,coins_after=after,proof=proof,
+                          reason='the_shop_s_own_counter_moved_by_the_price_the_modal_printed',
+                          input_sent=False)
+            else:
+                self.note('shop_revive_receipt_not_proven',card=receipt.get('card'),
+                          cost=cost,coins_before=before,coins_after=after,proof=proof,
+                          reason='the_shop_s_counter_did_not_show_the_revive_price',
+                          input_sent=False)
+        # A key slot the deployment page's own proof could not field comes back
+        # before the visit spends anything else: the operator's standing rule is
+        # that a Sinner in the first seven slots of the saved order must be
+        # revived, and the shop's Heal Sinner service is the only way back.  The
+        # card list is the deployment transaction's own proof, never a guess at
+        # a portrait, and the click box is the service's own two label tokens.
+        from ..shop.shop_revive import heal_sinner,key_losses,saved_order,unavailable_sinners
+        store_state=self.deployment_transaction.data if self.deployment_transaction is not None else None
+        lost=key_losses(unavailable_sinners(store_state),saved_order(store_state))
+        service=heal_sinner([Text(t['text'],tuple(t['box']),t['score']) for t in tick.record['ocr']],
+                            tick.record.get('size')) if lost else None
+        if service is not None:
+            tick.shop['revive']={'box':list(service.box),'cost':service.cost,
+                            'cost_box':list(service.cost_box) if service.cost_box else None,
+                            'cards':lost}
+            tick.state['revive_receipt']=dict(card=lost[0],cost=service.cost,
+                                         coins_before=tick.shop.get('currency'))
+            self.note('shop_revive_planned',cards=lost,cost=service.cost,
+                      coins_before=tick.shop.get('currency'),
+                      reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
+                      input_sent=False)
+
+    def _step_shop_card(self, tick):
+        """Follow the opened card, and note what the shop offered."""
+        self.note('shop_policy',mode=tick.settings.shop_policy,refresh_limit=tick.settings.shop_refreshes,
+                  reserve_coins=tick.settings.shop_reserve_coins,
+                  carry_cap_coins=tick.visit_cap,
+                  decision=tick.shop.get('policy_trace'),input_sent=False)
+        if tick.page=='SHOP' and tick.shop:
+            chosen=tick.shop.get('buy') or {};offers=tick.shop.get('offers') or []
+            from ..shop.shop_vision import wanted_offers,Offer
+            # Reuse the exact matching/order function that chose the purchase.
+            matches=wanted_offers([Offer(o['index'],o['name'],(),o['price'],None,tuple(o['click']) if o.get('click') else None) for o in offers],tick.names,
+                [entry['name'] for entry in tick.state['shop_bought']])
+            ranks={o.index:len(matches)-n for n,o in enumerate(matches)}
+            rows=[]
+            for offer in offers:
+                price=offer['price'];eligible=offer['index'] in ranks
+                affordable=price is not None and tick.shop['currency'] is not None and price<=tick.shop['currency']-tick.settings.shop_reserve_coins
+                rows.append(dict(name=offer['name'],price=price,manual_weight=(tick.explicit_priorities if tick.profile else {}).get(offer['name'],0),
+                    score=ranks.get(offer['index']),status='可购买' if eligible and affordable else '不在候选队列' if not eligible else '超过可用金币',
+                    chosen=chosen.get('index')==offer['index']))
+            self.note('shop_decision_ranking',ranking=rows,currency=tick.shop['currency'],reserve=tick.settings.shop_reserve_coins,
+                refresh_limit=tick.settings.shop_refreshes,refreshes_used=tick.state['shop_refreshes'],
+                carry_cap_coins=tick.visit_cap,reason=tick.shop['reason'],learning=tick.shop.get('policy_trace'),input_sent=False)
+        if tick.page=='SHOP_PURCHASE' and tick.shop:
+            from ..shop.shop_vision import (matching_purchase_question, native_purchase_dialog,
+                                      purchase_dialog_answer)
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record['ocr']]
+            pending=tick.shop_tx.data.get('pending') if tick.shop_tx is not None else None
+            # The gate below decides whether this frame can answer the dialog at
+            # all, and its three conditions live in two different objects (the
+            # ledger's pending record and this frame's OCR). Write which one was
+            # missing, so a cancelled purchase says why instead of looking like a
+            # shop that refused to buy (D418).
+            self.note('shop_pending_at_dialog',
+                      present=pending is not None,
+                      keys=sorted(pending) if isinstance(pending, dict) else None,
+                      has_name=bool(pending and pending.get('name')),
+                      has_price=bool(pending and pending.get('price')),
+                      visit=tick.shop_tx.data.get('current_visit') if tick.shop_tx is not None else None)
+            if pending and pending.get('name') and pending.get('price'):
+                answer=purchase_dialog_answer(tick.texts,pending['name'],pending['price'],tick.record['size'],
+                                              coins=pending.get('coins'))
+                if answer is None:
+                    tick.shop['confirm']=matching_purchase_question(tick.texts,pending['name'],pending['price'],tick.record['size'],coins=pending.get('coins'))
+                    if tick.shop['confirm'] is None:
+                        # The generic "Purchase E.G.O Gifts?" question prints no item
+                        # name and no price, so a matcher that looks for both finds
+                        # nothing and the loop cancels a purchase it had reserved
+                        # (-185214: ten rounds of buy -> this dialog -> cancel). The
+                        # dialog's own Purchase control is still the answer (D419).
+                        dialog=native_purchase_dialog(tick.texts,tick.record['size'])
+                        if dialog and dialog.get('purchase') is not None:
+                            tick.shop['confirm']=dialog['purchase']
+                            self.note('shop_generic_dialog_confirm',
+                                      text=getattr(dialog['purchase'],'text',None),
+                                      box=list(getattr(dialog['purchase'],'box',()) or ()))
+                elif answer[0]=='purchase':
+                    tick.shop['confirm']=answer[1]
+                else:
+                    # The modal's own Cancel answers a question this project did not
+                    # reserve, so the shelf is re-read on the next frame instead of
+                    # the run ending over one unreadable band or a drifted counter.
+                    tick.shop['cancel']=answer[1]
+                    tick.shop['cancel_reason']='the_dialog_does_not_name_the_reserved_gift_at_its_price'
+            else:
+                # A question nobody reserved (the operator's own click, or a run that
+                # died mid-dialog): nothing may authorize a purchase this project did
+                # not plan, so the modal's own Cancel is the only input offered here.
+                dialog=native_purchase_dialog(tick.texts,tick.record['size'])
+                if dialog is not None:
+                    tick.shop['cancel']=list(dialog['cancel'].box)
+                    tick.shop['cancel_reason']='a_purchase_question_this_run_never_reserved'
+        self.note('shop_offers', currency=tick.shop['currency'] if tick.shop else None,
+                  reason=tick.shop['reason'] if tick.shop else 'shop_page_not_read',
+                  buy=tick.shop['buy'] if tick.shop else None,
+                  refresh=tick.shop['refresh'] if tick.shop else None,
+                  confirm=tick.shop['confirm'] if tick.shop else None,
+                  offers=tick.shop['offers'] if tick.shop else [])
+
+    def _step_gifts(self, tick):
+        """A reward card, a floor gift, or a gift already taken."""
+        tick.reward = reward_state(tick.record) if tick.page == 'REWARD_CARD' else None
+        if tick.reward is not None:
+            clicked = (tick.state.get('clicks') or {}).get(tick.page) or {}
+            tick.reward['last_click'] = dict(reason=clicked.get('reason'), page=tick.page if clicked else None,
                                         left=bool(clicked.get('left')),
                                         back_for=(round(time.monotonic() - clicked['returned_at'], 1)
                                                   if clicked.get('returned_at') else None))
-        gift, cards = None, None
-        floor_offers=None
-        if page == 'GIFT_PICK':
-            gift = gift_state(record, image=latest_frame(directory)[0],
-                              select_box=self.controls.get('gift_pick.select_button'),
-                              picks=state['gift_picks'])
-            cards = gift_cards([Text(item['text'], tuple(item['box']), item['score'])
-                                for item in record.get('ocr') or []],
-                               record.get('size') or (1920, 1080))
-            from ..gifts import floor_gifts
-            from ..gifts.gift_vision import GiftCatalog
-            try:
-                if self.floor_gift_transaction is None:
-                    raise ValueError('floor_gift_transaction_missing')
-                if self.floor_gift_catalog is None:
-                    self.floor_gift_catalog=GiftCatalog(ROOT/'assets/resource/base')
-                texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-                def _observe_gifts(texts, size, record):
-                    """The gift layout, with one fresh read when the picture is missing.
+        tick.gift, tick.cards = None, None
+        tick.floor_offers=None
+        if tick.page == 'GIFT_PICK':
+            decided = self._step_floor_gift(tick)
+            if decided is not None:
+                return decided
+        else:
+            tick.state['gift_picks'] = 0
+            tick.state.pop('gift_clears', None)
+        decided = self._step_floor_receipt(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_floor_gift(self, tick):
+        """The floor gift page: read its cards and rank them for this team."""
+        tick.gift = gift_state(tick.record, image=latest_frame(tick.directory)[0],
+                          select_box=self.controls.get('gift_pick.select_button'),
+                          picks=tick.state['gift_picks'])
+        tick.cards = gift_cards([Text(item['text'], tuple(item['box']), item['score'])
+                            for item in tick.record.get('ocr') or []],
+                           tick.record.get('size') or (1920, 1080))
+        from ..gifts import floor_gifts
+        try:
+            decided = self._step_rank_floor_gifts(tick)
+            if decided is not None:
+                return decided
+        except (ValueError,FileNotFoundError) as error:
+            from ..gifts.floor_gift_transaction import UNATTRIBUTED_PICK
+            picked=None
+            if str(error)==UNATTRIBUTED_PICK and tick.floor_offers:
+                # Live pi-20261210-204830 21:42: a stray press selected a card this
+                # run never ranked, and every later run met that page and stopped.
+                # When the outlines name exactly the picks the counter shows, the
+                # first one is pressed again to clear it (at most twice per page);
+                # the next read must show the counter lower before anything else.
+                picked=floor_gifts.picked_by_outline(_gift_picture(tick.directory,self.observer),tick.floor_offers)
+                if (picked is None or len(picked)!=int(tick.gift.get('chosen') or 0)
+                        or int(tick.state.get('gift_clears',0))>=2):
+                    picked=None
+            if not picked:
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,str(error))
+                return self._result(tick.page,None,False,stopped,done=True)
+            tick.state['gift_clears']=int(tick.state.get('gift_clears',0))+1
+            tick.gift['clear']=list(picked[0].box)
+            self.note('floor_gift_unattributed_pick_cleared',title=picked[0].title,
+                      picked=[o.title for o in picked],chosen=tick.gift.get('chosen'),
+                      attempt=tick.state['gift_clears'],input_sent=False)
+        return None
+
+    def _step_rank_floor_gifts(self, tick):
+        """Rank the cards against the saved team, and settle a pick still open."""
+        from ..gifts import floor_gifts
+        decided = self._step_open_floor_record(tick)
+        if decided is not None:
+            return decided
+        pending=(self.floor_gift_transaction.data or {}).get('pending')
+        if pending and pending.get('kind')=='pick':
+            self._step_settle_floor_pick(tick)
+        elif pending and pending.get('kind')=='refuse_owned':
+            outlived=self.floor_gift_transaction.reconcile_outlived_refusal(
+                self.run_id,tick.floor_offers,frame_file(tick.directory))
+            if outlived:
+                self.note('floor_gift_pending_refusal_outlived',input_sent=False,**outlived)
+        elif pending and pending.get('kind')=='commit':
+            # A commit the old attempt clicked and never judged cannot be replayed,
+            # and keeping it refused every later run (measured 2026-10-25:
+            # floor_gift_previous_transaction_unresolved on a fresh page).  Retire
+            # the record -- no input, evidence kept in history -- and let the
+            # normal path prepare this page (D293).
+            retired=self.floor_gift_transaction.retire_stale_commit(self.run_id)
+            if retired:
+                self.note('floor_gift_stale_commit_retired',input_sent=False,**retired)
+            elif (self.floor_gift_transaction.data or {}).get('offer')!=self.floor_gift_transaction.signature(tick.floor_offers):
+                # This run's own commit whose last notice never came, met on a
+                # different shelf: that notice cannot come any more. Live
+                # 2026-12-11 00:53: the floor-1 gift owed since a stopped list
+                # refused the floor-3 shelf. It is booked unproven and closed.
+                booked=self.floor_gift_transaction.accept_unproven_receipt(
+                    tick.page,None,frame_file(tick.directory),'a_new_floor_gift_shelf_replaced_it')
+                self.note('mismatch_accepted_and_continued',reason='floor_gift_previous_transaction_unresolved',
+                          reads=[],chosen=None,booked=booked,input_sent=False)
+        elif pending and pending.get('kind')=='receipt':
+            # The notice that pick produced was never booked before the attempt that
+            # made it ended. A fresh floor gift page proves that receipt's successor
+            # the same way the settling path would, and the retained notice frame is
+            # re-read by hash, so nothing is assumed and no input is replayed
+            # (dist/MaaLimbus/evidence/runtime/pi-20261015-172554 stopped with
+            # floor_gift_previous_transaction_unresolved on exactly this page).
+            self._resolve_floor_receipt(self.floor_gift_transaction,'GIFT_PICK','',
+                                        tick.directory,tick.record)
+        tick.d=self.floor_gift_transaction.prepare(self.run_id,tick.floor_offers,tick.gift,frame_file(tick.directory))
+        tick.profile=self._saved_team()
+        if tick.profile is None:raise ValueError('floor_gift_saved_team_missing')
+        from ..gifts.gift_facts import GiftFacts
+        from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
+        # A gift a wanted recipe still needs counts for more (the player's rule,
+        # 2026-11-29); what the run owns is what its gift ledger booked.
+        from ..gifts import learned_gifts
+        floor_facts=GiftFacts(ROOT/'assets/resource/base')
+        learned_gifts.add_to_facts(floor_facts,learned_gifts.load(self.store.path.parent))
+        ranking=floor_gifts.rank(tick.floor_offers,tick.profile,tick.d['selected'],
+                                 floor_facts,
+                                 recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
+                                 owned=[o.canonical for o in tick.floor_offers if o.owned])
+        for offer in tick.floor_offers:
+            if offer.unpriced:
+                from ..screen.unknown_exploration import queue_trial
+                proposal=queue_trial(frame_file(tick.directory),offer,self.run_id,
+                    self.store.path.parent.parent/'build/learning-review')
+                self.note('unclassified_trial_review_queued',**proposal,title=offer.title,input_sent=False)
+        if not ranking and tick.gift['chosen']<tick.gift['required']:
+            ranking=floor_gifts.exploration_rank(tick.floor_offers,tick.profile,tick.d['selected'])
+            self.note('floor_gift_bounded_exploration_ranking',ranking=ranking,
+                reason='player_authorized_unknown_game_choices',learned_applied=False)
+        tick.gift['ranking']=ranking
+        owned_single=(len(tick.floor_offers)==1 and tick.floor_offers[0].owned
+            and tick.floor_offers[0].selection_source=='single_free_select_button'
+            and tick.gift['chosen']==0 and not tick.d['selected'])
+        if owned_single:
+            from ..screen.vision import find
+            refuse=find(tick.texts,r'^Refuse Gift$',(.68,.77,.80,.84),tick.record['size'],.9)
+            if len(refuse)!=1:raise ValueError('owned_gift_refuse_control_missing')
+            tick.gift.update(refuse_owned=True,refuse_target=list(refuse[0].box))
+        elif tick.gift['chosen']<tick.gift['required']:
+            if not ranking:
+                unpriced=[o.title for o in tick.floor_offers if o.unpriced]
+                raise ValueError('floor_gift_unpriced_choices_insufficient'
+                                 if unpriced else 'floor_gift_no_allowed_offer')
+            selected=next(o for o in tick.floor_offers if o.title==ranking[0]['title'])
+            tick.gift.update(target=list(selected.box),title=selected.title)
+        self.note('floor_gift_ranking',team=tick.profile.slot,ranking=ranking,
+                  unpriced=[dict(title=o.title,printed=o.unpriced)
+                            for o in tick.floor_offers if o.unpriced],
+                  selected=tick.d['selected'],selection_source=tick.floor_offers[0].selection_source,
+                  proof=str(frame_file(tick.directory)))
+        return None
+
+    def _step_open_floor_record(self, tick):
+        """Open the floor gift record and read the cards."""
+        from ..gifts.gift_vision import GiftCatalog
+        from ..gifts import floor_gifts
+        if self.floor_gift_transaction is None:
+            raise ValueError('floor_gift_transaction_missing')
+        if self.floor_gift_catalog is None:
+            self.floor_gift_catalog=GiftCatalog(ROOT/'assets/resource/base')
+        tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+        def _observe_gifts(texts, size, record):
+            """The gift layout, with one fresh read when the picture is missing.
 
                     The reader needs pixels for the outline, and a run directory can hold
                     a frame record without its picture.  One bounded re-read asks the
                     pipeline for a frame again instead of stopping a healthy run on a
                     wiring gap (D133); the second miss is refused by name.
                     """
-                    picture = _gift_picture(directory, self.observer)
-                    try:
-                        return floor_gifts.observe(texts, size, self.floor_gift_catalog,
-                                                   image=picture,
-                                                   select_box=self.controls.get('gift_pick.select_button'))
-                    except ValueError as error:
-                        if 'picture_missing' not in str(error):
-                            raise
-                        again = self._observe(phase='gift_picture')
-                        self.note('gift_picture_reread', page=again.get('scene'),
-                                  frame=again.get('frame'))
-                        retry_texts = [Text(t['text'], tuple(t['box']), t['score'])
-                                       for t in again.get('ocr', [])]
-                        return floor_gifts.observe(retry_texts, again.get('size') or size,
-                                                   self.floor_gift_catalog,
-                                                   image=_gift_picture(directory, self.observer),
-                                                   select_box=self.controls.get('gift_pick.select_button'))
-                try:
-                    floor_offers,gift=_observe_gifts(texts, record.get('size') or (1920,1080), record)
-                except ValueError as error:
-                    # What the page could not prove is looked at again before it is refused
-                    # by name: the cards, the counter and Select each arrive on their own
-                    # while the page fades in (pi-20261210-061439 frame-0357, then -0358).
-                    # A page that has moved on by then is simply the next step's page.
-                    again=self._reread_or_none(page,str(error))
-                    if again is not None:
-                        return again
+            picture = _gift_picture(tick.directory, self.observer)
+            try:
+                return floor_gifts.observe(texts, size, self.floor_gift_catalog,
+                                           image=picture,
+                                           select_box=self.controls.get('gift_pick.select_button'))
+            except ValueError as error:
+                if 'picture_missing' not in str(error):
                     raise
-                # A record left by a run that ended without completing is not this run's
-                # debt: prepare would refuse every new attempt with it (measured
-                # 2026-10-25, `floor_gift_previous_transaction_unresolved` on a fresh
-                # GIFT_PICK page).  Retire it -- no input, evidence kept -- and continue (D295).
-                leased=self.floor_gift_transaction.retire_stale_run(
-                    self.run_id,self.floor_gift_transaction.signature(floor_offers))
-                if leased:
-                    self.note('floor_gift_stale_record_retired',input_sent=False,**leased)
-                pending=(self.floor_gift_transaction.data or {}).get('pending')
-                if pending and pending.get('kind')=='pick':
-                    self.floor_gift_transaction.recover_pick(self.run_id,floor_offers,gift,
-                        frame_file(directory),self.floor_gift_catalog)
-                    self.note('floor_gift_pending_pick_reconciled',input_sent=False,
-                              successor=str(frame_file(directory)),count=gift)
-                elif pending and pending.get('kind')=='refuse_owned':
-                    outlived=self.floor_gift_transaction.reconcile_outlived_refusal(
-                        self.run_id,floor_offers,frame_file(directory))
-                    if outlived:
-                        self.note('floor_gift_pending_refusal_outlived',input_sent=False,**outlived)
-                elif pending and pending.get('kind')=='commit':
-                    # A commit the old attempt clicked and never judged cannot be replayed,
-                    # and keeping it refused every later run (measured 2026-10-25:
-                    # floor_gift_previous_transaction_unresolved on a fresh page).  Retire
-                    # the record -- no input, evidence kept in history -- and let the
-                    # normal path prepare this page (D293).
-                    retired=self.floor_gift_transaction.retire_stale_commit(self.run_id)
-                    if retired:
-                        self.note('floor_gift_stale_commit_retired',input_sent=False,**retired)
-                    elif (self.floor_gift_transaction.data or {}).get('offer')!=self.floor_gift_transaction.signature(floor_offers):
-                        # This run's own commit whose last notice never came, met on a
-                        # different shelf: that notice cannot come any more. Live
-                        # 2026-12-11 00:53: the floor-1 gift owed since a stopped list
-                        # refused the floor-3 shelf. It is booked unproven and closed.
-                        booked=self.floor_gift_transaction.accept_unproven_receipt(
-                            page,None,frame_file(directory),'a_new_floor_gift_shelf_replaced_it')
-                        self.note('mismatch_accepted_and_continued',reason='floor_gift_previous_transaction_unresolved',
-                                  reads=[],chosen=None,booked=booked,input_sent=False)
-                elif pending and pending.get('kind')=='receipt':
-                    # The notice that pick produced was never booked before the attempt that
-                    # made it ended. A fresh floor gift page proves that receipt's successor
-                    # the same way the settling path would, and the retained notice frame is
-                    # re-read by hash, so nothing is assumed and no input is replayed
-                    # (dist/MaaLimbus/evidence/runtime/pi-20261015-172554 stopped with
-                    # floor_gift_previous_transaction_unresolved on exactly this page).
-                    self._resolve_floor_receipt(self.floor_gift_transaction,'GIFT_PICK','',
-                                                directory,record)
-                d=self.floor_gift_transaction.prepare(self.run_id,floor_offers,gift,frame_file(directory))
-                profile=self._saved_team()
-                if profile is None:raise ValueError('floor_gift_saved_team_missing')
-                from ..gifts.gift_facts import GiftFacts
-                from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
-                # A gift a wanted recipe still needs counts for more (the player's rule,
-                # 2026-11-29); what the run owns is what its gift ledger booked.
-                from ..gifts import learned_gifts
-                floor_facts=GiftFacts(ROOT/'assets/resource/base')
-                learned_gifts.add_to_facts(floor_facts,learned_gifts.load(self.store.path.parent))
-                ranking=floor_gifts.rank(floor_offers,profile,d['selected'],
-                                         floor_facts,
-                                         recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
-                                         owned=[o.canonical for o in floor_offers if o.owned])
-                for offer in floor_offers:
-                    if offer.unpriced:
-                        from ..screen.unknown_exploration import queue_trial
-                        proposal=queue_trial(frame_file(directory),offer,self.run_id,
-                            self.store.path.parent.parent/'build/learning-review')
-                        self.note('unclassified_trial_review_queued',**proposal,title=offer.title,input_sent=False)
-                if not ranking and gift['chosen']<gift['required']:
-                    ranking=floor_gifts.exploration_rank(floor_offers,profile,d['selected'])
-                    self.note('floor_gift_bounded_exploration_ranking',ranking=ranking,
-                        reason='player_authorized_unknown_game_choices',learned_applied=False)
-                gift['ranking']=ranking
-                owned_single=(len(floor_offers)==1 and floor_offers[0].owned
-                    and floor_offers[0].selection_source=='single_free_select_button'
-                    and gift['chosen']==0 and not d['selected'])
-                if owned_single:
-                    from ..screen.vision import find
-                    refuse=find(texts,r'^Refuse Gift$',(.68,.77,.80,.84),record['size'],.9)
-                    if len(refuse)!=1:raise ValueError('owned_gift_refuse_control_missing')
-                    gift.update(refuse_owned=True,refuse_target=list(refuse[0].box))
-                elif gift['chosen']<gift['required']:
-                    if not ranking:
-                        unpriced=[o.title for o in floor_offers if o.unpriced]
-                        raise ValueError('floor_gift_unpriced_choices_insufficient'
-                                         if unpriced else 'floor_gift_no_allowed_offer')
-                    selected=next(o for o in floor_offers if o.title==ranking[0]['title'])
-                    gift.update(target=list(selected.box),title=selected.title)
-                self.note('floor_gift_ranking',team=profile.slot,ranking=ranking,
-                          unpriced=[dict(title=o.title,printed=o.unpriced)
-                                    for o in floor_offers if o.unpriced],
-                          selected=d['selected'],selection_source=floor_offers[0].selection_source,
-                          proof=str(frame_file(directory)))
-            except (ValueError,FileNotFoundError) as error:
-                from ..gifts.floor_gift_transaction import UNATTRIBUTED_PICK
-                picked=None
-                if str(error)==UNATTRIBUTED_PICK and floor_offers:
-                    # Live pi-20261210-204830 21:42: a stray press selected a card this
-                    # run never ranked, and every later run met that page and stopped.
-                    # When the outlines name exactly the picks the counter shows, the
-                    # first one is pressed again to clear it (at most twice per page);
-                    # the next read must show the counter lower before anything else.
-                    picked=floor_gifts.picked_by_outline(_gift_picture(directory,self.observer),floor_offers)
-                    if (picked is None or len(picked)!=int(gift.get('chosen') or 0)
-                            or int(state.get('gift_clears',0))>=2):
-                        picked=None
-                if not picked:
-                    stopped=self._record(page,record,frame,candidates,None,str(error))
-                    return self._result(page,None,False,stopped,done=True)
-                state['gift_clears']=int(state.get('gift_clears',0))+1
-                gift['clear']=list(picked[0].box)
-                self.note('floor_gift_unattributed_pick_cleared',title=picked[0].title,
-                          picked=[o.title for o in picked],chosen=gift.get('chosen'),
-                          attempt=state['gift_clears'],input_sent=False)
-        else:
-            state['gift_picks'] = 0
-            state.pop('gift_clears', None)
-        floor_receipt=None
-        receipt_booked=False
+                again = self._observe(phase='gift_picture')
+                self.note('gift_picture_reread', page=again.get('scene'),
+                          frame=again.get('frame'))
+                retry_texts = [Text(t['text'], tuple(t['box']), t['score'])
+                               for t in again.get('ocr', [])]
+                return floor_gifts.observe(retry_texts, again.get('size') or size,
+                                           self.floor_gift_catalog,
+                                           image=_gift_picture(tick.directory, self.observer),
+                                           select_box=self.controls.get('gift_pick.select_button'))
+        try:
+            tick.floor_offers,tick.gift=_observe_gifts(tick.texts, tick.record.get('size') or (1920,1080), tick.record)
+        except ValueError as error:
+            # What the page could not prove is looked at again before it is refused
+            # by name: the cards, the counter and Select each arrive on their own
+            # while the page fades in (pi-20261210-061439 frame-0357, then -0358).
+            # A page that has moved on by then is simply the next step's page.
+            again=self._reread_or_none(tick.page,str(error))
+            if again is not None:
+                return again
+            raise
+        # A record left by a run that ended without completing is not this run's
+        # debt: prepare would refuse every new attempt with it (measured
+        # 2026-10-25, `floor_gift_previous_transaction_unresolved` on a fresh
+        # GIFT_PICK page).  Retire it -- no input, evidence kept -- and continue (D295).
+        leased=self.floor_gift_transaction.retire_stale_run(
+            self.run_id,self.floor_gift_transaction.signature(tick.floor_offers))
+        if leased:
+            self.note('floor_gift_stale_record_retired',input_sent=False,**leased)
+        return None
+
+    def _step_settle_floor_pick(self, tick):
+        """The last pick is still open: does this page prove it?"""
+        self.floor_gift_transaction.recover_pick(self.run_id,tick.floor_offers,tick.gift,
+            frame_file(tick.directory),self.floor_gift_catalog)
+        self.note('floor_gift_pending_pick_reconciled',input_sent=False,
+                  successor=str(frame_file(tick.directory)),count=tick.gift)
+
+    def _step_floor_receipt(self, tick):
+        """The gift page after a pick: is this the gift that was taken?"""
+        tick.floor_receipt=None
+        tick.receipt_booked=False
         floor_tx=self.floor_gift_transaction
         if floor_tx is not None and floor_tx.data and floor_tx.data['scope']==self.run_id and floor_tx.data['commit_sent'] and not floor_tx.data['completed']:
             from ..gifts import initial_gifts
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            floor_receipt=initial_gifts.receipt_name(texts,record.get('size') or (1920,1080))
-            d=floor_tx.data
-            remaining=[n for n in d['selected'] if n not in [r['title'] for r in d['receipts']]]
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            tick.floor_receipt=initial_gifts.receipt_name(tick.texts,tick.record.get('size') or (1920,1080))
+            tick.d=floor_tx.data
+            remaining=[n for n in tick.d['selected'] if n not in [r['title'] for r in tick.d['receipts']]]
             def _attributed(data):
                 pending=data.get('pending') or {}
                 printed=pending.get('granted')
                 left=[n for n in data['selected'] if n not in [r['title'] for r in data['receipts']]]
-                return (pending.get('kind')=='commit' and bool(floor_receipt)
-                        and (any(initial_gifts.same_name(floor_receipt,n) for n in left)
-                             or bool(printed and initial_gifts.same_name(floor_receipt,printed))))
+                return (pending.get('kind')=='commit' and bool(tick.floor_receipt)
+                        and (any(initial_gifts.same_name(tick.floor_receipt,n) for n in left)
+                             or bool(printed and initial_gifts.same_name(tick.floor_receipt,printed))))
             # A notice page whose own name plate answers no pick still proves the press:
             # live run pi-20261014-072228 printed 'Dark Vestige' for a selection the run
             # really made. The receipt stage labels that name; reading it as an
             # unattributable page here is what stopped the run.
-            notice=_attributed(d) or (page=='GIFT_GET'
-                                      and floor_tx.notice_matches_a_pick(floor_receipt))
-            if page!='GIFT_GET' or not notice:
+            notice=_attributed(tick.d) or (tick.page=='GIFT_GET'
+                                      and floor_tx.notice_matches_a_pick(tick.floor_receipt))
+            if tick.page!='GIFT_GET' or not notice:
                 # An outstanding receipt whose own confirm already landed is resolved from
                 # the retained pair: the notice the run booked, its hash-checked frame, and
                 # this fresh successor. It books what the page printed instead of stopping.
@@ -6871,12 +7160,12 @@ class MirrorRunner:
                 # page, and demanding a notice there stranded the receipt on every later
                 # step. A notice successor still has to attribute the next commit, because
                 # that page is the one the run goes on to click.
-                booked=(page in RECEIPT_SUCCESSOR_PAGES
-                        and (d.get('pending') or {}).get('kind')=='receipt'
-                        and self._resolve_floor_receipt(floor_tx,page,floor_receipt,directory,record)
-                        and (_attributed(floor_tx.data) if page=='GIFT_GET'
+                booked=(tick.page in RECEIPT_SUCCESSOR_PAGES
+                        and (tick.d.get('pending') or {}).get('kind')=='receipt'
+                        and self._resolve_floor_receipt(floor_tx,tick.page,tick.floor_receipt,tick.directory,tick.record)
+                        and (_attributed(floor_tx.data) if tick.page=='GIFT_GET'
                              else bool(floor_tx.data['completed'])))
-                if not booked and receipt_owed(d):
+                if not booked and receipt_owed(tick.d):
                     # D150: a receipt can only be printed by a page that prints one
                     # (`E.G.O Gift GET!`).  Measured 2026-10-24
                     # (`packaged-mirror-20261024-174857`): the debt was raised on a
@@ -6885,239 +7174,280 @@ class MirrorRunner:
                     # battle still going.  So the debt waits for a printing page
                     # instead of ending the run -- the page budget and the run
                     # deadline still bound how long it may wait.
-                    if not page_vocabulary.prints_a_gift_receipt(page):
-                        self.note('floor_receipt_awaits_a_printing_page',page=page,
+                    if not page_vocabulary.prints_a_gift_receipt(tick.page):
+                        self.note('floor_receipt_awaits_a_printing_page',page=tick.page,
                                   reason='a_receipt_can_only_be_printed_by_the_gift_get_page')
                     else:
-                        stopped=self._record(page,record,frame,candidates,None,'floor_gift_receipt_unknown_repeated_or_pending')
-                        return self._result(page,None,False,stopped,done=True)
-                receipt_booked=True
-        plan_controls=dict(self.controls)
-        _tip_box = self._battle_tip_control(page, state)
+                        stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'floor_gift_receipt_unknown_repeated_or_pending')
+                        return self._result(tick.page,None,False,stopped,done=True)
+                tick.receipt_booked=True
+        return None
+
+    def _step_bind(self, tick):
+        """Bind the controls only this page has, each to a box read from this frame."""
+        decided = self._step_bind_common(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_bind_dialogs(tick)
+        if decided is not None:
+            return decided
+        self._step_bind_healing(tick)
+        return None
+
+    def _step_bind_common(self, tick):
+        """The library, fusion, resume, tutorial, event and team controls."""
+        tick.plan_controls=dict(self.controls)
+        _tip_box = self._battle_tip_control(tick.page, tick.state)
         if _tip_box is not None:
-            plan_controls['battle_tip.dismiss_point'] = _tip_box
-        if page=='TEAM_LIBRARY':
+            tick.plan_controls['battle_tip.dismiss_point'] = _tip_box
+        if tick.page=='TEAM_LIBRARY':
             # The Sinners page keeps the main screen's bar. Its "Drive" tab is bound from
             # this frame, and only with the rest of the bar read beside it: a dungeon's
             # team page mistaken for the library (it has happened, see map_vision) has no
             # such bar and stays a page with nothing to press.
             from ..daily import daily_pages
-            _bar=daily_pages.drive_tab([Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])],
-                                       tuple(record.get('size') or (1920,1080)))
-            if _bar is not None:plan_controls['team_library.drive_tab']=[int(value) for value in _bar]
+            _bar=daily_pages.drive_tab([Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])],
+                                       tuple(tick.record.get('size') or (1920,1080)))
+            if _bar is not None:tick.plan_controls['team_library.drive_tab']=[int(value) for value in _bar]
         # Shop fusion: which page this is and what may be pressed on it is decided in
         # fusion_vision, so this chain gains no page comparison of its own.
         from ..gifts.fusion_vision import bind as bind_fusion
         _fusion_box,_fusion_note=bind_fusion(
-            page,record,shop,state.setdefault('fusion',{}),
-            visit=(shop_tx.data or {}).get('current_visit') if shop_tx is not None else None,
-            systems=state.get('shop_keywords') or (),
-            enabled=settings.shop_fusion in ('recipes','keyword') and not settings.observe_only,
-            keyword_fusion=settings.shop_fusion=='keyword',
+            tick.page,tick.record,tick.shop,tick.state.setdefault('fusion',{}),
+            visit=(tick.shop_tx.data or {}).get('current_visit') if tick.shop_tx is not None else None,
+            systems=tick.state.get('shop_keywords') or (),
+            enabled=tick.settings.shop_fusion in ('recipes','keyword') and not tick.settings.observe_only,
+            keyword_fusion=tick.settings.shop_fusion=='keyword',
             # What is fodder is a score under the cut line (gift_score); the final
             # floor only changes what an economic gift weighs (player, 2026-12-10).
-            final_floor=self._final_floor_shop(state),
+            final_floor=self._final_floor_shop(tick.state),
             score_policy=_gift_score_policy(),
-            load_image=lambda:cv2.imread(str(frame_file(directory).with_suffix('.png'))))
+            load_image=lambda:cv2.imread(str(frame_file(tick.directory).with_suffix('.png'))))
         if _fusion_note is not None:
             self.note('shop_fusion',input_sent=False,**_fusion_note)
         if _fusion_box is not None:
-            plan_controls['fusion.next']=list(_fusion_box)
+            tick.plan_controls['fusion.next']=list(_fusion_box)
         if _fusion_note is not None and _fusion_note.get('scroll'):
-            plan_controls['fusion.scroll_from'],plan_controls['fusion.scroll_to']=(
+            tick.plan_controls['fusion.scroll_from'],tick.plan_controls['fusion.scroll_to']=(
                 list(box) for box in _fusion_note['scroll'])
         # Rejected targets can be a reader defect, not a suspended run. Resume is
         # one bounded hypothesis; HOME and a fresh Resume dialog do not prove it.
-        if map_dispatch.resume_return_has_untried_path(state,record,candidates):
-            self.note('map_resume_return_offers_untried_path',frame=record.get('frame'),input_sent=False)
-        if page=='MAP' and map_escape_wanted(state):
-            # Every node ahead refused: the battle the party stands on may still be owed.
-            # Its node is pressed once before the panel, or before the stop when the
-            # panel came first (see `run_wiring.escape_own_node`).
-            _own_node_first=None
-            if not settings.observe_only and not stop_requested:
-                from .run_wiring import escape_own_node
-                _own_node_first=escape_own_node(state,record.get('map_party'),_side_hint)
-            if _own_node_first is not None:
-                self.note('map_own_node_offered',box=_own_node_first,party=list(record['map_party']),
-                          after='the_refusal_streak_asked_for_the_progress_panel',
-                          resumed=bool(state.get('map_resume_attempted')),input_sent=False)
-                candidates=[_own_node_first]
-            else:
-                if not settings.observe_only and not stop_requested:
-                    probe = self._explore_unknown(record,frame,candidates)
-                    if probe is not None:
-                        return probe
-                if state.get('map_resume_attempted'):
-                    stopped=self._record(page,record,frame,candidates,None,
-                        'map_resume_did_not_restore_navigation')
-                    return self._result(page,None,False,stopped,done=True)
-                # Nine refusals before `entry -> Enter -> Dungeon Progress -> Resume` and one
-                # click after it (see `window.plan_map`): a map that is read but refuses every
-                # node may be a run that was never resumed, and the resume lives behind the map's
-                # own progress control at the top right of the page.  The ladder answers the
-                # first two refusals (D91): see `MAP_ESCAPE_REFUSALS`.
-                plan_controls['map.progress_button']=list(frame_coordinates(MAP_PROGRESS_CONTROL,record['size']))
-                # Carry the intent across the page change: the streak is reset when the
-                # progress panel takes over, so the panel below cannot read it.  Live run
-                # `packaged-mirror-20261023-053843` opened the panel four times and then
-                # fell into `window_recovery`, because by then the streak was 0.
-                state['resume_requested']=True
-        if page=='TUTORIAL' and record.get('overlay_dismissal',{}):
-            closer=record['overlay_dismissal']
+        if map_dispatch.resume_return_has_untried_path(tick.state,tick.record,tick.candidates):
+            self.note('map_resume_return_offers_untried_path',frame=tick.record.get('frame'),input_sent=False)
+        if tick.page=='MAP' and map_escape_wanted(tick.state):
+            decided = self._step_bind_map_escape(tick)
+            if decided is not None:
+                return decided
+        if tick.page=='TUTORIAL' and tick.record.get('overlay_dismissal',{}):
+            closer=tick.record['overlay_dismissal']
             if closer.get('kind')=='tutorial_book':
-                plan_controls['tutorial.book_close']=closer['box']
-        if event_result_page:
+                tick.plan_controls['tutorial.book_close']=closer['box']
+        if tick.event_result_page:
             from .event_vision import factory_result_panel, result_skip
-            size=record.get('size') or (1920,1080)
-            box=factory_result_panel(record.get('ocr'),size)
-            if box:plan_controls['factory_result.result_panel']=list(box)
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            skip=result_skip(texts,size,self.locale_dictionary())
-            if skip:plan_controls['event_result.skip_button']=list(skip.box)
-        if page=='DEPLOYMENT_RESET':
+            size=tick.record.get('size') or (1920,1080)
+            box=factory_result_panel(tick.record.get('ocr'),size)
+            if box:tick.plan_controls['factory_result.result_panel']=list(box)
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            skip=result_skip(tick.texts,size,self.locale_dictionary())
+            if skip:tick.plan_controls['event_result.skip_button']=list(skip.box)
+        if tick.page=='DEPLOYMENT_RESET':
             from ..screen.vision import deployment_reset_confirm
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            box=deployment_reset_confirm(texts,record.get('size') or (1920,1080))
-            if box:plan_controls['deployment_reset.confirm']=list(box)
-        if page=='PRE_BATTLE_TEAM':
-            from ..mirror_map.map_vision import pre_battle_team_page
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            current_team=pre_battle_team_page(texts,record.get('size') or (1920,1080))
-            if current_team is not None:
-                # Clear Selection is a page identity anchor, not a static control.
-                # Bind its fresh, paired caption before asking the planner to reset.
-                plan_controls['pre_battle.clear_selection']=list(current_team.clear_selection.box)
-            # The saved deployment is only really on the screen when an independent
-            # teacher reads all twelve slots that way, and that reading is journaled
-            # per distinct frame. It never sends input and never certifies itself:
-            # a slot whose card was not measured there, or whose caption did not
-            # resolve, is reported as a gap rather than counted as a match.
-            sha=record.get('image_sha256')
-            if sha and sha!=state.get('identity_sha'):
-                saved_order=(team or {}).get('order') or ()
-                badges=(team or {}).get('numbers') or ()
-                evidence=pre_battle_identity_evidence(directory,record,saved_order,badges)
-                if evidence is not None:
-                    state['identity_sha']=sha
-                    state['identity_evidence']=evidence
-                    self.note('pre_battle_identity_report',**evidence)
-        if page=='DUNGEON_PROGRESS':
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            box=deployment_reset_confirm(tick.texts,tick.record.get('size') or (1920,1080))
+            if box:tick.plan_controls['deployment_reset.confirm']=list(box)
+        if tick.page=='PRE_BATTLE_TEAM':
+            self._step_bind_team(tick)
+        return None
+
+    def _step_bind_map_escape(self, tick):
+        """The map offers nothing: go back through the pause menu."""
+        # Every node ahead refused: the battle the party stands on may still be owed.
+        # Its node is pressed once before the panel, or before the stop when the
+        # panel came first (see `run_wiring.escape_own_node`).
+        _own_node_first=None
+        if not tick.settings.observe_only and not tick.stop_requested:
+            from .run_wiring import escape_own_node
+            _own_node_first=escape_own_node(tick.state,tick.record.get('map_party'),tick._side_hint)
+        if _own_node_first is not None:
+            self.note('map_own_node_offered',box=_own_node_first,party=list(tick.record['map_party']),
+                      after='the_refusal_streak_asked_for_the_progress_panel',
+                      resumed=bool(tick.state.get('map_resume_attempted')),input_sent=False)
+            tick.candidates=[_own_node_first]
+        else:
+            if not tick.settings.observe_only and not tick.stop_requested:
+                probe = self._explore_unknown(tick.record,tick.frame,tick.candidates)
+                if probe is not None:
+                    return probe
+            if tick.state.get('map_resume_attempted'):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,
+                    'map_resume_did_not_restore_navigation')
+                return self._result(tick.page,None,False,stopped,done=True)
+            # Nine refusals before `entry -> Enter -> Dungeon Progress -> Resume` and one
+            # click after it (see `window.plan_map`): a map that is read but refuses every
+            # node may be a run that was never resumed, and the resume lives behind the map's
+            # own progress control at the top right of the page.  The ladder answers the
+            # first two refusals (D91): see `MAP_ESCAPE_REFUSALS`.
+            tick.plan_controls['map.progress_button']=list(frame_coordinates(MAP_PROGRESS_CONTROL,tick.record['size']))
+            # Carry the intent across the page change: the streak is reset when the
+            # progress panel takes over, so the panel below cannot read it.  Live run
+            # `packaged-mirror-20261023-053843` opened the panel four times and then
+            # fell into `window_recovery`, because by then the streak was 0.
+            tick.state['resume_requested']=True
+        return None
+
+    def _step_bind_team(self, tick):
+        """The team page's own buttons."""
+        from ..mirror_map.map_vision import pre_battle_team_page
+        tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+        current_team=pre_battle_team_page(tick.texts,tick.record.get('size') or (1920,1080))
+        if current_team is not None:
+            # Clear Selection is a page identity anchor, not a static control.
+            # Bind its fresh, paired caption before asking the planner to reset.
+            tick.plan_controls['pre_battle.clear_selection']=list(current_team.clear_selection.box)
+        # The saved deployment is only really on the screen when an independent
+        # teacher reads all twelve slots that way, and that reading is journaled
+        # per distinct frame. It never sends input and never certifies itself:
+        # a slot whose card was not measured there, or whose caption did not
+        # resolve, is reported as a gap rather than counted as a match.
+        tick.sha=tick.record.get('image_sha256')
+        if tick.sha and tick.sha!=tick.state.get('identity_sha'):
+            saved_order=(tick.team or {}).get('order') or ()
+            badges=(tick.team or {}).get('numbers') or ()
+            evidence=pre_battle_identity_evidence(tick.directory,tick.record,saved_order,badges)
+            if evidence is not None:
+                tick.state['identity_sha']=tick.sha
+                tick.state['identity_evidence']=evidence
+                self.note('pre_battle_identity_report',**evidence)
+
+    def _step_bind_dialogs(self, tick):
+        """The progress page, the resume question and dialogs without a name."""
+        if tick.page=='DUNGEON_PROGRESS':
             # The panel prints Progress / Forfeit / Continue / To Window / Config. Its
             # planner only ever presses Continue, but nothing bound that anchor, so a
             # resumed-in-progress run stopped here (`packaged-mirror-20261022-084358`:
             # the resume plan opened the panel, then `continue_button_not_anchored`).
             # Bind the row the panel actually draws, and never Forfeit.
-            for row in (record.get('ocr') or []):
+            for row in (tick.record.get('ocr') or []):
                 text=str(row.get('text') or '').strip().lower()
                 if text=='continue':
-                    plan_controls['dungeon_progress.continue_button']=[int(v) for v in row['box']]
+                    tick.plan_controls['dungeon_progress.continue_button']=[int(v) for v in row['box']]
                 elif text=='resume':
                     # The entry's own progress dialog offers Resume / Halt Exploration /
                     # Cancel; that Resume is the control that re-enters a suspended
                     # exploration (a paused panel's Continue only closes the panel and
                     # hands back the same map that refuses every node click).
-                    plan_controls['dungeon_progress.resume_button']=[int(v) for v in row['box']]
+                    tick.plan_controls['dungeon_progress.resume_button']=[int(v) for v in row['box']]
                 elif text.endswith('window'):
                     # "To Window" / "Window": the pause panel's way back to the entry,
                     # where the run can actually be resumed.
-                    plan_controls['dungeon_progress.window_button']=[int(v) for v in row['box']]
+                    tick.plan_controls['dungeon_progress.window_button']=[int(v) for v in row['box']]
             # One refused click is evidence enough: live, a run that opened with
             # `a_run_is_still_in_progress` refused twice and then wedged, never
             # reaching three.  The resume chain is reversible, so paying it once
             # early costs less than a run that never gets there.
             active_run=(self.store.data.get('active') or {}) if self.store is not None else {}
-            if map_dispatch.resume_navigation_requested(state,active_run,self.run_id):
-                state['resume_requested']=True
-                plan_controls['dungeon_progress.resume_via_entry']=True
-        if page=='RESUME_DIALOG':
+            if map_dispatch.resume_navigation_requested(tick.state,active_run,self.run_id):
+                tick.state['resume_requested']=True
+                tick.plan_controls['dungeon_progress.resume_via_entry']=True
+        if tick.page=='RESUME_DIALOG':
             # The entry asks whether to rejoin the run that is still in progress.
             # The panel's own words are `Resume` [902,579,114,34] (live
             # `evidence/runtime/packaged-mirror-20261023-054332/frame-0027.json`,
             # 41 OCR rows), and the chain reaches this page only after it has
             # already left for the entry on purpose, so the answer is `Resume`.
-            for row in (record.get('ocr') or []):
+            for row in (tick.record.get('ocr') or []):
                 text=str(row.get('text') or '').strip().lower()
                 if text=='resume' or text.endswith(' resume') or text.startswith('resume '):
-                    plan_controls['resume.resume_button']=[int(v) for v in row['box']]
+                    tick.plan_controls['resume.resume_button']=[int(v) for v in row['box']]
                     break
-        if page=='UNKNOWN_DIALOG':
-            # A modal that named no page is dismissed through its own close control,
-            # bound from this frame: the modal is drawn wherever the page under it puts
-            # it, and its other control (Confirm) spends a resource the run never chose.
-            from ..screen.vision import dialog_dismissal, pause_exploration_confirm
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            size=record.get('size') or (1920,1080)
-            from ..shop.shop_skill_vision import read_replacement_modal
-            try:
-                replacement=read_replacement_modal(texts,size)
-            except ValueError:
-                replacement=None  # The chooser has only been measured at its proportional aspect ratio.
-            if skill_question is not None:
-                # Only the question's own Confirm; never the generic dismissal (its Cancel).
-                plan_controls['shop.skill_question_confirm']=list(skill_question['confirm_box'])
-                replacement=None
-            elif skill_chooser and replacement is None:
-                stopped = self._record(page,record,frame,candidates,None,'shop_skill_chooser_controls_not_proven')
-                return self._result(page,None,False,stopped,done=True)
-            if skill_question is not None:
-                box=None
-            elif replacement is not None:
-                from ..shop.shop_skill_policy import SKILL_MODES, eligible, propose_replacement
-                from ..team.pre_battle_identity import submitted_identity
-                deployment=self.deployment_transaction.data if self.deployment_transaction else None
-                identity=submitted_identity(deployment,self.run_id,replacement.sinner)
-                previews={}
-                for mode in SKILL_MODES:
-                    choice=propose_replacement(replacement,mode,settings.shop_reserve_coins)
-                    previews[mode]=None if choice is None else dict(
-                        from_tier=choice.quote.from_tier,price=choice.quote.price,
-                        counts_after=choice.counts_after,coins_after=choice.coins_after)
-                self.note('shop_skill_choices_observed',frame=record.get('frame'),
-                          sinner=replacement.sinner,counts=replacement.counts,
-                          coins=replacement.balance,reserve_coins=settings.shop_reserve_coins,
-                          active_mode=settings.shop_skill_mode,
-                          quotes=[dict(from_tier=q.from_tier,to_tier=q.to_tier,price=q.price,
-                                       tiers_verified=q.tiers_verified) for q in replacement.quotes],
-                          previews=previews,deployment_identity=identity,input_authorized=False)
-                if (skill_chooser and not pending_skill.get('selection') and identity
-                        and eligible(settings.shop_skill_mode,identity['role'])
-                        and pending_skill['skill']['mode']==settings.shop_skill_mode
-                        and pending_skill['skill']['reserve_coins']==settings.shop_reserve_coins):
-                    choice=propose_replacement(replacement,settings.shop_skill_mode,settings.shop_reserve_coins)
-                    if choice:
-                        plan_controls['shop.skill_choice']=list(choice.quote.select_box)
-                if (skill_chooser and pending_skill.get('selection') and not pending_skill.get('cancel')
-                        and not pending_skill.get('confirm_unspent') and identity
-                        and eligible(settings.shop_skill_mode,identity['role'])
-                        and pending_skill['skill']['mode']==settings.shop_skill_mode
-                        and pending_skill['skill']['reserve_coins']==settings.shop_reserve_coins):
-                    # The card chosen on the step before is still the plan, on a chooser
-                    # that proved it unchanged: Confirm buys it. Never twice; a Confirm
-                    # that changed nothing is followed by Cancel.
-                    plan_controls['shop.skill_confirm']=list(replacement.confirm_box)
-                box=None if 'shop.skill_confirm' in plan_controls else replacement.cancel_box
-            else:
-                box=dialog_dismissal(texts,size,self.locale_dictionary())
-            if box:
-                control = 'shop.skill_cancel' if skill_chooser else 'unknown_dialog.close'
-                plan_controls[control] = list(box)
-            # One refused click is evidence enough: live, a run that opened with
-            # `a_run_is_still_in_progress` refused twice and then wedged, never
-            # reaching three.  The resume chain is reversible, so paying it once
-            # early costs less than a run that never gets there.
-            if int(state.get('map_refused_streak') or 0)>=1 or state.get('resume_requested'):
-                # Leaving for the entry asks a confirmation of its own; the generic
-                # dismissal would close it and hand back the same paused panel
-                # (live: 09:24:16 `the_unexpected_dialog_is_dismissed_with_its_own_close`
-                # returned to DUNGEON_PROGRESS twice in a row).
-                confirm=pause_exploration_confirm(texts,record.get('size') or (1920,1080))
-                if confirm is not None:
-                    plan_controls['pause_exploration.confirm']=list(confirm)
-                    plan_controls['leave_for_entry_pending']=True
-        if page=='HEAL_SINNERS' and heal_options is not None:
-            plan_controls['heal_sinners.revive']=list(heal_options.revive_box)
-        if page in ('REVIVE_PICK','REVIVE_DONE'):
+        if tick.page=='UNKNOWN_DIALOG':
+            decided = self._step_bind_unknown_dialog(tick)
+            if decided is not None:
+                return decided
+        return None
+
+    def _step_bind_unknown_dialog(self, tick):
+        """A dialog nobody named: press only a button that is safe on every dialog."""
+        # A modal that named no page is dismissed through its own close control,
+        # bound from this frame: the modal is drawn wherever the page under it puts
+        # it, and its other control (Confirm) spends a resource the run never chose.
+        from ..screen.vision import dialog_dismissal, pause_exploration_confirm
+        tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+        size=tick.record.get('size') or (1920,1080)
+        from ..shop.shop_skill_vision import read_replacement_modal
+        try:
+            replacement=read_replacement_modal(tick.texts,size)
+        except ValueError:
+            replacement=None  # The chooser has only been measured at its proportional aspect ratio.
+        if tick.skill_question is not None:
+            # Only the question's own Confirm; never the generic dismissal (its Cancel).
+            tick.plan_controls['shop.skill_question_confirm']=list(tick.skill_question['confirm_box'])
+            replacement=None
+        elif tick.skill_chooser and replacement is None:
+            stopped = self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'shop_skill_chooser_controls_not_proven')
+            return self._result(tick.page,None,False,stopped,done=True)
+        if tick.skill_question is not None:
+            box=None
+        elif replacement is not None:
+            from ..shop.shop_skill_policy import SKILL_MODES, eligible, propose_replacement
+            from ..team.pre_battle_identity import submitted_identity
+            deployment=self.deployment_transaction.data if self.deployment_transaction else None
+            identity=submitted_identity(deployment,self.run_id,replacement.sinner)
+            previews={}
+            for mode in SKILL_MODES:
+                choice=propose_replacement(replacement,mode,tick.settings.shop_reserve_coins)
+                previews[mode]=None if choice is None else dict(
+                    from_tier=choice.quote.from_tier,price=choice.quote.price,
+                    counts_after=choice.counts_after,coins_after=choice.coins_after)
+            self.note('shop_skill_choices_observed',frame=tick.record.get('frame'),
+                      sinner=replacement.sinner,counts=replacement.counts,
+                      coins=replacement.balance,reserve_coins=tick.settings.shop_reserve_coins,
+                      active_mode=tick.settings.shop_skill_mode,
+                      quotes=[dict(from_tier=q.from_tier,to_tier=q.to_tier,price=q.price,
+                                   tiers_verified=q.tiers_verified) for q in replacement.quotes],
+                      previews=previews,deployment_identity=identity,input_authorized=False)
+            if (tick.skill_chooser and not tick.pending_skill.get('selection') and identity
+                    and eligible(tick.settings.shop_skill_mode,identity['role'])
+                    and tick.pending_skill['skill']['mode']==tick.settings.shop_skill_mode
+                    and tick.pending_skill['skill']['reserve_coins']==tick.settings.shop_reserve_coins):
+                choice=propose_replacement(replacement,tick.settings.shop_skill_mode,tick.settings.shop_reserve_coins)
+                if choice:
+                    tick.plan_controls['shop.skill_choice']=list(choice.quote.select_box)
+            if (tick.skill_chooser and tick.pending_skill.get('selection') and not tick.pending_skill.get('cancel')
+                    and not tick.pending_skill.get('confirm_unspent') and identity
+                    and eligible(tick.settings.shop_skill_mode,identity['role'])
+                    and tick.pending_skill['skill']['mode']==tick.settings.shop_skill_mode
+                    and tick.pending_skill['skill']['reserve_coins']==tick.settings.shop_reserve_coins):
+                # The card chosen on the step before is still the plan, on a chooser
+                # that proved it unchanged: Confirm buys it. Never twice; a Confirm
+                # that changed nothing is followed by Cancel.
+                tick.plan_controls['shop.skill_confirm']=list(replacement.confirm_box)
+            box=None if 'shop.skill_confirm' in tick.plan_controls else replacement.cancel_box
+        else:
+            box=dialog_dismissal(tick.texts,size,self.locale_dictionary())
+        if box:
+            control = 'shop.skill_cancel' if tick.skill_chooser else 'unknown_dialog.close'
+            tick.plan_controls[control] = list(box)
+        # One refused click is evidence enough: live, a run that opened with
+        # `a_run_is_still_in_progress` refused twice and then wedged, never
+        # reaching three.  The resume chain is reversible, so paying it once
+        # early costs less than a run that never gets there.
+        if int(tick.state.get('map_refused_streak') or 0)>=1 or tick.state.get('resume_requested'):
+            # Leaving for the entry asks a confirmation of its own; the generic
+            # dismissal would close it and hand back the same paused panel
+            # (live: 09:24:16 `the_unexpected_dialog_is_dismissed_with_its_own_close`
+            # returned to DUNGEON_PROGRESS twice in a row).
+            confirm=pause_exploration_confirm(tick.texts,tick.record.get('size') or (1920,1080))
+            if confirm is not None:
+                tick.plan_controls['pause_exploration.confirm']=list(confirm)
+                tick.plan_controls['leave_for_entry_pending']=True
+        return None
+
+    def _step_bind_healing(self, tick):
+        """Healing, reviving and a notice's own button."""
+        if tick.page=='HEAL_SINNERS' and tick.heal_options is not None:
+            tick.plan_controls['heal_sinners.revive']=list(tick.heal_options.revive_box)
+        if tick.page in ('REVIVE_PICK','REVIVE_DONE'):
             # The modal's second step asks for the Sinner itself (live
             # evidence/runtime/window-20261012-213008/frame-0002.json reads 'Select the
             # Sinner to revive.' [102,567,330,36] with the party bar along the bottom of the
@@ -7132,27 +7462,27 @@ class MirrorRunner:
                                       unavailable_sinners)
             store_state=(self.deployment_transaction.data
                          if self.deployment_transaction is not None else None)
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            size=record.get('size') or (1920,1080)
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            size=tick.record.get('size') or (1920,1080)
             words=self.locale_dictionary()
-            if page=='REVIVE_DONE':
+            if tick.page=='REVIVE_DONE':
                 # Somebody is back ("<Sinner>, revived, returns to battle.") and the modal's
                 # own button is now Leave, which hands the panel back to the shop.  The row
                 # above it would heal again for another 100 and is never aimed at here.
-                state.pop('revive_pick_frames',None)
-                box=modal_bottom_control(texts,[words.get('leave',r'^Leave$')],size)
+                tick.state.pop('revive_pick_frames',None)
+                box=modal_bottom_control(tick.texts,[words.get('leave',r'^Leave$')],size)
                 if box is not None:
-                    plan_controls['revive_done.leave']=box
+                    tick.plan_controls['revive_done.leave']=box
                     self.note('revive_done_leave_bound',box=box,
                               reason='the_modal_s_own_bottom_right_button_is_the_way_back',
                               input_sent=False)
             else:
-                picked=state.get('revive_pick_frames',0)
-                state['revive_pick_frames']=picked+1
+                picked=tick.state.get('revive_pick_frames',0)
+                tick.state['revive_pick_frames']=picked+1
                 if picked:
-                    box=modal_bottom_control(texts,[words.get('select',r'^Select$')],size)
+                    box=modal_bottom_control(tick.texts,[words.get('select',r'^Select$')],size)
                     if box is not None:
-                        plan_controls['revive_pick.action']=box
+                        tick.plan_controls['revive_pick.action']=box
                         self.note('revive_pick_confirm_bound',box=box,
                                   reason='the_modal_s_own_bottom_right_button_answers_the_pick',
                                   input_sent=False)
@@ -7160,123 +7490,148 @@ class MirrorRunner:
                     box=picker_slot(unavailable_sinners(store_state),saved_order(store_state),
                                     size)
                     if box is not None:
-                        plan_controls['revive_pick.slot']=list(box)
+                        tick.plan_controls['revive_pick.slot']=list(box)
                         self.note('revive_pick_slot_bound',box=list(box),
                                   cards=key_losses(unavailable_sinners(store_state),
                                                    saved_order(store_state)),
                                   reason='the_picker_asks_for_the_card_the_deployment_page_could_not_field',
                                   input_sent=False)
-        elif state.pop('revive_pick_frames',None) is not None:
+        elif tick.state.pop('revive_pick_frames',None) is not None:
             pass
-        if page=='GIFT_GET' and notice_ack is not None:
+        if tick.page=='GIFT_GET' and tick.notice_ack is not None:
             # The notice's own Confirm was just re-proved against this very frame and
             # stored as the pending purchase's acknowledgement, so that box -- not the
             # static registry anchor -- is the only target this page may click.  It is
             # the one control on the notice that reads a gift back to the shelf; the
             # neighbouring control would spend currency the run never chose.
-            plan_controls['gift_get.confirm_button']=list(notice_ack)
-        initial = None
-        if page == 'INITIAL_GIFTS':
-            from ..gifts import initial_gifts
-            records = [Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            size=record.get('size') or (1920,1080)
-            count=initial_gifts.counter(records,size)
-            image,_=latest_frame(directory)
-            if count is None and self.initial_transaction is not None:
-                again=self._reread_or_none(page,'initial_gift_counter_or_transaction_missing')
+            tick.plan_controls['gift_get.confirm_button']=list(tick.notice_ack)
+
+    def _step_entry(self, tick):
+        """The pages of entering a run: starting gifts, the team, the graces."""
+        tick.initial = None
+        if tick.page == 'INITIAL_GIFTS':
+            decided = self._step_initial_gifts(tick)
+            if decided is not None:
+                return decided
+        decided = self._step_entry_team(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_grace_receipt(tick)
+        if decided is not None:
+            return decided
+        if tick.page == 'STAR_GRACES':
+            decided = self._step_graces(tick)
+            if decided is not None:
+                return decided
+        elif tick.page!='STAR_CONFIRM':
+            tick.state['grace_bought'] = set()
+        return None
+
+    def _step_initial_gifts(self, tick):
+        """The starting gifts: which keyword, and which three."""
+        from ..gifts import initial_gifts
+        tick.records = [Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+        size=tick.record.get('size') or (1920,1080)
+        tick.count=initial_gifts.counter(tick.records,size)
+        image,_=latest_frame(tick.directory)
+        if tick.count is None and self.initial_transaction is not None:
+            again=self._reread_or_none(tick.page,'initial_gift_counter_or_transaction_missing')
+            if again is not None:
+                return again
+        if tick.count is None or self.initial_transaction is None:
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'initial_gift_counter_or_transaction_missing')
+            return self._result(tick.page,None,False,stopped,done=True)
+        try:
+            # A revived scope reuses its id while the counter on screen belongs to the
+            # attempt being shown now; adopt it instead of claiming a mismatch.
+            if self.initial_transaction.rebase_visible(self.run_id,tick.count,frame_file(tick.directory)):
+                self.note('initial_gift_rebased',counter=list(tick.count))
+            systems=self._starting_gift_systems()
+            tick.d=self.initial_transaction.prepare(self.run_id,systems,tick.count,frame_file(tick.directory))
+        except ValueError as error:
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,str(error))
+            return self._result(tick.page,None,False,stopped,done=True)
+        chosen,required=tick.count
+        tick.point=reason=tick.gift=None
+        rows=[initial_gifts.row_target(tick.records,size,i) for i in (1,2,3)]
+        if chosen<required:
+            preferences=wanted_gifts(tick.state['gift_plan'],systems,fallback=())
+            # The plan's names count only when it has a list for the team's first
+            # keyword: for Burn > Charge > Tremor the plan knows Charge alone, and a
+            # tray left on the Charge column must not start a Burn team on Charge.
+            first=str(systems or '').split('+')[0].strip().lower()
+            if '+' in str(systems or '') and first not in {
+                    str(k).strip().lower() for k in (tick.state['gift_plan'] or {}).get('teams',{})}:
+                preferences=[]
+            selected={x['title'] for x in tick.d['selected']}
+            candidates_by_name={r[1]:(i+1,r[0]) for i,r in enumerate(rows) if r is not None}
+            match=next((n for n in preferences if n in candidates_by_name and n not in selected),None)
+            if match is None and (chosen or tick.state.get('initial_preview_requested')):
+                # The plan names no gift this tray shows. The player's rule
+                # (2026-11-29): take as many as the counter allows, from the team's
+                # first keyword. A row is taken, top first, when the game's own
+                # table files its gift under one of the team's keywords
+                # (initial_gifts.keyword_row).
+                from ..gifts.gift_facts import load as load_gift_facts
+                match=initial_gifts.keyword_row(rows,selected,systems,
+                                                load_gift_facts(ROOT/'assets/resource/base'))
+            if match:
+                row,box=candidates_by_name[match]
+                tick.point=(box[0]+box[2]//2,box[1]+box[3]//2)
+                tick.gift=dict(row=row,title=match)
+                reason='the_starting_gift_row_is_taken_from_the_tray'
+            elif not chosen and not tick.state.get('initial_preview_requested'):
+                # A resumed catalogue may display another system's preview.
+                # Open the configured group once before calling its offers
+                # missing. Never clear or switch an already-selected gift.
+                box=initial_gifts.group_target(tick.records,size,systems.title())
+                if box:
+                    tick.point=(box[0]+box[2]//2,box[1]+box[3]//2)
+                    tick.state['initial_preview_requested']=True
+                    self.note('initial_gift_preview_requested',keyword=systems,
+                              previous_rows=[r[1] for r in rows if r is not None],
+                              selection_count=chosen,attempt=1)
+            else:
+                again=self._reread_or_none(tick.page,'configured_initial_gift_not_offered')
                 if again is not None:
                     return again
-            if count is None or self.initial_transaction is None:
-                stopped=self._record(page,record,frame,candidates,None,'initial_gift_counter_or_transaction_missing')
-                return self._result(page,None,False,stopped,done=True)
-            try:
-                # A revived scope reuses its id while the counter on screen belongs to the
-                # attempt being shown now; adopt it instead of claiming a mismatch.
-                if self.initial_transaction.rebase_visible(self.run_id,count,frame_file(directory)):
-                    self.note('initial_gift_rebased',counter=list(count))
-                systems=self._starting_gift_systems()
-                d=self.initial_transaction.prepare(self.run_id,systems,count,frame_file(directory))
-            except ValueError as error:
-                stopped=self._record(page,record,frame,candidates,None,str(error))
-                return self._result(page,None,False,stopped,done=True)
-            chosen,required=count
-            point=reason=gift=None
-            rows=[initial_gifts.row_target(records,size,i) for i in (1,2,3)]
-            if chosen<required:
-                preferences=wanted_gifts(state['gift_plan'],systems,fallback=())
-                # The plan's names count only when it has a list for the team's first
-                # keyword: for Burn > Charge > Tremor the plan knows Charge alone, and a
-                # tray left on the Charge column must not start a Burn team on Charge.
-                first=str(systems or '').split('+')[0].strip().lower()
-                if '+' in str(systems or '') and first not in {
-                        str(k).strip().lower() for k in (state['gift_plan'] or {}).get('teams',{})}:
-                    preferences=[]
-                selected={x['title'] for x in d['selected']}
-                candidates_by_name={r[1]:(i+1,r[0]) for i,r in enumerate(rows) if r is not None}
-                match=next((n for n in preferences if n in candidates_by_name and n not in selected),None)
-                if match is None and (chosen or state.get('initial_preview_requested')):
-                    # The plan names no gift this tray shows. The player's rule
-                    # (2026-11-29): take as many as the counter allows, from the team's
-                    # first keyword. A row is taken, top first, when the game's own
-                    # table files its gift under one of the team's keywords
-                    # (initial_gifts.keyword_row).
-                    from ..gifts.gift_facts import load as load_gift_facts
-                    match=initial_gifts.keyword_row(rows,selected,systems,
-                                                    load_gift_facts(ROOT/'assets/resource/base'))
-                if match:
-                    row,box=candidates_by_name[match]
-                    point=(box[0]+box[2]//2,box[1]+box[3]//2)
-                    gift=dict(row=row,title=match)
-                    reason='the_starting_gift_row_is_taken_from_the_tray'
-                elif not chosen and not state.get('initial_preview_requested'):
-                    # A resumed catalogue may display another system's preview.
-                    # Open the configured group once before calling its offers
-                    # missing. Never clear or switch an already-selected gift.
-                    box=initial_gifts.group_target(records,size,systems.title())
-                    if box:
-                        point=(box[0]+box[2]//2,box[1]+box[3]//2)
-                        state['initial_preview_requested']=True
-                        self.note('initial_gift_preview_requested',keyword=systems,
-                                  previous_rows=[r[1] for r in rows if r is not None],
-                                  selection_count=chosen,attempt=1)
-                else:
-                    again=self._reread_or_none(page,'configured_initial_gift_not_offered')
-                    if again is not None:
-                        return again
-                    stopped=self._record(page,record,frame,candidates,None,'configured_initial_gift_not_offered')
-                    return self._result(page,None,False,stopped,done=True)
-            elif initial_gifts.selected_rows(image)!=sorted(x['row'] for x in d['selected']):
-                again=self._reread_or_none(page,'initial_gift_selected_rows_not_proven')
-                if again is not None:
-                    return again
-                stopped=self._record(page,record,frame,candidates,None,'initial_gift_selected_rows_not_proven')
-                return self._result(page,None,False,stopped,done=True)
-            # `reason` is not part of this hand-off any more: the window layer writes the
-            # two legal words itself, because a reason carried through a state dict was
-            # invisible to the index that gates plan successors (D64).
-            initial=dict(chosen=chosen,required=required,point=point,
-                         keyword=systems if gift is None else None,gift=gift)
-        if page=='GIFT_GET' and self.initial_transaction is not None:
-            d=self.initial_transaction.data
-            if d and d['scope']==self.run_id and len(d.get('acknowledged',[]))<len(d['selected']):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'configured_initial_gift_not_offered')
+                return self._result(tick.page,None,False,stopped,done=True)
+        elif initial_gifts.selected_rows(image)!=sorted(x['row'] for x in tick.d['selected']):
+            again=self._reread_or_none(tick.page,'initial_gift_selected_rows_not_proven')
+            if again is not None:
+                return again
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'initial_gift_selected_rows_not_proven')
+            return self._result(tick.page,None,False,stopped,done=True)
+        # `reason` is not part of this hand-off any more: the window layer writes the
+        # two legal words itself, because a reason carried through a state dict was
+        # invisible to the index that gates plan successors (D64).
+        tick.initial=dict(chosen=chosen,required=required,point=tick.point,
+                     keyword=systems if tick.gift is None else None,gift=tick.gift)
+        return None
+
+    def _step_entry_team(self, tick):
+        """The gifts received, the record of a new run, and the team to enter with."""
+        if tick.page=='GIFT_GET' and self.initial_transaction is not None:
+            tick.d=self.initial_transaction.data
+            if tick.d and tick.d['scope']==self.run_id and len(tick.d.get('acknowledged',[]))<len(tick.d['selected']):
                 from ..gifts import initial_gifts
-                from ..common.storage import write_json
-                records=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-                title=initial_gifts.receipt_name(records,record.get('size') or (1920,1080))
-                expected=d['selected'][len(d.get('acknowledged',[]))]['title']
-                if not d.get('receipt_pending') and not initial_gifts.same_name(title,expected):
-                    again=self._reread_or_none(page,'initial_gift_receipt_not_proven_or_pending',read=title)
+                tick.records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+                title=initial_gifts.receipt_name(tick.records,tick.record.get('size') or (1920,1080))
+                expected=tick.d['selected'][len(tick.d.get('acknowledged',[]))]['title']
+                if not tick.d.get('receipt_pending') and not initial_gifts.same_name(title,expected):
+                    again=self._reread_or_none(tick.page,'initial_gift_receipt_not_proven_or_pending',read=title)
                     if again is not None:
                         return again
-                if d.get('receipt_pending') or not initial_gifts.same_name(title,expected):
-                    stopped=self._record(page,record,frame,candidates,None,'initial_gift_receipt_not_proven_or_pending')
-                    return self._result(page,None,False,stopped,done=True)
-                state['initial_receipt']=dict(title=expected,proof=str(frame_file(directory)))
-        if state.get('entry_reconciled') and entry_visit_over(page):
-            state['entry_reconciled']=False
-        if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):
+                if tick.d.get('receipt_pending') or not initial_gifts.same_name(title,expected):
+                    stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'initial_gift_receipt_not_proven_or_pending')
+                    return self._result(tick.page,None,False,stopped,done=True)
+                tick.state['initial_receipt']=dict(title=expected,proof=str(frame_file(tick.directory)))
+        if tick.state.get('entry_reconciled') and entry_visit_over(tick.page):
+            tick.state['entry_reconciled']=False
+        if tick.page=='DUNGEON_TEAM' and self.store is not None and not tick.settings.observe_only and not tick.state.get('entry_reconciled'):
             previous_scope=self.run_id
-            reconcile(self.store,page=page,proof=frame_file(directory))
+            reconcile(self.store,page=tick.page,proof=frame_file(tick.directory))
             if not (self.store.data or {}).get('active'):
                 # A new run is about to start: the team settings held for the run that
                 # just ended (kept_for_the_run) are applied first (the Agent binds this).
@@ -7286,7 +7641,7 @@ class MirrorRunner:
                 # The payout and the queue the player set are in the file, not in this copy.
                 self.store.reload_between_runs()
             self.run_id=self.store.start()
-            team['wanted']=self.store.team_slot
+            tick.team['wanted']=self.store.team_slot
             self.result['run_ledger']=dict(path=str(self.store.path),run=self.run_id,
                                           team=self.store.team_slot,rotation=self.store.data['rotation'])
             if previous_scope!=self.run_id:
@@ -7297,379 +7652,418 @@ class MirrorRunner:
                 self.shop_transaction=ShopTransaction(self.store.path.parent/f'user-shop-{self.run_id}.json')
                 self.exploration=Exploration(self.store.path.parent/f'user-exploration-{self.run_id}.json',
                     self.store.path.parent.parent/'build/learning-review/transitions',self.run_id)
-                start_run_state(state)
+                start_run_state(tick.state)
                 self.note('mirror_run_scope_changed',previous=previous_scope,current=self.run_id,
                           team=self.store.team_slot,rotation=self.store.data['rotation'],old_evidence_preserved=True)
-            state['entry_reconciled']=True
-            state['run_settled_itself']=False
+            tick.state['entry_reconciled']=True
+            tick.state['run_settled_itself']=False
             if self.grace_transaction is not None:
                 # A launch reads the balance it can see: the previous session's number is
                 # history once nothing is pending, and a run that resumed a dead session
                 # would otherwise refuse every later frame as "changed outside purchases".
                 stale = self.grace_transaction.data
                 if not stale or stale.get('scope') != self.run_id:
-                    self.grace_transaction.begin(self.run_id,state['grace_wanted'],
-                                                 settings.grace_budget,frame_file(directory))
+                    self.grace_transaction.begin(self.run_id,tick.state['grace_wanted'],
+                                                 tick.settings.grace_budget,frame_file(tick.directory))
                 else:
                     # Same scope, resumed: keep the record of what was bought, drop the
                     # dead session's balance so this frame's number can be adopted.
                     self.grace_transaction.reset_baseline('the_session_resumed')
-        if page=='DUNGEON_TEAM' and team and team['selected']!=team['wanted']:
+        if tick.page=='DUNGEON_TEAM' and tick.team and tick.team['selected']!=tick.team['wanted']:
             from ..team.team_navigation import prepare
-            rows=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            location=prepare((self.store.path.parent if self.store else directory)/'user-team-navigation.json',
-                             self.run_id,rows,record.get('size') or (1920,1080),team['wanted'])
-            team.update(visible_rows=location.get('rows',[]),visible_target=location.get('target'),navigation=location)
-            self.note('team_list_search',wanted=team['wanted'],selected=team['selected'],navigation=location)
-        graces = None
-        transaction=self.grace_transaction
-        if page in ('STAR_GRACES','STAR_CONFIRM') and transaction is not None:
-            records=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
-            available=available_starlight(records,record.get('size') or (1920,1080),
-                                          expect_zero=transaction.is_zero_expected())
+            rows=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            location=prepare((self.store.path.parent if self.store else tick.directory)/'user-team-navigation.json',
+                             self.run_id,rows,tick.record.get('size') or (1920,1080),tick.team['wanted'])
+            tick.team.update(visible_rows=location.get('rows',[]),visible_target=location.get('target'),navigation=location)
+            self.note('team_list_search',wanted=tick.team['wanted'],selected=tick.team['selected'],navigation=location)
+        return None
+
+    def _step_grace_receipt(self, tick):
+        """Graces already bought or still waiting for their proof."""
+        tick.graces = None
+        tick.transaction=self.grace_transaction
+        if tick.page in ('STAR_GRACES','STAR_CONFIRM') and tick.transaction is not None:
+            tick.records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
+            tick.available=available_starlight(tick.records,tick.record.get('size') or (1920,1080),
+                                          expect_zero=tick.transaction.is_zero_expected())
             try:
-                if page=='STAR_GRACES' and transaction.data and transaction.data.get('pending'):
-                    recovered=transaction.recover(self.run_id,state['grace_wanted'],settings.grace_budget,
-                                                  available,frame_file(directory))
+                if tick.page=='STAR_GRACES' and tick.transaction.data and tick.transaction.data.get('pending'):
+                    recovered=tick.transaction.recover(self.run_id,tick.state['grace_wanted'],tick.settings.grace_budget,
+                                                  tick.available,frame_file(tick.directory))
                     self.note('grace_purchase_recovered',card=recovered['card'],cost=recovered['cost'],
-                              available=available,input_sent=False,proof=str(frame_file(directory)))
-                if settings.grace_auto:
-                    priorities=[int(n) for n in settings.graces.split(',') if n]
-                    costs=None
-                    if page=='STAR_GRACES':
+                              available=tick.available,input_sent=False,proof=str(frame_file(tick.directory)))
+                if tick.settings.grace_auto:
+                    priorities=[int(n) for n in tick.settings.graces.split(',') if n]
+                    tick.costs=None
+                    if tick.page=='STAR_GRACES':
                         from .grace_vision import observed_board
-                        image,_=latest_frame(directory)
-                        board=observed_board(image,records,priorities) if image is not None else None
-                        if board is None:raise ValueError('Automatic star candidate costs not proven')
-                        costs=board['costs']
-                    state['grace_wanted']=transaction.seal_auto(self.run_id,priorities,
-                        settings.grace_budget,available,costs,frame_file(directory))
-                d=transaction.validate(self.run_id,state['grace_wanted'],settings.grace_budget,available)
-                state['grace_bought']=set(d['selected'])
+                        image,_=latest_frame(tick.directory)
+                        tick.board=observed_board(image,tick.records,priorities) if image is not None else None
+                        if tick.board is None:raise ValueError('Automatic star candidate costs not proven')
+                        tick.costs=tick.board['costs']
+                    tick.state['grace_wanted']=tick.transaction.seal_auto(self.run_id,priorities,
+                        tick.settings.grace_budget,tick.available,tick.costs,frame_file(tick.directory))
+                tick.d=tick.transaction.validate(self.run_id,tick.state['grace_wanted'],tick.settings.grace_budget,tick.available)
+                tick.state['grace_bought']=set(tick.d['selected'])
             except ValueError as error:
                 # An unread balance is not a changed one, whatever the books call it.
-                reason='starlight_available_balance_not_proven' if available is None else str(error)
-                unread=available is None or reason.startswith('Automatic star candidate costs')
-                again=self._reread_or_none(page,reason,books=str(error)) if unread else None
+                reason='starlight_available_balance_not_proven' if tick.available is None else str(error)
+                unread=tick.available is None or reason.startswith('Automatic star candidate costs')
+                again=self._reread_or_none(tick.page,reason,books=str(error)) if unread else None
                 if again is not None:
                     return again
-                stopped=self._record(page,record,frame,candidates,None,reason)
-                return self._result(page,None,False,stopped,done=True)
-        if page=='STAR_CONFIRM' and transaction is not None:
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,reason)
+                return self._result(tick.page,None,False,stopped,done=True)
+        if tick.page=='STAR_CONFIRM' and tick.transaction is not None:
             from .grace_vision import conversion_state
-            image,_=latest_frame(directory)
-            graces=conversion_state(image,records,ROOT/'assets/resource/base/image/navigation')
-            complete=set(transaction.data['selected'])==set(state['grace_wanted'])
-            graces.update(complete=complete,incomplete=not complete)
-        if page == 'STAR_GRACES':
-            records = [Text(item['text'], tuple(item['box']), item['score'])
-                       for item in record.get('ocr') or []]
-            available = available_starlight(records, record.get('size') or (1920, 1080),
-                                            expect_zero=(transaction is not None
-                                                         and transaction.is_zero_expected()))
-            if available is None:
-                retry = self._unread_grace_retry(state, page,
-                                                 'starlight_available_balance_not_proven')
+            image,_=latest_frame(tick.directory)
+            tick.graces=conversion_state(image,tick.records,ROOT/'assets/resource/base/image/navigation')
+            complete=set(tick.transaction.data['selected'])==set(tick.state['grace_wanted'])
+            tick.graces.update(complete=complete,incomplete=not complete)
+        return None
+
+    def _step_graces(self, tick):
+        """The grace board: what is affordable and still wanted."""
+        tick.records = [Text(item['text'], tuple(item['box']), item['score'])
+                   for item in tick.record.get('ocr') or []]
+        tick.available = available_starlight(tick.records, tick.record.get('size') or (1920, 1080),
+                                        expect_zero=(tick.transaction is not None
+                                                     and tick.transaction.is_zero_expected()))
+        if tick.available is None:
+            retry = self._unread_grace_retry(tick.state, tick.page,
+                                             'starlight_available_balance_not_proven')
+            if retry is not None:
+                return retry
+            stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
+                                   'starlight_available_balance_not_proven')
+            self._detail(requested=tick.state['grace_wanted'],
+                         bought=sorted(tick.state['grace_bought']))
+            return self._result(tick.page, None, False, stopped, done=True)
+        decided = self._step_grace_board(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_grace_buy(tick)
+        if decided is not None:
+            return decided
+        return None
+
+    def _step_grace_board(self, tick):
+        """Read the board and plan the purchases inside the allowance."""
+        from .grace_vision import observed_board
+        image, _ = latest_frame(tick.directory)
+        tick.board=observed_board(image,tick.records,tick.state['grace_wanted']) if image is not None else None
+        if tick.board is None:
+            retry = self._unread_grace_retry(tick.state, tick.page,
+                                             'configured_grace_costs_not_proven')
+            if retry is not None:
+                return retry
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'configured_grace_costs_not_proven')
+            self._detail(requested=tick.state['grace_wanted'],
+                         bought=sorted(tick.state['grace_bought']))
+            return self._result(tick.page,None,False,stopped,done=True)
+        from .grace_vision import cost_at, owned_starlight
+        tick.levels = tick.state.get('grace_levels') or {}
+        stock_room = 0
+        if int(tick.settings.grace_stock or 0) > 0:
+            # The player allowed this plan to draw on the owned stock: read the stock
+            # and what this page already takes from it.
+            owned = owned_starlight(tick.records, tick.record.get('size') or (1920, 1080))
+            if owned is None:
+                retry = self._unread_grace_retry(tick.state, tick.page, 'starlight_owned_balance_not_proven')
                 if retry is not None:
                     return retry
-                stopped = self._record(page, record, frame, candidates, None,
-                                       'starlight_available_balance_not_proven')
-                self._detail(requested=state['grace_wanted'],
-                             bought=sorted(state['grace_bought']))
-                return self._result(page, None, False, stopped, done=True)
-            from .grace_vision import observed_board
-            image, _ = latest_frame(directory)
-            board=observed_board(image,records,state['grace_wanted']) if image is not None else None
-            if board is None:
-                retry = self._unread_grace_retry(state, page,
-                                                 'configured_grace_costs_not_proven')
-                if retry is not None:
-                    return retry
-                stopped=self._record(page,record,frame,candidates,None,'configured_grace_costs_not_proven')
-                self._detail(requested=state['grace_wanted'],
-                             bought=sorted(state['grace_bought']))
-                return self._result(page,None,False,stopped,done=True)
-            from .grace_vision import cost_at, level_of, owned_starlight
-            levels = state.get('grace_levels') or {}
-            stock_room = 0
-            if int(settings.grace_stock or 0) > 0:
-                # The player allowed this plan to draw on the owned stock: read the stock
-                # and what this page already takes from it.
-                owned = owned_starlight(records, record.get('size') or (1920, 1080))
-                if owned is None:
-                    retry = self._unread_grace_retry(state, page, 'starlight_owned_balance_not_proven')
-                    if retry is not None:
-                        return retry
-                    stopped = self._record(page, record, frame, candidates, None,
-                                           'starlight_owned_balance_not_proven')
-                    self._detail(requested=state['grace_wanted'], bought=sorted(state['grace_bought']))
-                    return self._result(page, None, False, stopped, done=True)
-                stock_room = max(0, min(int(settings.grace_stock), owned[0]) - owned[1])
-            state['grace_stock_room'] = stock_room
-            state['grace_read_attempts'] = 0
-            # What every card costs once it stands at the level asked for; a bought card
-            # costs what it shows. The page's own number is checked again before a press.
-            costs = list(board['costs'])
-            for index in state['grace_wanted']:
-                if index not in state['grace_bought']:
-                    costs[index - 1] = cost_at(index, levels.get(index, 0))
-            spent = sum(board['costs'][index-1] for index in state['grace_bought'])
-            # `available` is the allowance left less what is taken from the stock, so past
-            # the allowance it is negative; the stock room is what may still be taken.
-            total_budget = min(settings.grace_budget, spent + max(0, available) + stock_room)
-            wanted = plan_purchases(state['grace_wanted'], total_budget,
-                                    bought=state['grace_bought'], costs=costs)
-            points = board['points']
-            self.journal.record('grace_purchase_plan', requested=state['grace_wanted'],
-                                bought=sorted(state['grace_bought']), available=available,
-                                budget=settings.grace_budget, costs=board['costs'], next=wanted,
-                                levels={str(index): levels.get(index, 0) for index in state['grace_wanted']},
-                                target_costs=costs, stock_room=stock_room)
-            remaining = set(state['grace_wanted']) - state['grace_bought']
-            if remaining and not wanted:
-                # The page's balance is the hard limit on how much of the configured set
-                # one run can buy: live 2026-10-12 the Graces page offered 60 starlight
-                # against a 100-starlight selection, so 2,4,5 were bought and the run
-                # then refused the page forever (config/user-grace-transaction.json,
-                # selected [2,4,5], spent 60). The wish list narrows onto the affordable
-                # prefix -- the same freeze an automatic plan gets -- so the run can
-                # leave the page, and what Enter verifies is that narrowed plan.
-                try:
-                    narrowed=transaction.seal_affordable(
-                        self.run_id,[int(n) for n in str(settings.graces).split(',') if n.strip()],
-                        settings.grace_budget,total_budget,costs,frame_file(directory))
-                except ValueError as error:
-                    stopped=self._record(page,record,frame,candidates,None,
-                                         'configured_graces_incomplete_within_budget')
-                    self._detail(requested=state['grace_wanted'],
-                                 bought=sorted(state['grace_bought']), available=available,
-                                 budget=total_budget, unaffordable=sorted(remaining),
-                                 costs={index: board['costs'][index - 1]
-                                        for index in state['grace_wanted']},
-                                 error=str(error))
-                    return self._result(page,None,False,stopped,done=True)
-                self.note('grace_selection_narrowed_to_the_affordable_prefix',
-                          requested=sorted(state['grace_wanted']),affordable=narrowed,
-                          bought=sorted(state['grace_bought']),available=available,
-                          budget=total_budget,unaffordable=sorted(remaining))
-                state['grace_wanted']=narrowed
-                wanted=plan_purchases(state['grace_wanted'],total_budget,
-                                      bought=state['grace_bought'],costs=costs)
-            if wanted and wanted[0] in points:
-                card = wanted[0]
-                asked = levels.get(card, 0)
-                shown = level_of(card, board['costs'][card - 1])
-                if shown is None:
-                    # Neither one, two nor three times the card's base cost: the season's
-                    # cost table is out of date, and a press would buy at an unknown price.
-                    # One misread digit looks the same, so the card is read again first.
-                    again = self._reread_or_none(page, 'grace_cost_is_not_a_known_level', card=card,
-                                                 cost=board['costs'][card - 1])
-                    if again is not None:
-                        return again
-                    stopped = self._record(page, record, frame, candidates, None,
-                                           'grace_cost_is_not_a_known_level')
-                    self._detail(card=card, cost=board['costs'][card - 1], asked_level=asked)
-                    return self._result(page, None, False, stopped, done=True)
-                if shown != asked:
-                    # The card's own + / ++ button first: it changes the level and the
-                    # price, selects nothing and spends nothing. Pressing the lit button
-                    # again returns the card to plain.
-                    tries = state.setdefault('grace_level_tries', {})
-                    tries[card] = tries.get(card, 0) + 1
-                    if tries[card] > 2:
-                        stopped = self._record(page, record, frame, candidates, None,
-                                               'grace_level_not_set_after_two_presses')
-                        self._detail(card=card, shown_level=shown, asked_level=asked,
-                                     cost=board['costs'][card - 1])
-                        return self._result(page, None, False, stopped, done=True)
-                    press = asked if asked else shown
-                    graces = {'level_card': card, 'level': press, 'available': available,
-                              'box': list(board['level_boxes'][card][press])}
-                    self.note('grace_level_press', card=card, shown_level=shown, asked_level=asked,
-                              button=press, attempt=tries[card], input_sent=False)
-                else:
-                    graces = {'card': card, 'point': points[card], 'available': available}
-        elif page!='STAR_CONFIRM':
-            state['grace_bought'] = set()
-        check = check_of(directory, record, page=page)
-        arrows = arrows_of(directory)
-        difficulty = None
-        theme_choice=None
-        if page == 'THEME_PACKS':
-            from .theme_vision import ThemeCatalog, theme_page
-            image, _ = latest_frame(directory)
-            if image is not None:
-                texts = [Text(t['text'], tuple(t['box']), t['score']) for t in record.get('ocr', [])]
-                locale = json.loads((ROOT/'assets/resource/en/locale.json').read_text(encoding='utf-8'))
-                difficulty = theme_page(image, ThemeCatalog(ROOT/'assets/resource/base'), texts, locale)
-            progress=self._settle_hard_switch(difficulty,directory) if difficulty and self.store is not None else {}
-            if difficulty=='normal' and self.store is not None:
-                from ..screen.vision import find
-                mode_boxes=ThemeCatalog(ROOT/'assets/resource/base').matches(image,'normal_mode',(.61,0,.83,.13))
-                header=find(texts,r'^SELECT\s*FLOOR\s*1\s*THEME\s*PACK$',(.38,.13,.63,.20),(1920,1080),.85)
-                floor_one=len(header)==1 and len(mode_boxes)==1
-                if progress.get('pending') and not (floor_one and hard_presses(progress)<HARD_SWITCH_ATTEMPTS):
-                    stopped=self._record(page,record,frame,candidates,None,'difficulty_switch_pending')
-                    return self._result(page,None,False,stopped,done=True)
-                if floor_one and not (progress.get('scope')==self.run_id and progress.get('hard')):
-                    x,y,w,h=mode_boxes[0]
-                    plan_controls['theme_packs.enable_hard']=[x+110,y+13,40,24]
-            if difficulty=='hard':
-                from .theme_vision import pack_candidates,recommend_pack
-                from ..screen.vision import find
-                if self.theme_transaction is None or self.theme_transaction.data.get('pending'):
-                    stopped=self._record(page,record,frame,candidates,None,'theme_transaction_missing_or_pending')
-                    return self._result(page,None,False,stopped,done=True)
-                profile=self._saved_team()
-                cat=ThemeCatalog(ROOT/'assets/resource/base')
-                choices=pack_candidates(image,texts,cat)
-                headers=find(texts,r'^SELECT\s*FLOOR\s*[1-5]\s*THEME\s*PACK$',(.38,.13,.63,.20),(image.shape[1],image.shape[0]),.85)
-                from .pack_strategy import load as load_pack_facts
-                from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
-                owned_gifts=list((self.floor_gift_transaction.data or {}).get('selected') or [])                     if getattr(self,'floor_gift_transaction',None) is not None else []
-                # Interstellar Travel (grace card 3): an unrecorded pack raises every
-                # identity by 3 levels, three times at most (Huiji, 西西弗之镜).
-                from .pack_strategy import unrecorded_bonus
-                grace=(getattr(self,'grace_transaction',None) and self.grace_transaction.data) or {}
-                bonus=unrecorded_bonus(grace.get('selected') if grace.get('scope')==self.run_id else (),
-                                       self.theme_transaction.unrecorded_taken(self.run_id))
-                from .pack_levels import assign as assign_pack_levels
-                levels=assign_pack_levels(choices,texts)
-                theme_choice,ranking=recommend_pack(choices,profile,load_pack_facts(ROOT/'assets/resource/base'),
-                    recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
-                    owned=owned_gifts,unrecorded_bonus=bonus,levels=levels) if profile else (None,[])
-                if not theme_choice or len(headers)!=1:
-                    # The packs slide in after the header: live 2026-12-11 00:23 a resumed
-                    # run read the floor-3 header while the cards were still fading in, no
-                    # pack name was read, and the run stopped on its first look.
-                    again=self._reread_or_none(page,'theme_candidates_profile_or_floor_not_proven',
-                                               packs=len(choices),headers=len(headers)) if profile is not None else None
-                    if again is not None:
-                        return again
-                    stopped=self._record(page,record,frame,candidates,None,'theme_candidates_profile_or_floor_not_proven')
-                    return self._result(page,None,False,stopped,done=True)
-                import re
-                theme_choice['floor']=int(re.search(r'[1-5]',headers[0].text).group())
-                x,y,w,h=theme_choice['box'];scale=image.shape[1]/1280
-                plan_controls['theme_packs.pack_01']=[int(x+w/2-20),int(y+70*scale-12),40,24]
-                plan_controls['theme_packs.pull_to']=[int(x+w/2-20),int(image.shape[0]*.925-12),40,24]
-                self.note('theme_pack_recommendation',chosen=theme_choice,ranking=ranking,required='hard')
-            self.journal.record('difficulty_gate', difficulty=difficulty,
-                                frame=frame, required='hard', verified_clear=False)
-        if page == 'MAP' and candidates and not self.state.get('map_committed'):
-            # Breadth over the nodes this page offers, not depth on the first one.
-            # Skipped while a click is committed: `next_untried` exists to try a *different*
-            # node after one was refused, which is exactly what it did to a click that had
-            # not been answered yet (`-193047`: intents alternated [978,158] / [770,164]
-            # 208 px apart, six superseded) (D424c).
-            tried = state.setdefault('map_tried', [])
-            if len(tried) >= len(candidates):
-                tried.clear()
-            # The neighbour of where the party stands is the best bet, but it is only a
-            # preference: `tried` is bookkeeping for the whole page, so dropping the other
-            # candidates would leave the two lengths in different coordinate systems and
-            # the page would run out of candidates after a couple of refusals
-            # (evidence/runtime/packaged-mirror-20261022-065931 stopped after 7 steps
-            # that way).  Order, never filter.
-            here = state.get('map_player')
-            if here:
-                def point_of(candidate):
-                    if isinstance(candidate, dict):
-                        return candidate['point']
-                    box = candidate
-                    return (box[0] + box[2] / 2, box[1] + box[3] / 2)
-                near = [c for c in candidates if one_step_from(point_of(c), here)]
-                far = [c for c in candidates if not one_step_from(point_of(c), here)]
-                candidates = near + far
-            choice_index = next_untried(candidates, tried)
-            chosen = candidates[choice_index]
-            tried.append([int(v) for v in (chosen['box'] if isinstance(chosen, dict)
-                                           else chosen)])
-            self.note('map_candidate_breadth',index=choice_index,
-                      tried=len(tried),offered=len(candidates),
-                      reason='try_the_next_destination_instead_of_the_same_node')
-        elif page != 'MAP':
-            state.pop('map_tried', None)
-        if page=='MAP' and not candidates:
+                stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
+                                       'starlight_owned_balance_not_proven')
+                self._detail(requested=tick.state['grace_wanted'], bought=sorted(tick.state['grace_bought']))
+                return self._result(tick.page, None, False, stopped, done=True)
+            stock_room = max(0, min(int(tick.settings.grace_stock), owned[0]) - owned[1])
+        tick.state['grace_stock_room'] = stock_room
+        tick.state['grace_read_attempts'] = 0
+        # What every card costs once it stands at the level asked for; a bought card
+        # costs what it shows. The page's own number is checked again before a press.
+        tick.costs = list(tick.board['costs'])
+        for index in tick.state['grace_wanted']:
+            if index not in tick.state['grace_bought']:
+                tick.costs[index - 1] = cost_at(index, tick.levels.get(index, 0))
+        spent = sum(tick.board['costs'][index-1] for index in tick.state['grace_bought'])
+        # `available` is the allowance left less what is taken from the stock, so past
+        # the allowance it is negative; the stock room is what may still be taken.
+        tick.total_budget = min(tick.settings.grace_budget, spent + max(0, tick.available) + stock_room)
+        tick.wanted = plan_purchases(tick.state['grace_wanted'], tick.total_budget,
+                                bought=tick.state['grace_bought'], costs=tick.costs)
+        tick.points = tick.board['points']
+        self.journal.record('grace_purchase_plan', requested=tick.state['grace_wanted'],
+                            bought=sorted(tick.state['grace_bought']), available=tick.available,
+                            budget=tick.settings.grace_budget, costs=tick.board['costs'], next=tick.wanted,
+                            levels={str(index): tick.levels.get(index, 0) for index in tick.state['grace_wanted']},
+                            target_costs=tick.costs, stock_room=stock_room)
+        return None
+
+    def _step_grace_buy(self, tick):
+        """Bind the next grace, or leave a board with nothing left to buy."""
+        from .grace_vision import level_of
+        remaining = set(tick.state['grace_wanted']) - tick.state['grace_bought']
+        if remaining and not tick.wanted:
+            # The page's balance is the hard limit on how much of the configured set
+            # one run can buy: live 2026-10-12 the Graces page offered 60 starlight
+            # against a 100-starlight selection, so 2,4,5 were bought and the run
+            # then refused the page forever (config/user-grace-transaction.json,
+            # selected [2,4,5], spent 60). The wish list narrows onto the affordable
+            # prefix -- the same freeze an automatic plan gets -- so the run can
+            # leave the page, and what Enter verifies is that narrowed plan.
+            try:
+                narrowed=tick.transaction.seal_affordable(
+                    self.run_id,[int(n) for n in str(tick.settings.graces).split(',') if n.strip()],
+                    tick.settings.grace_budget,tick.total_budget,tick.costs,frame_file(tick.directory))
+            except ValueError as error:
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,
+                                     'configured_graces_incomplete_within_budget')
+                self._detail(requested=tick.state['grace_wanted'],
+                             bought=sorted(tick.state['grace_bought']), available=tick.available,
+                             budget=tick.total_budget, unaffordable=sorted(remaining),
+                             costs={index: tick.board['costs'][index - 1]
+                                    for index in tick.state['grace_wanted']},
+                             error=str(error))
+                return self._result(tick.page,None,False,stopped,done=True)
+            self.note('grace_selection_narrowed_to_the_affordable_prefix',
+                      requested=sorted(tick.state['grace_wanted']),affordable=narrowed,
+                      bought=sorted(tick.state['grace_bought']),available=tick.available,
+                      budget=tick.total_budget,unaffordable=sorted(remaining))
+            tick.state['grace_wanted']=narrowed
+            tick.wanted=plan_purchases(tick.state['grace_wanted'],tick.total_budget,
+                                  bought=tick.state['grace_bought'],costs=tick.costs)
+        if tick.wanted and tick.wanted[0] in tick.points:
+            card = tick.wanted[0]
+            asked = tick.levels.get(card, 0)
+            shown = level_of(card, tick.board['costs'][card - 1])
+            if shown is None:
+                # Neither one, two nor three times the card's base cost: the season's
+                # cost table is out of date, and a press would buy at an unknown price.
+                # One misread digit looks the same, so the card is read again first.
+                again = self._reread_or_none(tick.page, 'grace_cost_is_not_a_known_level', card=card,
+                                             cost=tick.board['costs'][card - 1])
+                if again is not None:
+                    return again
+                stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
+                                       'grace_cost_is_not_a_known_level')
+                self._detail(card=card, cost=tick.board['costs'][card - 1], asked_level=asked)
+                return self._result(tick.page, None, False, stopped, done=True)
+            if shown != asked:
+                # The card's own + / ++ button first: it changes the level and the
+                # price, selects nothing and spends nothing. Pressing the lit button
+                # again returns the card to plain.
+                tries = tick.state.setdefault('grace_level_tries', {})
+                tries[card] = tries.get(card, 0) + 1
+                if tries[card] > 2:
+                    stopped = self._record(tick.page, tick.record, tick.frame, tick.candidates, None,
+                                           'grace_level_not_set_after_two_presses')
+                    self._detail(card=card, shown_level=shown, asked_level=asked,
+                                 cost=tick.board['costs'][card - 1])
+                    return self._result(tick.page, None, False, stopped, done=True)
+                press = asked if asked else shown
+                tick.graces = {'level_card': card, 'level': press, 'available': tick.available,
+                          'box': list(tick.board['level_boxes'][card][press])}
+                self.note('grace_level_press', card=card, shown_level=shown, asked_level=asked,
+                          button=press, attempt=tries[card], input_sent=False)
+            else:
+                tick.graces = {'card': card, 'point': tick.points[card], 'available': tick.available}
+        return None
+
+    def _step_choose(self, tick):
+        """The pages whose answer is chosen from what they show: a check, a pack, a node, a turn."""
+        tick.check = check_of(tick.directory, tick.record, page=tick.page)
+        tick.arrows = arrows_of(tick.directory)
+        tick.difficulty = None
+        tick.theme_choice=None
+        if tick.page == 'THEME_PACKS':
+            decided = self._step_choose_theme(tick)
+            if decided is not None:
+                return decided
+        if tick.page == 'MAP' and tick.candidates and not self.state.get('map_committed'):
+            self._step_choose_node(tick)
+        elif tick.page != 'MAP':
+            tick.state.pop('map_tried', None)
+        if tick.page=='MAP' and not tick.candidates:
             # The stop the live loops keep reporting is `no_candidate_node_observed`, and the
             # two causes behind it read very differently: either the record carries a
             # different frame size than the evidence PNG the reading agrees with offline, or
             # the observation itself came back empty.  Record both with the same stop, so the
             # next run answers it instead of needing another instrumented pass.
-            self.note('map_candidates_empty',scene=record.get('scene'),
-                      size=record.get('size'),ocr=len(record.get('ocr') or []),
+            self.note('map_candidates_empty',scene=tick.record.get('scene'),
+                      size=tick.record.get('size'),ocr=len(tick.record.get('ocr') or []),
                       reason='the_map_reader_offered_no_destination')
-        if page_vocabulary.is_battle_hud(page):
+        if page_vocabulary.is_battle_hud(tick.page):
             # `turn_submitted` in the observation row was a hard-coded False the agent never
             # filled in (removed in this change); the turn the page shows this frame is the
             # honest reading, so the runner records it whenever it moves (D439).
-            turn_now = record.get('turn')
-            if turn_now is not None and turn_now != state.get('last_turn'):
-                state['last_turn'] = turn_now
-                self.note('battle_turn_changed', turn=turn_now, page=page,
+            turn_now = tick.record.get('turn')
+            if turn_now is not None and turn_now != tick.state.get('last_turn'):
+                tick.state['last_turn'] = turn_now
+                self.note('battle_turn_changed', turn=turn_now, page=tick.page,
                           reason='the_turn_badge_this_frame_is_not_the_one_we_last_read')
-        repeat_assignment = (page_vocabulary.is_battle_hud(page)
-                             and self._assign_already_sent(record)
-                             and state.get('battle_previous') == 'assign')
-        if repeat_assignment:
-            self.note('assign_skipped_same_turn', page=page,
+        tick.repeat_assignment = (page_vocabulary.is_battle_hud(tick.page)
+                             and self._assign_already_sent(tick.record)
+                             and tick.state.get('battle_previous') == 'assign')
+        if tick.repeat_assignment:
+            self.note('assign_skipped_same_turn', page=tick.page,
                       reason='this_turn_was_already_assigned')
-        if page_vocabulary.is_battle_hud(page) and state.get('battle_speed') != 'on':
+        if page_vocabulary.is_battle_hud(tick.page) and tick.state.get('battle_speed') != 'on':
             from ..battle.battle_vision import speed_control
-            speed = speed_control(record.get('ocr') or [], record.get('size') or (1920, 1080))
+            speed = speed_control(tick.record.get('ocr') or [], tick.record.get('size') or (1920, 1080))
             if speed is not None and speed['state'] == 'max':
                 # Already the fastest: nothing to press this battle.
-                state['battle_speed'] = 'on'
+                tick.state['battle_speed'] = 'on'
                 self.note('battle_speed_already_max', input_sent=False)
-            elif speed is not None and int(state.get('battle_speed_presses') or 0) < 3:
-                plan_controls['battle.speed'] = speed['box']
-                state['battle_speed_opening'] = speed['state'] == 'lower'
-        preview = None
-        if page == 'NODE_PREVIEW':
+            elif speed is not None and int(tick.state.get('battle_speed_presses') or 0) < 3:
+                tick.plan_controls['battle.speed'] = speed['box']
+                tick.state['battle_speed_opening'] = speed['state'] == 'lower'
+        tick.preview = None
+        if tick.page == 'NODE_PREVIEW':
             # Controls belong to this incoming observation, not the preceding
             # MAP record or a serialized/stale node_preview convenience field.
-            preview = node_preview([Text(str(item.get('text', '')),
+            tick.preview = node_preview([Text(str(item.get('text', '')),
                 tuple(item.get('box') or (0, 0, 0, 0)), float(item.get('score') or 0.0))
-                for item in record.get('ocr') or []], record.get('size') or (1920, 1080))
-        plan = plan_step(page, controls=plan_controls, arrows=arrows,
-                         difficulty=difficulty,
-                         start_box=record.get('start_box'),
-                         auto_assign=(None if repeat_assignment
-                                      else self._with_switch_state(record.get('auto_assign_buttons'))),
-                         battle_assignment=settings.battle_assignment,
-                         battle_previous=state.get('battle_previous'),
-                         battle_assigns=state.get('battle_assigns') or 0,
-                         battle_pairs=state.get('battle_pairs') or 0,
-                         candidates=candidates, candidate_index=choice_index,
-                         team=team, reward=reward, gift=gift, cards=cards,
-                         graces=graces, initial=initial, check=check, defeat=defeat,
-                         search={'mode': settings.gift_search},
-                         shop=shop,
-                         bonus={'spend': state['run_settled_itself']},
-                         page_detail=record.get('battle_detail'),
-                         preview=preview)
-        if page=='UNKNOWN_DIALOG' and self.floor_gift_transaction is not None:
+                for item in tick.record.get('ocr') or []], tick.record.get('size') or (1920, 1080))
+        return None
+
+    def _step_choose_theme(self, tick):
+        """The theme pack to take on this floor."""
+        from .theme_vision import ThemeCatalog, theme_page
+        image, _ = latest_frame(tick.directory)
+        if image is not None:
+            tick.texts = [Text(t['text'], tuple(t['box']), t['score']) for t in tick.record.get('ocr', [])]
+            locale = json.loads((ROOT/'assets/resource/en/locale.json').read_text(encoding='utf-8'))
+            tick.difficulty = theme_page(image, ThemeCatalog(ROOT/'assets/resource/base'), tick.texts, locale)
+        tick.progress=self._settle_hard_switch(tick.difficulty,tick.directory) if tick.difficulty and self.store is not None else {}
+        if tick.difficulty=='normal' and self.store is not None:
+            from ..screen.vision import find
+            mode_boxes=ThemeCatalog(ROOT/'assets/resource/base').matches(image,'normal_mode',(.61,0,.83,.13))
+            header=find(tick.texts,r'^SELECT\s*FLOOR\s*1\s*THEME\s*PACK$',(.38,.13,.63,.20),(1920,1080),.85)
+            floor_one=len(header)==1 and len(mode_boxes)==1
+            if tick.progress.get('pending') and not (floor_one and hard_presses(tick.progress)<HARD_SWITCH_ATTEMPTS):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'difficulty_switch_pending')
+                return self._result(tick.page,None,False,stopped,done=True)
+            if floor_one and not (tick.progress.get('scope')==self.run_id and tick.progress.get('hard')):
+                x,y,w,h=mode_boxes[0]
+                tick.plan_controls['theme_packs.enable_hard']=[x+110,y+13,40,24]
+        if tick.difficulty=='hard':
+            from .theme_vision import pack_candidates,recommend_pack
+            from ..screen.vision import find
+            if self.theme_transaction is None or self.theme_transaction.data.get('pending'):
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'theme_transaction_missing_or_pending')
+                return self._result(tick.page,None,False,stopped,done=True)
+            tick.profile=self._saved_team()
+            cat=ThemeCatalog(ROOT/'assets/resource/base')
+            choices=pack_candidates(image,tick.texts,cat)
+            headers=find(tick.texts,r'^SELECT\s*FLOOR\s*[1-5]\s*THEME\s*PACK$',(.38,.13,.63,.20),(image.shape[1],image.shape[0]),.85)
+            from .pack_strategy import load as load_pack_facts
+            from ..gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
+            owned_gifts=list((self.floor_gift_transaction.data or {}).get('selected') or [])                     if getattr(self,'floor_gift_transaction',None) is not None else []
+            # Interstellar Travel (grace card 3): an unrecorded pack raises every
+            # identity by 3 levels, three times at most (Huiji, 西西弗之镜).
+            from .pack_strategy import unrecorded_bonus
+            grace=(getattr(self,'grace_transaction',None) and self.grace_transaction.data) or {}
+            bonus=unrecorded_bonus(grace.get('selected') if grace.get('scope')==self.run_id else (),
+                                   self.theme_transaction.unrecorded_taken(self.run_id))
+            from .pack_levels import assign as assign_pack_levels
+            tick.levels=assign_pack_levels(choices,tick.texts)
+            tick.theme_choice,ranking=recommend_pack(choices,tick.profile,load_pack_facts(ROOT/'assets/resource/base'),
+                recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE),
+                owned=owned_gifts,unrecorded_bonus=bonus,levels=tick.levels) if tick.profile else (None,[])
+            if not tick.theme_choice or len(headers)!=1:
+                # The packs slide in after the header: live 2026-12-11 00:23 a resumed
+                # run read the floor-3 header while the cards were still fading in, no
+                # pack name was read, and the run stopped on its first look.
+                again=self._reread_or_none(tick.page,'theme_candidates_profile_or_floor_not_proven',
+                                           packs=len(choices),headers=len(headers)) if tick.profile is not None else None
+                if again is not None:
+                    return again
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,None,'theme_candidates_profile_or_floor_not_proven')
+                return self._result(tick.page,None,False,stopped,done=True)
+            import re
+            tick.theme_choice['floor']=int(re.search(r'[1-5]',headers[0].text).group())
+            x,y,w,h=tick.theme_choice['box'];scale=image.shape[1]/1280
+            tick.plan_controls['theme_packs.pack_01']=[int(x+w/2-20),int(y+70*scale-12),40,24]
+            tick.plan_controls['theme_packs.pull_to']=[int(x+w/2-20),int(image.shape[0]*.925-12),40,24]
+            self.note('theme_pack_recommendation',chosen=tick.theme_choice,ranking=ranking,required='hard')
+        self.journal.record('difficulty_gate', difficulty=tick.difficulty,
+                            frame=tick.frame, required='hard', verified_clear=False)
+        return None
+
+    def _step_choose_node(self, tick):
+        """The next node, by the way the lines on the map run."""
+        # Breadth over the nodes this page offers, not depth on the first one.
+        # Skipped while a click is committed: `next_untried` exists to try a *different*
+        # node after one was refused, which is exactly what it did to a click that had
+        # not been answered yet (`-193047`: intents alternated [978,158] / [770,164]
+        # 208 px apart, six superseded) (D424c).
+        tried = tick.state.setdefault('map_tried', [])
+        if len(tried) >= len(tick.candidates):
+            tried.clear()
+        # The neighbour of where the party stands is the best bet, but it is only a
+        # preference: `tried` is bookkeeping for the whole page, so dropping the other
+        # candidates would leave the two lengths in different coordinate systems and
+        # the page would run out of candidates after a couple of refusals
+        # (evidence/runtime/packaged-mirror-20261022-065931 stopped after 7 steps
+        # that way).  Order, never filter.
+        here = tick.state.get('map_player')
+        if here:
+            def point_of(candidate):
+                if isinstance(candidate, dict):
+                    return candidate['point']
+                box = candidate
+                return (box[0] + box[2] / 2, box[1] + box[3] / 2)
+            near = [c for c in tick.candidates if one_step_from(point_of(c), here)]
+            far = [c for c in tick.candidates if not one_step_from(point_of(c), here)]
+            tick.candidates = near + far
+        tick.choice_index = next_untried(tick.candidates, tried)
+        chosen = tick.candidates[tick.choice_index]
+        tried.append([int(v) for v in (chosen['box'] if isinstance(chosen, dict)
+                                       else chosen)])
+        self.note('map_candidate_breadth',index=tick.choice_index,
+                  tried=len(tried),offered=len(tick.candidates),
+                  reason='try_the_next_destination_instead_of_the_same_node')
+
+    def _step_plan(self, tick):
+        """Ask for the plan, note it, and make sure its proof can be stored."""
+        tick.plan = plan_step(tick.page, controls=tick.plan_controls, arrows=tick.arrows,
+                         difficulty=tick.difficulty,
+                         start_box=tick.record.get('start_box'),
+                         auto_assign=(None if tick.repeat_assignment
+                                      else self._with_switch_state(tick.record.get('auto_assign_buttons'))),
+                         battle_assignment=tick.settings.battle_assignment,
+                         battle_previous=tick.state.get('battle_previous'),
+                         battle_assigns=tick.state.get('battle_assigns') or 0,
+                         battle_pairs=tick.state.get('battle_pairs') or 0,
+                         candidates=tick.candidates, candidate_index=tick.choice_index,
+                         team=tick.team, reward=tick.reward, gift=tick.gift, cards=tick.cards,
+                         graces=tick.graces, initial=tick.initial, check=tick.check, defeat=tick.defeat,
+                         search={'mode': tick.settings.gift_search},
+                         shop=tick.shop,
+                         bonus={'spend': tick.state['run_settled_itself']},
+                         page_detail=tick.record.get('battle_detail'),
+                         preview=tick.preview)
+        if tick.page=='UNKNOWN_DIALOG' and self.floor_gift_transaction is not None:
             from ..gifts.floor_gift_transaction import refusal_confirm_target
-            d=self.floor_gift_transaction.data;p=d.get('pending') if d else None
-            target=refusal_confirm_target(record)
-            if (d and d['scope']==self.run_id and p and p['kind']=='refuse_owned'
+            tick.d=self.floor_gift_transaction.data;p=tick.d.get('pending') if tick.d else None
+            target=refusal_confirm_target(tick.record)
+            if (tick.d and tick.d['scope']==self.run_id and p and p['kind']=='refuse_owned'
                 and not p.get('confirm_sent') and target):
-                plan=dict(page=page,action='click',target=target,node=None,
+                tick.plan=dict(page=tick.page,action='click',target=target,node=None,
                     expect=['MAP','REWARD_CARD','UNKNOWN'],advance=False,
                     reason='confirm_proven_owned_gift_refusal')
-        entry = {'step': state['step'], 'page_before': page, 'scene_before': record['scene'],
-                 'frame': frame, 'observation': record, 'plan': plan, 'team': team,
-                 'reward': reward, 'gift': gift, 'cards': cards, 'graces': graces,
-                 'initial': initial, 'search': {'mode': settings.gift_search},
-                 'battle_assignment':settings.battle_assignment,
-                 'check': check, 'defeat': defeat, 'shop': shop,
-                 'bonus': {'spend': state['run_settled_itself']},
-                 'arrows': arrows, 'candidates': candidates}
-        if plan['action'] not in ('click', SWIPE, NODE) or settings.observe_only:
-            entry.update(step_result(plan, sent=False, before=page, after=None, page=page))
-            entry['stopped'] = ('observe_only' if settings.observe_only
-                                else plan['reason'])
+        tick.entry = {'step': tick.state['step'], 'page_before': tick.page, 'scene_before': tick.record['scene'],
+                 'frame': tick.frame, 'observation': tick.record, 'plan': tick.plan, 'team': tick.team,
+                 'reward': tick.reward, 'gift': tick.gift, 'cards': tick.cards, 'graces': tick.graces,
+                 'initial': tick.initial, 'search': {'mode': tick.settings.gift_search},
+                 'battle_assignment':tick.settings.battle_assignment,
+                 'check': tick.check, 'defeat': tick.defeat, 'shop': tick.shop,
+                 'bonus': {'spend': tick.state['run_settled_itself']},
+                 'arrows': tick.arrows, 'candidates': tick.candidates}
+        if tick.plan['action'] not in ('click', SWIPE, NODE) or tick.settings.observe_only:
+            tick.entry.update(step_result(tick.plan, sent=False, before=tick.page, after=None, page=tick.page))
+            tick.entry['stopped'] = ('observe_only' if tick.settings.observe_only
+                                else tick.plan['reason'])
             # A refusal that says the reading is missing can be the frame's fault rather
             # than the page's: live build/window-run86.json refused the picked skill check
             # because the frame it settled on was the roll's transition, and Commence
@@ -7682,62 +8076,74 @@ class MirrorRunner:
             # reading retry instead of ending the run.  `page_tries` still bounds
             # it, and nothing is sent while we look again.
             retry_reading = reread_allowed(
-                plan, attempts=state['page_attempts'],
-                tries=settings.page_tries, observe_only=settings.observe_only)
-            if (map_dispatch.is_map(page) and not candidates
-                    and not settings.observe_only
-                    and int(state.get('map_blank_retries', 0)) < 2):
-                state['map_blank_retries'] = int(state.get('map_blank_retries', 0)) + 1
+                tick.plan, attempts=tick.state['page_attempts'],
+                tries=tick.settings.page_tries, observe_only=tick.settings.observe_only)
+            if (map_dispatch.is_map(tick.page) and not tick.candidates
+                    and not tick.settings.observe_only
+                    and int(tick.state.get('map_blank_retries', 0)) < 2):
+                tick.state['map_blank_retries'] = int(tick.state.get('map_blank_retries', 0)) + 1
                 retry_reading = True
-            self.artifacts['steps'].append(entry)
+            self.artifacts['steps'].append(tick.entry)
             if retry_reading:
-                state['page_attempts'] += 1
-                entry['stopped'] = 'page_reading_retried'
-                self.note('window_page_retry', reason=plan.get('reason'),
-                          attempt=state['page_attempts'],
-                          **({'anchor': plan['anchor']} if plan.get('anchor') else {}))
-                time.sleep(settings.interval)
-                return self._result(page, plan.get('target'), False, None, waiting=True)
-            if settings.observe_only and state['step'] + 1 < settings.steps:
-                state['step'] += 1
-                time.sleep(settings.interval)
-                return self._result(page, plan.get('target'), False, None, waiting=True)
-            return self._result(page, plan.get('target'), False, entry['stopped'], done=True)
-        self._page_checkpoint(record, plan)
-        admission=self._admit_capacity('plan', (plan['action'], plan.get('target') or plan.get('node')))
-        refreshed=self._capacity_reobserve(admission,entry,plan)
+                tick.state['page_attempts'] += 1
+                tick.entry['stopped'] = 'page_reading_retried'
+                self.note('window_page_retry', reason=tick.plan.get('reason'),
+                          attempt=tick.state['page_attempts'],
+                          **({'anchor': tick.plan['anchor']} if tick.plan.get('anchor') else {}))
+                time.sleep(tick.settings.interval)
+                return self._result(tick.page, tick.plan.get('target'), False, None, waiting=True)
+            if tick.settings.observe_only and tick.state['step'] + 1 < tick.settings.steps:
+                tick.state['step'] += 1
+                time.sleep(tick.settings.interval)
+                return self._result(tick.page, tick.plan.get('target'), False, None, waiting=True)
+            return self._result(tick.page, tick.plan.get('target'), False, tick.entry['stopped'], done=True)
+        self._page_checkpoint(tick.record, tick.plan)
+        admission=self._admit_capacity('plan', (tick.plan['action'], tick.plan.get('target') or tick.plan.get('node')))
+        refreshed=self._capacity_reobserve(admission,tick.entry,tick.plan)
         if refreshed is not None:
-            self.artifacts['steps'].append(entry)
+            self.artifacts['steps'].append(tick.entry)
             return refreshed
-        if plan.get('reason')==SHOP_LEAVE_REASON:
-            if state.get('shop_leaves',0)>=SHOP_LEAVE_TRIES:
-                stopped=self._record(page,record,frame,candidates,plan,'shop_could_not_be_left')
-                return self._result(page,None,False,stopped,done=True)
-            state['shop_leaves']=state.get('shop_leaves',0)+1
-        if plan.get('reason')=='dungeon_team_confirm_brings_the_chosen_team_in' and self.store is not None:
-            self.store.entry_intent(self.run_id,team['selected'],frame_file(directory))
-        if plan.get('reason')=='the_level_warning_proceeds_with_the_rotation_team' and self.store is not None:
-            self.store.entry_warning_intent(self.run_id,frame_file(directory))
-        if page=='STAR_GRACES' and (plan.get('detail') or {}).get('card') and transaction is not None:
-            card=plan['detail']['card']
-            transaction.intent(card,board['costs'][card-1],available,frame_file(directory),
-                               stock=int(state.get('grace_stock_room') or 0))
-        if page=='INITIAL_GIFTS' and (initial or {}).get('gift'):
-            g=initial['gift'];self.initial_transaction.intent(g['row'],g['title'],count,frame_file(directory))
-        if page=='GIFT_PICK' and (gift or {}).get('title'):
+        return None
+
+    def _step_book_intent(self, tick):
+        """Write down what is about to be pressed, before it is pressed."""
+        decided = self._step_book_choice(tick)
+        if decided is not None:
+            return decided
+        self._step_book_purchase(tick)
+        return None
+
+    def _step_book_choice(self, tick):
+        """Graces, gifts, the Hard switch, the theme pack and the team order."""
+        if tick.plan.get('reason')==SHOP_LEAVE_REASON:
+            if tick.state.get('shop_leaves',0)>=SHOP_LEAVE_TRIES:
+                stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,tick.plan,'shop_could_not_be_left')
+                return self._result(tick.page,None,False,stopped,done=True)
+            tick.state['shop_leaves']=tick.state.get('shop_leaves',0)+1
+        if tick.plan.get('reason')=='dungeon_team_confirm_brings_the_chosen_team_in' and self.store is not None:
+            self.store.entry_intent(self.run_id,tick.team['selected'],frame_file(tick.directory))
+        if tick.plan.get('reason')=='the_level_warning_proceeds_with_the_rotation_team' and self.store is not None:
+            self.store.entry_warning_intent(self.run_id,frame_file(tick.directory))
+        if tick.page=='STAR_GRACES' and (tick.plan.get('detail') or {}).get('card') and tick.transaction is not None:
+            card=tick.plan['detail']['card']
+            tick.transaction.intent(card,tick.board['costs'][card-1],tick.available,frame_file(tick.directory),
+                               stock=int(tick.state.get('grace_stock_room') or 0))
+        if tick.page=='INITIAL_GIFTS' and (tick.initial or {}).get('gift'):
+            g=tick.initial['gift'];self.initial_transaction.intent(g['row'],g['title'],tick.count,frame_file(tick.directory))
+        if tick.page=='GIFT_PICK' and (tick.gift or {}).get('title'):
             # Whether the card was a known duplicate explains a substituted receipt.
-            picked=next((o for o in (floor_offers or []) if o.title==gift['title']),None)
-            self.floor_gift_transaction.intent(gift['title'],
-                dict(chosen=gift['chosen'],required=gift['required']),frame_file(directory),
+            picked=next((o for o in (tick.floor_offers or []) if o.title==tick.gift['title']),None)
+            self.floor_gift_transaction.intent(tick.gift['title'],
+                dict(chosen=tick.gift['chosen'],required=tick.gift['required']),frame_file(tick.directory),
                 owned=bool(picked is not None and picked.owned))
-        if plan.get('reason')=='refuse_proven_owned_single_free_gift':
-            self.floor_gift_transaction.refuse_owned(floor_offers,
-                dict(chosen=gift['chosen'],required=gift['required']),frame_file(directory))
-        if plan.get('reason')=='confirm_proven_owned_gift_refusal':
-            self.floor_gift_transaction.refusal_confirm_intent(self.run_id,frame_file(directory))
-        if plan.get('reason')=='select_takes_the_picked_floor_gifts':
-            self.floor_gift_transaction.commit(frame_file(directory))
-        if floor_receipt and not receipt_booked:
+        if tick.plan.get('reason')=='refuse_proven_owned_single_free_gift':
+            self.floor_gift_transaction.refuse_owned(tick.floor_offers,
+                dict(chosen=tick.gift['chosen'],required=tick.gift['required']),frame_file(tick.directory))
+        if tick.plan.get('reason')=='confirm_proven_owned_gift_refusal':
+            self.floor_gift_transaction.refusal_confirm_intent(self.run_id,frame_file(tick.directory))
+        if tick.plan.get('reason')=='select_takes_the_picked_floor_gifts':
+            self.floor_gift_transaction.commit(frame_file(tick.directory))
+        if tick.floor_receipt and not tick.receipt_booked:
             # Only an outstanding commit expects a receipt, and never a page that has
             # just booked one above: this reader is a loose middle-band text match, so
             # the encounter reward page prints '2~3 E.G.O Gift' straight into it. An
@@ -7745,362 +8151,408 @@ class MirrorRunner:
             pending=(self.floor_gift_transaction.data or {}).get('pending') or {}
             if pending.get('kind')=='commit':
                 try:
-                    self.floor_gift_transaction.receipt_intent(floor_receipt,frame_file(directory),
-                                                               on_notice_page=(page=='GIFT_GET'))
+                    self.floor_gift_transaction.receipt_intent(tick.floor_receipt,frame_file(tick.directory),
+                                                               on_notice_page=(tick.page=='GIFT_GET'))
                 except ValueError as error:
-                    entry.update(passed=False,reason=str(error),
+                    tick.entry.update(passed=False,reason=str(error),
                                  stopped='unverified_floor_gift_receipt_intent')
-                    self.artifacts['steps'].append(entry)
-                    return self._result(page,None,False,entry['stopped'],done=True)
-        if page=='GIFT_GET' and state.get('initial_receipt'):
+                    self.artifacts['steps'].append(tick.entry)
+                    return self._result(tick.page,None,False,tick.entry['stopped'],done=True)
+        if tick.page=='GIFT_GET' and tick.state.get('initial_receipt'):
             from ..common.storage import write_json
-            self.initial_transaction.data['receipt_pending']=state['initial_receipt']
+            self.initial_transaction.data['receipt_pending']=tick.state['initial_receipt']
             write_json(self.initial_transaction.path,self.initial_transaction.data)
-        if plan.get('reason')=='enable_hard_on_proven_floor_one':
+        if tick.plan.get('reason')=='enable_hard_on_proven_floor_one':
             from ..common.storage import write_json
             write_json(self._hard_switch_path(),dict(scope=self.run_id,pending=dict(before='normal',requested='hard',
-                proof=str(frame_file(directory)),attempts=hard_presses(progress)+1)))
-        if plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
+                proof=str(frame_file(tick.directory)),attempts=hard_presses(tick.progress)+1)))
+        if tick.plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
             # The floor on screen is being chosen now; a selection recorded by a dead
             # attempt for this same floor is history, not a reason to stop the launch.
             if self.theme_transaction.rebase_visible(self.run_id):
-                self.note('theme_selection_rebased',floor=theme_choice['floor'])
-            self.theme_transaction.intent(self.run_id,theme_choice['floor'],theme_choice['name'],frame_file(directory),
-                                          unrecorded=bool(theme_choice.get('new')))
-        if page=='PRE_BATTLE_TEAM' and plan.get('reason') in ('clear_inherited_participant_order_before_saved_deployment','team_card_joins_the_next_unpicked_identity'):
-            kind='clear' if plan['reason'].startswith('clear_inherited') else 'card'
-            if kind=='clear' and team.get('reset_reopen_required'):
-                path=frame_file(directory)
+                self.note('theme_selection_rebased',floor=tick.theme_choice['floor'])
+            self.theme_transaction.intent(self.run_id,tick.theme_choice['floor'],tick.theme_choice['name'],frame_file(tick.directory),
+                                          unrecorded=bool(tick.theme_choice.get('new')))
+        if tick.page=='PRE_BATTLE_TEAM' and tick.plan.get('reason') in ('clear_inherited_participant_order_before_saved_deployment','team_card_joins_the_next_unpicked_identity'):
+            kind='clear' if tick.plan['reason'].startswith('clear_inherited') else 'card'
+            if kind=='clear' and tick.team.get('reset_reopen_required'):
+                path=frame_file(tick.directory)
                 proof=dict(frame=str(path),record_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                    image_sha256=record.get('image_sha256'),participants=list(team['participants']),
-                    numbers=list(team['numbers']))
-                self.deployment_transaction.reserve_clear_reopen(self.run_id,tuple(team['participants']),team['numbers'],proof)
+                    image_sha256=tick.record.get('image_sha256'),participants=list(tick.team['participants']),
+                    numbers=list(tick.team['numbers']))
+                self.deployment_transaction.reserve_clear_reopen(self.run_id,tuple(tick.team['participants']),tick.team['numbers'],proof)
                 self.note('deployment_reset_reopen_intent',proof=proof,
                           attempt=self.deployment_transaction.data['pending']['reopen_count'])
             else:
-                detail=plan.get('detail') or {}
-                self.deployment_transaction.intent(kind,tuple(team['participants']),detail.get('card_index'),
-                                                   then=detail.get('then') or ())
-        point = None
-        if page == 'SHOP_PURCHASE' and plan.get('reason') == (
+                tick.detail=tick.plan.get('detail') or {}
+                self.deployment_transaction.intent(kind,tuple(tick.team['participants']),tick.detail.get('card_index'),
+                                                   then=tick.detail.get('then') or ())
+        return None
+
+    def _step_book_purchase(self, tick):
+        """Purchases, skill replacements and the start of a battle."""
+        tick.point = None
+        if tick.page == 'SHOP_PURCHASE' and tick.plan.get('reason') == (
                 'the_dialogs_own_cancel_answers_a_question_this_project_did_not_reserve'):
             # The modal is not the question this project reserved, so the reservation
             # is retired with the Cancel that answers it (shop_transaction.
             # retire_pending): a stale intent would otherwise keep the shelf from
             # being bought from at all -- every purchase would be refused as already
             # reserved -- and the run would loop on this one dialog.
-            if shop_tx is not None and shop_tx.data.get('pending'):
-                shop_tx.retire_pending(self.run_id, shop_tx.data['current_visit'],
-                                       (plan.get('detail') or {}).get('why'))
-        if page in ('SHOP','SHOP_PURCHASE') and plan.get('reason') in (
+            if tick.shop_tx is not None and tick.shop_tx.data.get('pending'):
+                tick.shop_tx.retire_pending(self.run_id, tick.shop_tx.data['current_visit'],
+                                       (tick.plan.get('detail') or {}).get('why'))
+        if tick.page in ('SHOP','SHOP_PURCHASE') and tick.plan.get('reason') in (
                 'buying_the_gift_the_gift_plan_asked_for',
                 'spending_the_coins_this_visit_would_carry_out_on_the_shelf',
                 'open_verified_frontline_skill_service',
                 'refreshing_the_shelf_for_the_gift_the_plan_wants',
                 'confirming_the_purchase_the_shop_asked_about'):
-            visit=shop_tx.data['current_visit']
-            if plan['reason']=='open_verified_frontline_skill_service':
-                target=shop_tx.reserve_skill_service(self.run_id,visit,plan['detail']['name'],frame_file(directory),
-                    settings.shop_skill_mode,settings.shop_reserve_coins,self.deployment_transaction.data)
-                self.note('shop_skill_service_intent',sinner=shop_tx.data['pending']['skill']['sinner'],
-                          target=target,input_sent=False)
-            elif plan['reason'] in ('buying_the_gift_the_gift_plan_asked_for',
-                                  'spending_the_coins_this_visit_would_carry_out_on_the_shelf'):
-                target=shop_tx.reserve_purchase(self.run_id,visit,plan['detail'],shop['currency'],frame_file(directory),
-                    reserve_coins=settings.shop_reserve_coins,decision_context=dict(team=self.store.team_slot,
-                    keywords=keywords,floor=state['floor_now'],
-                    # Names, not the records: a record carries its own decision context, so
-                    # embedding them made each purchase embed the last and the store passed
-                    # the 2 MiB state guard after seven of them (live pi-20261014-082856
-                    # could then no longer start: the loop raised on its own shop store).
-                    owned_bought=[row.get('name') for row in state['shop_bought']],
-                    wanted=list(shop['wanted']),
-                    policy=settings.shop_policy,policy_trace=shop.get('policy_trace'),
-                    reserve_coins=settings.shop_reserve_coins,refresh_limit=settings.shop_refreshes,
-                    refreshes_used=state['shop_refreshes'],offers=shop['offers'],
-                    why=(plan['detail'] or {}).get('why'),
-                    carry_cap_coins=visit_cap))
-            elif plan['reason']=='refreshing_the_shelf_for_the_gift_the_plan_wants':
-                target=shop_tx.reserve_refresh(self.run_id,visit,plan['detail']['cost'],shop['currency'],settings.shop_refreshes,frame_file(directory),reserve_coins=settings.shop_reserve_coins)
-            else:
-                target=shop_tx.reserve_confirm(self.run_id,visit,frame_file(directory))
-            if list(target)!=list(plan['target']):
-                raise ValueError('Shop transaction target differs from planned current control')
-        if page=='GIFT_GET' and notice_ack is not None:
-            if list(plan['target'])!=list(notice_ack):
+            self._step_book_shelf(tick)
+        if tick.page=='GIFT_GET' and tick.notice_ack is not None:
+            if list(tick.plan['target'])!=list(tick.notice_ack):
                 raise ValueError('Shop notice target differs from the proved current control')
-            notice_ack=shop_tx.reserve_overlay_acknowledgement(
-                self.run_id,shop_tx.data['pending']['visit'],frame_file(directory),
-                expected_target=notice_ack)
-            self.note('shop_notice_intent',page=page,target=list(notice_ack),
-                      reason=plan['reason'],receipt_pending=True,
-                      acknowledgement=shop_tx.data['pending']['overlay_acknowledgement'],
+            tick.notice_ack=tick.shop_tx.reserve_overlay_acknowledgement(
+                self.run_id,tick.shop_tx.data['pending']['visit'],frame_file(tick.directory),
+                expected_target=tick.notice_ack)
+            self.note('shop_notice_intent',page=tick.page,target=list(tick.notice_ack),
+                      reason=tick.plan['reason'],receipt_pending=True,
+                      acknowledgement=tick.shop_tx.data['pending']['overlay_acknowledgement'],
                       receipt_owner='returning_shelf_coin_delta_and_removed_offer')
-        if skill_chooser and plan.get('control_id') == 'shop.skill_cancel':
-            shop_tx.reserve_skill_service_cancel(self.run_id,pending_skill['visit'],frame_file(directory),
-                                                 plan['target'])
-        if skill_chooser and plan.get('control_id') == 'shop.skill_confirm':
-            target=shop_tx.reserve_skill_confirm(self.run_id,pending_skill['visit'],frame_file(directory),
-                settings.shop_skill_mode,settings.shop_reserve_coins,self.deployment_transaction.data,plan['target'])
-            self.note('shop_skill_confirm_intent',sinner=shop_tx.data['pending']['skill']['sinner'],
-                      price=shop_tx.data['pending']['price'],target=target,input_sent=False)
-        if skill_question is not None and plan.get('control_id') == 'shop.skill_question_confirm':
-            target=shop_tx.reserve_skill_question_confirm(self.run_id,pending_skill['visit'],frame_file(directory),
-                                                          plan['target'])
-            self.note('shop_skill_question_confirm_intent',sinner=shop_tx.data['pending']['skill']['sinner'],
-                      price=shop_tx.data['pending']['price'],target=target,input_sent=False)
-        if skill_chooser and plan.get('control_id') == 'shop.skill_choice':
-            selection=shop_tx.reserve_skill_selection(self.run_id,pending_skill['visit'],frame_file(directory),
-                settings.shop_skill_mode,settings.shop_reserve_coins,self.deployment_transaction.data,plan['target'])
-            self.note('shop_skill_selection_intent',selection=selection,confirm_authorized=False,input_sent=False)
-        if plan.get('reason')=='confirm_pending_deployment_reset_once':
+        self._step_book_skill(tick)
+        if tick.plan.get('reason')=='confirm_pending_deployment_reset_once':
             self.deployment_transaction.confirm_clear(self.run_id)
-        if plan.get('reason')=='battle_button_submits_the_team' and self.deployment_transaction is not None:
-            from ..common.storage import read_json,write_json
-            from ..evidence.native_evidence import frame_reference
-            from ..team.pre_battle_identity import DEPLOYMENT_SIZES, alias_index, deployment_roles, submitted_identities
-            deployment=self.deployment_transaction.data
-            deployment.pop('identity_witness',None)
-            deployment['submit_pending']=True
-            evidence=state.get('identity_evidence')
-            size=tuple(record.get('size') or ())
-            native=getattr(self,'run_recognition_direct',None)
-            native_titles=(native is not None and settings.shop_skill_mode!='off'
-                           and self.locale=='en' and size in DEPLOYMENT_SIZES)
-            resolved=(list(evidence['resolved']) if evidence is not None
-                      and state.get('identity_sha')==record.get('image_sha256') else [])
-            if resolved or native_titles:
-                roles=deployment_roles(record['ocr'],size)
-                badges=(team or {}).get('numbers') or ()
-                caption_reads=[]
-                try:
-                    proof,_=frame_reference(frame_file(directory))
-                    if proof.png_sha256==record.get('image_sha256'):
-                        known={row['grid_slot'] for row in resolved if row.get('method')=='exact_alias'}
-                        needed=[slot for slot,role in roles.items() if role=='frontline' and slot not in known]
-                        if native_titles and needed and proof.size==size:
-                            from ..team.deployment_identity_native import read_frontline_titles
-                            from ..evidence.native_image_archive import read_png
-                            try:
-                                pixels=read_png(Path(proof.record_path).with_suffix('.png'))
-                                if hashlib.sha256(pixels).hexdigest()==proof.png_sha256:
-                                    image=cv2.imdecode(np.frombuffer(pixels,dtype=np.uint8),cv2.IMREAD_COLOR)
-                                    index=read_json(ROOT/'assets/resource/base/identity-index.json')
-                                    recovered,caption_reads=read_frontline_titles(native,image,needed,alias_index(index,('en',)))
-                                    recovered_slots={row['grid_slot'] for row in recovered}
-                                    resolved=[row for row in resolved if row['grid_slot'] not in recovered_slots]+recovered
-                            except (OSError,ValueError,TypeError,RuntimeError,cv2.error) as error:
-                                self.note('deployment_caption_recovery_unavailable',reason=str(error),input_sent=False)
-                        roster=submitted_identities(resolved,deployment['order'],badges,roles)
-                        if roster:
-                            deployment['identity_witness']=dict(roster=roster,record=proof.record_path,
-                                json_sha256=proof.json_sha256,png_sha256=proof.png_sha256,caption_reads=caption_reads)
-                except (OSError,ValueError,TypeError,RuntimeError,cv2.error) as error:
-                    self.note('deployment_identity_witness_unavailable',reason=str(error),input_sent=False)
-            write_json(self.deployment_transaction.path,deployment)
-        state.setdefault('clicks', {})[page] = dict(reason=plan.get('reason'), at=time.monotonic())
-        from ..battle.battle_chrome import remember as remember_battle_spot
-        remember_battle_spot(state.setdefault('battle_spots', {}), plan)
-        delay = random.randint(350, 750)
-        if plan['action'] == NODE:
-            self.note('window_intent', page=page, node=plan['node'],
-                      reason=plan['reason'], delay_ms=delay)
-            if self.tasker is None:
-                raise RuntimeError('a node plan needs a Maa tasker')
-            self._act(plan['node'])
-        elif plan['action'] == SWIPE:
-            # A drag's start point is jittered inside its anchored box just like a click,
-            # and its end point is jittered around the anchored pull target (``to`` is a
-            # point, not a box); MuMu only ever sees Maa's simulated touch.
-            start = inset_box(tuple(plan['target']), .3)
-            point = (random.randint(start[0], start[0] + max(1, start[2])),
-                     random.randint(start[1], start[1] + max(1, start[3])))
-            target_x, target_y = (int(value) for value in plan['to'])
-            drop = (target_x + random.randint(-8, 8), target_y + random.randint(-8, 8))
-            duration = int(plan.get('duration_ms') or 600)
-            self.note('window_intent', page=page, target=list(plan['target']),
-                      reason=plan['reason'], point=list(point), swipe_to=list(drop),
-                      duration_ms=duration, delay_ms=delay)
-            self.device.swipe(point[0], point[1], drop[0], drop[1], duration)
+        if tick.plan.get('reason')=='battle_button_submits_the_team' and self.deployment_transaction is not None:
+            self._step_book_battle(tick)
+
+    def _step_book_shelf(self, tick):
+        """Write down the purchase before its button is pressed."""
+        tick.visit=tick.shop_tx.data['current_visit']
+        if tick.plan['reason']=='open_verified_frontline_skill_service':
+            target=tick.shop_tx.reserve_skill_service(self.run_id,tick.visit,tick.plan['detail']['name'],frame_file(tick.directory),
+                tick.settings.shop_skill_mode,tick.settings.shop_reserve_coins,self.deployment_transaction.data)
+            self.note('shop_skill_service_intent',sinner=tick.shop_tx.data['pending']['skill']['sinner'],
+                      target=target,input_sent=False)
+        elif tick.plan['reason'] in ('buying_the_gift_the_gift_plan_asked_for',
+                              'spending_the_coins_this_visit_would_carry_out_on_the_shelf'):
+            target=tick.shop_tx.reserve_purchase(self.run_id,tick.visit,tick.plan['detail'],tick.shop['currency'],frame_file(tick.directory),
+                reserve_coins=tick.settings.shop_reserve_coins,decision_context=dict(team=self.store.team_slot,
+                keywords=tick.keywords,floor=tick.state['floor_now'],
+                # Names, not the records: a record carries its own decision context, so
+                # embedding them made each purchase embed the last and the store passed
+                # the 2 MiB state guard after seven of them (live pi-20261014-082856
+                # could then no longer start: the loop raised on its own shop store).
+                owned_bought=[row.get('name') for row in tick.state['shop_bought']],
+                wanted=list(tick.shop['wanted']),
+                policy=tick.settings.shop_policy,policy_trace=tick.shop.get('policy_trace'),
+                reserve_coins=tick.settings.shop_reserve_coins,refresh_limit=tick.settings.shop_refreshes,
+                refreshes_used=tick.state['shop_refreshes'],offers=tick.shop['offers'],
+                why=(tick.plan['detail'] or {}).get('why'),
+                carry_cap_coins=tick.visit_cap))
+        elif tick.plan['reason']=='refreshing_the_shelf_for_the_gift_the_plan_wants':
+            target=tick.shop_tx.reserve_refresh(self.run_id,tick.visit,tick.plan['detail']['cost'],tick.shop['currency'],tick.settings.shop_refreshes,frame_file(tick.directory),reserve_coins=tick.settings.shop_reserve_coins)
         else:
-            box = inset_box(tuple(plan['target']), .3)
-            x, y, w, h = box
-            # A click lands near the box's centre, not anywhere inside it (D438).  The
-            # battle's START dial accepts only its middle: frame `-205402` kept
-            # `turn_submitted: false` across eight inputs with points drawn from the whole
-            # 86x79 box, while one adb tap on the centre advanced the turn (diff 10.14).
-            _jx = max(1, int(round(w * 0.15)))
-            _jy = max(1, int(round(h * 0.15)))
-            _cx, _cy = x + w // 2, y + h // 2
-            point = (random.randint(_cx - _jx, _cx + _jx),
-                     random.randint(_cy - _jy, _cy + _jy))
-            if map_dispatch.is_progress_action(plan):
-                state['map_resume_attempted']=dict(frame=record.get('frame'),
-                    image_sha256=record.get('image_sha256'))
-                self.note('map_resume_recovery_reserved',attempt=1,maximum=1,
-                    hypothesis=True,frame=record.get('frame'),frame_ref=record.get('frame_ref'),
-                    input_sent=False)
-            self.note('window_intent', page=page, target=list(plan['target']),
-                      reason=plan['reason'], point=list(point), delay_ms=delay,
-                      expect=list(plan.get('expect') or []),
-                      target_role=plan.get('target_role'), control_id=plan.get('control_id'))
-            if plan.get('reason') == 'the_saved_team_is_selected_on_the_board':
-                # Bounded: a header that has not cycled in SELECT_TEAM_TRIES presses is a
-                # page the loop cannot fix from here, and the window refuses it instead
-                # (D117).  The count lives beside the page so leaving it forgets it.
-                state['preset_tries'] = int(state.get('preset_tries') or 0) + 1
-            # Inert: when the click went out, and how many events preceded it. A later
-            # round can ask `click_trace.classify` with these two numbers; nothing here
-            # changes what gets clicked or when the run stops.
-            # The click a label can be earned from: this is where input actually goes
-            # out. It used to be remembered only on the retry branch, so a run whose
-            # clicks all worked recorded no click verdicts at all.
-            if map_dispatch.is_node_action(plan):
-                # A click that has not been judged is judged before the loop is allowed to
-                # choose a different target: every `superseded` row in
-                # `evidence/runtime/packaged-mirror-20261025-070108` was written 0.0 s after
-                # the re-plan, so the old click never got its read (18 clicks, 0 accepted).
-                if state.get('map_unjudged'):
-                    self._resolve_map_click(page, observation=record)
-                if not self._map_click_allowed(point):
-                    reason='map_target_outside_current_step'
-                    self.note('map_input_withheld',target=list(plan['target']),point=list(point),
-                              reason=reason,input_sent=False)
-                    recovered=self._recover(page,state,{'reason':reason},plan)
-                    if recovered is not None:return recovered
-                    stopped=self._record(page,record,frame,candidates,plan,reason)
-                    return self._result(page,None,False,stopped,done=True)
-                reused_target, reused = pending_target(
-                    state, plan, tries=self.settings.map_tries)
-                if reused and _far_apart(reused_target, plan['target'], share=1.0):
-                    # A pending click may hold the loop back, but it may not rewrite a
-                    # different decision: measured on `-163457`, the intent [578,142] went out
-                    # as [1153,143] -- 575 px, three tiles, (D337).
-                    self.note('map_pending_target_replaced',
-                              intent=[int(v) for v in plan['target']],
-                              pending=[int(v) for v in reused_target])
-                    reused = False
-                if reused:
-                    plan = dict(plan, target=reused_target)
-                    self.note('map_click_reuses_its_pending_target', target=reused_target,
-                              retries=state.get('map_retries'))
-                elif superseded_click(state.get('map_pending'), plan['target']):
-                    # Measured: 19 of 19 rejections recorded beside a map recovery were this
-                    # branch -- the loop replaced its own click before the page had time to
-                    # settle.  Counting that as the game's refusal lets our own re-planning
-                    # drive the refusal streak (which decides a suspended exploration), so a
-                    # click replaced inside MIN_SETTLE is recorded as superseded and the
-                    # streak is left alone.
-                    waited = time.monotonic() - float(state.get('_clicked_at') or 0.0)
-                    early = waited < MIN_SETTLE
-                    # Both branches are superseded: the loop replaced its own target, so
-                    # the page staying on the map says nothing about whether the game took
-                    # the click (live `packaged-mirror-20261024-102349` re-read the board
-                    # after each node click and offered a different set). Only a set that
-                    # has not changed at all can speak for the game, so neither branch may
-                    # feed the refusal streak that decides a suspended exploration.
-                    self._map_verdict(target=state['map_pending'], page=page,
-                              outcome='superseded',
-                              frame=state.pop('map_click_frame', None),
-                              reason=('the_loop_replaced_this_click_before_it_could_settle'
-                                      if early else
-                                      'a_new_target_replaced_this_one_before_the_page_settled'))
-                    # A superseded click is a finished commitment: keeping it would hold the
-                    # next frame against a target this one already gave up on, which is how
-                    # `-193539` still alternated [1343,98] / [768,169] after D424c (D425).
-                    state.pop('map_committed', None)
-                state['map_pending'] = list(plan['target'])
-                state['map_pending_relative'] = map_dispatch.relative_destination(record, plan['target'])
-                state['map_pending_expect'] = list(plan.get('expect') or [])
-                # The decision that just went out is the commitment the next frames hold
-                # to (D424).  It is cleared by the same retry budget that bounds the
-                # pending click, so a target that never works still ends the map walk.
-                state['map_committed'] = list(plan['target'])
-                state['map_acted_once'] = True
-                state['map_pending_kind'] = (self.state.get('map_candidate_kinds') or {}).get(
-                    box_key(plan['target']))
-                # The verdict below is only diagnosable if it names the frame it judged;
-                # `getattr(self, 'frames', None)` read nothing because that attribute lives
-                # on the journal, not on the Runner, so every verdict carried frame=None.
-                # D185: the frame file is not always on disk (the runs that keep
-                # pictures and the runs that do not differ), so a missing name is not
-                # an exception -- the verdict says `None` and still names its step.
-                kept = record.get('frame') or frame_file(directory)
-                state['map_click_frame'] = Path(kept).name if kept else None
-            self._clicked_at = time.monotonic()
-            self._notes_at_click = self._note_count
-            # Bracket the dispatch in a side channel.  A native crash (`access violation
-            # reading 0xFFFFFFFFFFFFFFFF`, evidence/runtime/packaged-mirror-20261023-044354)
-            # says nothing about which call died, and the maafw log for that run shows the
-            # controller destroyed in the same second with no pipeline failure before it.
-            # This cannot go through `note()`: `step()` returns the last noted event and
-            # every caller reads it, so an extra event would change that contract (that is
-            # exactly what `db6c9ba` reverted).  A file the run grows line by line keeps the
-            # event stream intact and still survives a hard crash.
-            def _bracket(phase):
-                try:
-                    with (Path(directory) / 'input-bracket.jsonl').open('a', encoding='utf-8') as handle:
-                        handle.write(json.dumps(dict(phase=phase, page=page,
-                                                     target=list(point),
-                                                     reason=plan.get('reason')),
-                                                ensure_ascii=False) + '\n')
-                except OSError:
-                    pass
-            _bracket('begin')
-            if not map_dispatch.is_node_action(plan) or self._map_click_allowed(point):
-                self.device.click(*point)
-                # A plan may name further presses for the same step (the rest of a
-                # saved deployment order); they go out in order, one settle read after.
-                for extra in (plan.get('detail') or {}).get('then_points') or ():
-                    time.sleep(BURST_GAP)
-                    self.device.click(int(extra[0]), int(extra[1]))
-                    self.artifacts['clicks_sent'] += 1
-                if plan.get('control_id')=='resume.resume_button' and state.get('map_resume_attempted'):
-                    state['map_resume_return_pending']=True
-                if event_result_page:
-                    state['event_result_dispatched']=True
-            _bracket('end')
-        if page_vocabulary.is_battle_hud(page) and point is not None:
+            target=tick.shop_tx.reserve_confirm(self.run_id,tick.visit,frame_file(tick.directory))
+        if list(target)!=list(tick.plan['target']):
+            raise ValueError('Shop transaction target differs from planned current control')
+
+    def _step_book_skill(self, tick):
+        """Write down a skill replacement before its button is pressed."""
+        if tick.skill_chooser and tick.plan.get('control_id') == 'shop.skill_cancel':
+            tick.shop_tx.reserve_skill_service_cancel(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory),
+                                                 tick.plan['target'])
+        if tick.skill_chooser and tick.plan.get('control_id') == 'shop.skill_confirm':
+            target=tick.shop_tx.reserve_skill_confirm(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory),
+                tick.settings.shop_skill_mode,tick.settings.shop_reserve_coins,self.deployment_transaction.data,tick.plan['target'])
+            self.note('shop_skill_confirm_intent',sinner=tick.shop_tx.data['pending']['skill']['sinner'],
+                      price=tick.shop_tx.data['pending']['price'],target=target,input_sent=False)
+        if tick.skill_question is not None and tick.plan.get('control_id') == 'shop.skill_question_confirm':
+            target=tick.shop_tx.reserve_skill_question_confirm(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory),
+                                                          tick.plan['target'])
+            self.note('shop_skill_question_confirm_intent',sinner=tick.shop_tx.data['pending']['skill']['sinner'],
+                      price=tick.shop_tx.data['pending']['price'],target=target,input_sent=False)
+        if tick.skill_chooser and tick.plan.get('control_id') == 'shop.skill_choice':
+            selection=tick.shop_tx.reserve_skill_selection(self.run_id,tick.pending_skill['visit'],frame_file(tick.directory),
+                tick.settings.shop_skill_mode,tick.settings.shop_reserve_coins,self.deployment_transaction.data,tick.plan['target'])
+            self.note('shop_skill_selection_intent',selection=selection,confirm_authorized=False,input_sent=False)
+
+    def _step_book_battle(self, tick):
+        """Write down the battle's start with its team."""
+        from ..common.storage import read_json,write_json
+        from ..evidence.native_evidence import frame_reference
+        from ..team.pre_battle_identity import DEPLOYMENT_SIZES, alias_index, deployment_roles, submitted_identities
+        deployment=self.deployment_transaction.data
+        deployment.pop('identity_witness',None)
+        deployment['submit_pending']=True
+        evidence=tick.state.get('identity_evidence')
+        size=tuple(tick.record.get('size') or ())
+        native=getattr(self,'run_recognition_direct',None)
+        native_titles=(native is not None and tick.settings.shop_skill_mode!='off'
+                       and self.locale=='en' and size in DEPLOYMENT_SIZES)
+        resolved=(list(evidence['resolved']) if evidence is not None
+                  and tick.state.get('identity_sha')==tick.record.get('image_sha256') else [])
+        if resolved or native_titles:
+            roles=deployment_roles(tick.record['ocr'],size)
+            badges=(tick.team or {}).get('numbers') or ()
+            caption_reads=[]
+            try:
+                proof,_=frame_reference(frame_file(tick.directory))
+                if proof.png_sha256==tick.record.get('image_sha256'):
+                    known={row['grid_slot'] for row in resolved if row.get('method')=='exact_alias'}
+                    needed=[slot for slot,role in roles.items() if role=='frontline' and slot not in known]
+                    if native_titles and needed and proof.size==size:
+                        from ..team.deployment_identity_native import read_frontline_titles
+                        from ..evidence.native_image_archive import read_png
+                        try:
+                            pixels=read_png(Path(proof.record_path).with_suffix('.png'))
+                            if hashlib.sha256(pixels).hexdigest()==proof.png_sha256:
+                                image=cv2.imdecode(np.frombuffer(pixels,dtype=np.uint8),cv2.IMREAD_COLOR)
+                                index=read_json(ROOT/'assets/resource/base/identity-index.json')
+                                recovered,caption_reads=read_frontline_titles(native,image,needed,alias_index(index,('en',)))
+                                recovered_slots={row['grid_slot'] for row in recovered}
+                                resolved=[row for row in resolved if row['grid_slot'] not in recovered_slots]+recovered
+                        except (OSError,ValueError,TypeError,RuntimeError,cv2.error) as error:
+                            self.note('deployment_caption_recovery_unavailable',reason=str(error),input_sent=False)
+                    roster=submitted_identities(resolved,deployment['order'],badges,roles)
+                    if roster:
+                        deployment['identity_witness']=dict(roster=roster,record=proof.record_path,
+                            json_sha256=proof.json_sha256,png_sha256=proof.png_sha256,caption_reads=caption_reads)
+            except (OSError,ValueError,TypeError,RuntimeError,cv2.error) as error:
+                self.note('deployment_identity_witness_unavailable',reason=str(error),input_sent=False)
+        write_json(self.deployment_transaction.path,deployment)
+
+    def _step_send(self, tick):
+        """Send the one input this step planned."""
+        tick.state.setdefault('clicks', {})[tick.page] = dict(reason=tick.plan.get('reason'), at=time.monotonic())
+        from ..battle.battle_chrome import remember as remember_battle_spot
+        remember_battle_spot(tick.state.setdefault('battle_spots', {}), tick.plan)
+        tick.delay = random.randint(350, 750)
+        if tick.plan['action'] == NODE:
+            self._step_send_node(tick)
+        elif tick.plan['action'] == SWIPE:
+            self._step_send_drag(tick)
+        else:
+            decided = self._step_send_click(tick)
+            if decided is not None:
+                return decided
+        self._step_sent(tick)
+        return None
+
+    def _step_send_node(self, tick):
+        """A node of the pipeline does the pressing."""
+        self.note('window_intent', page=tick.page, node=tick.plan['node'],
+                  reason=tick.plan['reason'], delay_ms=tick.delay)
+        if self.tasker is None:
+            raise RuntimeError('a node plan needs a Maa tasker')
+        self._act(tick.plan['node'])
+
+    def _step_send_drag(self, tick):
+        """Drag from inside the planned box to its target."""
+        # A drag's start point is jittered inside its anchored box just like a click,
+        # and its end point is jittered around the anchored pull target (``to`` is a
+        # point, not a box); MuMu only ever sees Maa's simulated touch.
+        start = inset_box(tuple(tick.plan['target']), .3)
+        tick.point = (random.randint(start[0], start[0] + max(1, start[2])),
+                 random.randint(start[1], start[1] + max(1, start[3])))
+        target_x, target_y = (int(value) for value in tick.plan['to'])
+        drop = (target_x + random.randint(-8, 8), target_y + random.randint(-8, 8))
+        duration = int(tick.plan.get('duration_ms') or 600)
+        self.note('window_intent', page=tick.page, target=list(tick.plan['target']),
+                  reason=tick.plan['reason'], point=list(tick.point), swipe_to=list(drop),
+                  duration_ms=duration, delay_ms=tick.delay)
+        self.device.swipe(tick.point[0], tick.point[1], drop[0], drop[1], duration)
+
+    def _step_send_click(self, tick):
+        """Press near the middle of the planned box."""
+        box = inset_box(tuple(tick.plan['target']), .3)
+        x, y, w, h = box
+        # A click lands near the box's centre, not anywhere inside it (D438).  The
+        # battle's START dial accepts only its middle: frame `-205402` kept
+        # `turn_submitted: false` across eight inputs with points drawn from the whole
+        # 86x79 box, while one adb tap on the centre advanced the turn (diff 10.14).
+        _jx = max(1, int(round(w * 0.15)))
+        _jy = max(1, int(round(h * 0.15)))
+        _cx, _cy = x + w // 2, y + h // 2
+        tick.point = (random.randint(_cx - _jx, _cx + _jx),
+                 random.randint(_cy - _jy, _cy + _jy))
+        if map_dispatch.is_progress_action(tick.plan):
+            tick.state['map_resume_attempted']=dict(frame=tick.record.get('frame'),
+                image_sha256=tick.record.get('image_sha256'))
+            self.note('map_resume_recovery_reserved',attempt=1,maximum=1,
+                hypothesis=True,frame=tick.record.get('frame'),frame_ref=tick.record.get('frame_ref'),
+                input_sent=False)
+        self.note('window_intent', page=tick.page, target=list(tick.plan['target']),
+                  reason=tick.plan['reason'], point=list(tick.point), delay_ms=tick.delay,
+                  expect=list(tick.plan.get('expect') or []),
+                  target_role=tick.plan.get('target_role'), control_id=tick.plan.get('control_id'))
+        if tick.plan.get('reason') == 'the_saved_team_is_selected_on_the_board':
+            # Bounded: a header that has not cycled in SELECT_TEAM_TRIES presses is a
+            # page the loop cannot fix from here, and the window refuses it instead
+            # (D117).  The count lives beside the page so leaving it forgets it.
+            tick.state['preset_tries'] = int(tick.state.get('preset_tries') or 0) + 1
+        # Inert: when the click went out, and how many events preceded it. A later
+        # round can ask `click_trace.classify` with these two numbers; nothing here
+        # changes what gets clicked or when the run stops.
+        # The click a label can be earned from: this is where input actually goes
+        # out. It used to be remembered only on the retry branch, so a run whose
+        # clicks all worked recorded no click verdicts at all.
+        if map_dispatch.is_node_action(tick.plan):
+            decided = self._step_mark_node_click(tick)
+            if decided is not None:
+                return decided
+        self._clicked_at = time.monotonic()
+        self._notes_at_click = self._note_count
+        # Bracket the dispatch in a side channel.  A native crash (`access violation
+        # reading 0xFFFFFFFFFFFFFFFF`, evidence/runtime/packaged-mirror-20261023-044354)
+        # says nothing about which call died, and the maafw log for that run shows the
+        # controller destroyed in the same second with no pipeline failure before it.
+        # This cannot go through `note()`: `step()` returns the last noted event and
+        # every caller reads it, so an extra event would change that contract (that is
+        # exactly what `db6c9ba` reverted).  A file the run grows line by line keeps the
+        # event stream intact and still survives a hard crash.
+        def _bracket(phase):
+            try:
+                with (Path(tick.directory) / 'input-bracket.jsonl').open('a', encoding='utf-8') as handle:
+                    handle.write(json.dumps(dict(phase=phase, page=tick.page,
+                                                 target=list(tick.point),
+                                                 reason=tick.plan.get('reason')),
+                                            ensure_ascii=False) + '\n')
+            except OSError:
+                pass
+        _bracket('begin')
+        if not map_dispatch.is_node_action(tick.plan) or self._map_click_allowed(tick.point):
+            self.device.click(*tick.point)
+            # A plan may name further presses for the same step (the rest of a
+            # saved deployment order); they go out in order, one settle read after.
+            for extra in (tick.plan.get('detail') or {}).get('then_points') or ():
+                time.sleep(BURST_GAP)
+                self.device.click(int(extra[0]), int(extra[1]))
+                self.artifacts['clicks_sent'] += 1
+            if tick.plan.get('control_id')=='resume.resume_button' and tick.state.get('map_resume_attempted'):
+                tick.state['map_resume_return_pending']=True
+            if tick.event_result_page:
+                tick.state['event_result_dispatched']=True
+        _bracket('end')
+        return None
+
+    def _step_mark_node_click(self, tick):
+        """Keep the picture and the facts of a node click for its verdict."""
+        # A click that has not been judged is judged before the loop is allowed to
+        # choose a different target: every `superseded` row in
+        # `evidence/runtime/packaged-mirror-20261025-070108` was written 0.0 s after
+        # the re-plan, so the old click never got its read (18 clicks, 0 accepted).
+        if tick.state.get('map_unjudged'):
+            self._resolve_map_click(tick.page, observation=tick.record)
+        if not self._map_click_allowed(tick.point):
+            reason='map_target_outside_current_step'
+            self.note('map_input_withheld',target=list(tick.plan['target']),point=list(tick.point),
+                      reason=reason,input_sent=False)
+            recovered=self._recover(tick.page,tick.state,{'reason':reason},tick.plan)
+            if recovered is not None:return recovered
+            stopped=self._record(tick.page,tick.record,tick.frame,tick.candidates,tick.plan,reason)
+            return self._result(tick.page,None,False,stopped,done=True)
+        reused_target, reused = pending_target(
+            tick.state, tick.plan, tries=self.settings.map_tries)
+        if reused and _far_apart(reused_target, tick.plan['target'], share=1.0):
+            # A pending click may hold the loop back, but it may not rewrite a
+            # different decision: measured on `-163457`, the intent [578,142] went out
+            # as [1153,143] -- 575 px, three tiles, (D337).
+            self.note('map_pending_target_replaced',
+                      intent=[int(v) for v in tick.plan['target']],
+                      pending=[int(v) for v in reused_target])
+            reused = False
+        if reused:
+            tick.plan = dict(tick.plan, target=reused_target)
+            self.note('map_click_reuses_its_pending_target', target=reused_target,
+                      retries=tick.state.get('map_retries'))
+        elif superseded_click(tick.state.get('map_pending'), tick.plan['target']):
+            # Measured: 19 of 19 rejections recorded beside a map recovery were this
+            # branch -- the loop replaced its own click before the page had time to
+            # settle.  Counting that as the game's refusal lets our own re-planning
+            # drive the refusal streak (which decides a suspended exploration), so a
+            # click replaced inside MIN_SETTLE is recorded as superseded and the
+            # streak is left alone.
+            tick.waited = time.monotonic() - float(tick.state.get('_clicked_at') or 0.0)
+            early = tick.waited < MIN_SETTLE
+            # Both branches are superseded: the loop replaced its own target, so
+            # the page staying on the map says nothing about whether the game took
+            # the click (live `packaged-mirror-20261024-102349` re-read the board
+            # after each node click and offered a different set). Only a set that
+            # has not changed at all can speak for the game, so neither branch may
+            # feed the refusal streak that decides a suspended exploration.
+            self._map_verdict(target=tick.state['map_pending'], page=tick.page,
+                      outcome='superseded',
+                      frame=tick.state.pop('map_click_frame', None),
+                      reason=('the_loop_replaced_this_click_before_it_could_settle'
+                              if early else
+                              'a_new_target_replaced_this_one_before_the_page_settled'))
+            # A superseded click is a finished commitment: keeping it would hold the
+            # next frame against a target this one already gave up on, which is how
+            # `-193539` still alternated [1343,98] / [768,169] after D424c (D425).
+            tick.state.pop('map_committed', None)
+        tick.state['map_pending'] = list(tick.plan['target'])
+        tick.state['map_pending_relative'] = map_dispatch.relative_destination(tick.record, tick.plan['target'])
+        tick.state['map_pending_expect'] = list(tick.plan.get('expect') or [])
+        # The decision that just went out is the commitment the next frames hold
+        # to (D424).  It is cleared by the same retry budget that bounds the
+        # pending click, so a target that never works still ends the map walk.
+        tick.state['map_committed'] = list(tick.plan['target'])
+        tick.state['map_acted_once'] = True
+        tick.state['map_pending_kind'] = (self.state.get('map_candidate_kinds') or {}).get(
+            box_key(tick.plan['target']))
+        # The verdict below is only diagnosable if it names the frame it judged;
+        # `getattr(self, 'frames', None)` read nothing because that attribute lives
+        # on the journal, not on the Runner, so every verdict carried frame=None.
+        # D185: the frame file is not always on disk (the runs that keep
+        # pictures and the runs that do not differ), so a missing name is not
+        # an exception -- the verdict says `None` and still names its step.
+        kept = tick.record.get('frame') or frame_file(tick.directory)
+        tick.state['map_click_frame'] = Path(kept).name if kept else None
+        return None
+
+    def _step_sent(self, tick):
+        """The input is out: count it, and remember what was bought or clicked."""
+        if page_vocabulary.is_battle_hud(tick.page) and tick.point is not None:
             # D103: the skill-detail overlay is opened by clicking a skill card and
             # closed by clicking the same card again. Measured over the retained
             # archive: 52 of 52 dismissals at the anchored empty-board point left the
             # page on `BATTLE_TIP`, so the toggle -- not the board -- is the way out.
-            state['battle_tip_from'] = [int(point[0]), int(point[1])]
+            tick.state['battle_tip_from'] = [int(tick.point[0]), int(tick.point[1])]
         self.artifacts['clicks_sent'] += 1
         # When the input left, for the pause that follows a step: `interval` is the
         # spacing between the loop's own actions, and the settle reads after the
         # click are part of that spacing already (D93).
         self.artifacts['input_at'] = time.monotonic()
         self.artifacts['last_step_sent'] = True
-        if plan.get('reason') in ('buying_the_gift_the_gift_plan_asked_for',
+        if tick.plan.get('reason') in ('buying_the_gift_the_gift_plan_asked_for',
                                   'spending_the_coins_this_visit_would_carry_out_on_the_shelf'):
             # The price is booked as spent the moment the click goes out: a purchase
             # the shop answers with its own question is still a purchase this run has
             # committed the currency to, and the next shop frame must not offer it
             # again after a refresh brings the same name back.
-            bought = dict((plan.get('detail') or {}), step=state['step'],
-                          frame=frame_file(directory).name, point=None if point is None else list(point))
+            bought = dict((tick.plan.get('detail') or {}), step=tick.state['step'],
+                          frame=frame_file(tick.directory).name, point=None if tick.point is None else list(tick.point))
             self.note('shop_purchase_sent', gift=bought.get('name'), price=bought.get('price'),
                       why=bought.get('why'), currency=bought.get('currency'),
                       point=bought['point'],receipt_verified=False)
-        elif plan.get('reason') == 'refreshing_the_shelf_for_the_gift_the_plan_wants':
-            state['shop_refreshes']=shop_tx.refreshes_used(self.run_id,shop_tx.data['current_visit'])
-            self.note('shop_shelf_refreshed', cost=(plan.get('detail') or {}).get('cost'),
-                      refreshes_used=state['shop_refreshes'])
-        elif plan.get('control_id') == 'shop.confirm_purchase':
-            self.note('shop_purchase_confirmed', point=None if point is None else list(point))
-        elif notice_ack is not None:
+        elif tick.plan.get('reason') == 'refreshing_the_shelf_for_the_gift_the_plan_wants':
+            tick.state['shop_refreshes']=tick.shop_tx.refreshes_used(self.run_id,tick.shop_tx.data['current_visit'])
+            self.note('shop_shelf_refreshed', cost=(tick.plan.get('detail') or {}).get('cost'),
+                      refreshes_used=tick.state['shop_refreshes'])
+        elif tick.plan.get('control_id') == 'shop.confirm_purchase':
+            self.note('shop_purchase_confirmed', point=None if tick.point is None else list(tick.point))
+        elif tick.notice_ack is not None:
             # The notice's Confirm has gone out once.  The receipt is still unproven: only
             # the returning shelf's exact coin delta and complete offer list may clear it,
             # and no run state here may treat this click as payment.
-            self.note('shop_notice_input_sent',target=list(notice_ack),receipt_pending=True,
+            self.note('shop_notice_input_sent',target=list(tick.notice_ack),receipt_pending=True,
                       receipt_owner='returning_shelf_coin_delta_and_removed_offer')
-        if map_dispatch.is_node_action(plan) and plan.get('target') is not None:
+        if map_dispatch.is_node_action(tick.plan) and tick.plan.get('target') is not None:
             # Whether or not the click opened anything, that spot has had its turn:
             # live run build/window-run76.json opened the same gift tray eight times
             # because a click that did open something was never remembered.
-            state['map_progress'].note_click(plan['target'])
-            if state.get('map_pending') not in (None, list(plan['target'])):
+            tick.state['map_progress'].note_click(tick.plan['target'])
+            if tick.state.get('map_pending') not in (None, list(tick.plan['target'])):
                 # Two clicks planned before one page settled would leave the first one
                 # unjudged, and an unjudged click cannot reach the refusal streak that
                 # decides a suspended exploration (3 intents produced 1 verdict live).
@@ -8109,81 +8561,116 @@ class MirrorRunner:
                 # this click. Counting it drove `map_refused_streak` to three off the
                 # loop's own re-planning and sent a live run out of its exploration
                 # (`packaged-mirror-20261024-102349`).
-                self._map_verdict( target=state['map_pending'], page=page,
-                          outcome='superseded', frame=state.pop('map_click_frame', None),
+                self._map_verdict( target=tick.state['map_pending'], page=tick.page,
+                          outcome='superseded', frame=tick.state.pop('map_click_frame', None),
                           reason='a_new_target_replaced_this_one_before_the_page_settled')
-            state['map_pending'] = list(plan['target'])
-            state['map_pending_relative'] = map_dispatch.relative_destination(record, plan['target'])
-            state['map_pending_expect'] = list(plan.get('expect') or [])
-            state['map_acted_once'] = True
-            state['map_pending_kind'] = (self.state.get('map_candidate_kinds') or {}).get(
-                box_key(plan['target']))
-            kept = record.get('frame') or frame_file(directory)
-            state['map_click_frame'] = Path(kept).name if kept else None
-        entry.update(click_point=None if point is None else list(point), delay_ms=delay)
+            tick.state['map_pending'] = list(tick.plan['target'])
+            tick.state['map_pending_relative'] = map_dispatch.relative_destination(tick.record, tick.plan['target'])
+            tick.state['map_pending_expect'] = list(tick.plan.get('expect') or [])
+            tick.state['map_acted_once'] = True
+            tick.state['map_pending_kind'] = (self.state.get('map_candidate_kinds') or {}).get(
+                box_key(tick.plan['target']))
+            kept = tick.record.get('frame') or frame_file(tick.directory)
+            tick.state['map_click_frame'] = Path(kept).name if kept else None
+        tick.entry.update(click_point=None if tick.point is None else list(tick.point), delay_ms=tick.delay)
+
+    def _step_remember_turn(self, tick):
+        """Remember which battle input went out."""
         # Remember which of the two battle intents went out, so a page that comes back
         # with the same turn can be answered with the other one instead of a repeat.
-        if page in ('BATTLE_HUD','BATTLE_PLANNING'):
-            if str(plan.get('reason', '')).endswith('_is_the_proven_auto_assign_control'):
+        if tick.page in ('BATTLE_HUD','BATTLE_PLANNING'):
+            if str(tick.plan.get('reason', '')).endswith('_is_the_proven_auto_assign_control'):
                 self.state['assign_signature'] = self.state.get('turn_signature')
-            if plan.get('speed'):
+            if tick.plan.get('speed'):
                 # The press either opened the selector (its MAX is pressed on the next
                 # read) or chose MAX. At most three presses a battle: a selector that
                 # will not answer must not hold the fight up.
-                state['battle_speed_presses'] = int(state.get('battle_speed_presses') or 0) + 1
-                if not state.pop('battle_speed_opening', False) or state['battle_speed_presses'] >= 3:
-                    state['battle_speed']='on'
-            if str(plan.get('reason','')).endswith('_is_the_proven_auto_assign_control'):
+                tick.state['battle_speed_presses'] = int(tick.state.get('battle_speed_presses') or 0) + 1
+                if not tick.state.pop('battle_speed_opening', False) or tick.state['battle_speed_presses'] >= 3:
+                    tick.state['battle_speed']='on'
+            if str(tick.plan.get('reason','')).endswith('_is_the_proven_auto_assign_control'):
                 # An assign that follows a submit is the pair the board may not answer:
                 # neither the turn caption nor the frame can say whether it advanced
                 # (D112), so this count is the only bound on repeating the pair.
-                if state.get('battle_previous')=='submit':
-                    state['battle_pairs']=int(state.get('battle_pairs') or 0)+1
-                state['battle_previous']='assign'
-                state['battle_assigns']=int(state.get('battle_assigns') or 0)+1
+                if tick.state.get('battle_previous')=='submit':
+                    tick.state['battle_pairs']=int(tick.state.get('battle_pairs') or 0)+1
+                tick.state['battle_previous']='assign'
+                tick.state['battle_assigns']=int(tick.state.get('battle_assigns') or 0)+1
         else:
-            state['battle_previous']=None
-            state['battle_assigns']=0
-            state['battle_pairs']=0
-        if plan.get('reason')=='start_button_submits_the_assigned_turn':
-            state['battle_previous']='submit'
-            state['battle_assigns']=0
+            tick.state['battle_previous']=None
+            tick.state['battle_assigns']=0
+            tick.state['battle_pairs']=0
+        if tick.plan.get('reason')=='start_button_submits_the_assigned_turn':
+            tick.state['battle_previous']='submit'
+            tick.state['battle_assigns']=0
             # All twelve sinners can animate for longer than the ordinary page
             # read budget. Wait at most two minutes after the submitted turn;
             # this does not send another START or manufacture a HUD identity.
-            state['turn_wait_until']=time.monotonic()+120
+            tick.state['turn_wait_until']=time.monotonic()+120
             # The page name cannot tell a submitted turn from an ignored one: the plan's
             # `expect` holds BATTLE_HUD, BATTLE_PLANNING and UNKNOWN, so the page coming
             # back looking like itself is "success" either way, and `advance` is False on
             # this plan so the swallowed-click detector at the end of this method can never
             # fire.  The HUD's own turn counter is the only fact that separates the two,
             # and it is read every frame, so remember it here and judge it on the next one.
-            if submit_was_ignored(state.get('submit_turn'),record.get('turn'),
-                    time.monotonic()-float(state.get('submit_turn_at') or 0)):
+            if submit_was_ignored(tick.state.get('submit_turn'),tick.record.get('turn'),
+                    time.monotonic()-float(tick.state.get('submit_turn_at') or 0)):
                 # Submitting again from the same turn number is the measured stall: the
                 # previous submit was ignored.  This sends nothing and changes no page; it
                 # only makes the stall a recorded fact instead of a silent one.
-                ignored=state.setdefault('submit_ignored',{})
-                key=str(record.get('turn')).strip()
-                ignored[key]=ignored.get(key,0)+1
-                self.note('battle_submit_not_accepted',turn=record.get('turn'),
-                          waited_s=round(time.monotonic()-float(state.get('submit_turn_at') or 0),1),
-                          attempts=ignored[key],
+                ignored=tick.state.setdefault('submit_ignored',{})
+                tick.key=str(tick.record.get('turn')).strip()
+                ignored[tick.key]=ignored.get(tick.key,0)+1
+                self.note('battle_submit_not_accepted',turn=tick.record.get('turn'),
+                          waited_s=round(time.monotonic()-float(tick.state.get('submit_turn_at') or 0),1),
+                          attempts=ignored[tick.key],
                           reason='the_hud_turn_did_not_change_after_the_submit')
-                if ignored[key]>=SUBMIT_IGNORED_ATTEMPTS:
+                if ignored[tick.key]>=SUBMIT_IGNORED_ATTEMPTS:
                     # Three submits from one turn is not a slow animation: the board is
                     # refusing the click.  Stop feeding it and let the cell that watches
                     # for stalled progress take the page over, so this ends in a recovery
                     # attempt with a recorded cause instead of an unbounded re-click loop.
-                    self.note('battle_submit_ignored_repeatedly',turn=record.get('turn'),
-                              attempts=ignored[key],
+                    self.note('battle_submit_ignored_repeatedly',turn=tick.record.get('turn'),
+                              attempts=ignored[tick.key],
                               reason='the_board_refused_three_submits_of_the_same_turn')
-                    state['turn_wait_until']=0.0
-            state['submit_turn']=record.get('turn')
-            state['submit_turn_at']=time.monotonic()
-        time.sleep(delay / 1000)
-        settled, settled_page = None, None
-        before_sha = record.get('image_sha256')
+                    tick.state['turn_wait_until']=0.0
+            tick.state['submit_turn']=tick.record.get('turn')
+            tick.state['submit_turn_at']=time.monotonic()
+
+    def _step_confirm(self, tick):
+        """Look until the page answers the input, and write the step's result."""
+        time.sleep(tick.delay / 1000)
+        self._step_await_answer(tick)
+        if tick.page=='DUNGEON_TEAM' and tick.settled_page!='DUNGEON_TEAM':tick.state['entry_reconciled']=False
+        tick.entry.update(page_after=tick.settled_page, settled=tick.settled,
+                     scene_after=tick.settled['scene'],
+                     reads_failed=tick.reads_failed)
+        if tick.settled_page not in (None, 'MAP', 'UNKNOWN'):
+            # The step landed off the map, so this map visit is over and its spots may
+            # be walked again when the page comes back: live window build/
+            # window-run-continue-4.json returned from the event behind the "?" node to
+            # the same map, where that node was still the forward step.
+            tick.state['map_progress'].leave()
+        tick.entry.update(step_result(tick.plan, sent=True, before=tick.page, after=tick.settled_page,
+                                 page=tick.settled_page,
+                                 frame_changed=(tick.settled.get('image_sha256')
+                                                not in (None, tick.before_sha))))
+        if not (tick.plan.get('expect') or ()):
+            # The input just sent states no successor set, so `step_result` above could
+            # only ever agree: for these words (28 at 2026-10-23, declared in
+            # `pages.PLANS_WITHOUT_PROOF`) a swallowed tap and a landed one look the
+            # same until the run wedges.  Journal every one of them -- with the page it
+            # was sent on and the word that justified it -- so a later round can measure
+            # how often they land instead of guessing a successor set.
+            self.note('input_without_a_proof', page=tick.page, reason=tick.plan.get('reason'),
+                      target=tick.plan.get('target') or tick.plan.get('node'))
+        if tick.page=='MAP' and tick.settled_page=='UNKNOWN':
+            tick.entry.update(passed=False,reason='map_successor_unidentified_after_wait')
+
+    def _step_await_answer(self, tick):
+        """Look at the page after the input until it answers, or the looks run out."""
+        tick.settled, tick.settled_page = None, None
+        tick.before_sha = tick.record.get('image_sha256')
         # The floor theme pack is pulled down into the floor and the game answers with a
         # black loading frame before the map is drawn, so that one step reads its
         # successor on the unknown budget instead of the ordinary settle rounds. Live
@@ -8191,26 +8678,26 @@ class MirrorRunner:
         # frame-0020 (02:17:13) is that empty frame with no text at all, while the next
         # live probe found the game already on MAP — so the run had stopped on a page
         # that was merely still loading.
-        patient = plan.get('reason') == 'the_floor_theme_pack_is_pulled_down_to_be_taken'
-        settle_budget = max(1, settings.unknown_rounds if patient else
-                            min(6,settings.unknown_rounds) if page=='MAP' else settings.rounds)
+        patient = tick.plan.get('reason') == 'the_floor_theme_pack_is_pulled_down_to_be_taken'
+        settle_budget = max(1, tick.settings.unknown_rounds if patient else
+                            min(6,tick.settings.unknown_rounds) if tick.page=='MAP' else tick.settings.rounds)
         # A plan may say how much confirmation its input needs.  A mode toggle changes the
         # board's selection and not the page, so the settle rounds after it read the same
         # frame; the plan's own bound is a ceiling on the page budget, never a raise
         # (live `packaged-mirror-20261024-082246`, D108).
-        settle_budget = min(settle_budget, max(1, int(plan.get('settle_rounds') or settle_budget)))
+        settle_budget = min(settle_budget, max(1, int(tick.plan.get('settle_rounds') or settle_budget)))
         from ..gifts.floor_gift_transaction import refusal_fade_rounds, refusal_page_still_fading
-        settle_budget = max(settle_budget, refusal_fade_rounds(plan.get('reason')))
+        settle_budget = max(settle_budget, refusal_fade_rounds(tick.plan.get('reason')))
         map_successor_reads=0
         unreadable_rounds=0      # consecutive failed reads: what the small budget counts
-        reads_failed=0           # how many this step lost, for the step record
+        tick.reads_failed=0           # how many this step lost, for the step record
         for index in range(settle_budget):
             if index:
-                time.sleep(settings.interval)
+                time.sleep(tick.settings.interval)
             # The read after an input is the one that wedged: name it in the breadcrumb
             # the watchdog writes down, so a silent stop says *this* call and not "observe".
             try:
-                settled = self._observe(phase='settle')
+                tick.settled = self._observe(phase='settle')
             except ReadNeverReturned as error:
                 # D59: the input is already out, so ending the step here would forfeit a
                 # run whose click has landed.  This round produced no frame; the page is
@@ -8225,26 +8712,26 @@ class MirrorRunner:
                 # within a round or two, so this budget stays small and counts *consecutive*
                 # failures: a round that read something clears it.
                 unreadable_rounds=unreadable_rounds+1
-                reads_failed=reads_failed+1
+                tick.reads_failed=tick.reads_failed+1
                 reading=self.artifacts.get('reading') or {}
-                self.note('settle_read_never_returned', page=page, round=index + 1,
+                self.note('settle_read_never_returned', page=tick.page, round=index + 1,
                           reason=error.reason, detail=str(error)[:160],
                           seconds=reading.get('lasted_seconds'),
                           limit_seconds=reading.get('limit_seconds'),
-                          consecutive=unreadable_rounds, reads_failed=reads_failed,
-                          budget=settings.unreadable_rounds)
-                settled = self._unreadable_frame(before_sha)
-                settled_page = 'UNKNOWN'
-                if unreadable_rounds > settings.unreadable_rounds:
+                          consecutive=unreadable_rounds, reads_failed=tick.reads_failed,
+                          budget=tick.settings.unreadable_rounds)
+                tick.settled = self._unreadable_frame(tick.before_sha)
+                tick.settled_page = 'UNKNOWN'
+                if unreadable_rounds > tick.settings.unreadable_rounds:
                     # The step stops asking and leaves the page unreadable, which the
                     # unknown budget already owns; this is not an ending.
                     break
                 continue
             unreadable_rounds=0
-            settled_page = resolve_scene(self.registry, directory, settled)
-            if page=='MAP' and settled_page in ('MAP','UNKNOWN'):
+            tick.settled_page = resolve_scene(self.registry, tick.directory, tick.settled)
+            if tick.page=='MAP' and tick.settled_page in ('MAP','UNKNOWN'):
                 # A fading map or hover animation is not an opened node.
-                map_successor_reads=map_successor_reads+1 if settled_page=='MAP' else 0
+                map_successor_reads=map_successor_reads+1 if tick.settled_page=='MAP' else 0
                 # D184: one read is enough to know the page kept its name.  The second
                 # read used to prove "not a fading map", but the click's own verdict is
                 # settled by the *next* step's read since D76 (`_resolve_map_click`), so
@@ -8252,141 +8739,132 @@ class MirrorRunner:
                 # map input -- 115 of them in the 106 current-era runs.
                 if map_successor_reads>=1:break  # The map kept its name: hand the verdict on.
                 continue
-            if patient and settled_page=='MAP':
+            if patient and tick.settled_page=='MAP':
                 from .theme_vision import ThemeCatalog
-                header=map_header([Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])],settled.get('size') or (1920,1080))
+                header=map_header([Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])],tick.settled.get('size') or (1920,1080))
                 if not self.theme_transaction.matches(self.run_id,header,ThemeCatalog(ROOT/'assets/resource/base')):
                     self.note('theme_successor_read_retry',attempt=index+1,input_sent=False,
                               expected=self.theme_transaction.data['pending'])
                     continue
-            if refusal_page_still_fading(plan.get('reason'), settled_page):
-                self.note('floor_gift_refusal_page_fading', round=index + 1, frame=settled.get('frame'),
+            if refusal_page_still_fading(tick.plan.get('reason'), tick.settled_page):
+                self.note('floor_gift_refusal_page_fading', round=index + 1, frame=tick.settled.get('frame'),
                           input_sent=False)
                 continue
-            if settled_page not in (page, 'UNKNOWN'):
+            if tick.settled_page not in (tick.page, 'UNKNOWN'):
                 break
             # A tutorial card keeps the same page label but changes the pixels, so a
             # changed frame is the only evidence that the click landed.
             # Select can first show CONNECTING on the same gift offer. That pixel
             # change is not a named GET receipt; spend the remaining read-only
             # settle rounds without sending Select again.
-            awaiting_gift_receipt = plan.get('reason') == 'select_takes_the_picked_floor_gifts'
+            awaiting_gift_receipt = tick.plan.get('reason') == 'select_takes_the_picked_floor_gifts'
             # The pixel rule is about the page the run came from keeping its label; a
             # changed frame on a page it cannot name is a page still loading, not a
             # landed successor, so waiting continues under the budget above (the floor
             # theme pull answers with exactly that empty frame).
             if (not awaiting_gift_receipt and not patient
-                    and settled_page == page
-                    and settled.get('image_sha256') not in (None, before_sha)):
+                    and tick.settled_page == tick.page
+                    and tick.settled.get('image_sha256') not in (None, tick.before_sha)):
                 break
-        if page=='DUNGEON_TEAM' and settled_page!='DUNGEON_TEAM':state['entry_reconciled']=False
-        entry.update(page_after=settled_page, settled=settled,
-                     scene_after=settled['scene'],
-                     reads_failed=reads_failed)
-        if settled_page not in (None, 'MAP', 'UNKNOWN'):
-            # The step landed off the map, so this map visit is over and its spots may
-            # be walked again when the page comes back: live window build/
-            # window-run-continue-4.json returned from the event behind the "?" node to
-            # the same map, where that node was still the forward step.
-            state['map_progress'].leave()
-        entry.update(step_result(plan, sent=True, before=page, after=settled_page,
-                                 page=settled_page,
-                                 frame_changed=(settled.get('image_sha256')
-                                                not in (None, before_sha))))
-        if not (plan.get('expect') or ()):
-            # The input just sent states no successor set, so `step_result` above could
-            # only ever agree: for these words (28 at 2026-10-23, declared in
-            # `pages.PLANS_WITHOUT_PROOF`) a swallowed tap and a landed one look the
-            # same until the run wedges.  Journal every one of them -- with the page it
-            # was sent on and the word that justified it -- so a later round can measure
-            # how often they land instead of guessing a successor set.
-            self.note('input_without_a_proof', page=page, reason=plan.get('reason'),
-                      target=plan.get('target') or plan.get('node'))
-        if page=='MAP' and settled_page=='UNKNOWN':
-            entry.update(passed=False,reason='map_successor_unidentified_after_wait')
-        if page=='STAR_GRACES' and (plan.get('detail') or {}).get('card') and transaction is not None:
+
+    def _step_book_outcome(self, tick):
+        """Book what the answer proves."""
+        self._step_book_picks(tick)
+        self._step_book_receipts(tick)
+        decided = self._step_book_team(tick)
+        if decided is not None:
+            return decided
+        self._step_book_progress(tick)
+        return None
+
+    def _step_book_picks(self, tick):
+        """Graces, starting gifts and floor gifts."""
+        if tick.page=='STAR_GRACES' and (tick.plan.get('detail') or {}).get('card') and tick.transaction is not None:
             try:
-                observed=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                after_available=available_starlight(observed,settled.get('size') or (1920,1080))
+                observed=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+                after_available=available_starlight(observed,tick.settled.get('size') or (1920,1080))
                 for attempt in range(1,4):
-                    if after_available is not None or settled_page!='STAR_GRACES':break
+                    if after_available is not None or tick.settled_page!='STAR_GRACES':break
                     self.note('grace_successor_balance_read_retry',attempt=attempt,input_sent=False,
-                              pending_card=transaction.data['pending']['card'])
-                    settled=self._observe();settled_page=settled.get('scene')
-                    observed=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                    after_available=available_starlight(observed,settled.get('size') or (1920,1080))
-                    entry.update(settled=settled,page_after=settled_page,scene_after=settled_page)
-                if settled_page!='STAR_GRACES':raise ValueError('Grace purchase left selection unexpectedly')
-                if after_available is None and transaction.is_zero_expected():
+                              pending_card=tick.transaction.data['pending']['card'])
+                    tick.settled=self._observe();tick.settled_page=tick.settled.get('scene')
+                    observed=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+                    after_available=available_starlight(observed,tick.settled.get('size') or (1920,1080))
+                    tick.entry.update(settled=tick.settled,page_after=tick.settled_page,scene_after=tick.settled_page)
+                if tick.settled_page!='STAR_GRACES':raise ValueError('Grace purchase left selection unexpectedly')
+                if after_available is None and tick.transaction.is_zero_expected():
                     # The purchase spent everything, so the counter is a lone zero that only
                     # reads weakly. Book it when two separate observations both show zero
                     # and nothing else in the counter's place. No input is sent.
                     from .grace_vision import zero_successor
-                    proof=zero_successor(settled,self._observe)
+                    proof=zero_successor(tick.settled,self._observe)
                     self.note('grace_zero_balance_corroborated',first=proof['first'],
                               second=proof['second'],input_sent=False,
-                              pending_card=transaction.data['pending']['card'])
-                    settled=proof['settled'];settled_page=settled.get('scene')
-                    entry.update(settled=settled,page_after=settled_page,scene_after=settled_page)
+                              pending_card=tick.transaction.data['pending']['card'])
+                    tick.settled=proof['settled'];tick.settled_page=tick.settled.get('scene')
+                    tick.entry.update(settled=tick.settled,page_after=tick.settled_page,scene_after=tick.settled_page)
                     if not proof['on_page']:
                         raise ValueError('Grace purchase left selection unexpectedly')
                     if proof['zero']:after_available=0
-                transaction.observe(after_available,frame_file(directory))
+                tick.transaction.observe(after_available,frame_file(tick.directory))
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_grace_purchase')
-        if page=='INITIAL_GIFTS' and (initial or {}).get('gift'):
+                tick.entry.update(passed=False,reason=str(error),stopped='unverified_grace_purchase')
+        if tick.page=='INITIAL_GIFTS' and (tick.initial or {}).get('gift'):
             try:
                 from ..gifts import initial_gifts
-                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                post_count=initial_gifts.counter(post_records,settled.get('size') or (1920,1080))
-                post_image,_=latest_frame(directory)
-                self.initial_transaction.observe(post_count,initial_gifts.selected_rows(post_image),frame_file(directory))
+                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+                post_count=initial_gifts.counter(post_records,tick.settled.get('size') or (1920,1080))
+                post_image,_=latest_frame(tick.directory)
+                self.initial_transaction.observe(post_count,initial_gifts.selected_rows(post_image),frame_file(tick.directory))
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_initial_gift_selection')
-        if page=='GIFT_PICK' and (gift or {}).get('title'):
+                tick.entry.update(passed=False,reason=str(error),stopped='unverified_initial_gift_selection')
+        if tick.page=='GIFT_PICK' and (tick.gift or {}).get('title'):
             try:
-                self._book_floor_pick(settled,settled_page,directory,entry)
+                self._book_floor_pick(tick.settled,tick.settled_page,tick.directory,tick.entry)
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_selection')
-        if plan.get('reason')=='select_takes_the_picked_floor_gifts':
+                tick.entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_selection')
+        if tick.plan.get('reason')=='select_takes_the_picked_floor_gifts':
             from ..gifts import initial_gifts
-            post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-            title=initial_gifts.receipt_name(post_records,settled.get('size') or (1920,1080))
+            post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+            title=initial_gifts.receipt_name(post_records,tick.settled.get('size') or (1920,1080))
             # The press is proven by the notice page and its own name plate, not by the
             # plate agreeing with the run's picks: live run pi-20261014-072228 pressed
             # 'Select 2/2' for 'Prejudice'/'Uncapped Defibrilator' and the device answered
             # 'Dark Vestige'. The receipt stage keeps that name as a labelled substitution;
             # refusing it here is what stopped the run after the press had already landed.
-            if not (settled_page=='GIFT_GET' and bool(title)
+            if not (tick.settled_page=='GIFT_GET' and bool(title)
                     and self.floor_gift_transaction.notice_matches_a_pick(title)):
-                entry.update(passed=False,reason='floor_gift_commit_receipt_not_proven',stopped='unverified_floor_gift_commit')
+                tick.entry.update(passed=False,reason='floor_gift_commit_receipt_not_proven',stopped='unverified_floor_gift_commit')
             elif not any(initial_gifts.same_name(title,n) for n in self.floor_gift_transaction.data['selected']):
                 self.note('floor_gift_notice_outside_selection',printed=title,
                           selected=list(self.floor_gift_transaction.data['selected']),
-                          successor=str(frame_file(directory)),input_sent=False)
-        if plan.get('reason') in ('refuse_proven_owned_single_free_gift','confirm_proven_owned_gift_refusal'):
+                          successor=str(frame_file(tick.directory)),input_sent=False)
+        if tick.plan.get('reason') in ('refuse_proven_owned_single_free_gift','confirm_proven_owned_gift_refusal'):
             try:
                 from ..gifts.floor_gift_transaction import refusal_confirm_target, refusal_map_floor
                 from .theme_vision import ThemeCatalog
-                map_floor,floor_source=refusal_map_floor(settled_page,settled,self.theme_transaction,self.run_id,
+                map_floor,floor_source=refusal_map_floor(tick.settled_page,tick.settled,self.theme_transaction,self.run_id,
                                                          lambda:ThemeCatalog(ROOT/'assets/resource/base'))
                 if floor_source:
-                    self.note('floor_gift_refusal_map_floor_from_pack',pack=settled.get('pack'),
+                    self.note('floor_gift_refusal_map_floor_from_pack',pack=tick.settled.get('pack'),
                               floor=map_floor,input_sent=False)
-                self.floor_gift_transaction.observe_refusal(settled_page,frame_file(directory),
+                self.floor_gift_transaction.observe_refusal(tick.settled_page,frame_file(tick.directory),
                     map_floor=map_floor,
-                    next_reward_offer=unselected_reward_successor(settled) if settled_page=='REWARD_CARD' else None,
-                    confirm_question=refusal_confirm_target(settled) is not None)
+                    next_reward_offer=unselected_reward_successor(tick.settled) if tick.settled_page=='REWARD_CARD' else None,
+                    confirm_question=refusal_confirm_target(tick.settled) is not None)
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_refusal')
-        if floor_receipt:
+                tick.entry.update(passed=False,reason=str(error),stopped='unverified_floor_gift_refusal')
+
+    def _step_book_receipts(self, tick):
+        """Gift receipts, the Hard switch and the theme pack."""
+        if tick.floor_receipt:
             title=next_free=next_reward=None
             from ..gifts import initial_gifts
             try:
-                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                title=initial_gifts.receipt_name(post_records,settled.get('size') or (1920,1080))
-                next_free,next_reward=self._receipt_successor_offers(settled,settled_page,directory)
-                label=self.floor_gift_transaction.observe_receipt(settled_page,title,frame_file(directory),
+                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+                title=initial_gifts.receipt_name(post_records,tick.settled.get('size') or (1920,1080))
+                next_free,next_reward=self._receipt_successor_offers(tick.settled,tick.settled_page,tick.directory)
+                label=self.floor_gift_transaction.observe_receipt(tick.settled_page,title,frame_file(tick.directory),
                     next_free_offer=next_free,
                     next_reward_offer=next_reward)
                 if label:
@@ -8404,32 +8882,32 @@ class MirrorRunner:
                     again=self._observe()
                     again_records=[Text(t['text'],tuple(t['box']),t['score']) for t in again.get('ocr',[])]
                     titles.append(initial_gifts.receipt_name(again_records,again.get('size') or (1920,1080)))
-                    self.note('mismatch_reread',page=settled_page,reason=str(error),attempt=attempt+1,
+                    self.note('mismatch_reread',page=tick.settled_page,reason=str(error),attempt=attempt+1,
                               read=titles[-1],input_sent=False)
                 chosen=majority_title(titles)
                 try:
-                    self.floor_gift_transaction.observe_receipt(settled_page,chosen,frame_file(directory),
+                    self.floor_gift_transaction.observe_receipt(tick.settled_page,chosen,frame_file(tick.directory),
                         next_free_offer=next_free,next_reward_offer=next_reward)
                     self.note('mismatch_resolved_by_majority',reason=str(error),reads=titles,chosen=chosen,
                               input_sent=False)
                 except ValueError as again_error:
                     booked=self.floor_gift_transaction.accept_unproven_receipt(
-                        settled_page,chosen,frame_file(directory),str(again_error))
+                        tick.settled_page,chosen,frame_file(tick.directory),str(again_error))
                     self.note('mismatch_accepted_and_continued',reason=str(again_error),reads=titles,
                               chosen=chosen,booked=booked,input_sent=False)
-        if page=='GIFT_GET' and state.get('initial_receipt'):
+        if tick.page=='GIFT_GET' and tick.state.get('initial_receipt'):
             from ..gifts import initial_gifts
             from ..common.storage import write_json
-            post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-            post_title=initial_gifts.receipt_name(post_records,settled.get('size') or (1920,1080))
-            current=state['initial_receipt']['title']
-            successor=(settled_page in ('GIFT_SEARCH','THEME_PACKS','MAP') or
-                       (settled_page=='GIFT_GET' and post_title and not initial_gifts.same_name(post_title,current)))
+            post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+            post_title=initial_gifts.receipt_name(post_records,tick.settled.get('size') or (1920,1080))
+            current=tick.state['initial_receipt']['title']
+            successor=(tick.settled_page in ('GIFT_SEARCH','THEME_PACKS','MAP') or
+                       (tick.settled_page=='GIFT_GET' and post_title and not initial_gifts.same_name(post_title,current)))
             if successor:
-                d=self.initial_transaction.data
-                d.setdefault('acknowledged',[]).append(dict(title=current,receipt=state['initial_receipt']['proof'],successor=str(frame_file(directory))))
-                d['receipt_pending']=None;write_json(self.initial_transaction.path,d)
-                state['initial_receipt']=None
+                tick.d=self.initial_transaction.data
+                tick.d.setdefault('acknowledged',[]).append(dict(title=current,receipt=tick.state['initial_receipt']['proof'],successor=str(frame_file(tick.directory))))
+                tick.d['receipt_pending']=None;write_json(self.initial_transaction.path,tick.d)
+                tick.state['initial_receipt']=None
             else:
                 # Not proven: re-read twice, then book it and go on (player, 2026-12-10).
                 reads=[post_title]
@@ -8445,75 +8923,78 @@ class MirrorRunner:
                     if (again_page in ('GIFT_SEARCH','THEME_PACKS','MAP') or
                             (again_page=='GIFT_GET' and again_title and not initial_gifts.same_name(again_title,current))):
                         break
-                d=self.initial_transaction.data
-                d.setdefault('acknowledged',[]).append(dict(title=current,receipt=state['initial_receipt']['proof'],
-                    successor=str(frame_file(directory)),accepted_unproven=dict(reads=reads)))
-                d['receipt_pending']=None;write_json(self.initial_transaction.path,d)
-                state['initial_receipt']=None
+                tick.d=self.initial_transaction.data
+                tick.d.setdefault('acknowledged',[]).append(dict(title=current,receipt=tick.state['initial_receipt']['proof'],
+                    successor=str(frame_file(tick.directory)),accepted_unproven=dict(reads=reads)))
+                tick.d['receipt_pending']=None;write_json(self.initial_transaction.path,tick.d)
+                tick.state['initial_receipt']=None
                 self.note('mismatch_accepted_and_continued',reason='initial_gift_receipt_successor_not_proven',
                           reads=reads,input_sent=False)
-        if plan.get('reason')=='enable_hard_on_proven_floor_one' and not self._hard_switch_landed(settled,directory,entry):
-            entry.update(passed=False,reason='hard_switch_successor_not_proven',stopped='unverified_hard_switch')
-        if plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
+        if tick.plan.get('reason')=='enable_hard_on_proven_floor_one' and not self._hard_switch_landed(tick.settled,tick.directory,tick.entry):
+            tick.entry.update(passed=False,reason='hard_switch_successor_not_proven',stopped='unverified_hard_switch')
+        if tick.plan.get('reason')=='the_floor_theme_pack_is_pulled_down_to_be_taken':
             from .theme_vision import ThemeCatalog
-            texts=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
+            tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
             try:
-                self.theme_transaction.observe(self.run_id,map_header(texts,settled.get('size') or (1920,1080)),
-                                               ThemeCatalog(ROOT/'assets/resource/base'),frame_file(directory))
+                self.theme_transaction.observe(self.run_id,map_header(tick.texts,tick.settled.get('size') or (1920,1080)),
+                                               ThemeCatalog(ROOT/'assets/resource/base'),frame_file(tick.directory))
             except ValueError as error:
-                entry.update(passed=False,reason=str(error),stopped='unverified_theme_drag')
-        if ((page=='PRE_BATTLE_TEAM' and plan.get('reason') in ('clear_inherited_participant_order_before_saved_deployment','team_card_joins_the_next_unpicked_identity'))
-                or plan.get('reason')=='confirm_pending_deployment_reset_once'):
+                tick.entry.update(passed=False,reason=str(error),stopped='unverified_theme_drag')
+
+    def _step_book_team(self, tick):
+        """The team order, the start of a battle and the run's own record."""
+        if ((tick.page=='PRE_BATTLE_TEAM' and tick.plan.get('reason') in ('clear_inherited_participant_order_before_saved_deployment','team_card_joins_the_next_unpicked_identity'))
+                or tick.plan.get('reason')=='confirm_pending_deployment_reset_once'):
             try:
-                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in settled.get('ocr',[])]
-                if not (plan['reason']=='clear_inherited_participant_order_before_saved_deployment' and settled_page=='DEPLOYMENT_RESET'):
-                    size=settled.get('size') or (1920,1080)
+                post_records=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.settled.get('ocr',[])]
+                if not (tick.plan['reason']=='clear_inherited_participant_order_before_saved_deployment' and tick.settled_page=='DEPLOYMENT_RESET'):
+                    size=tick.settled.get('size') or (1920,1080)
                     from ..battle.party_vision import deployment_count
-                    post_image,_=latest_frame(directory)
-                    count=deployment_count(post_records,size,
+                    post_image,_=latest_frame(tick.directory)
+                    tick.count=deployment_count(post_records,size,
                                            run_direct=getattr(self,'run_recognition_direct',None),
                                            image=post_image)
-                    if count is None:
-                        retry=self._unread_deployment_retry(state,page,plan.get('reason'))
+                    if tick.count is None:
+                        retry=self._unread_deployment_retry(tick.state,tick.page,tick.plan.get('reason'))
                         if retry is not None:
                             return retry
                     pending=self.deployment_transaction.data.get('pending') or {}
                     burst=pending.get('then')
-                    if burst and count is not None and tuple(count)!=(pending['before']+1+len(burst),pending['capacity']):
+                    if burst and tick.count is not None and tuple(tick.count)!=(pending['before']+1+len(burst),pending['capacity']):
                         # Fewer cards than pressed: the next read of the page books the
                         # ones its card states show (DeploymentTransaction.observe_burst).
                         self.note('deployment_burst_short',pressed=[pending['card']]+list(burst),
-                                  participants=list(count),input_sent=False)
+                                  participants=list(tick.count),input_sent=False)
                     else:
-                        self.deployment_transaction.observe(count)
-                    if plan['reason']=='team_card_joins_the_next_unpicked_identity' and not self.deployment_transaction.data.get('pending'):
+                        self.deployment_transaction.observe(tick.count)
+                    if tick.plan['reason']=='team_card_joins_the_next_unpicked_identity' and not self.deployment_transaction.data.get('pending'):
                         from ..team.deployment_evidence import selection_commit
                         try:
-                            before_path=Path(directory)/(Path(record['frame']).stem+'.json')
-                            after_path=Path(directory)/(Path(settled['frame']).stem+'.json')
+                            before_path=Path(tick.directory)/(Path(tick.record['frame']).stem+'.json')
+                            after_path=Path(tick.directory)/(Path(tick.settled['frame']).stem+'.json')
                             deployment=self.deployment_transaction.data
                             commit=selection_commit(before_path,after_path,self.run_id,
                                 deployment['order'],deployment['sequence'])
                         except (OSError,ValueError,KeyError,TypeError) as error:
                             self.note('deployment_diagnostic_commit_unavailable',error=str(error),input_sent=False)
                         else:self.note('deployment_selection_committed',commit=commit,input_sent=False)
-                    state['deployment_read_attempts']=0
-            except ValueError as error:entry.update(passed=False,reason=str(error),stopped='unverified_deployment_input')
-        if plan.get('reason')=='battle_button_submits_the_team' and self.deployment_transaction is not None:
+                    tick.state['deployment_read_attempts']=0
+            except ValueError as error:tick.entry.update(passed=False,reason=str(error),stopped='unverified_deployment_input')
+        if tick.plan.get('reason')=='battle_button_submits_the_team' and self.deployment_transaction is not None:
             from ..common.storage import write_json
-            submitted = settled_page in ('BATTLE_HUD','DEPLOYMENT')
+            submitted = tick.settled_page in ('BATTLE_HUD','DEPLOYMENT')
             self.deployment_transaction.data['submitted'] = submitted
             self.deployment_transaction.data['submit_pending'] = not submitted
             write_json(self.deployment_transaction.path,self.deployment_transaction.data)
-        if self.store is not None and entry['passed']:
+        if self.store is not None and tick.entry['passed']:
             # Every completed step is offered to the ledger; only the page that proves
             # an event (a floor's map, the run summary, the reward modal's Confirm, the
             # loadout Confirm) settles one -- and a page may settle two, in order.
-            ledger = [] if page_vocabulary.is_run_summary(page) else record_ledger_event(
-                self.store, self.run_id, directory, page, plan,
-                state['floor_now'], self.journal, collect_learning=False)
+            ledger = [] if page_vocabulary.is_run_summary(tick.page) else record_ledger_event(
+                self.store, self.run_id, tick.directory, tick.page, tick.plan,
+                tick.state['floor_now'], self.journal, collect_learning=False)
             if ledger:
-                entry['ledger_events'] = [dict(kind=event.kind, floor=event.floor)
+                tick.entry['ledger_events'] = [dict(kind=event.kind, floor=event.floor)
                                           for event in ledger]
                 if any(event.kind in ('final_victory', 'reward_received')
                        for event in ledger):
@@ -8521,18 +9002,18 @@ class MirrorRunner:
                     # follows the claim may spend one. Only three exist per week and they
                     # do not carry over, so a run that was given up asks the other way
                     # round and keeps them.
-                    state['run_settled_itself'] = True
+                    tick.state['run_settled_itself'] = True
             # An expired session is not a completion: the game threw the run away and
             # this Confirm claims what it left behind, so the run is filed as abandoned
             # and the rotation stays on the same team.
-            expired = expire(self.store, page=page, reason=plan.get('reason'),
-                             proof=frame_file(directory),
+            expired = expire(self.store, page=tick.page, reason=tick.plan.get('reason'),
+                             proof=frame_file(tick.directory),
                              on_event=lambda run: self.note(
                                  'run_expired', run=run.get('id'),
-                                 evidence=str(frame_file(directory))))
+                                 evidence=str(frame_file(tick.directory))))
             if expired is not None:
-                entry['ledger_expired'] = expired.get('id')
-                state['run_settled_itself'] = False
+                tick.entry['ledger_expired'] = expired.get('id')
+                tick.state['run_settled_itself'] = False
             # A run the game no longer holds is filed too: the loadout picker is only
             # drawn for a new dungeon, so seeing it while the ledger still calls a run
             # active means that run ended without a receipt and the ledger would
@@ -8542,236 +9023,307 @@ class MirrorRunner:
             # delivered what it was asked for, and only then hands control back.
             reached = self._run_count_reached()
             if reached is not None:
-                entry['reason'] = 'run_count_reached'
-                entry['stopped'] = 'run_count_reached'
-                entry['verified_runs'] = reached
+                tick.entry['reason'] = 'run_count_reached'
+                tick.entry['stopped'] = 'run_count_reached'
+                tick.entry['verified_runs'] = reached
                 self.artifacts['run_count'] = reached
                 self.note('run_count_reached', **reached)
-                result = self._result(page, plan.get('target'), True, 'run_count_reached',
+                result = self._result(tick.page, tick.plan.get('target'), True, 'run_count_reached',
                                       done=True)
                 # ``_result`` reads the last appended step, and this step's record is
                 # appended after the ledger block, so the stop names itself here.
                 result['reason'] = 'run_count_reached'
                 result['verified_runs'] = reached
                 return result
-        detail = plan.get('detail') or {}
-        if entry['passed'] and detail.get('slot'):
+        return None
+
+    def _step_book_progress(self, tick):
+        """Retries, cards and an answer nobody expected."""
+        tick.detail = tick.plan.get('detail') or {}
+        if tick.entry['passed'] and tick.detail.get('slot'):
             # The loadout slot has been sent; the next step on this page must fall
             # through to Confirm instead of pressing the same slot again.
-            state['team_slot_picked'] = detail['slot']
-        if entry['passed'] and plan.get('reason') == 'the_wiped_stage_is_picked_for_a_retry':
+            tick.state['team_slot_picked'] = tick.detail['slot']
+        if tick.entry['passed'] and tick.plan.get('reason') == 'the_wiped_stage_is_picked_for_a_retry':
             # The retry row is highlighted; the next step on this dialog sends its own
             # Confirm, and no further row is picked.
-            state['defeat_row_sent'] = True
-        if entry['passed'] and plan.get('defeat_accept'):
+            tick.state['defeat_row_sent'] = True
+        if tick.entry['passed'] and tick.plan.get('defeat_accept'):
             # The accept row is highlighted and the next step on this dialog sends its
             # Confirm; after that Confirm nothing more is owed here.
-            state['defeat_accept_sent'] = plan['defeat_accept'] == 'row'
-        if entry['passed'] and plan.get('reason') == 'the_retry_is_confirmed_and_the_stage_starts_over':
+            tick.state['defeat_accept_sent'] = tick.plan['defeat_accept'] == 'row'
+        if tick.entry['passed'] and tick.plan.get('reason') == 'the_retry_is_confirmed_and_the_stage_starts_over':
             # One retry is now committed; the budget counts finished retries.
-            state['defeat_attempts'] += 1
-            state['defeat_row_sent'] = False
-        if entry['passed'] and detail.get('card'):
+            tick.state['defeat_attempts'] += 1
+            tick.state['defeat_row_sent'] = False
+        if tick.entry['passed'] and tick.detail.get('card'):
             # That grace is paid for; the next step buys the next affordable card.
-            state['grace_bought'].add(detail['card'])
-        if not entry['passed'] and entry['reason'] == 'unexpected_successor':
+            tick.state['grace_bought'].add(tick.detail['card'])
+        if not tick.entry['passed'] and tick.entry['reason'] == 'unexpected_successor':
             # Live run build/window-run36 pressed To Battle! on a full 12/12 team page,
             # and the settle loop still read PRE_BATTLE_TEAM while the game had already
             # moved into the battle: the successor arrives after the transition, so one
             # more observation decides whether the input was swallowed or the frame was
             # merely early. No second input is sent.
-            time.sleep(settings.interval)
+            time.sleep(tick.settings.interval)
             late = self._observe()
-            late_page = resolve_scene(self.registry, directory, late)
-            if late_page != page:
-                entry.update(page_after=late_page, settled=late,
+            late_page = resolve_scene(self.registry, tick.directory, late)
+            if late_page != tick.page:
+                tick.entry.update(page_after=late_page, settled=late,
                              scene_after=late['scene'], late_observation=True)
-                entry.update(step_result(plan, sent=True, before=page, after=late_page,
+                tick.entry.update(step_result(tick.plan, sent=True, before=tick.page, after=late_page,
                                          page=late_page,
                                          frame_changed=(late.get('image_sha256')
-                                                        not in (None, before_sha))))
-                if page=='MAP' and late_page=='UNKNOWN':
-                    entry.update(passed=False,reason='map_successor_unidentified_after_wait')
-                elif page=='MAP':
+                                                        not in (None, tick.before_sha))))
+                if tick.page=='MAP' and late_page=='UNKNOWN':
+                    tick.entry.update(passed=False,reason='map_successor_unidentified_after_wait')
+                elif tick.page=='MAP':
                     # 点完之后到了**另一页**（商店、礼物、事件…）：那是前进，不是失败（D363）。
                     # 之前的判定把它当 `unexpected_successor` 直接收场，正是“路径失败就停”
                     # 最典型的一种：地图上唯一合法输入把运行带到了下一页，而循环说“不像我猜的”。
-                    entry.update(passed=True,reason='the_map_moved_the_run_to_another_page')
-                    self.note('map_successor_elsewhere', from_page=page, to=late_page)
-        if self.store is not None and not settings.observe_only:
+                    tick.entry.update(passed=True,reason='the_map_moved_the_run_to_another_page')
+                    self.note('map_successor_elsewhere', from_page=tick.page, to=late_page)
+        if self.store is not None and not tick.settings.observe_only:
             if settle_entry_successor(self.store,self.run_id,
-                    page=entry.get('page_after') or page,proof=frame_file(directory)):
-                self.note('entry_successor_observed',page=entry.get('page_after') or page,input_sent=False)
-        self.artifacts['steps'].append(entry)
-        if settings.stop_page and (entry.get('page_after') or page) == settings.stop_page:
-            # The caller asked to hand control back the moment this page shows, so
-            # no further input is sent. An already-sent entry's independently
-            # observed successor is settled before this intentional handoff.
-            entry['stopped'] = 'stop_page_reached'
-            self.note('window_stop_page', page=settings.stop_page, step=entry.get('step'))
-            return self._result(page, plan.get('target'), True, entry['stopped'], done=True)
-        if not entry['passed']:
-            # The map fades in and out between nodes, so an observation caught mid-fade
-            # carries no candidate at all (live build/window-run75.json step26 refused on
-            # exactly such a frame while the next one had the shop node again). Waiting a
-            # round is the whole fix, and map_attempts still bounds it.
-            no_candidate = plan.get('reason') == 'no_candidate_node_observed'
-            # A click whose plan declared `advance` with an ANY expectation has already
-            # said that this input must change something: the page stays and the pixels
-            # do not move, so the input was swallowed rather than merely early. On an
-            # emulator the usual cause is an input channel that fell back to `adb shell
-            # input tap` (the controller reports success and the game ignores the tap),
-            # so the page is re-read and the plan retried a bounded number of times
-            # instead of ending the whole run on the first swallowed tap.
-            swallowed = (entry.get('reason') == 'unexpected_successor'
-                         and plan.get('action') == CLICK
-                         and plan.get('advance')
-                         and ANY in (plan.get('expect') or [])
-                         and plan.get('target') is not None
-                         and state['swallowed_attempts'] + 1 < max(1, settings.page_tries))
-            if swallowed:
-                state['swallowed_attempts'] += 1
-                entry['handled_retry']=True
-                entry['stopped'] = 'click_was_swallowed_by_the_game'
-                self.note('window_click_swallowed', page=page, target=list(plan['target']),
-                          attempt=state['swallowed_attempts'], reason=plan.get('reason'),
-                          input_helpers=self.input_helper_line())
-                time.sleep(settings.interval)
-                return self._result(page, plan.get('target'), True, None, waiting=True)
-            left = self._shop_leave_swallowed(page, plan, entry)
-            if left is not None:
-                return left
-            retryable = (page == 'MAP' and settled_page in ('MAP', 'UNKNOWN')
-                         and (plan.get('target') is not None or no_candidate)
-                         and state['map_attempts'] + 1 < max(1, settings.map_tries))
-            zoomed = (self._map_zoom_once(page, state, entry, plan)
-                      if page == 'MAP' and settled_page in ('MAP', 'UNKNOWN') else None)
-            if zoomed is not None:
-                return zoomed
-            # Count every attempt at this page, not only the ones that were allowed to
-            # retry: with `map_tries: 1` the retry arm is unreachable, so counting inside
-            # it left `map_attempts` at 0 forever and the ladder was the only consumer.
-            state['map_attempts'] += 1
-            # 地图上点了一格、页面**没动**：这不是“去了别的页”，而是一次没被接受的输入。
-            # 之前它落到 `done=True`，run 当场收场——第一层就是这么一次次结束的（D366）。
-            # 有界重试，预算仍是 `map_tries`。
-            stuck_on_map = (entry.get('reason') == 'unexpected_successor'
-                            and page == 'MAP'
-                            and plan.get('action') == CLICK)
-            if stuck_on_map and state['map_attempts'] + 1 < max(1, settings.map_tries):
-                state['map_attempts'] += 1
-                entry['handled_retry'] = True
-                entry['stopped'] = 'the_map_click_did_not_move_the_run'
-                self.note('map_click_did_not_move_the_run', target=list(plan.get('target') or []),
-                          attempt=state['map_attempts'], tries=settings.map_tries)
-                time.sleep(settings.interval)
-                return self._result(page, plan.get('target'), True, None, waiting=True)
-            if not retryable:
-                # 数字先落地，再谈改条件（D367）：停止原因在两个分支之间摆动时，
-                # 只看 reason 分不清是“预算用尽”还是“压根没进重试”。
-                self.note('map_run_ending', reason=entry.get('reason'), page=page,
-                          settled_page=settled_page, map_attempts=state['map_attempts'],
-                          map_tries=max(1, settings.map_tries),
-                          had_target=plan.get('target') is not None,
-                          plan_reason=plan.get('reason'),
-                          page_tries=max(1, settings.page_tries))
-                recovered = self._recover(page, state, entry, plan)
-                if recovered is not None:
-                    return recovered
-                entry['stopped'] = entry['reason']
-                return self._result(page, plan.get('target'), True, entry['stopped'],
-                                    done=True)
-            entry['handled_retry']=True
-            state['navigation_probe_pending']=True
-            if no_candidate:
-                # A frame with no candidate is not the same failure as a floor that
-                # refused every click. Live evidence/runtime/packaged-mirror-
-                # 20261021-202503 spent seven inputs on nodes the game never accepted
-                # (ringed, chevron-marked and `?` nodes all left the page identical,
-                # while the gear button at (1229,42) moved 228 435 pixels) and then
-                # reported `no_candidate_node_observed`, which reads as "the reader
-                # missed a node" when the truth was "the page would not step". Say
-                # which one happened, so the next run does not chase the reader.
-                entry['stopped'] = map_stop_reason(
-                    tried=bool(state['map_progress'].tried),
-                    attempts=state['map_attempts'])
-                if entry['stopped'] == 'map_clicks_had_no_effect':
-                    self.note('window_map_clicks_inert', page=page,
-                              attempts=state['map_attempts'],
-                              clicked=[list(box) for box in
-                                       sorted(state['map_progress'].tried)])
-                time.sleep(settings.interval)
-                return self._result(page, plan.get('target'), True, None, waiting=True)
-            # An unreachable node swallows the click and the page stays MAP, so skip it
-            # and let the next candidate be tried in its place.
-            state['map_progress'].note_click(plan['target'])
-            entry['stopped'] = 'map_click_opened_no_panel'
-            remaining = len([box for box in candidates
-                             if tuple(box) != tuple(plan['target'])])
-            self.note('window_map_retry', target=list(plan['target']),
-                      attempt=state['map_attempts'], remaining=remaining)
-            # This click is refuted by the game itself: the page never left MAP. Record
-            # it as a labelled negative while the judgement is still local -- the 91 map
-            # clicks in the archived runs left 79 of them with no verdict at all, and an
-            # unlabelled click cannot teach a reader anything.
-            settled_frame = state.pop('map_click_frame', None)
-            settled_kind = dict(plan.get('detail') or {}).get('kind')
-            self._map_verdict( target=list(plan['target']), page=page,
+                    page=tick.entry.get('page_after') or tick.page,proof=frame_file(tick.directory)):
+                self.note('entry_successor_observed',page=tick.entry.get('page_after') or tick.page,input_sent=False)
+
+    def _step_not_passed(self, tick):
+        """The page did not answer as planned: try again, or stop with the reason."""
+        decided = self._step_retry_or_stop(tick)
+        if decided is not None:
+            return decided
+        return self._step_refused_node(tick)
+
+    def _step_retry_or_stop(self, tick):
+        """Whether this input may be tried once more."""
+        # The map fades in and out between nodes, so an observation caught mid-fade
+        # carries no candidate at all (live build/window-run75.json step26 refused on
+        # exactly such a frame while the next one had the shop node again). Waiting a
+        # round is the whole fix, and map_attempts still bounds it.
+        no_candidate = tick.plan.get('reason') == 'no_candidate_node_observed'
+        # A click whose plan declared `advance` with an ANY expectation has already
+        # said that this input must change something: the page stays and the pixels
+        # do not move, so the input was swallowed rather than merely early. On an
+        # emulator the usual cause is an input channel that fell back to `adb shell
+        # input tap` (the controller reports success and the game ignores the tap),
+        # so the page is re-read and the plan retried a bounded number of times
+        # instead of ending the whole run on the first swallowed tap.
+        swallowed = (tick.entry.get('reason') == 'unexpected_successor'
+                     and tick.plan.get('action') == CLICK
+                     and tick.plan.get('advance')
+                     and ANY in (tick.plan.get('expect') or [])
+                     and tick.plan.get('target') is not None
+                     and tick.state['swallowed_attempts'] + 1 < max(1, tick.settings.page_tries))
+        if swallowed:
+            tick.state['swallowed_attempts'] += 1
+            tick.entry['handled_retry']=True
+            tick.entry['stopped'] = 'click_was_swallowed_by_the_game'
+            self.note('window_click_swallowed', page=tick.page, target=list(tick.plan['target']),
+                      attempt=tick.state['swallowed_attempts'], reason=tick.plan.get('reason'),
+                      input_helpers=self.input_helper_line())
+            time.sleep(tick.settings.interval)
+            return self._result(tick.page, tick.plan.get('target'), True, None, waiting=True)
+        left = self._shop_leave_swallowed(tick.page, tick.plan, tick.entry)
+        if left is not None:
+            return left
+        retryable = (tick.page == 'MAP' and tick.settled_page in ('MAP', 'UNKNOWN')
+                     and (tick.plan.get('target') is not None or no_candidate)
+                     and tick.state['map_attempts'] + 1 < max(1, tick.settings.map_tries))
+        zoomed = (self._map_zoom_once(tick.page, tick.state, tick.entry, tick.plan)
+                  if tick.page == 'MAP' and tick.settled_page in ('MAP', 'UNKNOWN') else None)
+        if zoomed is not None:
+            return zoomed
+        # Count every attempt at this page, not only the ones that were allowed to
+        # retry: with `map_tries: 1` the retry arm is unreachable, so counting inside
+        # it left `map_attempts` at 0 forever and the ladder was the only consumer.
+        tick.state['map_attempts'] += 1
+        # 地图上点了一格、页面**没动**：这不是“去了别的页”，而是一次没被接受的输入。
+        # 之前它落到 `done=True`，run 当场收场——第一层就是这么一次次结束的（D366）。
+        # 有界重试，预算仍是 `map_tries`。
+        stuck_on_map = (tick.entry.get('reason') == 'unexpected_successor'
+                        and tick.page == 'MAP'
+                        and tick.plan.get('action') == CLICK)
+        if stuck_on_map and tick.state['map_attempts'] + 1 < max(1, tick.settings.map_tries):
+            tick.state['map_attempts'] += 1
+            tick.entry['handled_retry'] = True
+            tick.entry['stopped'] = 'the_map_click_did_not_move_the_run'
+            self.note('map_click_did_not_move_the_run', target=list(tick.plan.get('target') or []),
+                      attempt=tick.state['map_attempts'], tries=tick.settings.map_tries)
+            time.sleep(tick.settings.interval)
+            return self._result(tick.page, tick.plan.get('target'), True, None, waiting=True)
+        if not retryable:
+            # 数字先落地，再谈改条件（D367）：停止原因在两个分支之间摆动时，
+            # 只看 reason 分不清是“预算用尽”还是“压根没进重试”。
+            self.note('map_run_ending', reason=tick.entry.get('reason'), page=tick.page,
+                      settled_page=tick.settled_page, map_attempts=tick.state['map_attempts'],
+                      map_tries=max(1, tick.settings.map_tries),
+                      had_target=tick.plan.get('target') is not None,
+                      plan_reason=tick.plan.get('reason'),
+                      page_tries=max(1, tick.settings.page_tries))
+            recovered = self._recover(tick.page, tick.state, tick.entry, tick.plan)
+            if recovered is not None:
+                return recovered
+            tick.entry['stopped'] = tick.entry['reason']
+            return self._result(tick.page, tick.plan.get('target'), True, tick.entry['stopped'],
+                                done=True)
+        tick.entry['handled_retry']=True
+        tick.state['navigation_probe_pending']=True
+        if no_candidate:
+            # A frame with no candidate is not the same failure as a floor that
+            # refused every click. Live evidence/runtime/packaged-mirror-
+            # 20261021-202503 spent seven inputs on nodes the game never accepted
+            # (ringed, chevron-marked and `?` nodes all left the page identical,
+            # while the gear button at (1229,42) moved 228 435 pixels) and then
+            # reported `no_candidate_node_observed`, which reads as "the reader
+            # missed a node" when the truth was "the page would not step". Say
+            # which one happened, so the next run does not chase the reader.
+            tick.entry['stopped'] = map_stop_reason(
+                tried=bool(tick.state['map_progress'].tried),
+                attempts=tick.state['map_attempts'])
+            if tick.entry['stopped'] == 'map_clicks_had_no_effect':
+                self.note('window_map_clicks_inert', page=tick.page,
+                          attempts=tick.state['map_attempts'],
+                          clicked=[list(box) for box in
+                                   sorted(tick.state['map_progress'].tried)])
+            time.sleep(tick.settings.interval)
+            return self._result(tick.page, tick.plan.get('target'), True, None, waiting=True)
+        return None
+
+    def _step_refused_node(self, tick):
+        """The map refused the node: leave it out and look for another way."""
+        # An unreachable node swallows the click and the page stays MAP, so skip it
+        # and let the next candidate be tried in its place.
+        tick.state['map_progress'].note_click(tick.plan['target'])
+        tick.entry['stopped'] = 'map_click_opened_no_panel'
+        remaining = len([box for box in tick.candidates
+                         if tuple(box) != tuple(tick.plan['target'])])
+        self.note('window_map_retry', target=list(tick.plan['target']),
+                  attempt=tick.state['map_attempts'], remaining=remaining)
+        # This click is refuted by the game itself: the page never left MAP. Record
+        # it as a labelled negative while the judgement is still local -- the 91 map
+        # clicks in the archived runs left 79 of them with no verdict at all, and an
+        # unlabelled click cannot teach a reader anything.
+        settled_frame = tick.state.pop('map_click_frame', None)
+        settled_kind = dict(tick.plan.get('detail') or {}).get('kind')
+        self._map_verdict( target=list(tick.plan['target']), page=tick.page,
+                  outcome='unjudged',
+                  frame=settled_frame,
+                  kind=settled_kind,
+                  reason='the_page_stayed_on_the_map_after_the_click')
+        # The verdict is settled by the next read (D76): a panel that opens one
+        # read late must not be recorded as a refusal, because a refusal feeds the
+        # streak that abandons the exploration.
+        tick.state['map_unjudged'] = {'target': list(tick.plan['target']),
+                                 'kind': settled_kind,
+                                 'expect': list(tick.plan.get('expect') or []),
+                                 'frame': settled_frame}
+        # A refused click can mean two very different things, and the difference is
+        # not visible in the frame: the candidate was wrong, or the exploration is
+        # not resumed yet.  A controlled experiment on one device settled it --
+        # before `entry -> Enter -> Dungeon Progress -> Resume` nine clicks moved
+        # nothing (300..2000 px of animation only), and the first click after the
+        # resume opened the node panel (107860 px).  So name the second case once a
+        # streak of refusals has accumulated, instead of letting the run look like a
+        # reader defect.
+        # A refused click that will not be retried is a *stop* like any other, so it
+        # spends the recovery ladder instead of handing control back to candidate
+        # selection.  Measured on the recovery fixture without this: the rung sat at
+        # 2 for eight consecutive steps (pinches 1, swipes 1) while the ladder has
+        # six rungs, and the last four were never reached.
+        if not remaining:
+            recovered = self._recover(tick.page, tick.state, tick.entry, tick.plan)
+            if recovered is not None:
+                return recovered
+        return self._result(tick.page, tick.plan.get('target'), True, None, waiting=True)
+
+    def _step_progress(self, tick):
+        """The step worked: reset the counters and watch for a page that never moves on."""
+        decided = self._step_settle_map(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_loop_guard(tick)
+        if decided is not None:
+            return decided
+        tick.state['step'] += 1
+        return None
+
+    def _step_settle_map(self, tick):
+        """Settle the map click and the zoom it needed."""
+        self._step_settle_open_click(tick)
+        if map_dispatch.is_map(tick.page) and tick.state.get('map_pending') is not None:
+            # An intent with no verdict cannot teach a reader anything and cannot be
+            # diagnosed later (the archived runs had 79 of 91 clicks in exactly this
+            # state).  The click was made, the page settled, and neither "the party
+            # moved" nor "a new control appeared" was true: record that, do not stay
+            # silent.
+            #
+            # Provisional, for the same reason as the refused-click site (D76): the
+            # party's pixels do not move when the click opens a panel, so the live run
+            # `packaged-mirror-20261023-235553` recorded `the_map_stayed_with_the_party
+            # _in_place` for the marked node at (1036,457) and named NODE_PANEL on the
+            # very next read.  The next read settles it.
+            settled_frame = tick.state.pop('map_click_frame', None)
+            self._map_verdict( target=tick.state['map_pending'], page=tick.page,
                       outcome='unjudged',
                       frame=settled_frame,
-                      kind=settled_kind,
-                      reason='the_page_stayed_on_the_map_after_the_click')
-            # The verdict is settled by the next read (D76): a panel that opens one
-            # read late must not be recorded as a refusal, because a refusal feeds the
-            # streak that abandons the exploration.
-            state['map_unjudged'] = {'target': list(plan['target']),
-                                     'kind': settled_kind,
-                                     'expect': list(plan.get('expect') or []),
+                      reason='the_map_stayed_with_the_party_in_place')
+            tick.state['map_unjudged'] = {'target': list(tick.state['map_pending']),
+                                     'kind': (tick.state.get('map_candidate_kinds') or {}).get(
+                                         box_key(tick.state['map_pending'])),
+                                     'expect': list(tick.plan.get('expect') or []),
                                      'frame': settled_frame}
-            # A refused click can mean two very different things, and the difference is
-            # not visible in the frame: the candidate was wrong, or the exploration is
-            # not resumed yet.  A controlled experiment on one device settled it --
-            # before `entry -> Enter -> Dungeon Progress -> Resume` nine clicks moved
-            # nothing (300..2000 px of animation only), and the first click after the
-            # resume opened the node panel (107860 px).  So name the second case once a
-            # streak of refusals has accumulated, instead of letting the run look like a
-            # reader defect.
-            # A refused click that will not be retried is a *stop* like any other, so it
-            # spends the recovery ladder instead of handing control back to candidate
-            # selection.  Measured on the recovery fixture without this: the rung sat at
-            # 2 for eight consecutive steps (pinches 1, swipes 1) while the ladder has
-            # six rungs, and the last four were never reached.
-            if not remaining:
-                recovered = self._recover(page, state, entry, plan)
-                if recovered is not None:
-                    return recovered
-            return self._result(page, plan.get('target'), True, None, waiting=True)
+            tick.state['map_pending'] = None
+        tick.state['map_attempts'] = 0
+        map_dispatch.after_settle(tick.state, tick.page, tick.settled_page, expected=tick.plan.get('expect'))
+        tick.state['page_attempts'] = 0
+        tick.state['swallowed_attempts'] = 0
+        # A refused click is a stop like any other: spend the next rung here, once,
+        # for every recording site instead of at each of the four call sites.
+        refused = tick.state.pop('map_refused_since_progress', False)
+        if refused and map_dispatch.is_map(tick.page) and map_dispatch.is_map(tick.settled_page):
+            recovered = self._recover(tick.page, tick.state, tick.entry, tick.plan)
+            if recovered is not None:
+                return recovered
+        # The rung is NOT cleared here: a step that returned without progress must
+        # keep the ladder where it is, otherwise every round starts at rung 0 and a
+        # six-rung ladder is spent one rung deep, forever.  `_recover` clears it when
+        # the page itself changes, which is the only thing that counts as fresh.
+        tick.state['map_zoom_for'] = None
+        if tick.plan['reason'] == 'the_floor_gift_card_must_be_picked_before_select':
+            tick.state['gift_picks'] += 1
+        if tick.detail.get('keyword') and tick.entry.get('passed'):
+            tick.state['initial_picked'] += 1
+        return None
+
+    def _step_settle_open_click(self, tick):
+        """A node click still waiting for its verdict gets it from this page."""
         # Page-based map outcomes are owned by _resolve_map_click. In
         # particular, an UNKNOWN/covered page must not positively label the
         # earlier navigation merely because it is spelled differently.
         # The other way a click is taken: the page stays MAP and the party walks. The
         # player's own point is the evidence -- it moves when the step is spent, and a
         # click the game refused leaves it exactly where it was.
-        if map_dispatch.is_map(page) and state.get('map_pending'):
+        if map_dispatch.is_map(tick.page) and tick.state.get('map_pending'):
             # `player_of` takes a list of markers; handing it the single value
             # `player_marker` returns makes `player_readings` fail on `marker.node`
             # (an int, not a marker).  An empty list is the supported "no markers"
             # case and was measured to agree with the train reading on a live MAP
             # frame (evidence/runtime/packaged-mirror-20261022-063646/frame-0023:
             # both give (694,384)), so ask that way and keep the dot check honest.
-            frame_image = latest_frame(directory)[0]
+            frame_image = latest_frame(tick.directory)[0]
             here = party_point(frame_image)
-            was = state.get('map_player')
+            was = tick.state.get('map_player')
             # A step is one lattice pitch, not any displacement: the reading can lock
             # onto a yellow HUD blob and jump ~900 px (frames 0023..0027 read (694,384)
             # in evidence/runtime/packaged-mirror-20261022-063646 while 0028..0032 read
             # (1616,82)), which a >20 px test would happily call a move.
             if here and was and one_step_from(here, was):
-                self._map_verdict( target=state['map_pending'], page=page,
+                self._map_verdict( target=tick.state['map_pending'], page=tick.page,
                           outcome='accepted',
-                          frame=state.pop('map_click_frame', None),
+                          frame=tick.state.pop('map_click_frame', None),
                           reason='the_party_moved_after_the_click')
-                state['map_pending'] = None
+                tick.state['map_pending'] = None
             # A reading that is not one lattice pitch from the last confirmed position is
             # not a step: on `packaged-mirror-20261023-060803` the locator answered
             # (703,316) for frames 0001-0005 and then (1052,439) from frame-0006 on -- a
@@ -8786,68 +9338,28 @@ class MirrorRunner:
                 # and keeping the stale point made every later verdict reason about a
                 # node the party had left.  The badges decide which of the two it is.
                 marks = [list(pt) for pt in (gold_marks(frame_image) or [])]
-                stored = state.get('map_view_marks')
+                stored = tick.state.get('map_view_marks')
                 if stored and marks and movement_between(
                         dict(party=was, badges=stored),
                         dict(party=here, badges=marks)) == 'the_view_changed':
-                    state['map_player'] = list(here)
-                    state['map_view_marks'] = marks
+                    tick.state['map_player'] = list(here)
+                    tick.state['map_view_marks'] = marks
                     self.note('map_view_changed', was=list(was), now=list(here),
                               reason='the_camera_moved_so_the_old_point_was_not_the_party')
-                elif state.get('map_party_jump') != list(here):
-                    state['map_party_jump'] = list(here)
+                elif tick.state.get('map_party_jump') != list(here):
+                    tick.state['map_party_jump'] = list(here)
                     self.note('map_party_jump_ignored', read=list(here),
                               kept=list(was),
                               reason='the_reading_is_not_one_lattice_step_away')
             elif here:
-                state['map_player'] = list(here)
+                tick.state['map_player'] = list(here)
             if here:
                 marks_now = [list(pt) for pt in (gold_marks(frame_image) or [])]
                 if marks_now:
-                    state['map_view_marks'] = marks_now
-        if map_dispatch.is_map(page) and state.get('map_pending') is not None:
-            # An intent with no verdict cannot teach a reader anything and cannot be
-            # diagnosed later (the archived runs had 79 of 91 clicks in exactly this
-            # state).  The click was made, the page settled, and neither "the party
-            # moved" nor "a new control appeared" was true: record that, do not stay
-            # silent.
-            #
-            # Provisional, for the same reason as the refused-click site (D76): the
-            # party's pixels do not move when the click opens a panel, so the live run
-            # `packaged-mirror-20261023-235553` recorded `the_map_stayed_with_the_party
-            # _in_place` for the marked node at (1036,457) and named NODE_PANEL on the
-            # very next read.  The next read settles it.
-            settled_frame = state.pop('map_click_frame', None)
-            self._map_verdict( target=state['map_pending'], page=page,
-                      outcome='unjudged',
-                      frame=settled_frame,
-                      reason='the_map_stayed_with_the_party_in_place')
-            state['map_unjudged'] = {'target': list(state['map_pending']),
-                                     'kind': (state.get('map_candidate_kinds') or {}).get(
-                                         box_key(state['map_pending'])),
-                                     'expect': list(plan.get('expect') or []),
-                                     'frame': settled_frame}
-            state['map_pending'] = None
-        state['map_attempts'] = 0
-        map_dispatch.after_settle(state, page, settled_page, expected=plan.get('expect'))
-        state['page_attempts'] = 0
-        state['swallowed_attempts'] = 0
-        # A refused click is a stop like any other: spend the next rung here, once,
-        # for every recording site instead of at each of the four call sites.
-        refused = state.pop('map_refused_since_progress', False)
-        if refused and map_dispatch.is_map(page) and map_dispatch.is_map(settled_page):
-            recovered = self._recover(page, state, entry, plan)
-            if recovered is not None:
-                return recovered
-        # The rung is NOT cleared here: a step that returned without progress must
-        # keep the ladder where it is, otherwise every round starts at rung 0 and a
-        # six-rung ladder is spent one rung deep, forever.  `_recover` clears it when
-        # the page itself changes, which is the only thing that counts as fresh.
-        state['map_zoom_for'] = None
-        if plan['reason'] == 'the_floor_gift_card_must_be_picked_before_select':
-            state['gift_picks'] += 1
-        if detail.get('keyword') and entry.get('passed'):
-            state['initial_picked'] += 1
+                    tick.state['map_view_marks'] = marks_now
+
+    def _step_loop_guard(self, tick):
+        """Stop a plan that keeps working while the page stays the same."""
         # A plan that keeps succeeding while the page never moves on is a loop, not
         # progress: live run window-20261006-034009 passed twelve rounds of TUTORIAL then
         # To Battle! with nothing changing underneath. Battles are exempt because a fight
@@ -8855,50 +9367,50 @@ class MirrorRunner:
         # The counts belong to one visit to one page: a run that leaves and comes back is
         # moving, so a page change starts the counts over -- even when the plan on this
         # page is exempt.
-        if page != state['guard_page']:
-            state['repeated_plans'] = {}
-            state['guard_page'] = page
+        if tick.page != tick.state['guard_page']:
+            tick.state['repeated_plans'] = {}
+            tick.state['guard_page'] = tick.page
         # The claim family is guarded across pages, not within one: claiming the run
         # walks RUN_CLAIM -> RUN_REWARD_DIALOG -> RUN_REWARD_CONFIRM and back, so the
         # per-page counts above reset on every hop and can never see the loop. Leaving
         # the family resets this counter; staying in it is bounded by --claim-tries.
-        if page in CLAIM_FAMILY:
-            state['claim_steps'] += 1
-            state['claim_page'] = page
-            if state['claim_steps'] > max(1, settings.claim_tries):
-                entry['passed'] = False
-                entry['stopped'] = 'claim_family_made_no_progress'
-                self.note('window_claim_guard', page=page, steps=state['claim_steps'],
-                          reason=plan.get('reason'))
-                return self._result(page, plan.get('target'), True, entry['stopped'],
+        if tick.page in CLAIM_FAMILY:
+            tick.state['claim_steps'] += 1
+            tick.state['claim_page'] = tick.page
+            if tick.state['claim_steps'] > max(1, tick.settings.claim_tries):
+                tick.entry['passed'] = False
+                tick.entry['stopped'] = 'claim_family_made_no_progress'
+                self.note('window_claim_guard', page=tick.page, steps=tick.state['claim_steps'],
+                          reason=tick.plan.get('reason'))
+                return self._result(tick.page, tick.plan.get('target'), True, tick.entry['stopped'],
                                     done=True)
         else:
-            if state.get('claim_steps'):
+            if tick.state.get('claim_steps'):
                 # The family was entered and left: the claim walk finished.  This is the
                 # only place the loop can say a payout happened, because the reward is
                 # granted by the game between these pages and nothing else observes it
                 # (live `packaged-mirror-20261025-053423`: RUN_REWARD_BONUS -> RUN_CLAIM
                 # -> HOME with no reward row at all).
-                self.note('reward_claimed', steps=state['claim_steps'],
-                          from_page=state.get('claim_page'),
+                self.note('reward_claimed', steps=tick.state['claim_steps'],
+                          from_page=tick.state.get('claim_page'),
                           reason='the_claim_family_was_walked_to_its_end')
-            state['claim_steps'] = 0
-        if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT_REASONS:
-            key = (page, plan['action'], plan.get('node'),
-                   None if plan.get('target') is None else tuple(plan['target']))
-            state['repeated_plans'][key] = state['repeated_plans'].get(key, 0) + 1
+            tick.state['claim_steps'] = 0
+        if tick.page not in LOOP_GUARD_EXEMPT and tick.plan.get('reason') not in LOOP_GUARD_EXEMPT_REASONS:
+            tick.key = (tick.page, tick.plan['action'], tick.plan.get('node'),
+                   None if tick.plan.get('target') is None else tuple(tick.plan['target']))
+            tick.state['repeated_plans'][tick.key] = tick.state['repeated_plans'].get(tick.key, 0) + 1
             # The guard may not end a run the ladder has not finished: the ladder is
             # the page's own recovery budget and it is per page, not per wording.
             # Past LOOP_GUARD_ABSOLUTE times the limit that no longer protects anything:
             # every one of those steps passed, so the ladder was never asked.
-            spent = state.get('recovery_rung', 0) >= self._ladder_length(page)
-            limit = max(2, settings.loop_guard)
-            if state['repeated_plans'][key] >= (limit if spent else LOOP_GUARD_ABSOLUTE * limit):
-                entry['passed'] = False
-                entry['stopped'] = 'the_same_plan_repeated'
-                self.note('window_loop_guard', plan=list(key),
-                          repeats=state['repeated_plans'][key])
-                return self._result(page, plan.get('target'), True, entry['stopped'],
+            spent = tick.state.get('recovery_rung', 0) >= self._ladder_length(tick.page)
+            limit = max(2, tick.settings.loop_guard)
+            if tick.state['repeated_plans'][tick.key] >= (limit if spent else LOOP_GUARD_ABSOLUTE * limit):
+                tick.entry['passed'] = False
+                tick.entry['stopped'] = 'the_same_plan_repeated'
+                self.note('window_loop_guard', plan=list(tick.key),
+                          repeats=tick.state['repeated_plans'][tick.key])
+                return self._result(tick.page, tick.plan.get('target'), True, tick.entry['stopped'],
                                     done=True)
         else:
             # D102: an exemption says "this input may repeat", not "this input may
@@ -8907,23 +9419,101 @@ class MirrorRunner:
             # `BATTLE_TIP` with every frame different (the overlay animates), so a
             # frame test cannot see it; the repeat count can.  Over the budget the
             # ladder gets its turn, and only when it has nothing left does the run end.
-            if self._exempt_step(page, plan.get('reason')) == 'exhausted':
+            if self._exempt_step(tick.page, tick.plan.get('reason')) == 'exhausted':
                 waiter = dict(reason='the_exempt_input_repeated_without_progress')
-                recovered = self._recover(page, state, waiter, plan)
-                self.state['exempt_steps'].pop((page, plan.get('reason')), None)
+                recovered = self._recover(tick.page, tick.state, waiter, tick.plan)
+                self.state['exempt_steps'].pop((tick.page, tick.plan.get('reason')), None)
                 if recovered is not None:
-                    self.note('exempt_repeat_recovered', page=page,
-                              reason=plan.get('reason'))
+                    self.note('exempt_repeat_recovered', page=tick.page,
+                              reason=tick.plan.get('reason'))
                     return recovered
-                entry['passed'] = False
-                entry['stopped'] = 'the_exempt_input_repeated_without_progress'
-                self.note('window_exempt_guard', page=page, reason=plan.get('reason'),
-                          repeats=max(1, settings.exempt_rounds,
-                                      EXEMPT_REPEATS.get(plan.get('reason'), 0)))
-                return self._result(page, plan.get('target'), True, entry['stopped'],
+                tick.entry['passed'] = False
+                tick.entry['stopped'] = 'the_exempt_input_repeated_without_progress'
+                self.note('window_exempt_guard', page=tick.page, reason=tick.plan.get('reason'),
+                          repeats=max(1, tick.settings.exempt_rounds,
+                                      EXEMPT_REPEATS.get(tick.plan.get('reason'), 0)))
+                return self._result(tick.page, tick.plan.get('target'), True, tick.entry['stopped'],
                                     done=True)
-        state['step'] += 1
-        return self._result(page, plan.get('target'), True, None)
+        return None
+
+    def step(self):
+        """One observe -> plan -> act iteration; returns its record.
+
+        The returned dict carries the page it read, the reason the plan gives, the
+        target box it aimed at (or ``None``), whether input was sent, the journal
+        event that decision produced, the stop reason when this step ended the
+        window, whether the window is done, and the observation record itself --
+        the same JSON the CLI writes into ``build/window-debug/<label>/frame-*.json``.
+        """
+        tick = SimpleNamespace()
+        self.artifacts['execution_thread_id']=threading.get_ident()
+        if getattr(self.device,'dispatch_uncertain',False):
+            raise InputDispatchUncertain('Previous native input must be reconciled; no next plan')
+        self.artifacts['last_step_sent'] = False
+        tick.settings = self.settings
+        tick.state = self.state
+        tick.directory = self.directory
+        tick.record = self._observe()
+        startup=self._startup_handoff(tick.record)
+        if startup is not None:return startup
+        decided = self._step_name_page(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_read_map(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_settle_ledgers(tick)
+        if decided is not None:
+            return decided
+        if not tick.settings.observe_only and tick.page in WAIT_PAGES:
+            return self._step_wait(tick)
+        decided = self._step_prepare(tick)
+        if decided is not None:
+            return decided
+        if tick.page in ('SHOP', 'SHOP_PURCHASE'):
+            decided = self._step_shop(tick)
+            if decided is not None:
+                return decided
+        decided = self._step_gifts(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_bind(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_entry(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_choose(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_plan(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_book_intent(tick)
+        if decided is not None:
+            return decided
+        decided = self._step_send(tick)
+        if decided is not None:
+            return decided
+        self._step_remember_turn(tick)
+        self._step_confirm(tick)
+        decided = self._step_book_outcome(tick)
+        if decided is not None:
+            return decided
+        self.artifacts['steps'].append(tick.entry)
+        if tick.settings.stop_page and (tick.entry.get('page_after') or tick.page) == tick.settings.stop_page:
+            # The caller asked to hand control back the moment this page shows, so
+            # no further input is sent. An already-sent entry's independently
+            # observed successor is settled before this intentional handoff.
+            tick.entry['stopped'] = 'stop_page_reached'
+            self.note('window_stop_page', page=tick.settings.stop_page, step=tick.entry.get('step'))
+            return self._result(tick.page, tick.plan.get('target'), True, tick.entry['stopped'], done=True)
+        if not tick.entry['passed']:
+            return self._step_not_passed(tick)
+        decided = self._step_progress(tick)
+        if decided is not None:
+            return decided
+        return self._result(tick.page, tick.plan.get('target'), True, None)
 
     def run(self, *, steps=300, interval=6.0, round_limit=5, deadline=None):
         """Walk the loop and return the final summary the CLI prints.
@@ -9015,23 +9605,184 @@ class MirrorRunner:
         return bool(before and after and after != before
                     and not page_vocabulary.is_unreadable(after) and not page_vocabulary.is_loading(after))
 
-    def _walk(self, *, steps=300, interval=6.0, round_limit=5, deadline=None):
-        """The loop itself; `run` owns the watches, this owns the walking."""
-        settings = self.settings
-        if deadline is not None:
-            self.deadline = deadline
-        self._retire_foreign_pending()
+    def _observation_failed(self, error):
+        """The recogniser itself failed: end the session with its own reason."""
+        reason = ('evidence_capacity_unavailable_before_input'
+                  if error.failure.get('error_type')=='EvidenceCapacityUnavailable' else error.reason)
+        self.result.update(error=str(error),callback_failure=error.failure)
+        self.note('loop_observation_callback_failed',reason=reason,**error.failure)
+        self._end_session(reason,error=str(error))
+        return True
+
+    def _read_failed(self, error):
+        """One read never came back: True when the retries are used up."""
+        # D59: one unreadable page is not a verdict.  The read door already bounds
+        # every call (`dea7028`, `92be12e`), so before this the *bound* was the
+        # ending: one 30 s hiccup ended a 420 s run.  Retry the step a bounded
+        # number of times (``settings.read_retries``), then name the ending.
+        failures = int(self.state.get('read_failures', 0)) + 1
+        self.state['read_failures'] = failures
+        retries = max(0, int(self.settings.read_retries))
+        page_now = self.state.get('page') or getattr(self, '_last_page', None)
+        self.note('loop_read_failed', failures=failures, retries=retries,
+                  page=page_now, reason=error.reason, detail=str(error)[:160])
+        if failures > retries:
+            self._end_session(error.reason, failures=failures,
+                              page=page_now, error=str(error)[:300])
+            return True
+        time.sleep(min(float(self.settings.interval), 1.0))
+        return False
+
+    def _input_uncertain(self, error):
+        """Nobody knows whether the last input arrived: look once, then end."""
+        # This is transport uncertainty after an attempted input, not
+        # an unreadable page or proof that nothing happened. Preserve
+        # domain pending and collect one independent observation for
+        # recovery; never send a replacement payload or credit a result.
+        page_now=self.state.get('page') or getattr(self,'_last_page',None)
+        self.result.update(input_sent=True,dispatch_status='uncertain',
+                           native_input_attempts=getattr(self.device,'input_attempts',None))
+        self.note('input_dispatch_uncertain',page=page_now,reason=error.reason,
+                  input_sent=True,dispatch_status='uncertain',detail=str(error)[:200])
+        try:
+            after=self._observe()
+            self.note('input_uncertain_observation',page=after.get('scene'),
+                      frame=after.get('frame'),image_sha256=after.get('image_sha256'),
+                      input_sent=False,transition_verdict='unjudged')
+        except (RuntimeError,OSError,ValueError) as read_error:
+            self.note('input_uncertain_observation_failed',detail=str(read_error)[:160],input_sent=False)
+        self._end_session(error.reason,page=page_now,error=str(error)[:300])
+        return True
+
+    def _route_lost(self, error):
+        """The way to the game is gone and nothing was sent."""
+        # D85: the framework refused an input, one rebind was spent, and the
+        # route did not come back.  Nothing was sent, so this is the moment to
+        # stop -- and to say which door refused it.
+        page_now = self.state.get('page') or getattr(self, '_last_page', None)
+        self.note('input_withheld', page=page_now, reason=error.reason,
+                  target=self.state.get('map_pending'), detail=str(error)[:200],
+                  rebinds=getattr(self.device, 'rebinds', None),
+                  pipeline_inputs=getattr(self.device, 'pipeline_inputs', None),
+                  abandoned=getattr(self.device, 'inputs_abandoned', 0))
+        self._end_session(error.reason, page=page_now, error=str(error)[:300])
+        return True
+
+    def _runtime_failed(self, error):
+        """Anything else the step raised."""
+        # One end, one reason: the deadline the caller set outranks a failure that
+        # is only its symptom, and the loop must stop rather than end twice.
+        import traceback as _traceback
+        self.note('loop_native_or_runtime_error',error_type=type(error).__name__,
+                  stack=_traceback.format_exc().splitlines()[-12:],
+                  input_sent=bool(self.artifacts.get('last_step_sent')))
+        overdue = self.deadline is not None and time.monotonic() >= self.deadline
+        named = getattr(error, 'reason', None)
+        self._end_session(named or ('loop_deadline_exceeded' if overdue
+                                    else 'the_task_raised_before_the_next_input'),
+                          error=str(error)[:300])
+        return True
+
+    def _step_raised(self, error):
+        """The step raised instead of answering: True when the session ends here."""
+        if isinstance(error, ObservationCallbackFailed):
+            return self._observation_failed(error)
+        if isinstance(error, ReadNeverReturned):
+            return self._read_failed(error)
+        if isinstance(error, InputDispatchUncertain):
+            return self._input_uncertain(error)
+        if isinstance(error, RouteLost):
+            return self._route_lost(error)
+        return self._runtime_failed(error)
+
+    def _say_step(self, walk):
+        """Tell the player the page this step was on, and note a step that outlived its window."""
+        if self.journal is not None:
+            observation_only = (walk.result.get('waiting') is True
+                                and not walk.result.get('input_sent')
+                                and not walk.result.get('stopped') and not walk.result.get('done'))
+            sample = walk.result.get('diagnostic_sample') if observation_only else None
+            self.journal.record('step_finished', page=walk.result.get('page'),
+                                dispatched=bool(walk.result.get('input_sent')), waiting=bool(walk.result.get('waiting')),
+                                reason=walk.result.get('stopped') or walk.result.get('reason'),
+                                capture_role='owner_diagnostic_poll' if sample else None,
+                                capture_owner=sample[0] if sample else None,
+                                elapsed_ms=round(walk.blocked*1000))
+            finish_sample = getattr(self.journal, 'finish_diagnostic_sample', None)
+            if finish_sample is not None:
+                finish_sample(sample)
+        # The every-step view names every page the loop recognised, not only the
+        # pages an input was sent on.
+        from ..screen.page_names import step_line as page_line
+        from ..screen.page_hints import for_step as page_hint
+        memory = self.__dict__.setdefault('_narration', {})
+        memory['seen'] = memory.get('seen', 0) + 1
+        themes = getattr(self, 'theme_transaction', None)
+        try:
+            # What an unnamed frame shows, for the log only (page_hints).
+            declared = walk.result.get('diagnostic_sample') or ()
+            shown = page_hint(walk.result.get('page'), walk.result.get('observation'),
+                              battle=bool(walk.result.get('battle')) or declared[:1] == ('battle_animation',),
+                              directory=getattr(self, 'directory', None))
+        except (ValueError, TypeError, KeyError):
+            shown = None
+        narration = page_line(memory, memory['seen'], walk.result.get('page'),
+                              input_sent=bool(walk.result.get('input_sent')),
+                              waiting=bool(walk.result.get('waiting')),
+                              stopped=walk.result.get('stopped'), hint=shown,
+                              floor=themes.current_floor(getattr(self, 'run_id', None))
+                              if themes is not None and self._run_is_open() else None)
+        if narration:
+            step_line(getattr(self, 'journal', None), narration)
+        if walk.blocked > DEEP_STEP_SECONDS:
+            # Names the block the budget cannot interrupt: next time this fires,
+            # the number is the evidence for which Maa node to bound.
+            self.note('step_outlived_its_window', seconds=round(walk.blocked, 1),
+                      page=self.state.get('page') or getattr(self, '_last_page', None))
+
+    def _arm_resume(self):
+        """Settle on the first pages what the session before this one left open."""
         if not getattr(self, '_session_resume_armed', False):
             # Once per runner: what the previous session of this run left open is
             # settled on the first pages of this one (session_resume).
             self._session_resume_armed = True
-            if not settings.observe_only and getattr(self, 'directory', None) is not None:
+            if not self.settings.observe_only and getattr(self, 'directory', None) is not None:
                 from .session_resume import arm as arm_session_resume
                 armed = arm_session_resume(self)
                 if armed is not None:
                     self.state['session_resume'] = armed
                     self.note('session_resume_armed', previous_page=armed['previous_page'],
                               battle_may_be_owed=armed['battle_may_be_owed'], input_sent=False)
+
+    def _beat(self):
+        """Write the heartbeat before a step, so a silent death names the step it died in."""
+        # A heartbeat before each step: the process can die natively inside a step
+        # and write nothing, so 22 of 107 retained runs end on their last business
+        # event with no cause (`tools/reports/audit_runs.py`).  This line makes the last
+        # thing the run started the thing the log reports.
+        # Observe only: what the last click left behind.  Nothing stops on this
+        # yet; the field exists so a live run can show whether it ever fires.
+        _clicked = getattr(self, '_clicked_at', None)
+        _verdict = click_trace.classify(
+            seconds_since_click=(time.monotonic() - _clicked) if _clicked is not None else None,
+            heartbeat_seen=(_clicked is not None
+                            and self._note_count > getattr(self, '_notes_at_click', 0)),
+            page=self.state.get('page') or getattr(self, '_last_page', None))
+        begin_step = getattr(self.journal, 'begin_step', None)
+        if begin_step is not None:begin_step()
+        self.note('loop_heartbeat', step=self.state['step'],
+                  phase='step_start',
+                  page=self.state.get('page') or getattr(self, '_last_page', None),
+                  build=_build_id(), trace_verdict=_verdict['kind'])
+
+    def _walk(self, *, steps=300, interval=6.0, round_limit=5, deadline=None):
+        """The loop itself; `run` owns the watches, this owns the walking."""
+        walk = SimpleNamespace()
+        settings = self.settings
+        if deadline is not None:
+            self.deadline = deadline
+        self._retire_foreign_pending()
+        self._arm_resume()
         # Explicit task settings bind a new reward budget. Resuming the loop
         # must not turn a historical cap into authorization for another scope.
         self._start_stall_watch()
@@ -9066,150 +9817,29 @@ class MirrorRunner:
                           stop_path='pipeline_error',   # D50: the ending names its writer
                           steps=self.state['step'], clicks=self.artifacts['clicks_sent'])
                 break
-            # A heartbeat before each step: the process can die natively inside a step
-            # and write nothing, so 22 of 107 retained runs end on their last business
-            # event with no cause (`tools/reports/audit_runs.py`).  This line makes the last
-            # thing the run started the thing the log reports.
-            # Observe only: what the last click left behind.  Nothing stops on this
-            # yet; the field exists so a live run can show whether it ever fires.
-            _clicked = getattr(self, '_clicked_at', None)
-            _verdict = click_trace.classify(
-                seconds_since_click=(time.monotonic() - _clicked) if _clicked is not None else None,
-                heartbeat_seen=(_clicked is not None
-                                and self._note_count > getattr(self, '_notes_at_click', 0)),
-                page=self.state.get('page') or getattr(self, '_last_page', None))
-            begin_step = getattr(self.journal, 'begin_step', None)
-            if begin_step is not None:begin_step()
-            self.note('loop_heartbeat', step=self.state['step'],
-                      phase='step_start',
-                      page=self.state.get('page') or getattr(self, '_last_page', None),
-                      build=_build_id(), trace_verdict=_verdict['kind'])
+            self._beat()
             started_step = time.monotonic()
             try:
-                result = self.step()
+                walk.result = self.step()
                 self.state['read_failures'] = 0
-                blocked = time.monotonic() - started_step
-                if self.journal is not None:
-                    observation_only = (result.get('waiting') is True
-                                        and not result.get('input_sent')
-                                        and not result.get('stopped') and not result.get('done'))
-                    sample = result.get('diagnostic_sample') if observation_only else None
-                    self.journal.record('step_finished', page=result.get('page'),
-                                        dispatched=bool(result.get('input_sent')), waiting=bool(result.get('waiting')),
-                                        reason=result.get('stopped') or result.get('reason'),
-                                        capture_role='owner_diagnostic_poll' if sample else None,
-                                        capture_owner=sample[0] if sample else None,
-                                        elapsed_ms=round(blocked*1000))
-                    finish_sample = getattr(self.journal, 'finish_diagnostic_sample', None)
-                    if finish_sample is not None:
-                        finish_sample(sample)
-                # The every-step view names every page the loop recognised, not only the
-                # pages an input was sent on.
-                from ..screen.page_names import step_line as page_line
-                from ..screen.page_hints import for_step as page_hint
-                memory = self.__dict__.setdefault('_narration', {})
-                memory['seen'] = memory.get('seen', 0) + 1
-                themes = getattr(self, 'theme_transaction', None)
-                try:
-                    # What an unnamed frame shows, for the log only (page_hints).
-                    declared = result.get('diagnostic_sample') or ()
-                    shown = page_hint(result.get('page'), result.get('observation'),
-                                      battle=bool(result.get('battle')) or declared[:1] == ('battle_animation',),
-                                      directory=getattr(self, 'directory', None))
-                except (ValueError, TypeError, KeyError):
-                    shown = None
-                narration = page_line(memory, memory['seen'], result.get('page'),
-                                      input_sent=bool(result.get('input_sent')),
-                                      waiting=bool(result.get('waiting')),
-                                      stopped=result.get('stopped'), hint=shown,
-                                      floor=themes.current_floor(getattr(self, 'run_id', None))
-                                      if themes is not None and self._run_is_open() else None)
-                if narration:
-                    step_line(getattr(self, 'journal', None), narration)
-                if blocked > DEEP_STEP_SECONDS:
-                    # Names the block the budget cannot interrupt: next time this fires,
-                    # the number is the evidence for which Maa node to bound.
-                    self.note('step_outlived_its_window', seconds=round(blocked, 1),
-                              page=self.state.get('page') or getattr(self, '_last_page', None))
-            except ObservationCallbackFailed as error:
-                reason = ('evidence_capacity_unavailable_before_input'
-                          if error.failure.get('error_type')=='EvidenceCapacityUnavailable' else error.reason)
-                self.result.update(error=str(error),callback_failure=error.failure)
-                self.note('loop_observation_callback_failed',reason=reason,**error.failure)
-                self._end_session(reason,error=str(error))
-                break
-            except ReadNeverReturned as error:
-                # D59: one unreadable page is not a verdict.  The read door already bounds
-                # every call (`dea7028`, `92be12e`), so before this the *bound* was the
-                # ending: one 30 s hiccup ended a 420 s run.  Retry the step a bounded
-                # number of times (``settings.read_retries``), then name the ending.
-                failures = int(self.state.get('read_failures', 0)) + 1
-                self.state['read_failures'] = failures
-                retries = max(0, int(settings.read_retries))
-                page_now = self.state.get('page') or getattr(self, '_last_page', None)
-                self.note('loop_read_failed', failures=failures, retries=retries,
-                          page=page_now, reason=error.reason, detail=str(error)[:160])
-                if failures > retries:
-                    self._end_session(error.reason, failures=failures,
-                                      page=page_now, error=str(error)[:300])
+                walk.blocked = time.monotonic() - started_step
+                self._say_step(walk)
+            except (ObservationCallbackFailed, ReadNeverReturned, InputDispatchUncertain, RouteLost,
+                    RuntimeError, OSError) as error:
+                if self._step_raised(error):
                     break
-                time.sleep(min(float(settings.interval), 1.0))
                 continue
-            except InputDispatchUncertain as error:
-                # This is transport uncertainty after an attempted input, not
-                # an unreadable page or proof that nothing happened. Preserve
-                # domain pending and collect one independent observation for
-                # recovery; never send a replacement payload or credit a result.
-                page_now=self.state.get('page') or getattr(self,'_last_page',None)
-                self.result.update(input_sent=True,dispatch_status='uncertain',
-                                   native_input_attempts=getattr(self.device,'input_attempts',None))
-                self.note('input_dispatch_uncertain',page=page_now,reason=error.reason,
-                          input_sent=True,dispatch_status='uncertain',detail=str(error)[:200])
-                try:
-                    after=self._observe()
-                    self.note('input_uncertain_observation',page=after.get('scene'),
-                              frame=after.get('frame'),image_sha256=after.get('image_sha256'),
-                              input_sent=False,transition_verdict='unjudged')
-                except (RuntimeError,OSError,ValueError) as read_error:
-                    self.note('input_uncertain_observation_failed',detail=str(read_error)[:160],input_sent=False)
-                self._end_session(error.reason,page=page_now,error=str(error)[:300])
-                break
-            except RouteLost as error:
-                # D85: the framework refused an input, one rebind was spent, and the
-                # route did not come back.  Nothing was sent, so this is the moment to
-                # stop -- and to say which door refused it.
-                page_now = self.state.get('page') or getattr(self, '_last_page', None)
-                self.note('input_withheld', page=page_now, reason=error.reason,
-                          target=self.state.get('map_pending'), detail=str(error)[:200],
-                          rebinds=getattr(self.device, 'rebinds', None),
-                          pipeline_inputs=getattr(self.device, 'pipeline_inputs', None),
-                          abandoned=getattr(self.device, 'inputs_abandoned', 0))
-                self._end_session(error.reason, page=page_now, error=str(error)[:300])
-                break
-            except (RuntimeError, OSError) as error:
-                # One end, one reason: the deadline the caller set outranks a failure that
-                # is only its symptom, and the loop must stop rather than end twice.
-                import traceback as _traceback
-                self.note('loop_native_or_runtime_error',error_type=type(error).__name__,
-                          stack=_traceback.format_exc().splitlines()[-12:],
-                          input_sent=bool(self.artifacts.get('last_step_sent')))
-                overdue = self.deadline is not None and time.monotonic() >= self.deadline
-                named = getattr(error, 'reason', None)
-                self._end_session(named or ('loop_deadline_exceeded' if overdue
-                                            else 'the_task_raised_before_the_next_input'),
-                                  error=str(error)[:300])
-                break
             # A step that only waits is a real iteration and must be counted: a live
             # run once waited 421 s on RESUME_DIALOG while writing nothing, so the
             # progress watchdog, not the loop, was the only thing that noticed.
-            if result.get('waiting'):
+            if walk.result.get('waiting'):
                 self._waited = getattr(self, '_waited', 0)
-                if not result.get('battle') and not page_vocabulary.is_loading(result.get('page')):
-                    if not result.get('startup'):
+                if not walk.result.get('battle') and not page_vocabulary.is_loading(walk.result.get('page')):
+                    if not walk.result.get('startup'):
                         self._waited += 1
                 decision = wait_decision(self._waited)
                 if decision['note']:
-                    self.note('loop_waited', page=result.get('page'),
+                    self.note('loop_waited', page=walk.result.get('page'),
                               waited=self._waited, reason=decision['reason'])
                 if decision['stop']:
                     self._end_session(decision['reason'], waited=self._waited)
@@ -9217,17 +9847,17 @@ class MirrorRunner:
             else:
                 self._waited = 0
                 walked += 1
-            if result.get('done'):
+            if walk.result.get('done'):
                 break
-            if result.get('transition'):
+            if walk.result.get('transition'):
                 # D153: the backoff is a poll cadence for one animation, not the spacing
                 # between the loop's own actions.  `_pause_between_steps` subtracts the
                 # time already spent since the last input, which ate the backoff whole
                 # (measured 2026-10-24: 87 transition waits, every gap 1.0-1.3 s while
                 # `round` reached 52 in one turn).
-                pause = float(result.get('pause') or settings.transition_interval)
+                pause = float(walk.result.get('pause') or settings.transition_interval)
             else:
-                pause = self._pause_between_steps(result.get('pause') or interval)
+                pause = self._pause_between_steps(walk.result.get('pause') or interval)
             if pause:
                 time.sleep(pause)
         return self.summary()

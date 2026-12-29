@@ -22,7 +22,7 @@ forecast must read exactly 100%, which no random fusion reaches (the best is 99.
 and the Wishmaking box, which would spend Starlight, must be seen empty. A random
 fusion, which gives gifts away for a chance, is not planned here at all.
 """
-import re
+from types import SimpleNamespace
 
 from ..screen.vision import find
 
@@ -238,6 +238,66 @@ def opener(records, size):
 MAX_FUSIONS = 4
 
 
+def _keyword_or_recipe_step(step):
+    """Choose the keyword first when the page asks for one, and wait for its forecast."""
+    if step.reading['keyword_needed']:
+        if step.reading['available'] is None and not step.memory.get('keyword_fusion'):
+            # The list is drawn, dimmed, before any keyword is chosen, and what it holds
+            # does not depend on the keyword. With no "Fusion Available" heading there is
+            # nothing to fuse, so no keyword is chosen for nothing: on the first empty
+            # shops this cost five inputs and about half a minute each (2026-11-24).
+            return step.leave('nothing_is_listed_as_available_so_no_keyword_is_chosen')
+        if not [word for word in step.keywords if word not in step.tried]:
+            return step.leave('no_keyword_left_to_look_under')
+        return dict(action='click', target=step.reading['centre'], reason='the_panel_asks_for_a_keyword_first',
+                    expect=('FUSION_KEYWORD', 'FUSION'))
+    keyword_step = _keyword_fusion(step.reading, step.memory, step.leave)
+    if keyword_step is not None:
+        return keyword_step
+    if (step.reading['forecast'] is None and step.reading['available'] is not None
+            and step.reading.get('entry_selected') and (step.reading.get('ring') or 0) >= 2):
+        # A loaded recipe can print no percentage at all: "IV Guaranteed" and a dash
+        # where the keyword's chance would be (live pi-20261130-173854 frame-1027, a
+        # tier IV recipe on floor 5). Waiting for "100%" tapped the entry a second
+        # time, which took the materials out again, and the recipe was left unfused.
+        # The game's own listing, its outline and the filled ring are the proof.
+        if not step.reading['wish_empty']:
+            return step.leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
+        if step.reading['fuse'] is None:
+            return dict(action='refuse', reason='fusion_fuse_button_not_read')
+        step.memory['armed'] = True
+        step.memory['entry_clicks'] = 0
+        return dict(action='click', target=step.reading['fuse'],
+                    reason='the_listed_recipe_is_outlined_and_its_materials_are_in_the_ring',
+                    expect=('FUSION_CONFIRM', 'FUSION'))
+    return None
+
+
+def _fuse_step(step):
+    """A recipe is on the page: take its tiles, then press Fuse."""
+    if step.reading['forecast'] is not None:
+        if step.reading['forecast'] != 100.0:
+            # Gifts are loaded that no recipe guarantees. Not ours to spend.
+            return step.leave('a_forecast_below_100_percent_is_a_random_fusion_and_is_left_alone')
+        if step.reading['available'] is None:
+            return step.leave('a_100_percent_forecast_without_the_available_heading_is_not_trusted')
+        if not step.reading['wish_empty']:
+            return step.leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
+        if step.reading['fuse'] is None:
+            return dict(action='refuse', reason='fusion_fuse_button_not_read')
+        step.memory['armed'] = True
+        step.memory['entry_clicks'] = 0
+        return dict(action='click', target=step.reading['fuse'], reason='the_recipe_is_loaded_and_its_forecast_reads_100_percent',
+                    expect=('FUSION_CONFIRM', 'FUSION'))
+    if step.reading['available'] is not None:
+        if step.memory.get('entry_clicks', 0) >= 2:
+            return step.leave('the_available_recipe_did_not_load_after_two_taps')
+        step.memory['entry_clicks'] = step.memory.get('entry_clicks', 0) + 1
+        return dict(action='click', target=step.reading['available'], reason='loading_the_recipe_the_game_lists_as_available',
+                    expect=('FUSION',))
+    return None
+
+
 def next_input(name, reading, memory, keywords):
     """The one input for a fusion page, as ``dict(action, target, reason, ...)``.
 
@@ -247,116 +307,74 @@ def next_input(name, reading, memory, keywords):
 
     Every answer is a click on a control the page printed, or a refusal with a reason.
     """
-    tried = memory.setdefault('tried', [])
+    step = SimpleNamespace(reading=reading, memory=memory, keywords=keywords)
+    step.tried = step.memory.setdefault('tried', [])
     if name == 'FUSION_KEYWORD':
-        want = None if memory.get('done') else (
-            memory.get('keyword') or next((word for word in keywords if word not in tried), None))
-        if want is None or want not in reading['tiles']:
+        want = None if step.memory.get('done') else (
+            step.memory.get('keyword') or next((word for word in step.keywords if word not in step.tried), None))
+        if want is None or want not in step.reading['tiles']:
             # Nothing left to look under: step back out through the page's own Cancel.
-            if reading['cancel'] is None:
+            if step.reading['cancel'] is None:
                 return dict(action='refuse', reason='fusion_keyword_cancel_not_read')
-            memory['done'] = True
-            return dict(action='click', target=reading['cancel'], reason='no_keyword_left_to_look_under',
+            step.memory['done'] = True
+            return dict(action='click', target=step.reading['cancel'], reason='no_keyword_left_to_look_under',
                         expect=('FUSION',))
-        memory['keyword'] = want
-        if reading['chosen'] == want:
-            if reading['confirm'] is None:
+        step.memory['keyword'] = want
+        if step.reading['chosen'] == want:
+            if step.reading['confirm'] is None:
                 return dict(action='refuse', reason='fusion_keyword_confirm_not_read')
-            tried.append(want)
-            memory['keyword'] = None
-            return dict(action='click', target=reading['confirm'], reason='confirming_the_keyword_the_tile_frame_shows',
+            step.tried.append(want)
+            step.memory['keyword'] = None
+            return dict(action='click', target=step.reading['confirm'], reason='confirming_the_keyword_the_tile_frame_shows',
                         expect=('FUSION',), keyword=want)
-        if memory.get('tile_clicks', 0) >= 2:
+        if step.memory.get('tile_clicks', 0) >= 2:
             return dict(action='refuse', reason='fusion_keyword_tile_never_showed_as_chosen')
-        memory['tile_clicks'] = memory.get('tile_clicks', 0) + 1
-        return dict(action='click', target=reading['tiles'][want], reason='choosing_the_keyword_to_look_under',
+        step.memory['tile_clicks'] = step.memory.get('tile_clicks', 0) + 1
+        return dict(action='click', target=step.reading['tiles'][want], reason='choosing_the_keyword_to_look_under',
                     expect=('FUSION_KEYWORD',), keyword=want)
     if name == 'FUSION_CONFIRM':
-        if memory.pop('armed', False):
-            if reading['confirm'] is None:
+        if step.memory.pop('armed', False):
+            if step.reading['confirm'] is None:
                 return dict(action='refuse', reason='fusion_confirm_not_read')
-            memory['fused'] = memory.get('fused', 0) + 1
-            keyword_fusion = bool(memory.get('keyword_plan'))
+            step.memory['fused'] = step.memory.get('fused', 0) + 1
+            keyword_fusion = bool(step.memory.get('keyword_plan'))
             if keyword_fusion:
-                memory['done'] = True   # one keyword fusion per shop visit
-            return dict(action='click', target=reading['confirm'],
+                step.memory['done'] = True   # one keyword fusion per shop visit
+            return dict(action='click', target=step.reading['confirm'],
                         reason=('confirming_the_keyword_fusion_whose_forecast_read_90_percent_or_more'
                                 if keyword_fusion else
                                 'confirming_the_recipe_fusion_whose_forecast_read_100_percent'),
-                        expect=('GIFT_GET', 'FUSION', 'UNKNOWN'), selected=reading.get('selected'))
+                        expect=('GIFT_GET', 'FUSION', 'UNKNOWN'), selected=step.reading.get('selected'))
         # A question nobody here armed: answer with its own Cancel.
-        if reading['cancel'] is None:
+        if step.reading['cancel'] is None:
             return dict(action='refuse', reason='fusion_question_not_armed_and_cancel_not_read')
-        return dict(action='click', target=reading['cancel'], reason='a_fusion_question_this_visit_did_not_arm_is_cancelled',
+        return dict(action='click', target=step.reading['cancel'], reason='a_fusion_question_this_visit_did_not_arm_is_cancelled',
                     expect=('FUSION',))
     if name != 'FUSION':
         return dict(action='refuse', reason='not_a_fusion_page')
-    memory['tile_clicks'] = 0
-    close = dict(action='click', target=reading['close'], reason=None, expect=('SHOP', 'FUSION', 'UNKNOWN'))
-    if reading['close'] is None:
+    step.memory['tile_clicks'] = 0
+    close = dict(action='click', target=step.reading['close'], reason=None, expect=('SHOP', 'FUSION', 'UNKNOWN'))
+    if step.reading['close'] is None:
         close = dict(action='refuse', reason='fusion_close_not_read')
 
     def leave(reason):
-        memory['done'] = True
+        step.memory['done'] = True
         return dict(close, reason=close.get('reason') or reason)
+    step.leave = leave
 
-    if memory.get('done') or memory.get('fused', 0) >= MAX_FUSIONS:
-        return leave('the_fusion_visit_is_finished')
-    if reading['keyword_needed']:
-        if reading['available'] is None and not memory.get('keyword_fusion'):
-            # The list is drawn, dimmed, before any keyword is chosen, and what it holds
-            # does not depend on the keyword. With no "Fusion Available" heading there is
-            # nothing to fuse, so no keyword is chosen for nothing: on the first empty
-            # shops this cost five inputs and about half a minute each (2026-11-24).
-            return leave('nothing_is_listed_as_available_so_no_keyword_is_chosen')
-        if not [word for word in keywords if word not in tried]:
-            return leave('no_keyword_left_to_look_under')
-        return dict(action='click', target=reading['centre'], reason='the_panel_asks_for_a_keyword_first',
+    if step.memory.get('done') or step.memory.get('fused', 0) >= MAX_FUSIONS:
+        return step.leave('the_fusion_visit_is_finished')
+    decided = _keyword_or_recipe_step(step)
+    if decided is not None:
+        return decided
+    decided = _fuse_step(step)
+    if decided is not None:
+        return decided
+    step.memory['entry_clicks'] = 0
+    if [word for word in step.keywords if word not in step.tried]:
+        return dict(action='click', target=step.reading['centre'], reason='nothing_available_under_this_keyword_so_the_next_is_tried',
                     expect=('FUSION_KEYWORD', 'FUSION'))
-    keyword_step = _keyword_fusion(reading, memory, leave)
-    if keyword_step is not None:
-        return keyword_step
-    if (reading['forecast'] is None and reading['available'] is not None
-            and reading.get('entry_selected') and (reading.get('ring') or 0) >= 2):
-        # A loaded recipe can print no percentage at all: "IV Guaranteed" and a dash
-        # where the keyword's chance would be (live pi-20261130-173854 frame-1027, a
-        # tier IV recipe on floor 5). Waiting for "100%" tapped the entry a second
-        # time, which took the materials out again, and the recipe was left unfused.
-        # The game's own listing, its outline and the filled ring are the proof.
-        if not reading['wish_empty']:
-            return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
-        if reading['fuse'] is None:
-            return dict(action='refuse', reason='fusion_fuse_button_not_read')
-        memory['armed'] = True
-        memory['entry_clicks'] = 0
-        return dict(action='click', target=reading['fuse'],
-                    reason='the_listed_recipe_is_outlined_and_its_materials_are_in_the_ring',
-                    expect=('FUSION_CONFIRM', 'FUSION'))
-    if reading['forecast'] is not None:
-        if reading['forecast'] != 100.0:
-            # Gifts are loaded that no recipe guarantees. Not ours to spend.
-            return leave('a_forecast_below_100_percent_is_a_random_fusion_and_is_left_alone')
-        if reading['available'] is None:
-            return leave('a_100_percent_forecast_without_the_available_heading_is_not_trusted')
-        if not reading['wish_empty']:
-            return leave('wishmaking_box_not_seen_empty_so_fuse_is_not_pressed')
-        if reading['fuse'] is None:
-            return dict(action='refuse', reason='fusion_fuse_button_not_read')
-        memory['armed'] = True
-        memory['entry_clicks'] = 0
-        return dict(action='click', target=reading['fuse'], reason='the_recipe_is_loaded_and_its_forecast_reads_100_percent',
-                    expect=('FUSION_CONFIRM', 'FUSION'))
-    if reading['available'] is not None:
-        if memory.get('entry_clicks', 0) >= 2:
-            return leave('the_available_recipe_did_not_load_after_two_taps')
-        memory['entry_clicks'] = memory.get('entry_clicks', 0) + 1
-        return dict(action='click', target=reading['available'], reason='loading_the_recipe_the_game_lists_as_available',
-                    expect=('FUSION',))
-    memory['entry_clicks'] = 0
-    if [word for word in keywords if word not in tried]:
-        return dict(action='click', target=reading['centre'], reason='nothing_available_under_this_keyword_so_the_next_is_tried',
-                    expect=('FUSION_KEYWORD', 'FUSION'))
-    return leave('no_recipe_is_available_under_any_keyword_looked_at')
+    return step.leave('no_recipe_is_available_under_any_keyword_looked_at')
 
 
 #: A keyword fusion of three gifts names the chosen keyword at 90% (Huiji, 西西弗之镜).

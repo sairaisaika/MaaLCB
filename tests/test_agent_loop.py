@@ -12,6 +12,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from maalimbus.mirror.whole_source import whole_function
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'agent'))
@@ -320,6 +321,6 @@ def test_the_budget_is_checked_between_steps(tmp_path, monkeypatch):
     assert ended == ['loop_deadline_exceeded'], 'the overdue budget ended the run'
     assert result == {'passed': False}
     import inspect
-    source = inspect.getsource(MirrorRunner._walk)
+    source = whole_function(MirrorRunner._walk)
     assert "loop_deadline_exceeded" in source
     assert "DEEP_STEP_SECONDS" in source
