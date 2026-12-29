@@ -297,8 +297,11 @@ FAMILIES = (
      r'^(Actual|Pass|Stored) .*(receipt|bonus|confirmation|currency)|pass popup|missing modules|lost run',
      ('领奖这一步没有核对清楚', 'the reward step could not be confirmed', 'paid')),
     (r'refresh', ('在商店点了刷新，但没能确认有没有刷新成功', 'the shop was refreshed but that could not be confirmed', 'check')),
-    (r'[Ss]hop|[Pp]urchase', ('在商店买了东西，但没能确认有没有买成',
-                              'something was bought in the shop but that could not be confirmed', 'check')),
+    (r'purchase.*(delta|receipt|balance|unproven|not_verified)', (
+        '在商店买了东西，但没能确认有没有买成', 'something was bought in the shop but that could not be confirmed',
+        'check')),
+    (r'[Ss]hop|[Pp]urchase', ('停在商店这一步，有一项内容没有核对上',
+                              'it stopped in the shop because something there could not be confirmed', 'check')),
     (r'gift|grace', ('选藏品或星光的这一步，没能确认有没有生效', 'a gift or starlight choice could not be confirmed', 'check')),
     (r'[Dd]eployment|team_slot|formation', ('出战顺序没有核对上', 'the deployment order could not be confirmed', 'look')),
     (r'theme|hard_switch', ('主题包的这一步，没能确认有没有生效', 'the theme pack step could not be confirmed', 'look')),
@@ -468,7 +471,7 @@ def ending(result, task, seconds=None, language='zh', run=None, floor=None):
         row = sentence(reason)
         # A task that words its own failure (the device, the team orders) says more than
         # a class of reasons can, and what to do is part of it. Those texts are Chinese.
-        own = scrub(result.get('message'), 1200) if side == ZH and reason not in SENTENCES else ''
+        own = scrub(result.get('message'), 1200) if side == ZH and SENTENCES.get(reason, (None,))[0] is None else ''
         what = own or row[side] or GENERAL[side]
         after = '' if own else _next(row[2], task, side)
         detail = result.get('stop_detail') or {}
@@ -480,6 +483,9 @@ def ending(result, task, seconds=None, language='zh', run=None, floor=None):
                 what += ('：%s' if side == ZH else ': %s') % error
         if task == 'stamina_watch':
             after = stamina_watch.next_visit(result.get('schedule'), language) or after
+    if result.get('restart_failed'):
+        what = what.strip().rstrip('。.;；') + ('；重开游戏也没有成功，游戏现在可能是关着的' if side == ZH else
+                                               '; restarting the game did not work either, so it may be closed now')
     facts = []
     if not result.get('passed'):
         floor = (result.get('stop_detail') or {}).get('floor') or floor

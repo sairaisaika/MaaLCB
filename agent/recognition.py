@@ -1233,6 +1233,13 @@ LOOP_ENV_PREFIX = 'MAALIMBUS_LOOP_'
 # margin of the task's time is left.
 LOOP_RESUMES = 2
 RESUME_PAUSE = 5.0
+
+
+def pause_unless_stopped(seconds):
+    """Wait, but no longer than a moment once Stop is pressed."""
+    end = time.monotonic() + seconds
+    while (left := end - time.monotonic()) > 0 and not stop_requested():
+        time.sleep(min(left, .25))
 RESUME_MARGIN = 60.0
 #: The task's own wall clock, per run it is asked to finish. A node's ``timeout`` is the
 #: timeout of its ``next`` list, not of a custom action, so the task has to bound itself.
@@ -1341,7 +1348,8 @@ def give_teams_a_record(directory, slots, journal):
     added = ensure_teams(directory, slots)
     if added:
         journal.record('team_records_created', slots=added, device_input=False)
-        player().tell('teams_unset', teams='、'.join(map(str, added)))
+        log = player()
+        log.tell('teams_unset', teams=('、' if log.language == 'zh' else ', ').join(map(str, added)))
 
 
 def loop_store(settings, journal):
@@ -1982,7 +1990,8 @@ class MirrorLoopAction(CustomAction):
         # is, so the loop is built again from them and goes on, as a manual
         # restart would (the player, 2026-12-10: do not just crash, clean up and
         # resume). Bounded, and only while the task's own time remains.
-        if game.resumes < LOOP_RESUMES and time.monotonic() < game.deadline - RESUME_MARGIN:
+        if (game.resumes < LOOP_RESUMES and time.monotonic() < game.deadline - RESUME_MARGIN
+                and not stop_requested()):
             game.resumes += 1
             game.journal.record('mirror_loop_resumed', attempt=game.resumes, limit=LOOP_RESUMES,
                            after=type(error).__name__, error=str(error)[:200],
@@ -1993,7 +2002,9 @@ class MirrorLoopAction(CustomAction):
                 game.set_aside(game.loop)
                 game.result = game.fresh_result()
             game.loop = None
-            time.sleep(RESUME_PAUSE)
+            # A failure latched by the broken loop would refuse every input of the next one.
+            clear_callback_failure(self.recognition, game.journal)
+            pause_unless_stopped(RESUME_PAUSE)
             return True
         return False
 
@@ -2063,7 +2074,7 @@ class MirrorLoopAction(CustomAction):
                 set_aside(game.loop)
                 game.result, game.loop = fresh_result(), None
                 if recovery['action'] == 'rebuild':
-                    time.sleep(RESUME_PAUSE)
+                    pause_unless_stopped(RESUME_PAUSE)
                 continue
             except TimeoutError as error:
                 # This run's own budget, or a device job that outlived its own timeout: a
@@ -2103,7 +2114,7 @@ class MirrorLoopAction(CustomAction):
         Returns what was done, for the loop that goes on, or None when the stop is the
         task's ending. `rescue` keeps the count of recoveries since the last progress.
         """
-        from maalimbus.screen import service_notice
+        from maalimbus.screen import pages, service_notice
         from maalimbus.mirror import stop_recovery
         reason = result.get('reason')
         if result.get('passed') or stop_recovery.named(reason) == stop_recovery.FINAL:
@@ -2132,15 +2143,13 @@ class MirrorLoopAction(CustomAction):
         restart = action == stop_recovery.RESTART
         recovery = dict(reason=reason, action=action, attempt=rescue['tries'], limit=stop_recovery.LIMIT,
                         page_before=loop.state.get('last_named_page'))
-        journal.record('mirror_stop_recovery_started', device_input=restart, **recovery)
-        unread = runner.page_rules.kind_of(reason=reason) == 'unreadable_text'
-        log = player()
-        log.tell('rescue', why=log.text('rescue_unread' if unread else 'rescue_stuck'),
-                 what=log.text('rescue_restart' if restart else 'rescue_look'),
-                 attempt=rescue['tries'], limit=stop_recovery.LIMIT)
+        # The player's log says it from this row (PlayerLog._on_mirror_stop_recovery_started).
+        journal.record('mirror_stop_recovery_started', device_input=restart,
+                       unread=pages.kind_of(reason=reason) == 'unreadable_text', **recovery)
         clear_callback_failure(self.recognition, journal)
         if restart:
             if not restart_game(context, journal, 'mirror'):
+                result['restart_failed'] = not stop_requested()
                 return None
             self.recognition.startup_window = dict(until=time.monotonic() + STARTUP_SECONDS,
                                                    serial=info.get('adb_serial'))

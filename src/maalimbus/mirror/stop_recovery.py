@@ -93,6 +93,9 @@ def unanswered_payment(loop):
     pending = ((getattr(loop.shop_transaction, 'data', None) or {}).get('pending')) or {}
     if pending and (pending.get('kind'), pending.get('stage')) not in SHOP_NO_SPEND:
         return 'shop'
+    grace = getattr(getattr(loop, 'grace_transaction', None), 'data', None) or {}
+    if grace.get('scope') == loop.run_id and grace.get('pending'):
+        return 'grace'
     path = loop.store.path.parent / 'user-reward-claim-transaction.json'
     try:
         claim = read_json(path) if path.exists() else {}

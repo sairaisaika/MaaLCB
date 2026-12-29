@@ -303,3 +303,14 @@ def test_under_maintenance_the_stage_ends_with_the_games_own_line(monkeypatch, t
     assert pressed == [] and not result['passed'] and result['reason'] == 'server_scheduled_maintenance'
     assert result['resume'] == 'You will be able to login after 12:00 (KST)'
     assert lux_run.owed(tmp_path, 'experience', 1, NOW) == 1
+
+
+def test_a_page_that_breaks_before_the_stage_is_entered_gets_the_one_restart(monkeypatch, tmp_path):
+    """A press that only turned a page spends nothing, so the restart is still allowed."""
+    calls = []
+    drive = rows([('Luxcavationf', (587, 167, 146, 34), .965), ('Dungeons', (604, 323, 109, 29), .999)])
+    walk(monkeypatch, tmp_path, [('DRIVE', drive), ('SHOP', [])], restart=lambda queue: calls.append(1) and False)
+    assert calls == [1]
+    # Once the stage is entered it is never restarted: the fight may have been paid for.
+    walk(monkeypatch, tmp_path, [('LUXCAVATION', EXP), ('SHOP', [])], restart=lambda queue: calls.append(2) and False)
+    assert calls == [1]

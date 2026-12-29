@@ -274,3 +274,18 @@ def test_the_daily_exchange_moves_the_watch_too(tmp_path):
     # A result that read nothing changes nothing.
     assert watch.after_reading(root, tmp_path, dict(reason='daily_page_not_recognised'), NOW, 'stamina', opener=client) is None
     assert len(client.puts) == 1
+
+
+def test_an_exchange_stands_when_the_game_cannot_be_closed(tmp_path, monkeypatch):
+    def refuses():
+        raise RuntimeError('adb went away')
+    calls = []
+    controller = SimpleNamespace(info=dict(type='adb', adb_path='adb', adb_serial='127.0.0.1:1'))
+    done = dict(task='stamina', passed=True, reason='modules_assembled', before=143, after=3, modules=7, limit=147,
+                input_sent=True, clicks_sent=4)
+    result = watch.run(
+        installation(tmp_path, configuration()), tmp_path, tmp_path, controller, 'observer', 'device', Journal(), now=NOW,
+        exchange=lambda *a, **k: done, open_game=lambda *a: dict(passed=True, reason='game_foreground_after_native_launch'),
+        close_game=lambda *a: refuses(), foreground=lambda *a: LAUNCHER, home=lambda *a: 'com.mumu.launcher',
+        opener=Client(configuration()))
+    assert result['passed'] and result['exchange'] == 'modules_assembled' and result['closed'] == 'not_closed:RuntimeError'

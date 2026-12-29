@@ -78,3 +78,25 @@ def test_an_error_text_loses_the_folders_it_names():
 def test_the_hint_about_the_setting_is_said_only_when_asked_for():
     assert '任务失败后' in stop_sentences.skipped('mail', 'mirror', hint=True)
     assert '任务失败后' not in stop_sentences.skipped('mail', 'mirror')
+
+
+def test_a_task_that_words_its_own_failure_keeps_its_words():
+    line = stop_sentences.ending(dict(passed=False, reason='emulator_not_remembered',
+                                      message='还没有记住模拟器，请先运行一次「检测模拟器」。'), 'close_emulator', 1, 'zh')
+    assert '还没有记住模拟器' in line and '没有预料到' not in line
+
+
+@pytest.mark.parametrize('reason, bought', [('shop_purchase_delta_unproven', True), ('shop_transaction_scope_missing', False),
+                                            ('shop_skill_chooser_controls_not_proven', False)])
+def test_only_a_sent_purchase_is_called_one(reason, bought):
+    line = stop_sentences.ending(dict(passed=False, reason=reason), 'mirror', 1, 'zh')
+    assert ('买了' in line) is bought
+
+
+def test_a_restart_in_a_fight_does_not_call_the_fight_over():
+    fight = [at(1, 'step_finished', page='MAP', dispatched=True), at(2, 'step_finished', page='BATTLE_HUD', dispatched=True),
+             at(9, 'mirror_stop_recovery_started', action='restart_game', unread=True, attempt=1, limit=2),
+             at(60, 'step_finished', page='TITLE', dispatched=True)]
+    _, lines = said(fight)
+    assert not any('战斗打完' in line for line in lines)
+    assert any('正在重开游戏' in line and '第 1 次' in line for line in lines)

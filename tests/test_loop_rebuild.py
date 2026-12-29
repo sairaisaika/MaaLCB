@@ -101,3 +101,47 @@ def test_the_rebuilt_loop_is_told_where_the_broken_one_was(task):
     ({}, dict(previous_page=None, battle_may_be_owed=False))])
 def test_what_a_broken_loop_hands_on(state, expected):
     assert session_resume.carry(SimpleNamespace(state=state)) == expected
+
+
+def stuck(loop):
+    """The loop returned a stop the rescue table lets the task get out of."""
+    loop.state['last_named_page'] = 'BATTLE_HUD'
+    return dict(loop.summary(), passed=False, reason='the_battle_stayed_unreadable')
+
+
+def test_a_stop_the_table_names_restarts_the_game_and_goes_on(task, monkeypatch, capsys):
+    restarts = []
+    monkeypatch.setattr(recognition, 'restart_game', lambda *a: restarts.append(a[2]) or True)
+    done = task([stuck, lambda loop: loop.summary()], run_count=1)
+    assert restarts == ['mirror'] and len(done.loops) == 2 and not done.named('mirror_loop_error')
+    row, = done.named('mirror_stop_recovery_started')
+    assert row['action'] == 'restart_game' and row['page_before'] == 'BATTLE_HUD' and row['unread'] is True
+
+
+def test_the_rescue_ends_after_its_limit_and_says_when_the_game_did_not_come_back(task, monkeypatch):
+    restarts = []
+    monkeypatch.setattr(recognition, 'restart_game', lambda *a: restarts.append(1) or True)
+    done = task([stuck], run_count=1)
+    assert len(restarts) == 2 and done.result['reason'] == 'the_battle_stayed_unreadable'
+    monkeypatch.setattr(recognition, 'restart_game', lambda *a: False)
+    done = task([stuck], run_count=1)
+    assert done.result['restart_failed'] is True and done.result['reason'] == 'the_battle_stayed_unreadable'
+
+
+def test_a_crash_after_stop_builds_no_other_loop(task, monkeypatch):
+    monkeypatch.setattr(recognition, 'stop_requested', lambda: True)
+    done = task([finished], run_count=2)
+    assert len(done.loops) == 1 and not done.named('mirror_loop_resumed')
+
+
+def test_a_latched_callback_failure_does_not_reach_the_next_loop(task):
+    seen = []
+    def broken(loop):
+        reader.append(1)
+        raise RuntimeError('callback')
+    reader = []
+    def second(loop):
+        seen.append(True)
+        return loop.summary()
+    done = task([broken, second], run_count=1)
+    assert seen and done.recognition.callback_failure is None

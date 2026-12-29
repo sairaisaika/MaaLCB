@@ -350,13 +350,21 @@ def run(application_root, config, directory, controller, observer, device, journ
     if started:
         # The visit started the game, so the visit ends it; a game that was open already
         # is somebody's and stays as it is.
-        closed = close_game(controller, journal).get('reason')
+        closed = _closed(lambda: close_game(controller, journal))
         if close_emulator is not None:
-            closed = '%s, %s' % (closed, close_emulator().get('reason'))
+            closed = '%s, %s' % (closed, _closed(close_emulator))
     journal.record('stamina_watch_finished', exchange=result.get('reason'), schedule=moved, closed=closed,
                    input_sent=bool(result.get('input_sent')) or started)
     return dict(result, task=TASK, exchange=result.get('reason'), schedule=moved, started_game=started, closed=closed,
                 choice=choice, input_sent=bool(result.get('input_sent')) or started)
+
+
+def _closed(close):
+    """How a close ended, in one word; the exchange before it stands even when it raised."""
+    try:
+        return close().get('reason')
+    except START_ERRORS as error:
+        return 'not_closed:%s' % type(error).__name__
 
 
 def next_visit(schedule, language='zh'):

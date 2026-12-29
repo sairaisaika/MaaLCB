@@ -352,7 +352,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
     `rebind`, when given, returns a fresh `(observer, device)` for the one press after
     the fight: the pair made before it does not outlive the loop that fought.
     `restart`, when given, stops the game and starts it again (`game_restart.restart`);
-    it is used once, before anything was pressed, for a page the task cannot start from.
+    it is used once, before the stage was entered, for a page the task cannot go on from.
     """
     clear = SimpleNamespace(config=config, directory=directory, observer=observer, device=device, journal=journal, task=task, build=build, now=now, rebind=rebind, battle=battle, battles=battles)
     if clear.task not in TASKS:
@@ -389,7 +389,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
     def start_over(page):
         """Restart the game for a page this task cannot start from; True when it did."""
         nonlocal restarted
-        if clear.sent or restarted or restart is None:
+        if clear.entered or restarted or restart is None:
             return False
         restarted = True
         clear.journal.record('lux_restart_intent', task=clear.task, page=page, input_sent=False)
@@ -406,6 +406,7 @@ def run(config, directory, observer, device, journal, task, build, battle, *, no
             clear.observer, clear.device = clear.rebind()
         clear.deadline = time.monotonic() + SECONDS
         clear.waits = 0
+        clear.browsing, clear.counting = {}, dict(tries=0)
         return True
     clear.start_over = start_over
 

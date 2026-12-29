@@ -305,6 +305,14 @@ class PlayerLog:
     def _on_mirror_loop_resumed(self, row):
         self.tell('resumed', attempt=row.get('attempt'), limit=row.get('limit'))
 
+    def _on_mirror_stop_recovery_started(self, row):
+        # The fight on screen was not finished: it is entered again, or lost with the restart.
+        self.battle = None
+        self._moved()
+        self.tell('rescue', why=self.text('rescue_unread' if row.get('unread') else 'rescue_stuck'),
+                  what=self.text('rescue_restart' if row.get('action') == 'restart_game' else 'rescue_look'),
+                  attempt=row.get('attempt'), limit=row.get('limit'))
+
     def _on_mirror_run_scope_changed(self, row):
         self._leave()
         # A payout, or a floor played here, makes the next run the next number; an old run

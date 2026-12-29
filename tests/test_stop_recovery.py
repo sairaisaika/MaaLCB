@@ -58,3 +58,11 @@ def test_progress_is_a_node_left_behind():
     steps = [dict(page_before=page) for page in ('MAP', 'BATTLE_HUD', 'BATTLE_RESULT', 'MAP', 'SHOP', 'MAP', 'MAP')]
     assert rescue.cleared_nodes(steps) == 2
     assert rescue.cleared_nodes([dict(page_before='BATTLE_HUD'), dict(page_before='MAP')]) == 0
+
+
+def test_an_unanswered_starlight_purchase_keeps_the_stop_final(tmp_path):
+    waiting = loop(tmp_path)
+    waiting.grace_transaction = SimpleNamespace(data=dict(scope='this-run', pending=dict(name='x')))
+    assert rescue.unanswered_payment(waiting) == 'grace'
+    waiting.grace_transaction.data['scope'] = 'another'
+    assert rescue.unanswered_payment(waiting) is None
