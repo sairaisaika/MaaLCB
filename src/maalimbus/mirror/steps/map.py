@@ -217,8 +217,8 @@ class MapSteps:
                 and not state.get('map_refused_streak')):
             texts=[Text(t['text'],tuple(t['box']),t['score']) for t in record.get('ocr',[])]
             header=map_header(texts,record.get('size') or (image_now.shape[1],image_now.shape[0]))
-            from ...mirror_map.map_node_geometry import connected_nodes
-            connected=connected_nodes(image_now,template=node_badge_template()) if header else []
+            from ...mirror_map.map_node_geometry import connected_rooms
+            connected=connected_rooms(image_now,template=node_badge_template()) if header else []
             if connected:
                 state['view_normalised']=True
                 self.note('view_normalisation_unneeded',frame=record.get('frame'),

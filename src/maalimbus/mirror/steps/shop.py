@@ -238,10 +238,9 @@ class ShopSteps:
     def _step_shop_wishes(self, tick):
         """What this team wants from a shelf: its gifts, keywords and recipes."""
         from ...gifts.gift_plan import shop_wanted
-        from ...gifts.gift_vision import GiftCatalog
         tick.profile=self._saved_team()
         if tick.profile is None:raise ValueError('Current saved shop team absent')
-        tick.catalog=GiftCatalog(ROOT/'assets/resource/base')
+        tick.catalog=self._gift_catalog()
         from ...gifts.gift_fusion import FILE as FUSION_FILE,load as load_fusion_recipes
         fusion_recipes=load_fusion_recipes(ROOT/'assets/resource/base'/FUSION_FILE)
         # The carry cap spends only on names it knows are gifts; the recipe table

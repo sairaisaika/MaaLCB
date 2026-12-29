@@ -62,3 +62,14 @@ def test_the_report_names_runs_only_by_directory_name():
                         directory='Z:/somewhere/private', data_directory='Z:/someone/config'))
     text = '\n'.join(run_report.lines(run_report.combine([('pi-1', rows)])))
     assert 'somewhere' not in text and 'someone' not in text and 'pi-1' in text
+
+
+def test_an_unnamed_screen_of_a_fight_is_called_battle_animation():
+    rows = run([1], [('BATTLE_HUD', 6), ('UNKNOWN', 30), ('UNKNOWN', 20), ('SHOP', 5)])
+    first = next(i for i, row in enumerate(rows) if row.get('page') == 'UNKNOWN')
+    rows.insert(first, dict(event='window_unknown_wait', battle_phase=True))
+    one = run_report.run_time(rows)
+    assert one['pages'] == {'BATTLE_HUD': 30.0, 'BATTLE_ANIMATION': 20.0, 'UNKNOWN': 5.0}
+    assert one['battle'] == {2: 55.0}
+    rows[first]['battle_phase'] = False
+    assert 'BATTLE_ANIMATION' not in run_report.run_time(rows)['pages']

@@ -62,6 +62,17 @@ HEADER_FLOOR_PATTERN = r'^Floor\s*([1-5])?$'
 HEADER_SEPARATORS = '\u00b7\u2022\u22c5\u0387\u30fb|.,-_\u2010\u2011\u2012\u2013\u2014\u2212'
 
 
+def brightest_channel(pixels):
+    """`pixels.max(axis=2)`, several times faster for the three channels of a picture."""
+    import numpy as np
+    return np.maximum(np.maximum(pixels[..., 0], pixels[..., 1]), pixels[..., 2])
+
+
+def darkest_channel(pixels):
+    import numpy as np
+    return np.minimum(np.minimum(pixels[..., 0], pixels[..., 1]), pixels[..., 2])
+
+
 def normalise_header_text(text):
     """The header's words with dot separators folded to a single space."""
     out = text or ''
@@ -238,7 +249,7 @@ def node_markers(image, *, template=None, threshold=175, band=(.18, .78), min_ar
     import cv2
     import numpy as np
     height, width = image.shape[:2]
-    gray = image.max(axis=2)
+    gray = brightest_channel(image)
     mask = (gray >= threshold).astype(np.uint8)
     mask[:round(band[0] * height)] = 0
     mask[round(band[1] * height):] = 0
@@ -832,8 +843,8 @@ def lit_components(image, *, min_value=LIT_MIN_VALUE, min_chroma=LIT_MIN_CHROMA,
     import numpy as np
     height = image.shape[0]
     pixels = image.astype(np.int16)
-    high = pixels.max(axis=2)
-    low = pixels.min(axis=2)
+    high = brightest_channel(pixels)
+    low = darkest_channel(pixels)
     mask = ((high >= min_value) & (high - low >= min_chroma)).astype(np.uint8)
     mask[:round(band[0] * height)] = 0
     mask[round(band[1] * height):] = 0
@@ -944,8 +955,8 @@ def marker_boxes(image, *, minimum=MARKER_MIN_BRIGHTNESS, saturation=MARKER_MAX_
     import numpy as np
     height, width = image.shape[:2]
     pixels = image.astype(np.int16)
-    high = pixels.max(axis=2)
-    low = pixels.min(axis=2)
+    high = brightest_channel(pixels)
+    low = darkest_channel(pixels)
     mask = ((high > minimum) & ((high - low) < saturation)).astype(np.uint8)
     mask[round(bottom * height):] = 0
     mask[:, round(right * width):] = 0
@@ -1042,8 +1053,8 @@ def neutral_node_glyphs(image):
     if image is None or getattr(image,'ndim',0)!=3:return []
     h,w=image.shape[:2];scale=w/1920
     pixels=image.astype(np.int16)
-    mask=((pixels.max(axis=2)>MARKER_MIN_BRIGHTNESS)
-          &(pixels.max(axis=2)-pixels.min(axis=2)<MARKER_MAX_SATURATION)).astype(np.uint8)
+    mask=((brightest_channel(pixels)>MARKER_MIN_BRIGHTNESS)
+          &(brightest_channel(pixels)-darkest_channel(pixels)<MARKER_MAX_SATURATION)).astype(np.uint8)
     mask[:round(h*.18)]=0;mask[round(h*.80):]=0
     mask[:,:round(w*.025)]=0;mask[:,round(w*.90):]=0
     mask=cv2.morphologyEx(mask,cv2.MORPH_CLOSE,
@@ -1073,7 +1084,7 @@ def neutral_node_outlines(image):
     import cv2,numpy as np
     h,w=image.shape[:2];scale=w/1920
     pixels=image.astype(np.int16)
-    mask=((pixels.min(axis=2)>=75)&(pixels.max(axis=2)-pixels.min(axis=2)<=30)).astype(np.uint8)*255
+    mask=((darkest_channel(pixels)>=75)&(brightest_channel(pixels)-darkest_channel(pixels)<=30)).astype(np.uint8)*255
     mask[:round(h*.18)]=0;mask[round(h*.80):]=0
     mask[:,:round(w*.025)]=0;mask[:,round(w*.90):]=0
     kernel=np.ones((max(1,round(9*scale)),)*2,np.uint8)
@@ -1384,7 +1395,7 @@ def relaxed_nodes(image, *, band=(.18, .78), node_side=190, min_side=12, area_fl
     if image is None:
         return []
     height, width = image.shape[:2]
-    gray = image.max(axis=2)
+    gray = brightest_channel(image)
     band_gray = gray[round(band[0] * height):round(band[1] * height)]
     if not band_gray.size:
         return []
@@ -2013,7 +2024,7 @@ def light_ratio(image, roi, threshold=190):
     crop = image[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
     if crop.size == 0 or crop.ndim != 3:
         return 0.0
-    gray = crop.max(axis=2)
+    gray = brightest_channel(crop)
     return float((gray >= threshold).mean())
 
 
@@ -2026,7 +2037,7 @@ def read_map_asset(image, roi=(.01, .22, .995, .80), threshold=190):
     crop = image[round(y0 * h):round(y1 * h), round(x0 * w):round(x1 * w)]
     if crop.size == 0 or crop.ndim != 3:
         return MapAsset(components=0, node_ratio=0.0, link_ratio=0.0)
-    mask = (crop.max(axis=2) >= threshold).astype(np.uint8)
+    mask = (brightest_channel(crop) >= threshold).astype(np.uint8)
     count, _ = cv2.connectedComponents(mask)
     return MapAsset(components=int(max(0, count - 1)), node_ratio=float(mask.mean()),
                     link_ratio=0.0)

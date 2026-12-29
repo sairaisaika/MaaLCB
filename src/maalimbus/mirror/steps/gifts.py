@@ -166,14 +166,19 @@ class GiftSteps:
                   proof=str(frame_file(tick.directory)))
         return None
 
+    def _gift_catalog(self):
+        """The gift pictures, read once per loop: nothing changes them while it runs."""
+        if getattr(self, 'floor_gift_catalog', None) is None:
+            from ...gifts.gift_vision import GiftCatalog
+            self.floor_gift_catalog = GiftCatalog(ROOT/'assets/resource/base')
+        return self.floor_gift_catalog
+
     def _step_open_floor_record(self, tick):
         """Open the floor gift record and read the cards."""
-        from ...gifts.gift_vision import GiftCatalog
         from ...gifts import floor_gifts
         if self.floor_gift_transaction is None:
             raise ValueError('floor_gift_transaction_missing')
-        if self.floor_gift_catalog is None:
-            self.floor_gift_catalog=GiftCatalog(ROOT/'assets/resource/base')
+        self._gift_catalog()
         tick.texts=[Text(t['text'],tuple(t['box']),t['score']) for t in tick.record.get('ocr',[])]
         def _observe_gifts(texts, size, record):
             """The gift layout, with one fresh read when the picture is missing.

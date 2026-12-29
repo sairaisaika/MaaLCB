@@ -5,6 +5,7 @@ import os
 import time
 from typing import Protocol, runtime_checkable
 
+from ..device.native_gestures import INPUT_SETTLES_MS, pinch_node
 from ..common.jobs import call_with_a_deadline, wait_job, wait_task
 from .map_view import pinch_out
 
@@ -212,7 +213,7 @@ class InputDispatchUncertain(RouteLost):
     dispatch_status = 'uncertain'
 
 
-def point_override(entry, payload, *, post_delay=150):
+def point_override(entry, payload, *, post_delay=INPUT_SETTLES_MS):
     """The one-node pipeline that sends exactly this input (D87).
 
     `Recognition: DirectHit` matches without reading the screen, so the task does one
@@ -221,7 +222,6 @@ def point_override(entry, payload, *, post_delay=150):
     """
     kind = payload[0]
     if kind == 'pinch':
-        from ..device.native_gestures import pinch_node
         _, cx, cy, radius, factor, seconds = payload
         return pinch_node((cx, cy), radius, factor, seconds, post_delay=post_delay)
     if kind == 'swipe':

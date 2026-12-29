@@ -1,6 +1,8 @@
 """Independent map sprite/segment measurements; no controller or game state writes."""
 from __future__ import annotations
 
+import copy
+import hashlib
 import math
 
 
@@ -519,6 +521,21 @@ def connected_nodes(image,*,template=None):
         rows.append(mark if exact is None else dict(exact,candidate_kind='path_node',mark=mark['mark'],
             source='chevron_mark_confirms_'+str(exact.get('source') or exact.get('candidate_kind') or 'node')))
     return rows+[row for row in others if not any(same(row,mark) for mark in marked)]
+
+
+#: The last picture asked about and its answer: the view check and the planner of one step
+#: both ask about the same stored frame, 1.5 to 2.7 s each.
+_LAST_ROOMS=(None,None)
+
+
+def connected_rooms(image,*,template=None):
+    """`connected_nodes`, computed once for the same pixels. Each caller gets its own rows."""
+    global _LAST_ROOMS
+    key=(connected_nodes,image.shape,hashlib.sha256(image.tobytes()).digest(),None if template is None else id(template))
+    known,rows=_LAST_ROOMS
+    if known!=key:
+        rows=connected_nodes(image,template=template);_LAST_ROOMS=(key,rows)
+    return copy.deepcopy(rows)
 
 
 def connected_node(image,*,template=None):

@@ -17,7 +17,9 @@ from datetime import datetime
 #: A gap longer than this is the app waiting for someone, not the program working.
 IDLE_GAP = 120.0
 #: Pages that belong to a fight: commands, animation, loading and its result.
-BATTLE_PAGES = ('BATTLE_HUD', 'UNKNOWN', 'LOADING', 'BATTLE_RESULT', 'BATTLE_VICTORY')
+#: An unnamed screen the loop itself waited through as part of a fight.
+ANIMATION = 'BATTLE_ANIMATION'
+BATTLE_PAGES = ('BATTLE_HUD', ANIMATION, 'UNKNOWN', 'LOADING', 'BATTLE_RESULT', 'BATTLE_VICTORY')
 #: Ends that are a bound the caller set, not a fault of the run.
 BOUNDS = ('the_budget_could_not_pay_for_another_step', 'loop_deadline_exceeded', 'step_limit_reached')
 
@@ -38,7 +40,7 @@ def run_time(rows):
     battle = collections.Counter()
     pages = collections.Counter()
     steps = collections.Counter()
-    floor, page, last = None, None, None
+    floor, page, last, fight = None, None, None, False
     scope, stop = None, None
     for row in rows:
         event = row.get('event')
@@ -62,8 +64,11 @@ def run_time(rows):
                     if page is not None:
                         pages[page] += gap
             last = now
+        if event in ('window_unknown_wait', 'window_transition_wait'):
+            fight = bool(row.get('battle_phase') or row.get('battle'))
         if event == 'step_finished':
-            page = row.get('page')
+            page = ANIMATION if fight and row.get('page') == 'UNKNOWN' else row.get('page')
+            fight = False
             if page is not None:
                 steps[page] += 1
         if event == 'mirror_loop_stopped':

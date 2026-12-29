@@ -1238,12 +1238,12 @@ def candidates_of(directory, record, *, header_only=False, fallback_party=None,
     # A clickable box is not a ruler: the actual post-shop frame has190px boxes
     # but384px between node centres. Keep this independent measurement out of
     # the legacy badge/chevron fallback filters that assume the two are equal.
-    from maalimbus.mirror_map.map_node_geometry import connected_nodes, gold_path_support
+    from maalimbus.mirror_map.map_node_geometry import connected_rooms, gold_path_support
     texts = [Text(item['text'], tuple(item['box']), item['score']) for item in look.record.get('ocr') or ()]
     header = map_header(texts, (look.image.shape[1], look.image.shape[0]))
     if header is not None and header.floor is not None:
         look.record['map_board'] = (header.floor, header.pack.casefold())
-    look.alternatives = connected_nodes(look.image,template=node_badge_template())
+    look.alternatives = connected_rooms(look.image,template=node_badge_template())
     decided = _connected_candidates(look)
     if decided is not None:
         return decided

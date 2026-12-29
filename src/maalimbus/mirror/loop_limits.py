@@ -103,6 +103,10 @@ least half a second has passed since that click.  Measured on packaged-mirror-20
 pauses paid by steps that sent nothing.
 """
 LANDED_INTERVAL = 1.5
+
+READ_LEAD = 0.2
+"""Added to a pause that spaces inputs: the framework used to wait this long before every read,
+so an input and the next picture stay as far apart as they were."""
 """Spacing after an input whose settle read already named another page.
 
 The page interval (4 s from the input) keeps the loop from pressing one menu twice

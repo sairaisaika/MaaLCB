@@ -16,7 +16,12 @@ def map_pinch(size):
     return frame_coordinates((960,540),size),round(320*min(size[0]/1920,size[1]/1080))
 
 
-def pinch_node(centre, radius, factor, seconds, *, post_delay=150):
+#: What passes between an input and the next picture. 150 ms were the input's own; the other
+#: 200 used to be the default delay in front of every read, whether or not an input came before.
+INPUT_SETTLES_MS = 350
+
+
+def pinch_node(centre, radius, factor, seconds, *, post_delay=INPUT_SETTLES_MS):
     values = (*centre, radius, factor, seconds)
     if len(centre) != 2 or not all(math.isfinite(float(v)) for v in values):
         raise ValueError('Pinch requires finite two-dimensional geometry')

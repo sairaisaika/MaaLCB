@@ -14,11 +14,13 @@ PIPELINE = {
     'WindowMapObserve': {
         'recognition': 'DirectHit', 'action': 'Custom',
         'custom_action': 'limbus_map_observe',
+        'pre_delay': 0, 'post_delay': 0,      # the framework's own default is 0.2 s each
         'max_hit': 1, 'next': [], 'on_error': [],
     },
     'WindowBattleObserve': {
         'recognition': 'DirectHit', 'action': 'Custom',
         'custom_action': 'limbus_battle_observe',
+        'pre_delay': 0, 'post_delay': 0,      # the framework's own default is 0.2 s each
         'max_hit': 1, 'next': [], 'on_error': [],
     },
     # Mirror menu card: the recognition owns the click box, so the window never

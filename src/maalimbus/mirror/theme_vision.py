@@ -7,6 +7,7 @@ policy. Maa Pipeline owns the drag; this module never calls an input API.
 """
 from dataclasses import dataclass
 import difflib
+import functools
 import hashlib
 import json
 from pathlib import Path
@@ -68,6 +69,48 @@ def _own_captures(root):
     return {row['path']:row['size'] for row in rows if row.get('origin')=='own-capture'}
 
 
+@functools.lru_cache(maxsize=4)
+def _merge_near_duplicates(names, aliases):
+    """One pack, one entry: the catalog must not keep two OCR spellings of a theme.
+
+    The shipped catalog holds both `Vield My Flesh to Claim Their Bones BokGak` and
+    `Yield My Flesh to Claim Their Bones` -- the same pack read twice, once with the
+    V/Y confusion.  Two entries mean the selection page can name one and the map header
+    the other, and the transaction calls that a mismatch (live
+    `packaged-mirror-20261024-132342`: `Selected theme successor map floor/name is not
+    proven`, 292 s of a 420 s budget).  A later spelling that is close enough to an
+    earlier one is an alias, not a theme.
+
+    Remembered: it compares every name with every other, 0.4 s, and a page read makes a
+    catalogue. It depends on the names alone, never on a picture cut during a run.
+    """
+    aliases=dict(aliases)
+    canonical={}
+    merged=[]
+    for name in names:
+        target=normalized(name)
+        close=None
+        for kept in canonical:
+            ratio=difflib.SequenceMatcher(None,target,normalized(kept)).ratio()
+            if ratio>=.93 or (ratio>=.85 and _shared_prefix_words(target,normalized(kept))>=4):
+                # `.93` alone misses the live pair: `vield my flesh to claim their bones
+                # bokgak` against `yield my flesh to claim their bones` scores .90, and
+                # four shared leading words say they are the same pack read twice.
+                close=kept
+                break
+        if close is None and name in aliases:
+            close = aliases[name]
+            canonical[name] = close
+            merged.append({'name': name, 'alias_of': close, 'declared': True})
+            continue
+        if close is None:
+            canonical[name]=name
+        else:
+            canonical[name]=close
+            merged.append({'name':name,'alias_of':close})
+    return canonical, merged
+
+
 class ThemeCatalog:
     def __init__(self,root,filename='theme-catalog.json'):
         self.root=Path(root).resolve()
@@ -85,7 +128,8 @@ class ThemeCatalog:
         for wrong, right in self.aliases.items():
             if wrong not in self.names or right not in self.names:
                 raise ValueError('Theme alias names a theme the catalog does not list')
-        self._merge_near_duplicates()
+        canonical, merged = _merge_near_duplicates(self.names, tuple(self.aliases.items()))
+        self.alias, self.merged = dict(canonical), [dict(row) for row in merged]
         self.glyphs={}
         own=_own_captures(self.root)
         for key,entry in data['glyphs'].items():
@@ -111,42 +155,6 @@ class ThemeCatalog:
             glyph=cv2.imread(str(path),cv2.IMREAD_GRAYSCALE)
             if glyph is None: raise ValueError('Invalid theme glyph')
             self.glyphs[key]=glyph
-
-    def _merge_near_duplicates(self):
-        """One pack, one entry: the catalog must not keep two OCR spellings of a theme.
-
-        The shipped catalog holds both `Vield My Flesh to Claim Their Bones BokGak` and
-        `Yield My Flesh to Claim Their Bones` -- the same pack read twice, once with the
-        V/Y confusion.  Two entries mean the selection page can name one and the map header
-        the other, and the transaction calls that a mismatch (live
-        `packaged-mirror-20261024-132342`: `Selected theme successor map floor/name is not
-        proven`, 292 s of a 420 s budget).  A later spelling that is close enough to an
-        earlier one is an alias, not a theme.
-        """
-        canonical={}
-        self.merged=[]
-        for name in self.names:
-            target=normalized(name)
-            close=None
-            for kept in canonical:
-                ratio=difflib.SequenceMatcher(None,target,normalized(kept)).ratio()
-                if ratio>=.93 or (ratio>=.85 and _shared_prefix_words(target,normalized(kept))>=4):
-                    # `.93` alone misses the live pair: `vield my flesh to claim their bones
-                    # bokgak` against `yield my flesh to claim their bones` scores .90, and
-                    # four shared leading words say they are the same pack read twice.
-                    close=kept
-                    break
-            if close is None and name in self.aliases:
-                close = self.aliases[name]
-                canonical[name] = close
-                self.merged.append({'name': name, 'alias_of': close, 'declared': True})
-                continue
-            if close is None:
-                canonical[name]=name
-            else:
-                canonical[name]=close
-                self.merged.append({'name':name,'alias_of':close})
-        self.alias=canonical
 
     def _prefix_identity(self,target):
         """A header the page truncated still names its pack (its text is a prefix)."""

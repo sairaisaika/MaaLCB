@@ -55,7 +55,8 @@ from .window import WAIT_PAGES
 from ..common.runtime_paths import ROOT
 from .loop_settings import REGISTRY, Settings, _defaults, settings  # noqa: F401
 from .loop_limits import (
-    BATTLE_INTERVAL, DEEP_STEP_SECONDS, LANDED_INTERVAL, MIN_STEP_SECONDS, SETTLE_READ_SECONDS,
+    BATTLE_INTERVAL, DEEP_STEP_SECONDS, LANDED_INTERVAL, MIN_STEP_SECONDS, READ_LEAD,
+    SETTLE_READ_SECONDS,
     wait_decision)
 from .game_input import (
     INPUT_DISPATCH_UNCERTAIN, InputDispatchUncertain, ObservationCallbackFailed, RECOVERED_READ_SECONDS,
@@ -557,7 +558,8 @@ class MirrorRunner(PageSteps, MapSteps, TeamSteps, ShopSteps, GiftSteps, EntrySt
             interval = min(interval, BATTLE_INTERVAL)
         elif self._landed_on_another_page():
             interval = min(interval, LANDED_INTERVAL)
-        return max(0.0, interval - elapsed)
+        left = interval - elapsed
+        return left + READ_LEAD if left > 0 else 0.0
 
 
     def _say_step(self, walk):

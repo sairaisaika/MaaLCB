@@ -492,9 +492,8 @@ class LimbusRecognition(CustomRecognition):
             # Full-frame detection can read 'ExploringeFlapr' during the map's
             # glow. A unique known pack line is an independent gate for the same
             # exact caption/digit pair; neither a pending drag nor artwork is used.
-            from maalimbus.mirror.theme_vision import ThemeCatalog
             pack_rows=find(look.records,r'^.{4,80}$',(.02,.17,.29,.215),look.size,.9)
-            pack_gate=(len(pack_rows)==1 and ThemeCatalog(ROOT/'assets/resource/base').identity(pack_rows[0].text) is not None)
+            pack_gate=(len(pack_rows)==1 and self.theme_catalog().identity(pack_rows[0].text) is not None)
             if ((header and header.floor is None and label_gate) or (header is None and pack_gate)):
                 w,h=look.size
                 readings=[]
