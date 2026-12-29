@@ -1,5 +1,6 @@
 """Export updater-compatible assets from an already verified public package."""
 import json
+import re
 from pathlib import Path
 import zipfile
 
@@ -8,10 +9,32 @@ from .update_install import metadata, plain_tree
 from .update_stage import package_name, verify_package, file_digest, StageError
 
 
+def named_files(interface):
+    """Every file or folder the interface tells the client to open, as written in it."""
+    named = [interface.get(key) for key in ('license', 'icon', 'welcome')]
+    named += list((interface.get('languages') or {}).values())
+    named += [path for resource in interface.get('resource') or () for path in resource.get('path') or ()]
+    named.append((interface.get('agent') or {}).get('child_exec'))
+    named += [task.get('exec') for task in interface.get('pretask') or ()]
+    return [name for name in named if name]
+
+
+def check_layout(app):
+    """Refuse a package whose own interface or front page points at something it does not hold."""
+    app = Path(app)
+    interface = json.loads((app / 'interface.json').read_text(encoding='utf-8'))
+    links = [link for page in ('README.md', 'README_en.md') if (app / page).is_file()
+             for link in re.findall(r'\]\((?!https?:|#|mailto:)([^)#\s]+)', (app / page).read_text(encoding='utf-8'))]
+    missing = sorted({name for name in named_files(interface) + links if not (app / name).exists()})
+    if missing:
+        raise StageError('The package names %d file(s) it does not hold, first %s' % (len(missing), missing[0]))
+
+
 def export_assets(app, destination):
     app, destination = Path(app), Path(destination)
     plain_tree(app)
     count = verify_package(app)
+    check_layout(app)
     identity = metadata(app)
     info = json.loads((app / 'build-info.json').read_text(encoding='utf-8'))
     if info.get('source_dirty') is not False:

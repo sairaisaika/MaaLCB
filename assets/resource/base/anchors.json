@@ -2,7 +2,7 @@
   "version": 1,
   "reference_width": 1280,
   "reference_height": 720,
-  "note": "每个由画面推导出来的假设都在这里登记，并由 tools/verify_anchors.py 用留档观测离线复检。roi 是 maalimbus.vision.find 使用的中心归一化框；geometry 锚点是「在某一帧上被证明过」的控件几何（用 image_sha256 对齐，换帧即报 stale，绝不静默沿用）。",
+  "note": "每个由画面推导出来的假设都在这里登记，并由 tools/probes/verify_anchors.py 用留档观测离线复检。roi 是 maalimbus.vision.find 使用的中心归一化框；geometry 锚点是「在某一帧上被证明过」的控件几何（用 image_sha256 对齐，换帧即报 stale，绝不静默沿用）。",
   "pages": [
     {
       "id": "map",
@@ -92,7 +92,7 @@
               124,
               63
             ],
-            "source": "tools/map_panel_enter.py：enter_box inset 后落点 (1705,815)，实测进入 CONNECTING 过渡态"
+            "source": "tools/probes/map_panel_enter.py：enter_box inset 后落点 (1705,815)，实测进入 CONNECTING 过渡态"
           }
         }
       ]
@@ -160,7 +160,7 @@
               144,
               44
             ],
-            "source": "tools/team_page_battle.py：battle_box inset 后落点 (1755,883)，实测进入战斗 HUD"
+            "source": "tools/probes/team_page_battle.py：battle_box inset 后落点 (1755,883)，实测进入战斗 HUD"
           }
         },
         {
@@ -2324,7 +2324,7 @@
     {
       "id": "event_choice",
       "title": "异想体事件选项页（右侧 Choices 列，2–4 行口头选项；可选奖励行是提示不是选项）",
-      "live_derived": "选项行的框不写死：它们的条数会改变版式，所以每帧从 OCR 现读（src/maalimbus/event_vision.py 的 choice_options/gift_hints，框取自 .52–.99 × .24–.72 波段内长度 ≥8 的非提示行）。带 'Select to gain … E.G.O Gift' 的提示行落在它上面那一行的下方，故优先点被提示的那一行（preferred_choice）。",
+      "live_derived": "选项行的框不写死：它们的条数会改变版式，所以每帧从 OCR 现读（src/maalimbus/mirror/event_vision.py 的 choice_options/gift_hints，框取自 .52–.99 × .24–.72 波段内长度 ≥8 的非提示行）。带 'Select to gain … E.G.O Gift' 的提示行落在它上面那一行的下方，故优先点被提示的那一行（preferred_choice）。",
       "evidence": [
         "evidence/runtime/window-20261006-044943/frame-0015.json"
       ],
@@ -2559,7 +2559,7 @@
     {
       "id": "deployment",
       "title": "出战部署页（队伍页的部署视图：每张卡带部署序号，右下仍是 To Battle!）",
-      "why": "点 To Battle! 有时先落到这一页（实机 build/window-run29.json 的 step2：PRE_BATTLE_TEAM → DEPLOYMENT），它的前进控件与队伍页同一个按钮；点一次后战斗自行开始（实机截图显示 WAVE 1/1、TURN 1）。识别沿用 src/maalimbus/deployment.py:deployment_page（计数 12/12 + 恰一条 Details）。",
+      "why": "点 To Battle! 有时先落到这一页（实机 build/window-run29.json 的 step2：PRE_BATTLE_TEAM → DEPLOYMENT），它的前进控件与队伍页同一个按钮；点一次后战斗自行开始（实机截图显示 WAVE 1/1、TURN 1）。识别沿用 src/maalimbus/team/deployment.py:deployment_page（计数 12/12 + 恰一条 Details）。",
       "evidence": [
         "evidence/runtime/window-20261006-050402/frame-0006.json"
       ],

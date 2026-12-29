@@ -70,7 +70,7 @@ def _own_captures(root):
 
 
 @functools.lru_cache(maxsize=4)
-def _merge_near_duplicates(names, aliases):
+def _merged_names(names, aliases):
     """One pack, one entry: the catalog must not keep two OCR spellings of a theme.
 
     The shipped catalog holds both `Vield My Flesh to Claim Their Bones BokGak` and
@@ -128,8 +128,7 @@ class ThemeCatalog:
         for wrong, right in self.aliases.items():
             if wrong not in self.names or right not in self.names:
                 raise ValueError('Theme alias names a theme the catalog does not list')
-        canonical, merged = _merge_near_duplicates(self.names, tuple(self.aliases.items()))
-        self.alias, self.merged = dict(canonical), [dict(row) for row in merged]
+        self._merge_near_duplicates()
         self.glyphs={}
         own=_own_captures(self.root)
         for key,entry in data['glyphs'].items():
@@ -155,6 +154,10 @@ class ThemeCatalog:
             glyph=cv2.imread(str(path),cv2.IMREAD_GRAYSCALE)
             if glyph is None: raise ValueError('Invalid theme glyph')
             self.glyphs[key]=glyph
+
+    def _merge_near_duplicates(self):
+        canonical, merged = _merged_names(self.names, tuple(self.aliases.items()))
+        self.alias, self.merged = dict(canonical), [dict(row) for row in merged]
 
     def _prefix_identity(self,target):
         """A header the page truncated still names its pack (its text is a prefix)."""

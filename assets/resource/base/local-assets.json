@@ -11,54 +11,54 @@
   "gifts": {
    "feature": "EGO gift icon identification on gift choice, reward and shop pages",
    "consumers": [
-    "src/maalimbus/gift_vision.py"
+    "src/maalimbus/gifts/gift_vision.py"
    ],
-   "import_tool": "tools/import_lix_assets.py"
+   "import_tool": "tools/data/import_lix_assets.py"
   },
   "themes": {
    "feature": "theme pack page glyphs (difficulty mode, search, detail)",
    "consumers": [
-    "src/maalimbus/theme_vision.py"
+    "src/maalimbus/mirror/theme_vision.py"
    ],
-   "import_tool": "tools/import_lix_assets.py"
+   "import_tool": "tools/data/import_lix_assets.py"
   },
   "battle": {
    "feature": "battle HUD glyphs (win rate, skill damage types)",
    "consumers": [
-    "src/maalimbus/battle_vision.py"
+    "src/maalimbus/battle/battle_vision.py"
    ],
-   "import_tool": "tools/import_lix_assets.py"
+   "import_tool": "tools/data/import_lix_assets.py"
   },
   "navigation": {
    "feature": "back arrows and checkbox states on team, identity, tutorial and star pages",
    "consumers": [
     "agent/recognition.py",
-    "src/maalimbus/overlay_dismissal.py",
-    "src/maalimbus/grace_vision.py"
+    "src/maalimbus/screen/overlay_dismissal.py",
+    "src/maalimbus/mirror/grace_vision.py"
    ],
-   "import_tool": "tools/import_local_templates.py"
+   "import_tool": "tools/data/import_local_templates.py"
   },
   "reward": {
    "feature": "paid Claim cost reading on the run reward page",
    "consumers": [
-    "src/maalimbus/reward_cost.py"
+    "src/maalimbus/reward/reward_cost.py"
    ],
-   "import_tool": "tools/import_local_templates.py"
+   "import_tool": "tools/data/import_local_templates.py"
   },
   "event": {
    "feature": "skill-check odds captions on event pages",
    "consumers": [
-    "src/maalimbus/event_vision.py"
+    "src/maalimbus/mirror/event_vision.py"
    ],
-   "import_tool": "tools/import_local_templates.py"
+   "import_tool": "tools/data/import_local_templates.py"
   },
   "map": {
    "feature": "node badge under each floor map node",
    "consumers": [
-    "src/maalimbus/runner.py",
-    "src/maalimbus/map_vision.py"
+    "src/maalimbus/mirror/runner.py",
+    "src/maalimbus/mirror_map/map_vision.py"
    ],
-   "import_tool": "tools/import_local_templates.py"
+   "import_tool": "tools/data/import_local_templates.py"
   }
  },
  "files": [

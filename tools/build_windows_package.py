@@ -202,7 +202,7 @@ def main():
     # A release is built from committed, reviewed files only. The working tree may hold
     # game bitmaps a user imported locally, untracked notes or local state; none of that
     # is a release input, so resources are read from the commit, not from the folder.
-    copy_committed(('assets', 'docs', 'THIRD_PARTY_NOTICES', 'README.md', 'README_en.md', 'LICENSE'), app)
+    copy_committed(('assets', 'docs', 'THIRD_PARTY_NOTICES', 'README.md', 'README_en.md', 'CONTRIBUTING.md', 'LICENSE'), app)
     frozen_notices = collect_frozen_notices(app/'THIRD_PARTY_NOTICES/Python-runtime')
     native_notices = collect_native_notices(args.maadeps_runtime,args.maadeps_devel,
         app/'maafw',app/'THIRD_PARTY_NOTICES/MaaDeps-v2.12.2')

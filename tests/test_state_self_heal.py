@@ -71,6 +71,7 @@ def test_a_crashed_mirror_loop_is_resumed_a_bounded_number_of_times():
     block = source[source.index('    def _go_on_after('):source.index("result.update(passed=False, reason='mirror_loop_failed'")]
     assert "journal.record('mirror_loop_error'" in block
     assert "journal.record('mirror_loop_resumed'" in block
-    assert 'if resumes < LOOP_RESUMES and time.monotonic() < deadline - RESUME_MARGIN:' in block
+    assert 'if (resumes < LOOP_RESUMES and time.monotonic() < deadline - RESUME_MARGIN' in block
+    assert 'and not stop_requested()):' in block
     assert 'if self._go_on_after(game, error):' in block and 'continue' in block
     assert "journal.record('state_file_compacted'" in source

@@ -146,6 +146,8 @@ def _newest_first(directory, *endings):
     reading an old picture. One plain listing: a run's folder holds thousands of files.
     """
     found = []
+    if not os.path.isdir(directory):
+        return []
     for name in os.listdir(directory):
         stem, ending = os.path.splitext(name)
         if ending in endings and stem.startswith('frame-') and stem[6:].isdigit():

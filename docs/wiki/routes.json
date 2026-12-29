@@ -4151,7 +4151,7 @@
         },
         {
           "path": "src/maalimbus/mirror/game_input.py",
-          "needle": "def point_override(entry, payload, *, post_delay=150):"
+          "needle": "def point_override(entry, payload, *, post_delay=INPUT_SETTLES_MS):"
         },
         {
           "path": "src/maalimbus/mirror/game_input.py",

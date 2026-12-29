@@ -109,7 +109,7 @@ class UpdateSession:
         old = self._owned() if self.root.exists() else {}
         if old.get('version') != version or old.get('status') not in ('failed', 'rolled_back'):
             return False
-        wait = FETCH_AGAIN if old.get('reason') == 'fetch' else INSTALL_AGAIN
+        wait = FETCH_AGAIN if old.get('part') == 'fetch' else INSTALL_AGAIN
         return 0 <= self.clock()-old.get('at', 0) < wait
 
     def stage(self, release, unused_root=None, **kwargs):
@@ -130,11 +130,11 @@ class UpdateSession:
             staged = stage_release(release, self.root/'stages', reserve=self._reserve, discard_archive=True,
                                    **dict(kwargs, timeout=DOWNLOAD_SECONDS))
         except Exception:
-            self._save(status='failed', reason='fetch')
+            self._save(status='failed', part='fetch')
             self._discard('stages')
             raise
         if staged['status'] != 'staged':
-            self._save(status='failed', reason='fetch')
+            self._save(status='failed', part='fetch')
             self._discard('stages')
         return staged
 
@@ -214,7 +214,7 @@ class UpdateSession:
             finally:
                 lease.close()
         elif self.result['status'] == 'staging':
-            self._save(status='failed', reason='fetch')
+            self._save(status='failed', part='fetch')
             self._discard('stages')
         return self._proof()
 
@@ -262,7 +262,7 @@ class UpdateSession:
     def _undo(self, error_type):
         self.result['error_type'] = error_type
         if self.result['status'] != 'replacing':
-            self._save(status='failed', reason='install', local_app_preserved=True, replacement_started=False)
+            self._save(status='failed', part='install', local_app_preserved=True, replacement_started=False)
             self._discard('stages')
             return
         try:

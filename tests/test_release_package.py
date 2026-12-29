@@ -55,6 +55,32 @@ def test_exported_assets_are_consumable_by_real_update_stager(tmp_path):
     assert result['version'] == 'v0.1.1'
 
 
+@pytest.mark.parametrize('broken', ['icon', 'languages', 'resource', 'agent', 'pretask', 'readme'])
+def test_a_package_that_names_a_missing_file_is_refused(tmp_path, broken):
+    app = tmp_path/'app'
+    candidate(app)
+    for name in ('i18n/zh.json', 'icon.png', 'res/base/a.json', 'README.md', 'docs/a.md'):
+        (app/name).parent.mkdir(parents=True, exist_ok=True)
+        (app/name).write_text('[a](docs/a.md#part) [b](https://example.com/x)' if name == 'README.md' else 'x')
+    whole = json.loads((app/'interface.json').read_text())
+    whole.update(icon='icon.png', license='./LICENSE', welcome='./README.md', languages=dict(zh='i18n/zh.json'),
+                 resource=[dict(path=['./res/base'])], agent=dict(child_exec='./agent/MaaLimbusAgent.exe'),
+                 pretask=[dict(exec='./agent/MaaLimbusAgent.exe')])
+    (app/'interface.json').write_text(json.dumps(whole))
+    manifest(app)
+    assert export_assets(app, tmp_path/'good')['published'] is False
+    if broken == 'readme':
+        (app/'README.md').write_text('[a](docs/gone.md)')
+    else:
+        whole[broken] = dict(icon='gone.png', languages=dict(zh='gone.json'), resource=[dict(path=['./gone'])],
+                             agent=dict(child_exec='./gone.exe'), pretask=[dict(exec='./gone.exe')])[broken]
+        (app/'interface.json').write_text(json.dumps(whole))
+    manifest(app)
+    with pytest.raises(StageError, match='does not hold'):
+        export_assets(app, tmp_path/'bad')
+    assert not (tmp_path/'bad').exists()
+
+
 @pytest.mark.parametrize('change', ['dirty', 'private_source', 'missing_launcher',
                                   'tampered', 'unlisted_private'])
 def test_invalid_candidate_creates_no_release_assets(tmp_path, change):

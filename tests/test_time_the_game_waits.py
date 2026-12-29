@@ -77,3 +77,9 @@ def test_one_picture_is_measured_once_and_each_caller_gets_its_own_rows(monkeypa
     image[0, 0] = 9
     map_node_geometry.connected_rooms(image)
     assert len(asked) == 2
+
+
+def test_a_run_folder_that_does_not_exist_yet_has_no_picture(tmp_path):
+    from maalimbus.mirror.frames import frame_file, latest_frame
+    assert latest_frame(tmp_path / 'later')[0] is None
+    assert frame_file(tmp_path / 'later') is None or not frame_file(tmp_path / 'later').exists()

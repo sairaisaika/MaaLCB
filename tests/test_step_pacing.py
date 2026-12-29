@@ -13,6 +13,7 @@ import pathlib
 import types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+from maalimbus.mirror.loop_limits import READ_LEAD
 from maalimbus.mirror.whole_source import whole_file  # noqa: E402
 
 RUNNER = ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
@@ -45,7 +46,7 @@ def test_a_step_before_any_input_has_nothing_to_space_out(monkeypatch):
 def test_the_settle_reads_after_the_input_are_part_of_the_pause(monkeypatch):
     # the click went out 2.6 s ago: the settle loop spent that watching the page
     import pytest
-    assert _pause_with(monkeypatch, now=102.6, input_at=100.0) == pytest.approx(1.4)
+    assert _pause_with(monkeypatch, now=102.6, input_at=100.0) == pytest.approx(1.4 + READ_LEAD)
 
 
 def test_an_input_older_than_the_interval_needs_no_pause_at_all(monkeypatch):
@@ -58,12 +59,12 @@ def test_an_input_exactly_at_the_interval_needs_no_pause(monkeypatch):
 
 def test_a_clock_that_went_backwards_does_not_shorten_the_pause(monkeypatch):
     # monotonic clock skew must not produce a negative pause and must not extend it
-    assert _pause_with(monkeypatch, now=99.0, input_at=100.0) == 4.0
+    assert _pause_with(monkeypatch, now=99.0, input_at=100.0) == 4.0 + READ_LEAD
 
 
 def test_the_interval_is_the_caller_s_number(monkeypatch):
     assert _pause_with(monkeypatch, now=101.0, input_at=100.0, interval=1.0) == 0.0
-    assert _pause_with(monkeypatch, now=100.0, input_at=100.0, interval=1.0) == 1.0
+    assert _pause_with(monkeypatch, now=100.0, input_at=100.0, interval=1.0) == 1.0 + READ_LEAD
 
 
 def test_the_step_stamps_the_moment_the_input_left():
