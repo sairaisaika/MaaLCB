@@ -46,7 +46,7 @@ py -3.11 -m venv .venv
 ```
 
 - 第一条应以 `ok — 0 problem(s)` 结束。
-- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有大约五百个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/setup/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
+- 第二条是全量，10 到 20 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有几百个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/setup/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
 - 第三条在新 checkout 上退出码是 2，并列出缺少的素材组。这是预期结果，说明缺素材时会明确报告。
 
 跑测试一律用 `tools/run_tests.py`，它返回 pytest 自己的退出码；不要把 pytest 接到管道后面再判断成败。
@@ -79,15 +79,15 @@ Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 M
 | 看：截图与文字识别 | `agent/recognition.py`（`observe`、`analyze`） | 把一帧变成一条记录：文字、框、页面 |
 | 看：这是哪个页面 | `src/maalimbus/screen/vision.py`（`classify`）、`src/maalimbus/screen/pages.py` | `pages.py` 是页面登记表：每个页面归谁、能做什么、允许的后继 |
 | 想：这一步该点什么 | `src/maalimbus/mirror/window.py`（`plan_step`、`STEP_ROWS`） | 纯函数，不碰设备；简单页面只是 `STEP_ROWS` 里的一行 |
-| 做：循环与事务 | `src/maalimbus/mirror/runner.py`（`MirrorRunner.step`） | 发出点击、核对后继、记账；商店、出战、领奖各有一个「先记意图再点」的事务模块 |
+| 做：循环与事务 | `src/maalimbus/mirror/runner.py`（`MirrorRunner.step`）、`mirror/steps/` | 发出点击、核对后继、记账；商店、出战、领奖各有一个「先记意图再点」的事务模块 |
 | 设置怎么到程序里 | `assets/interface.json` 的选项 → `assets/resource/base/pipeline/mirror.json` 里同名节点的 `attach` → Agent 用 `context.get_node_data` 读 | 新增一个设置要同时改这两个文件和三种语言的 `assets/i18n/*.json` |
 
 常见问题的入口：
 
 | 想改什么 | 从哪里看起 |
 | --- | --- |
-| 商店买什么 | `runner.py` 里 `step` 的商店段 → `gift_plan.shop_wanted`、`shop_priority.load`、`runner.shop_state`、`shop_learning.rank_offers` |
-| 出战顺序 | `deployment_transaction.prepare`、`team_vision`、`global_settings.parse_order` |
+| 商店买什么 | `mirror/steps/shop.py` → `gifts/gift_plan.py` 的 `shop_wanted`、`shop/shop_priority.py`、`shop/shop_learning.py` |
+| 出战顺序 | `mirror/steps/team.py`、`deployment_transaction.prepare`、`team_vision`、`global_settings.parse_order` |
 | 通关领奖 | `reward_task.execute`、`paid_reward_action.prepare`、`reward_receipt_audit.verify` |
 | 队伍设置、镜牢日程、自动领奖 | `global_settings.py`、`mirror_schedule.py`、`reward_task_budget.py` |
 | 运行数据与界面日志 | `run_history.py`、`run_report.py`、`page_names.py` |
@@ -95,17 +95,15 @@ Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 M
 
 **游戏新增一个页面时要改的地方：** `vision.py`（`classify` 认出它）、`pages.py`（登记）、`page_names.py`（给它一个玩家看得懂的名字）、`window.py`（`STEP_ROWS` 加一行，或在 `_plan_step` 里写规则）、`assets/resource/<语言>/locale.json`（它的文字）、以及对应测试。`tests/test_pages.py` 会指出漏登记的表。
 
-## 三、现在不好改的地方（如实说明）
+## 三、规矩和还不好改的地方
 
-2026-11-23 请独立评审从「没见过这个仓库的工程师」角度看过一遍，结论是：外围模块可以由人放心修改，核心循环目前实际上只有带着完整上下文的 AI 改得动。具体是：
+- 函数最长 100 行，`src/maalimbus/` 根下不放模块；`tests/test_repository_layout.py` 会指出是哪一个。
+- `MirrorRunner.step` 是一张顺序表，每行一个阶段。阶段都写在 `src/maalimbus/mirror/steps/`，一步里共用的数据放在 `tick` 里。改某一页，就开那一页的文件（[按内容找文件](docs/wiki/zh_cn/2.2-modules.md)）。
+- 测试里要换掉主循环的某个函数，用 `tests/patching.py` 的 `patch_loop`：主循环分成多个文件，只换 `runner` 里的那份不够。
+- 有些测试直接读源码文本，用 `maalimbus.mirror.whole_source` 把阶段放回原处再读。
+- 还不好改的：大多数函数没有类型标注，没有配置格式化工具，一部分旧模块一行写多条语句，很多注释在讲某次运行的经过。
 
-- `MirrorRunner.step` 一个函数 3,339 行；`window._plan_step` 812 行，`vision.classify` 469 行，`recognition.analyze` 433 行。
-- 1,694 个函数里只有 46 个带类型标注；循环的状态是一个没有类型的字典。
-- 没有配置 linter、formatter 和类型检查；约三分之一的模块是紧凑的一行多语句写法。
-- 有几十个测试直接断言源码文本，所以现在整体跑格式化会打断它们。
-- 很多注释在讲某次运行的经过（带运行编号），而不是讲不变式；Wiki 很大，按行号的引用会悄悄过期。
-
-改进顺序和进度记在 [Wiki 第 9 章「公开版目标」](docs/wiki/zh_cn/9-execution-plan.md#public-goal)。在那之前，**新代码请按近期的小模块来写**：`mirror_schedule.py`、`run_history.py`、`global_settings.py` ——开头的说明写清这个模块保证什么，PEP 8，报错时指出错的是哪个输入，测试测行为而不是源码文本。
+现在的计划和进度在[这份计划](docs/specs/readable-repository.md)。**新代码请按近期的小模块来写**：`mirror/mirror_schedule.py`、`report/run_history.py`、`settings/global_settings.py`。开头说清这个模块保证什么，报错时指出错的是哪个输入，测试测行为而不是源码文本。
 
 ## 四、提交
 
@@ -160,7 +158,7 @@ Then three checks:
 ```
 
 - The first should end with `ok — 0 problem(s)`.
-- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, about five hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/setup/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
+- The second is the whole suite, 10 to 20 minutes, and should exit with 0. Without local game assets and run evidence, some hundreds of tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/setup/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
 - The third exits with 2 on a new checkout and lists the missing asset groups. That is the expected result: missing assets are reported explicitly.
 
 Always run tests through `tools/run_tests.py`, which returns pytest's own exit code.
@@ -193,15 +191,15 @@ There are two processes: the GUI is an unmodified MXU reading `assets/interface.
 | Observe: capture and OCR | `agent/recognition.py` (`observe`, `analyze`) | Turns a frame into a record: texts, boxes, page |
 | Observe: which page is this | `src/maalimbus/screen/vision.py` (`classify`), `src/maalimbus/screen/pages.py` | `pages.py` is the page registry: owner, allowed actions, expected successors |
 | Plan: what to click | `src/maalimbus/mirror/window.py` (`plan_step`, `STEP_ROWS`) | Pure functions, no device; a simple page is one row of `STEP_ROWS` |
-| Act: the loop and its transactions | `src/maalimbus/mirror/runner.py` (`MirrorRunner.step`) | Sends input, checks the successor, books results; shop, deployment and payout each have a "record the intent, then click" transaction module |
+| Act: the loop and its transactions | `src/maalimbus/mirror/runner.py` (`MirrorRunner.step`), `mirror/steps/` | Sends input, checks the successor, books results; shop, deployment and payout each have a "record the intent, then click" transaction module |
 | How a setting reaches the program | an option in `assets/interface.json` → the `attach` of the node of the same name in `assets/resource/base/pipeline/mirror.json` → read by the Agent with `context.get_node_data` | A new setting changes both files and the three `assets/i18n/*.json` |
 
 Entry points for common questions:
 
 | To change | Start reading at |
 | --- | --- |
-| What the shop buys | the shop section of `step` in `runner.py` → `gift_plan.shop_wanted`, `shop_priority.load`, `runner.shop_state`, `shop_learning.rank_offers` |
-| Deployment order | `deployment_transaction.prepare`, `team_vision`, `global_settings.parse_order` |
+| What the shop buys | `mirror/steps/shop.py` → `shop_wanted` in `gifts/gift_plan.py`, `shop/shop_priority.py`, `shop/shop_learning.py` |
+| Deployment order | `mirror/steps/team.py`, `deployment_transaction.prepare`, `team_vision`, `global_settings.parse_order` |
 | Claiming rewards | `reward_task.execute`, `paid_reward_action.prepare`, `reward_receipt_audit.verify` |
 | Team settings, Mirror schedule, automatic claim | `global_settings.py`, `mirror_schedule.py`, `reward_task_budget.py` |
 | Run data and the task log | `run_history.py`, `run_report.py`, `page_names.py` |
@@ -209,17 +207,15 @@ Entry points for common questions:
 
 **When the game adds a page, change:** `vision.py` (`classify` recognises it), `pages.py` (register it), `page_names.py` (a player-facing name), `window.py` (a row in `STEP_ROWS` or a rule in `_plan_step`), `assets/resource/<language>/locale.json` (its texts) and the tests. `tests/test_pages.py` names a registry table you forgot.
 
-## 3. What is hard to change today
+## 3. House rules, and what is still hard to change
 
-On 2026-11-23 an independent review looked at the repository as an engineer who had never seen it. Its conclusion: the periphery can be changed by a person with confidence; the core loop is, in practice, changeable only by an AI agent holding the whole context. Specifically:
+- A function has at most 100 lines and `src/maalimbus/` itself holds no module; `tests/test_repository_layout.py` names the offender.
+- `MirrorRunner.step` is the order of one step, one line per phase. The phases live in `src/maalimbus/mirror/steps/`, and what they share within a step is on `tick`. To change a page, open that page's file ([files by content](docs/wiki/en_us/2.2-modules.md)).
+- To replace a function of the loop in a test, use `patch_loop` from `tests/patching.py`: the loop is spread over several files, and replacing the name in `runner` alone is not enough.
+- Some tests read source text; `maalimbus.mirror.whole_source` puts the phases back in place for them.
+- Still hard: most functions have no type annotations, no formatter is configured, some older modules put several statements on a line, and many comments narrate a past run.
 
-- `MirrorRunner.step` is one function of 3,339 lines; `window._plan_step` has 812, `vision.classify` 469, `recognition.analyze` 433.
-- 46 of 1,694 functions carry a type annotation; the loop's state is an untyped dictionary.
-- No linter, formatter or type checker is configured; about a third of the modules use a dense several-statements-per-line style.
-- Some dozens of tests assert on source text, so a blanket reformat would break them today.
-- Many comments narrate a past run (with its run id) instead of stating an invariant; the Wiki is large, and its line-number citations go stale silently.
-
-The order of improvements and their progress are recorded in [Wiki chapter 9, "public-version goal"](docs/wiki/en_us/9-execution-plan.md#public-goal). Until then, **write new code like the recent small modules**: `mirror_schedule.py`, `run_history.py`, `global_settings.py`. A docstring that states what the module guarantees, PEP 8, errors that name the bad input, and tests of behaviour rather than of source text.
+The current plan and its progress are in [this plan](docs/specs/readable-repository.md) (Chinese). **Write new code like the recent small modules**: `mirror/mirror_schedule.py`, `report/run_history.py`, `settings/global_settings.py`. A docstring that states what the module guarantees, errors that name the bad input, and tests of behaviour rather than of source text.
 
 ## 4. Commits
 

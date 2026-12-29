@@ -25,7 +25,7 @@ A little helper for Limbus Company
 
 Image recognition that plays the Mirror Dungeon and clears your dailies at one press!
 
-Under active development 🎉… the latest stable release [v0.3.0](https://github.com/sairaisaika/MaaLCB/releases/tag/v0.3.0) is out
+Under active development 🎉… [download the latest stable release](https://github.com/sairaisaika/MaaLCB/releases/latest)
 
 [简体中文](README.md) | [English](README_en.md)
 
@@ -47,10 +47,20 @@ Something wrong? [Issues](https://github.com/sairaisaika/MaaLCB/issues) are welc
 
 ## 🍽️ Getting started
 
-1. Download the latest `MaaLimbus-win-x64-v….zip` from [Releases](https://github.com/sairaisaika/MaaLCB/releases/latest), unpack it and open `MaaLimbus.exe`. The program is unsigned, so Windows may show a prompt; check the download against the `SHA256SUMS` on the same page if you like.
-2. The first time: tick "Prepare recognition pictures (run this first)" and press Start; it is done in about a minute. If you only use the small dailies (Enkephalin, rewards, mail) you can skip it.
-3. Open Limbus Company in MuMu and choose the device and game language in the connection settings.
-4. Tick the tasks you want, press "Start", done ✨
+1. **Download** the latest `MaaLCB-win-x64-v….zip` from [Releases](https://github.com/sairaisaika/MaaLCB/releases/latest).
+2. **Unpack**: right-click → "Extract All" into a new empty folder with a short path, for example `D:\MaaLCB`. Do not run it from inside the zip. Then open `MaaLimbus.exe`. The program is unsigned, so Windows may show a prompt; check the download against the `SHA256SUMS` on the same page if you like.
+3. **Connect the game**: open MuMu and Limbus Company, choose "Android · MuMu / ADB" in the connection settings, then your emulator and the game language.
+4. **The first time**: tick "Prepare recognition pictures (run this first)" and press Start; it is done in about a minute. If you only use the small dailies (Enkephalin, rewards, mail) you can skip it.
+5. Tick the tasks you want, press "Start", done ✨
+
+**Updating**: from now on the program checks, downloads and installs new versions itself; your settings and pictures stay.
+
+**Coming from v0.3.0 or older** you move by hand once (the old version cannot install this one, and it lacks the files that press buttons in the emulator, so it "starts but never clicks"):
+
+1. Close the old program and unpack the new one into **another** new folder. Do not open it yet.
+2. Copy the whole `config` folder from the old folder into the new one. These are your settings and progress.
+3. Copy `resource\base\image` as well, and the pictures need no preparing again.
+4. Open the new version, see that your settings are there, then delete the old folder.
 
 Want it to go online by itself every day, or to convert Enkephalin whenever it is nearly full? See 👉 [Scheduled hosting and the stamina watch](docs/settings/hosting.md#english)
 
@@ -64,15 +74,16 @@ Want it to go online by itself every day, or to convert Enkephalin whenever it i
 - 🗓️ **Mirror schedule**: pick the days and the runs per day; once they are done, another Start plays no more.
 - 👥 **Team settings**: just two per team: tick the gift systems and set the deployment order (best: follow the order set in the game). A team you never set up can play too: it deploys in the order set in the game.
 - 🧾 **Resumes where it stopped**: shopping, deployment and claiming are booked before they act, so after a stop the next Start picks up the unfinished step.
-- 📅 **Dailies in one go**: the EXP and Thread stages (one clear each at the highest level unlocked), Enkephalin into modules, pass rewards and mail, nothing missed!
+- 📅 **Dailies in one go**: the EXP and Thread stages (the highest level unlocked, 1–10 fights in a row if you like), Enkephalin into modules, pass rewards and mail (experimental), nothing missed!
 - ⏰ **Scheduled hosting**: with the client's schedule it starts the emulator and the game every day, does the list and closes them; you just sleep 😴
 - 🔋 **Stamina watch**: an alarm clock that goes online when Enkephalin is nearly full, converts it into modules and sets its next time; nothing goes to waste.
 - 🖼️ **Recognition pictures at one press**: one task fetches most of them; the few small ones left are cut by the program the first time it meets them in your game.
-- 🩹 **Finds its way back**: on a page it does not know it restarts the game once and returns to the main screen; on a maintenance or update notice it says so and stops, pressing nothing.
+- 🩹 **Finds its way back**: on a page it does not know it restarts the game, and inside a Mirror Dungeon it goes back into the same run, a limited number of times; on a maintenance or update notice it says so and stops, pressing nothing. One failed task does not take the next ones with it.
 - 🧹 **Cleans up after itself**: by default nothing is kept for troubleshooting; screenshots and logs are cleared once used. Only "Developer mode" (Settings → Storage) keeps them, for 30 days and 30 GB at most, and turning it off clears them at the end of the next task.
-- 📝 **A log you can read**: every step names the page it saw and what it did, and a stop states its reason.
+- 📝 **A log you can read**: it says what happened: which fight ended, what the shop bought, which floor was cleared. A stop gives its reason and what you can do in one sentence. For every single step, set "Task log" to "Every step".
+- 🔄 **Updates itself**: a new version is downloaded, checked and installed after you close the program; if that fails, the old version comes back. It can be switched off.
 
-On the way 🚧: the Japanese client, "Skip Battle" for the EXP and Thread stages, in-app updates.
+Not in this version: the Japanese client, the PC game window, "Skip Battle" for the EXP and Thread stages, paid gift search.
 
 ## 🛠️ Developer guide
 

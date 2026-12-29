@@ -4,8 +4,8 @@
 没有 Release、请求失败或仍在限流等待时不下载。每次下载创建独立目录，失败保存
 简短原因并删除本次未完成的 `.part` 文件，不将 URL、代理密码或原始异常写进结果。
 
-稳定 Release 必须提供唯一的 `MaaLimbus-win-x64.zip` 或
-`MaaLimbus-win-x64-<tag>.zip`，以及唯一的 `SHA256SUMS` 或 `<zip名称>.sha256`。
+稳定 Release 必须提供唯一的 
+`MaaLCB-win-x64-<tag>.zip`（v0.3.0 及更早的更新器只认旧名字，因此不会去装新包），以及唯一的 `SHA256SUMS` 或 `<zip名称>.sha256`。
 tag 使用 `v0.1.0` / `0.1.0` 形式；checksum 行格式为 SHA-256、空格、精确文件名。
 只接受对应仓库/tag 的 HTTPS 下载地址，重定向限于 GitHub 的公开 Release 资产域名。
 若 GitHub 元数据提供资产 digest，也须一致。开发包文件名不会被当作稳定更新资产。

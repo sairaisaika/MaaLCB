@@ -697,7 +697,7 @@ flowchart LR
   C1 --> D4["interface.json 路径重写<br/>+ sources/ + package-manifest.json"]
   D3 --> E1["agent --self-test"]
   D4 --> E1
-  E1 --> F1["export_assets → build-release assets<br/>MaaLimbus-win-x64-TAG.zip<br/>+ SHA256SUMS"]
+  E1 --> F1["export_assets → build-release assets<br/>MaaLCB-win-x64-TAG.zip<br/>+ SHA256SUMS"]
   C1 --> G1["tools/make_local_app.py<br/>PREPARED = build/windows-package-28e4293e.../<br/>MaaLimbus-win-x64"]
   G1 --> G2[".staging-32hex/ → 原子替换<br/>→ dist/MaaLimbus/<br/>旧包改名 .backup-32hex/"]
 ```
@@ -757,7 +757,7 @@ flowchart TD
 `update_stage.py` 的校验规则（`select_assets`，`:27-41`）：
 
 - 只接受**已发布的稳定版本**，tag 必须匹配 `v?\d+\.\d+\.\d+`（`:27`）
-- app 压缩包必须**恰好一个**：`MaaLimbus-win-x64.zip` 或 `MaaLimbus-win-x64-<tag>.zip`（`:32-35`）
+- app 压缩包必须**恰好一个**：`MaaLCB-win-x64-<tag>.zip`（`:32-35`）
 - 校验文件必须**恰好一个**：`SHA256SUMS` 或 `<zip>.sha256`（`:37-40`）
 - 限额：压缩包 ≤ 700,000,000 B、校验文件 ≤ 65,536 B（`:41`）
 - HTTPS 重定向白名单：`github.com`、`release-assets.githubusercontent.com`、`objects.githubusercontent.com`（`:58-60`）

@@ -22,7 +22,7 @@ def fixture(extra=None):
     buffer=io.BytesIO()
     with zipfile.ZipFile(buffer,'w') as z:
         for name,data in files.items():z.writestr(name,data)
-    package=buffer.getvalue();name='MaaLimbus-win-x64.zip'
+    package=buffer.getvalue();name='MaaLCB-win-x64-v0.1.0.zip'
     sums=(hashlib.sha256(package).hexdigest()+'  '+name+'\n').encode()
     payloads={name:package,'SHA256SUMS':sums}
     release={'tag_name':'v0.1.0','assets':[
@@ -58,7 +58,7 @@ def test_invalid_assets_create_no_stage(tmp_path,change):
     if change=='foreign_url':release['assets'][0]['browser_download_url']='https://evil.example/package.zip'
     if change=='oversize':release['assets'][0]['size']=700_000_001
     if change=='draft':release['draft']=True
-    if change=='development':release['assets'][0]['name']='MaaLimbus-win-x64-development.zip'
+    if change=='development':release['assets'][0]['name']='MaaLCB-win-x64-development.zip'
     with pytest.raises(StageError):stage_release(release,tmp_path/'updates',transport=offline(payloads))
     assert not (tmp_path/'updates').exists()
 
@@ -66,13 +66,13 @@ def test_invalid_assets_create_no_stage(tmp_path,change):
 @pytest.mark.parametrize('bad', ['hash','short','private','unlisted'])
 def test_bad_package_never_accepted(tmp_path,bad):
     release,payloads=fixture({'config/user.json':b'private'} if bad=='private' else None)
-    if bad=='hash':payloads['MaaLimbus-win-x64.zip']=b'X'*len(payloads['MaaLimbus-win-x64.zip'])
-    if bad=='short':payloads['MaaLimbus-win-x64.zip']=b'x'
+    if bad=='hash':payloads['MaaLCB-win-x64-v0.1.0.zip']=b'X'*len(payloads['MaaLCB-win-x64-v0.1.0.zip'])
+    if bad=='short':payloads['MaaLCB-win-x64-v0.1.0.zip']=b'x'
     if bad=='unlisted':
-        buffer=io.BytesIO(payloads['MaaLimbus-win-x64.zip'])
+        buffer=io.BytesIO(payloads['MaaLCB-win-x64-v0.1.0.zip'])
         with zipfile.ZipFile(buffer,'a') as z:z.writestr('unexpected.exe',b'x')
-        payloads['MaaLimbus-win-x64.zip']=buffer.getvalue()
-        payloads['SHA256SUMS']=(hashlib.sha256(buffer.getvalue()).hexdigest()+'  MaaLimbus-win-x64.zip\n').encode()
+        payloads['MaaLCB-win-x64-v0.1.0.zip']=buffer.getvalue()
+        payloads['SHA256SUMS']=(hashlib.sha256(buffer.getvalue()).hexdigest()+'  MaaLCB-win-x64-v0.1.0.zip\n').encode()
         for asset in release['assets']:
             data=payloads[asset['name']];asset.update(size=len(data),digest='sha256:'+hashlib.sha256(data).hexdigest())
     result=stage_release(release,tmp_path/'updates',transport=offline(payloads))

@@ -56,8 +56,8 @@ def release(binary_bytes=20000):
     with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED) as archive:
         for name, data in files.items(): archive.writestr(name,data)
     data = out.getvalue()
-    payloads = {'MaaLimbus-win-x64.zip': data,
-                'SHA256SUMS': (hashlib.sha256(data).hexdigest()+'  MaaLimbus-win-x64.zip').encode()}
+    payloads = {'MaaLCB-win-x64-v0.2.0.zip': data,
+                'SHA256SUMS': (hashlib.sha256(data).hexdigest()+'  MaaLCB-win-x64-v0.2.0.zip').encode()}
     info = dict(tag_name='v0.2.0',assets=[dict(name=n,size=len(b),
         digest='sha256:'+hashlib.sha256(b).hexdigest(),browser_download_url=
         'https://github.com/sairaisaika/MaaLCB/releases/download/v0.2.0/'+n)

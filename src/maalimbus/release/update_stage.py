@@ -18,6 +18,15 @@ class StageError(ValueError):
     pass
 
 
+def package_name(tag):
+    """The file name of the Windows package of release ``tag``.
+
+    v0.3.0 and older look for ``MaaLimbus-win-x64-<tag>.zip``. Their updater cannot install a
+    newer package safely, so the name changed: they find nothing to install and stay as they are.
+    """
+    return f'MaaLCB-win-x64-{tag}.zip'
+
+
 def select_assets(release, repo, channel='stable'):
     from ..common import versions
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo):
@@ -33,8 +42,7 @@ def select_assets(release, repo, channel='stable'):
     assets = release.get('assets')
     if not isinstance(assets, list):
         raise StageError('Missing release assets')
-    packages = [a for a in assets if isinstance(a, dict) and a.get('name') in
-                ('MaaLimbus-win-x64.zip', f'MaaLimbus-win-x64-{tag}.zip')]
+    packages = [a for a in assets if isinstance(a, dict) and a.get('name') == package_name(tag)]
     if len(packages) != 1:
         raise StageError('Exactly one Windows package is required')
     package = packages[0]

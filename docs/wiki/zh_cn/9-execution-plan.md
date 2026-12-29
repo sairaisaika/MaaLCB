@@ -2,6 +2,8 @@
 
 [English](../en_us/9-execution-plan.md) · [← 索引](index.md)
 
+> **先看这里。** 现在的计划在 [好读、好改、做完、发布](../../specs/readable-repository.md)。本章下面是按日期写的历史记录，只说明当时的情况；文件位置和行号可能已经变了。
+
 <a id="post-passage-review"></a>
 
 ### 通过之后复盘，不等下一个错误才复盘

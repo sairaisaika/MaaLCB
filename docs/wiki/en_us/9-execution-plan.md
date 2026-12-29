@@ -2,6 +2,8 @@
 
 [中文](../zh_cn/9-execution-plan.md) · [← Index](index.md)
 
+> **Start here.** The current plan is [readable, editable, finished, released](../../specs/readable-repository.md) (Chinese). What follows in this chapter is a dated record of how things were at the time; file locations and line numbers may have changed since.
+
 <a id="post-passage-review"></a>
 
 ### Review after passage, not only after another failure

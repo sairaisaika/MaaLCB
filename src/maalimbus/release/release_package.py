@@ -5,7 +5,7 @@ import zipfile
 
 from .local_assets import packaged_game_assets
 from .update_install import metadata, plain_tree
-from .update_stage import verify_package, file_digest, StageError
+from .update_stage import package_name, verify_package, file_digest, StageError
 
 
 def export_assets(app, destination):
@@ -35,7 +35,7 @@ def export_assets(app, destination):
         raise StageError('Release package carries %d game asset file(s), first %s; game artwork is '
                          'supplied locally and never published' % (len(carried), carried[0]))
     destination.mkdir(parents=True, exist_ok=False)
-    archive = destination / f'MaaLimbus-win-x64-{identity["version"]}.zip'
+    archive = destination / package_name(identity['version'])
     # The manifest is checked immediately before export; include every public
     # member, including the manifest itself, with installation-relative paths.
     with zipfile.ZipFile(archive, 'x', zipfile.ZIP_DEFLATED) as output:

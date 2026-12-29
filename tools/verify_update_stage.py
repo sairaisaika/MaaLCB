@@ -8,7 +8,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.release.update_stage import stage_release, file_digest
+from maalimbus.release.update_stage import package_name, stage_release, file_digest
 
 
 def main():
@@ -20,7 +20,7 @@ def main():
     assert file_digest(archive)==retained['sha256']
     # Stable release metadata here is deliberately derived, not published GitHub proof.
     version=retained.get('version') or json.loads((Path(retained['app'])/'interface.json').read_text(encoding='utf-8'))['version']
-    name=f'MaaLimbus-win-x64-{version}.zip'
+    name=package_name(version)
     sums=(retained['sha256']+'  '+name+'\n').encode()
     metadata={'tag_name':version,'assets':[
         {'name':name,'size':archive.stat().st_size,'digest':'sha256:'+retained['sha256'],

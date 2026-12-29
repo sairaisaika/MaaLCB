@@ -739,7 +739,7 @@ flowchart LR
   C1 --> D4["rewrite interface.json<br/>+ sources/ + package-manifest.json"]
   D3 --> E1["agent --self-test"]
   D4 --> E1
-  E1 --> F1["export_assets → release assets<br/>MaaLimbus-win-x64-TAG.zip<br/>+ SHA256SUMS"]
+  E1 --> F1["export_assets → release assets<br/>MaaLCB-win-x64-TAG.zip<br/>+ SHA256SUMS"]
   C1 --> G1["tools/make_local_app.py<br/>PREPARED = build/windows-package-28e4293e.../<br/>MaaLimbus-win-x64"]
   G1 --> G2[".staging-32hex/ → atomic replace<br/>→ dist/MaaLimbus/<br/>old package renamed .backup-32hex/"]
 ```
@@ -799,7 +799,7 @@ flowchart TD
 Validation rules in `update_stage.py` (`select_assets`, `:27-41`):
 
 - Only a **published stable release** is accepted, and the tag must match `v?\d+\.\d+\.\d+` (`:27`)
-- **Exactly one** app archive: `MaaLimbus-win-x64.zip` or `MaaLimbus-win-x64-<tag>.zip` (`:32-35`)
+- **Exactly one** app archive: `MaaLCB-win-x64-<tag>.zip` (`:32-35`)
 - **Exactly one** checksum file: `SHA256SUMS` or `<zip>.sha256` (`:37-40`)
 - Limits: archive ≤ 700,000,000 B and checksum ≤ 65,536 B (`:41`)
 - HTTPS redirect allowlist: `github.com`, `release-assets.githubusercontent.com`,
