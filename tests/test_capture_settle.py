@@ -129,7 +129,7 @@ def test_the_task_reports_what_was_moved_and_keeps_its_own_outcome(tmp_path, mon
     saved = json.loads((folder / 'storage-settle.json').read_text(encoding='utf-8'))
     assert saved['moved'] == 3 and saved['kind'] == 'capture_settle'
     said = capsys.readouterr().out
-    assert '移出 3 张' in said and '提醒线' in said
+    assert '正在整理诊断截图' in said and '诊断截图整理完成' in said and said.count('\n') == 2
     # A reclaim that fails is reported and returns nothing; it raises nothing.
     monkeypatch.setattr(retention, 'settle', lambda *a, **k: (_ for _ in ()).throw(ValueError('changed')))
     assert recognition.settle_evidence(folder) is None

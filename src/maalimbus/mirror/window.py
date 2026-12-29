@@ -232,7 +232,7 @@ def _names_of(node, local, constants):
 
 
 def chain_branches(source=None):
-    """``{page: [nodes]}``: the ``if page == 'X'`` branch and the page function it calls.
+    """``{page: [nodes]}``: the ``if page == ...`` branch and the page function it calls.
 
     A long branch lives in its own ``_plan_<page>`` function, so reading only
     :func:`_plan_step` would find an empty branch.  Every checker that asks what a page

@@ -109,12 +109,15 @@ def _source_references(body,root,*,python=False):
         nearby=text[max(0,match.start()-100):match.end()+300]
         keep([match[1]],re.findall(r'frame-\d+',nearby))
     if not python:return found
-    # Every module is parsed, so an unreadable one still refuses. The rest is only for a
-    # module with a frame name in one of its strings, and then only for the statements and
+    # Every module that can be parsed is; an unreadable one that names a frame refuses.
+    # The rest is only for a module with a frame name in one of its strings, and then only for the statements and
     # functions that hold one: anything else has nothing to pin. Asking the file's text for
     # the name instead would miss one written in two pieces ('fra' 'me-0005'). Working out
     # which runs every other function speaks of took 8 of this scan's 10 s (2026-12-20).
-    tree=ast.parse(text)
+    try:tree=ast.parse(text)
+    except SyntaxError:
+        if 'frame-' in text:raise
+        return found
     framed={node:names for node in tree.body if (names:=_frame_names(node))}
     if not framed:return found
     def path_suffix(node):

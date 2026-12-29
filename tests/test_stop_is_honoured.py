@@ -106,7 +106,7 @@ def test_the_task_end_skips_the_tidy_and_says_who_ended_it(tmp_path, monkeypatch
     assert saved['stopped_on_request'] is True
     assert saved['reason'] == 'the_page_read_did_not_come_back_inside_its_window'
     said = capsys.readouterr().out
-    assert 'MaaLimbus 已停下: 按你的停止请求停下，不是任务失败' in said
+    assert '已停下：按你的停止请求结束，不是出错。' in said
 
 
 def test_without_a_pressed_stop_nothing_changes(tmp_path, monkeypatch, capsys):
@@ -119,4 +119,4 @@ def test_without_a_pressed_stop_nothing_changes(tmp_path, monkeypatch, capsys):
     with workspace.live_writes():
         path = recognition.write_loop_result(folder, dict(passed=False, reason='window_no_progress', clicks_sent=1))
     assert 'stopped_on_request' not in json.loads(Path(path).read_text(encoding='utf-8'))
-    assert 'MaaLimbus 已停止' in capsys.readouterr().out
+    assert '没有完成：' in capsys.readouterr().out

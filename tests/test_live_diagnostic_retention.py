@@ -177,7 +177,7 @@ def test_the_task_end_says_how_many_frames_were_released_while_it_ran(tmp_path, 
         animation_step(journal, bytes([number]) * 500_000)
     assert recognition.released_in_run(folder) == (2, 1_000_000)
     recognition.finish_task(folder, 'mirror')
-    assert '随用随收等待画面截图 2 张（1 MB），移到了归档' in capsys.readouterr().out
+    assert '随用随收等待画面截图 2 张（1 MB），移到了归档。' in capsys.readouterr().out
     quiet = tmp_path / 'evidence/runtime/quiet'
     Journal(quiet).record('main_task_stopped')
     recognition.finish_task(quiet, 'mail')

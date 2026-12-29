@@ -240,4 +240,7 @@ def test_the_input_preflight_stops_before_the_lease_when_assets_are_missing(chec
     # four are pictures the program cuts from the player's own game, or works without.
     assert len(fields['groups']) == 3 and fields['guide'] == 'docs/local-assets.md'
     assert sorted(line.split(':')[0] for line in fields['groups']) == ['battle', 'gifts', 'themes']
-    assert 'local game assets are not installed' in capsys.readouterr().out
+    assert action.refused == 'local_game_assets_missing'
+    from maalimbus.report import stop_sentences
+    line = stop_sentences.ending(dict(passed=False, reason=action.refused), 'mirror')
+    assert '准备识别图' in line and line.endswith('local_game_assets_missing］')

@@ -62,8 +62,17 @@ def overlay(packaged, players):
     return merged
 
 
-def summary(weights, problems):
+def summary(weights, problems, language='zh'):
     """One log line for the player."""
+    if language != 'zh':
+        line = 'Shop weights of your own: %d read' % len(weights)
+        if weights:
+            line += ' (' + ', '.join('%s=%d' % item for item in weights.items()) + ')'
+        if problems:
+            why = dict(not_name_equals_weight='not "name=weight"', not_a_catalog_gift='no gift of that name',
+                       weight_outside_0_100='weight outside 0-100', named_twice='named twice')
+            line += '; not used: ' + ', '.join('%s (%s)' % (p['text'], why[p['reason']]) for p in problems)
+        return line + '.'
     line = '商店手动权重：已读到 %d 项' % len(weights)
     if weights:
         line += '（' + '，'.join('%s=%d' % item for item in weights.items()) + '）'

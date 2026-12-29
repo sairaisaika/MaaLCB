@@ -1302,8 +1302,7 @@ def give_teams_a_record(directory, slots, journal):
     added = ensure_teams(directory, slots)
     if added:
         journal.record('team_records_created', slots=added, device_input=False)
-        print('MaaLimbus 队伍 %s 还没有设置：按游戏里的出战顺序上场。可以在「设置」里选它的藏品体系和出战顺序。'
-              % '、'.join(map(str, added)), flush=True)
+        player().tell('teams_unset', teams='、'.join(map(str, added)))
 
 
 def loop_store(settings, journal):
@@ -1589,6 +1588,11 @@ def finish_task(directory, task):
         player().tell('tidy_left')
         return record_history(directory,task,None)
     storage=settle_evidence(directory)
+    if not storage or storage.get('skipped'):
+        # No tidy, so no line of its own carries what went to the archive while the task ran
+        # (the player asked on 2026-11-30 whether that is logged).
+        count,size=released_in_run(directory)
+        if count:player().tell('released',count=count,size=size/1e6)
     tidy_run_logs(directory)
     return record_history(directory,task,storage)
 
@@ -1631,7 +1635,7 @@ def write_run_log(directory, result):
         path.write_text(text, encoding='utf-8')
         return path
     except OSError as error:
-        print('MaaLimbus: run log could not be written: ' + str(error), flush=True)
+        player().tell('run_log_failed', error=error)
         return None
 
 
@@ -1750,7 +1754,7 @@ class GlobalSettingsAction(CustomAction):
         weights, problems = shop_weights.parse(text, GiftCatalog(ROOT / 'assets/resource/base'))
         self.recognition.journal.record('shop_manual_weights_saved', weights=weights,
                                         problems=problems, device_input=False)
-        if str(text).strip() and say:
+        if str(text).strip():
             log = player()
             log.once(shop_weights.summary(weights, problems, log.language))
 
@@ -1777,7 +1781,7 @@ class GlobalSettingsAction(CustomAction):
         deployed the order saved on 11-16 instead of the one written in its settings.
         """
         directory = data_directory(ROOT)
-        self.save_shop_weights(context, directory, say=queue)
+        self.save_shop_weights(context, directory)
         edits = collect_builds(context.get_node_data)
         if running_team is not None:
             # The running team takes its systems and deployment order now: they only steer
@@ -2079,12 +2083,10 @@ class MirrorLoopAction(CustomAction):
                         page_before=loop.state.get('last_named_page'))
         journal.record('mirror_stop_recovery_started', device_input=restart, **recovery)
         unread = runner.page_rules.kind_of(reason=reason) == 'unreadable_text'
-        try:
-            print('MaaLimbus %s，正在%s，接着这一局打（第 %d 次，最多 %d 次）。' % (
-                '画面一直读不清' if unread else '一直卡在同一步', '重开游戏' if restart else '重新看一遍画面',
-                rescue['tries'], stop_recovery.LIMIT), flush=True)
-        except (OSError, UnicodeError):
-            pass
+        log = player()
+        log.tell('rescue', why=log.text('rescue_unread' if unread else 'rescue_stuck'),
+                 what=log.text('rescue_restart' if restart else 'rescue_look'),
+                 attempt=rescue['tries'], limit=stop_recovery.LIMIT)
         clear_callback_failure(self.recognition, journal)
         if restart:
             if not restart_game(context, journal, 'mirror'):
@@ -2126,11 +2128,7 @@ def book_mirror_day(directory, journal):
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         journal.record('mirror_day_not_booked', error_type=type(error).__name__, error=str(error)[:200],
                        device_input=False)
-        try:
-            print('MaaLimbus 这次打完的镜牢没能记进今天的局数（不影响已经打完的结果）：%s。'
-                  '用了镜牢日程的话，今天可能会多排一局。' % str(error)[:200], flush=True)
-        except (OSError, UnicodeError):
-            pass
+        player().tell('day_not_booked', error=str(error)[:200])
         return None
 
 

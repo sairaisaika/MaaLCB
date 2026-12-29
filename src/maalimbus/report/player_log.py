@@ -116,6 +116,8 @@ TEXT = {
                     'The screenshots could not be tidied (the task result stands): {error}'),
     'tidied': ('诊断截图整理完成，用时 {time}，腾出 {freed:.2f} GB{released}{trimmed}{left}。',
                'Screenshots tidied in {time}; {freed:.2f} GB freed{released}{trimmed}{left}.'),
+    'released': ('运行中已随用随收等待画面截图 {count} 张（{size:.0f} MB），移到了归档。',
+                 '{count} waiting-screen screenshots ({size:.0f} MB) went to the archive while the task ran.'),
     'tidied_released': ('，运行中已随用随收 {count} 张', ', {count} already put away while the task ran'),
     'tidied_trimmed': ('，删掉旧归档 {runs} 局（{size:.2f} GB）', ', archives of {runs} old runs deleted ({size:.2f} GB)'),
     'tidied_more': ('；还有 {left} 张留到下次', '; {left} are left for the next time'),
@@ -133,6 +135,20 @@ TEXT = {
     'helpers_missing': ('安装不完整：缺少把点击送进模拟器的组件，游戏会收不到点击。请重新解压完整的安装包。',
                         'The installation is incomplete: the parts that send presses to the emulator are missing, so '
                         'the game would not receive them. Unpack the full package again.'),
+    'rescue': ('{why}，正在{what}，接着这一局打（第 {attempt} 次，最多 {limit} 次）。',
+               '{why}; {what} and going on with this run (try {attempt} of {limit}).'),
+    'rescue_unread': ('画面一直读不清', 'The screen stays unreadable'),
+    'rescue_stuck': ('一直卡在同一步', 'Stuck at the same step'),
+    'rescue_restart': ('重开游戏', 'restarting the game'),
+    'rescue_look': ('重新看一遍画面', 'looking at the screen afresh'),
+    'day_not_booked': ('这次打完的镜牢没能记进今天的局数（不影响已经打完的结果）：{error}。用了镜牢日程的话，今天可能会多排一局。',
+                       'This Mirror run could not be booked for today (its result stands): {error}. With a Mirror '
+                       'schedule, today may get one run too many.'),
+    'teams_unset': ('队伍 {teams} 还没有设置：按游戏里的出战顺序上场。可以在「设置」里选它的藏品体系和出战顺序。',
+                    'Not set up yet: team {teams}. It plays in the order shown in the game; choose its gift keywords '
+                    'and order in the settings.'),
+    'run_log_failed': ('这次的 run.log 没能写下来（任务结果不受影响）：{error}',
+                       'run.log could not be written (the task result stands): {error}'),
     'pictures': ('识别图：已处理 {done}/{total}', 'Recognition pictures: {done} of {total} done'),
 }
 

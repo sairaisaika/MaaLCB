@@ -3428,6 +3428,10 @@
       ],
       "sources": [
         {
+          "path": "src/maalimbus/mirror/stop_recovery.py",
+          "symbol": "decide"
+        },
+        {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "pinch_out"
         },
@@ -4333,6 +4337,22 @@
         "pi-"
       ],
       "sources": [
+        {
+          "path": "src/maalimbus/report/player_log.py",
+          "symbol": "PlayerLog"
+        },
+        {
+          "path": "src/maalimbus/report/player_log.py",
+          "symbol": "replay"
+        },
+        {
+          "path": "src/maalimbus/report/stop_sentences.py",
+          "symbol": "ending"
+        },
+        {
+          "path": "src/maalimbus/report/stop_sentences.py",
+          "symbol": "skipped"
+        },
         {
           "path": "src/maalimbus/report/run_report.py",
           "symbol": "run_time"

@@ -20,7 +20,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.report import run_history, run_report  # noqa: E402
+from maalimbus.report import player_log, run_history, run_report  # noqa: E402
 
 SOURCES = (('evidence/runtime', 'packaged-mirror-*'), ('dist/MaaLimbus/evidence/runtime', 'pi-*'))
 
@@ -61,14 +61,33 @@ def history(args):
     return 0
 
 
+def task_log(name, language='zh'):
+    """What the player's log said, or would say now, for one stored run."""
+    run = pathlib.Path(name)
+    if not run.is_dir():
+        run = next((path for path in stored_runs() if path.name == name), None)
+    if run is None:
+        print('no such run: %s' % name)
+        return 1
+    path = run / 'agent-result.json'
+    result = json.loads(path.read_text(encoding='utf-8')) if path.is_file() else None
+    for moment, line in player_log.replay(load(run), result, run=run.name, language=language):
+        print('%s  %s' % (moment.astimezone().strftime('%H:%M:%S') if moment else '--:--:--', line))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--scope', help='only runs whose game-run id starts with this')
     parser.add_argument('--last', type=int, help='only the most recent N stored runs')
+    parser.add_argument('--log', metavar='RUN', help='print the task log one stored run gives (its folder, or its name)')
+    parser.add_argument('--language', choices=('zh', 'en'), default='zh', help='language of --log')
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--history', action='store_true', help='read the per-task history file instead')
     parser.add_argument('--data', type=pathlib.Path, help='data folder holding the history file')
     args = parser.parse_args(argv)
+    if args.log:
+        return task_log(args.log, args.language)
     if args.history:
         return history(args)
     runs = stored_runs()

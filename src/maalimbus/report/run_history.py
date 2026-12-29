@@ -200,13 +200,3 @@ def lines(report):
     out.append('checkpoints: ' + ', '.join('%s=%s' % item for item in sorted(report['checkpoints'].items())))
     out.append('storage moved to the archive: %.2f GB' % (report['storage_moved_bytes'] / 1e9))
     return out
-
-
-def notice(row):
-    """One line for the task's own log: what this task's numbers say, or None."""
-    slow = (row.get('checkpoints') or {}).get('floors_over_target') or []
-    if not slow:
-        return None
-    worst = max(slow, key=lambda floor: row['floors'][floor])
-    return '本次任务内第 %s 层已用 %.0f 分钟，超过每层 %.0f 分钟的目标。' % (
-        worst, row['floors'][worst] / 60, FLOOR_TARGET_SECONDS / 60)

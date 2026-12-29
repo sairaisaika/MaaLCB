@@ -111,13 +111,11 @@ def mirror(agent, monkeypatch):
     """The Mirror branch with its settings already in place; the loop itself is the test's."""
     from maalimbus.settings import mirror_preferences, mirror_task_options
     from maalimbus.mirror import mirror_starlight
-    from maalimbus import team_gift_keyword
     monkeypatch.setattr(recognition.GlobalSettingsAction, 'apply', lambda *a, **k: None)
     monkeypatch.setattr(mirror_preferences, 'collect', lambda get: None)
     monkeypatch.setattr(mirror_starlight, 'collect', lambda get: (None, None))
     monkeypatch.setattr(mirror_starlight, 'apply', lambda *a: None)
     monkeypatch.setattr(mirror_task_options, 'collect', lambda get: {})
-    monkeypatch.setattr(team_gift_keyword, 'systems', lambda directory: [])
     return agent
 
 

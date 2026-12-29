@@ -119,18 +119,6 @@ EXCEPTIONS = {
 _COMPILED = tuple((re.compile(pattern), kind, why) for pattern, kind, why in RULES)
 
 
-def kind_for(name):
-    """The class of one reason-like name, or None when nobody has classified it."""
-    if not isinstance(name, str) or not name:
-        return None
-    if name in EXCEPTIONS:
-        return EXCEPTIONS[name]
-    for pattern, kind, _why in _COMPILED:
-        if pattern.search(name):
-            return kind
-    return None
-
-
 def why_for(kind):
     for _pattern, candidate, why in _COMPILED:
         if candidate == kind:
@@ -186,18 +174,6 @@ _INTENT = tuple(re.compile(pattern) for pattern in INTENT_RULES)
 _OUTCOME = tuple(re.compile(pattern) for pattern in OUTCOME_RULES)
 
 
-def role_of(name):
-    """'outcome', 'intent', 'failure', or None when unclassified."""
-    if not isinstance(name, str) or not name:
-        return None
-    for pattern in _OUTCOME:
-        if pattern.search(name):
-            return 'outcome'
-    for pattern in _INTENT:
-        if pattern.search(name):
-            return 'intent'
-    return 'failure'
-
 # Imperative action names ("close_known_overlay_with_its_own_header_arrow",
 # "win_rate_auto_assign") describe what the loop will *do*; they are intents that never
 # had a verb in the middle of the sentence, which the pattern above required.
@@ -221,7 +197,7 @@ def _looks_like_failure(name):
 
 
 def role_of(name):
-    """'outcome', 'intent', 'failure', or None when unclassified (later definition wins)."""
+    """'outcome', 'intent', 'failure', or None when unclassified."""
     if not isinstance(name, str) or not name:
         return None
     for pattern in _OUTCOME:
@@ -269,21 +245,6 @@ LATE_RULES = (
 _LATE = tuple((re.compile(pattern), kind, why) for pattern, kind, why in LATE_RULES)
 
 
-def kind_for(name):
-    """The class of one reason-like name, or None when nobody has classified it.
-
-    Later definitions win: this one adds LATE_RULES to the patterns above.
-    """
-    if not isinstance(name, str) or not name:
-        return None
-    if name in EXCEPTIONS:
-        return EXCEPTIONS[name]
-    for pattern, kind, _why in _COMPILED + _LATE:
-        if pattern.search(name):
-            return kind
-    return None
-
-
 # --- the shapes the earlier patterns missed ----------------------------------------
 # `caption_not_read`, `auto_assign_buttons_not_present` and `current_position_not_proven`
 # survived every rule above because they say "not X" instead of "unreadable"/"missing".
@@ -302,21 +263,6 @@ NEGATIVE_RULES = (
 )
 
 _NEG = tuple((re.compile(p), k, w) for p, k, w in NEGATIVE_RULES)
-
-
-def kind_for(name):
-    """The class of one reason-like name, or None when nobody has classified it.
-
-    Final definition: EXCEPTIONS, then the specific patterns, then the negative forms.
-    """
-    if not isinstance(name, str) or not name:
-        return None
-    if name in EXCEPTIONS:
-        return EXCEPTIONS[name]
-    for pattern, kind, _why in _COMPILED + _LATE + _NEG:
-        if pattern.search(name):
-            return kind
-    return None
 
 
 # --- corpus names the patterns still missed, and the two calibrations --------------
@@ -350,28 +296,6 @@ _PROGRESS = tuple((re.compile(p), k, w) for p, k, w in PROGRESS_RULES)
 _PROSE = tuple((re.compile(p), k, w) for p, k, w in PROSE_RULES)
 
 
-def kind_for(name):
-    """The class of one reason-like name, or None when nobody has classified it."""
-    if not isinstance(name, str) or not name:
-        return None
-    if name in EXCEPTIONS:
-        return EXCEPTIONS[name]
-    for pattern, kind, _why in _PROGRESS:
-        if pattern.search(name):
-            return kind
-    if ' ' in name:
-        for pattern, kind, _why in _PROSE:
-            if pattern.search(name):
-                return kind
-    # Reading beats bookkeeping when a name mentions both.
-    if READ_MARKERS.search(name) and not SAVED_MARKERS.search(name):
-        return 'unreadable_text'
-    for pattern, kind, _why in _COMPILED + _LATE + _NEG:
-        if pattern.search(name):
-            return kind
-    return None
-
-
 # The last nine, measured down from 43: three prose sentences about a successor that was
 # never proven, three snake_case names the patterns did not reach, and one mode.
 LAST_RULES = (
@@ -386,30 +310,6 @@ LAST_RULES = (
 )
 
 _LAST = tuple((re.compile(p), k, w) for p, k, w in LAST_RULES)
-
-
-def kind_for(name):
-    """The class of one reason-like name, or None when nobody has classified it."""
-    if not isinstance(name, str) or not name:
-        return None
-    if name in EXCEPTIONS:
-        return EXCEPTIONS[name]
-    for pattern, kind, _why in _LAST:
-        if pattern.search(name):
-            return kind
-    for pattern, kind, _why in _PROGRESS:
-        if pattern.search(name):
-            return kind
-    if ' ' in name:
-        for pattern, kind, _why in _PROSE:
-            if pattern.search(name):
-                return kind
-    if READ_MARKERS.search(name) and not SAVED_MARKERS.search(name):
-        return 'unreadable_text'
-    for pattern, kind, _why in _COMPILED + _LATE + _NEG:
-        if pattern.search(name):
-            return kind
-    return None
 
 
 MORE_LAST = (

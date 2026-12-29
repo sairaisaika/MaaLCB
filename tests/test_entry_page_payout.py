@@ -199,7 +199,7 @@ def test_the_task_log_names_each_recognised_page_without_repeating_itself():
 def test_the_loop_and_the_payout_both_write_what_they_recognised():
     root = Path(__file__).resolve().parents[1]
     runner = (root / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
-    assert runner.index("self.journal.record('step_finished'") < runner.index('step_line(memory')
+    assert runner.index("self.journal.record('step_finished'") < runner.index('page_line(memory')
     assert 'reward_task.entry_return(config, self.run_id, record)' in runner
     payout = (root / 'src/maalimbus/reward/reward_task.py').read_text(encoding='utf-8')
     assert "record.get('scene')=='HOME' or entry_return(config,scope,record)" in payout

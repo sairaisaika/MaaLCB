@@ -391,8 +391,11 @@ PAGES = {'reward dialog': '镜牢领奖框', 'grace confirmation': '星光加护
          'tutorial': '教学卡片', 'team library': '编队库', 'battle board': '战斗面板'}
 
 
-def say(written):
+def say(written, language='zh'):
     """One line for the task log about the pictures just cut."""
+    if language != 'zh':
+        return 'Recognition pictures: %d small ones cut from your own game (%s) and kept on this computer.' % (
+            len(written), ', '.join(row['path'].rsplit('/', 1)[-1] for row in written))
     return '识别图：在「%s」页面上自己裁好了 %d 张小图（%s），存在你的电脑上，以后不用再准备。' % (
         '、'.join(sorted({PAGES.get(row['page'], row['page']) for row in written})), len(written),
         '、'.join(row['path'].rsplit('/', 1)[-1] for row in written))

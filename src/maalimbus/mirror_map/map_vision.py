@@ -1264,6 +1264,7 @@ GLOW_OFFSETS = (-30, -15, 0, 15, 30)
 
 
 def _saturation(image, point, radius=GLOW_RADIUS):
+    import cv2
     x, y = int(point[0]), int(point[1])
     patch = image[max(0, y - radius):y + radius, max(0, x - radius):x + radius]
     if not patch.size:

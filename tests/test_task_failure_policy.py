@@ -67,6 +67,6 @@ def test_the_skip_writes_its_reason_and_sends_nothing(tmp_path, monkeypatch):
 def test_the_setting_is_offered_first_in_the_global_settings():
     pi = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
     assert pi['global_option'][0] == 'global_task_failure'
-    assert pi['setting'][0]['option'] == ['global_task_failure']
+    assert pi['setting'][0]['option'] == ['global_task_failure', 'global_task_log']
     option = pi['option']['global_task_failure']
     assert [case['name'] for case in option['cases']] == ['continue', 'stop'] and option['default_case'] == 'continue'

@@ -108,12 +108,6 @@ def test_time_after_the_fifth_floor_belongs_to_no_floor():
     assert row['program_seconds'] == 20.0
 
 
-def test_a_task_says_when_a_floor_ran_past_the_target():
-    slow = run_history.summary('pi-1', journal(), task='mirror_loop', result=RESULT)
-    assert '第 2 层' in run_history.notice(slow) and '12 分钟' in run_history.notice(slow)
-    assert run_history.notice(run_history.summary('pi-1', journal(floor_seconds=300))) is None
-
-
 def agent(monkeypatch, root):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
     import recognition
@@ -133,7 +127,8 @@ def test_a_finished_task_inside_the_installation_adds_its_row(tmp_path, monkeypa
     row = recognition.finish_task(run, 'mirror_loop')
     assert row['run'] == 'pi-20261123-100000' and row['storage']['moved'] == 1
     assert run_history.load(root / 'config') == [json.loads(json.dumps(row))]
-    assert '第 2 层' in capsys.readouterr().out
+    # Ten minutes a floor is no longer a target the player is told about (2026-11-27).
+    assert '目标' not in capsys.readouterr().out
 
 
 def test_a_task_pointed_elsewhere_leaves_no_row_and_a_failure_costs_nothing(tmp_path, monkeypatch, capsys):

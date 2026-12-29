@@ -66,7 +66,7 @@ from ..mirror_map.map_progress import MapProgress
 from ..mirror_map import map_vision
 from ..mirror_map.map_vision import (
     edge_target,NODE_BADGE_TEMPLATE, adjacent_to, cyan_step_boxes, map_clicks, map_header,
-                         party_point, gold_marks, movement_between)
+                         gold_marks, movement_between)
 from ..screen.overlay_vision import carousel_dots, page_turn_arrows
 from ..reward.reward_vision import (GIFT_COUNTER_BAND, INITIAL_COUNTER_BAND, counter_state,
                             gift_cards, initial_gift_box, keyword_panel_point,
@@ -10298,7 +10298,7 @@ class MirrorRunner:
         caller = ''
         try:
             frame = _sys._getframe(1)
-            caller = '%s:%d' % (pathlib.Path(frame.f_code.co_filename).name, frame.f_lineno)
+            caller = '%s:%d' % (Path(frame.f_code.co_filename).name, frame.f_lineno)
         except Exception:
             caller = 'unknown'
         self.note('mirror_session_ended', reason=str(reason), caller=caller, **detail)

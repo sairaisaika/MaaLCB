@@ -70622,6 +70622,36 @@
         }
       ]
     },
+    "global_task_log": {
+      "type": "select",
+      "label": "$global_task_log",
+      "description": "$global_task_log_description",
+      "default_case": "short",
+      "cases": [
+        {
+          "name": "short",
+          "label": "$global_task_log_short",
+          "pipeline_override": {
+            "Global_task_log": {
+              "attach": {
+                "mode": "short"
+              }
+            }
+          }
+        },
+        {
+          "name": "every_step",
+          "label": "$global_task_log_every_step",
+          "pipeline_override": {
+            "Global_task_log": {
+              "attach": {
+                "mode": "every_step"
+              }
+            }
+          }
+        }
+      ]
+    },
     "software_auto_update": {
       "type": "select",
       "label": "$software_auto_update",
@@ -71680,6 +71710,7 @@
   "welcome": "../README.md",
   "global_option": [
     "global_task_failure",
+    "global_task_log",
     "software_auto_update",
     "software_update_channel",
     "global_team_1_systems",
@@ -71813,7 +71844,8 @@
       "label": "$global_task_list",
       "description": "$global_task_list_description",
       "option": [
-        "global_task_failure"
+        "global_task_failure",
+        "global_task_log"
       ],
       "default_expand": true
     },

@@ -111,8 +111,39 @@ def fetch(root, *, opener=urllib.request.urlopen, stop=None, progress=None, seco
     return summary
 
 
-def say(summary, groups):
+def _say_english(summary, left, later):
+    lines = ['Recognition pictures: %d fetched and checked from %s (commit %s), %d already here, %d in all.' % (
+        summary['written'], summary['repository'].rsplit('/', 1)[-1], summary['commit'][:8], summary['already'],
+        summary['total'])]
+    if summary['refused']:
+        lines.append('%d arrived with other content than registered and were not written (for example %s).' % (
+            len(summary['refused']), summary['refused'][0][0]))
+    if summary['failed']:
+        lines.append('%d could not be fetched (for example %s: %s). Check the network and run this again; '
+                     'what is here is not fetched twice.' % (
+                         len(summary['failed']), summary['failed'][0][0], summary['failed'][0][1]))
+    if summary['interrupted']:
+        lines.append('It stopped before the end; run it again and it goes on from here.')
+    if left:
+        lines.append('Still missing: %s. Until then the Mirror cannot run; the tasks for stamina, rewards, mail '
+                     'and the stamina watch need no pictures.' % ', '.join(
+                         '%s (%d)' % (name, len(group['missing']) + len(group['invalid']))
+                         for name, group in sorted(left.items())))
+    elif later:
+        lines.append('The Mirror can run now. %d small pictures (back arrow, tick box, cost icons) need nothing '
+                     'from you: the program cuts them out of your own game the first time it meets the page.' % later)
+    else:
+        lines.append('All recognition pictures are here; the Mirror can run.')
+    return lines
+
+
+def say(summary, groups, language='zh'):
     """Lines for the task log: what was fetched and what is still missing, group by group."""
+    from . import own_capture
+    left = local_assets.incomplete(own_capture.blocking(groups))
+    later = own_capture.to_cut(groups)
+    if language != 'zh':
+        return _say_english(summary, left, later)
     lines = ['识别图：从 %s（提交 %s）取到并校验通过 %d 张，原本就在 %d 张，共 %d 张。' % (
         summary['repository'].rsplit('/', 1)[-1], summary['commit'][:8], summary['written'], summary['already'],
         summary['total'])]
@@ -124,9 +155,6 @@ def say(summary, groups):
             len(summary['failed']), summary['failed'][0][0], summary['failed'][0][1]))
     if summary['interrupted']:
         lines.append('这次没有取完就停了；再运行一次会接着取。')
-    from . import own_capture
-    left = local_assets.incomplete(own_capture.blocking(groups))
-    later = own_capture.to_cut(groups)
     if left:
         lines.append('还缺：%s。在那之前镜牢不能运行；体力兑换、领取奖励、领取邮件、体力看守不需要识别图，可以直接用。' % '、'.join(
             '%s（%d 张）' % (name, len(group['missing']) + len(group['invalid'])) for name, group in sorted(left.items())))

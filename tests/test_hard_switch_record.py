@@ -39,7 +39,8 @@ class _Screen:
         self.looks += 1
         self.mode = self.shows(self.looks, len(self.device.clicks))
         stem = 'frame-%04d' % self.looks
-        rows = [('SELECT FLOOR 1 THEME PACK', [764, 154, 390, 42])]
+        rows = [('SELECT FLOOR 1 THEME PACK', [764, 154, 390, 42]), ('Pack Search', [220, 30, 150, 34]),
+                ('Refresh', [1560, 40, 120, 40])]
         if self.mode:
             rows.append((self.mode.upper(), [1240, 30, 110, 34]))
         record = {'scene': 'THEME_PACKS', 'image_sha256': stem, 'size': [1920, 1080], 'frame': stem,
