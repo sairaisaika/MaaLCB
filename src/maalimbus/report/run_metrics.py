@@ -771,38 +771,8 @@ def _rows_of(directory):
             if line.strip()]
 
 
-def metrics(runs):
-    """The six figures across many runs, each with its basis and its honest note."""
-    total = len(runs)
-    timed = [run['seconds'] for run in runs if run['seconds'] is not None]
-    documented = [run for run in runs if run['steps'] is not None]
-    stepped = sum(run['steps'] for run in documented)
-    # The numerator has to come from the same set as the denominator: reads from the runs
-    # that declare steps, never from the whole corpus (D67).  Mixing them is how a rate
-    # stops being a rate.
-    reads = sum(run['reads'] or 0 for run in documented)
-    recoveries = sum(run['recoveries'] or 0 for run in runs)
-    advanced = sum(run['advanced'] or 0 for run in runs)
-    purchases = [run['unconfirmed_purchases'] for run in runs
-                 if run['unconfirmed_purchases'] is not None]
-    died = sum(1 for run in runs if run['ending']['kind'] == 'died')
-    errored = sum(1 for run in runs if run['ending']['kind'] == 'error')
-    # How many runs could name their ending at all: `stop_path` only exists since D37, and a
-    # run that wrote nothing is indistinguishable from one that could not write (D176).
-    able = sum(1 for run in runs if (run['ending'].get('path') or '') not in ('', 'process_died'))
-    explored = sum(1 for run in runs if run['explored'])
-    capped = sum(1 for run in runs if run.get('budget_ended'))
-    walked = [run['reached_floor'] for run in runs if run.get('reached_floor')]
-    pace = [run['floor_pace']['per_floor'] for run in runs
-            if run.get('floor_pace') and run['floor_pace'].get('per_floor')]
-    dwell = [entry['seconds']
-             for run in runs
-             for entry in (run.get('dwell') or {}).values() if entry.get('ended_here')]
-    paid = [run['payout'] for run in runs if run['payout'] is not None]
-    claimed = sum(1 for payout in paid if payout['claimed'])
-    values = [run['reads_per_input'] for run in runs
-              if run.get('reads_per_input') is not None
-              and (run.get('inputs') or 0) >= READS_PER_INPUT_FLOOR]
+def _progress_figures(capped, dwell, explored, pace, total, walked):
+    """How far the runs got and how long a floor took."""
     return {
         'clear_rate': {
             'value': round(explored / total, 3) if total else None,
@@ -847,6 +817,12 @@ def metrics(runs):
                      'a floor takes at least two floor readings, and no retained run has '
                      'two of them: the caller budget, not the loop, is what these runs '
                      'measured (D80/D95)')},
+    }
+
+
+def _payout_and_pace_figures(claimed, documented, paid, reads, stepped, timed, total, values):
+    """Payouts, run length and how many reads a step and an input cost."""
+    return {
         'payout_rate': {
             'value': round(claimed / len(paid), 3) if paid else None,
             'basis': f'{claimed} of {len(paid)} runs that recorded a payout outcome claimed it',
@@ -878,6 +854,12 @@ def metrics(runs):
                      'battle, retries included); a scene_mismatch is a pipeline guard node probing a scene '
                      'it expected, not a read the loop spent, and it is reported separately (D191).  '
                      'The read that proves the input plus the read after it is the floor')},
+    }
+
+
+def _failure_figures(able, advanced, died, errored, purchases, recoveries, total):
+    """Recoveries, stops without progress and spends nobody confirmed."""
+    return {
         'recovery_advanced_rate': {
             'value': round(advanced / recoveries, 3) if recoveries else None,
             'basis': f'{advanced} of {recoveries} recoveries advanced the run',
@@ -913,6 +895,43 @@ def metrics(runs):
                       if purchases else
                       'the risk is absent, not measured: nothing was bought')}),
     }
+
+
+def metrics(runs):
+    """The six figures across many runs, each with its basis and its honest note."""
+    total = len(runs)
+    timed = [run['seconds'] for run in runs if run['seconds'] is not None]
+    documented = [run for run in runs if run['steps'] is not None]
+    stepped = sum(run['steps'] for run in documented)
+    # The numerator has to come from the same set as the denominator: reads from the runs
+    # that declare steps, never from the whole corpus (D67).  Mixing them is how a rate
+    # stops being a rate.
+    reads = sum(run['reads'] or 0 for run in documented)
+    recoveries = sum(run['recoveries'] or 0 for run in runs)
+    advanced = sum(run['advanced'] or 0 for run in runs)
+    purchases = [run['unconfirmed_purchases'] for run in runs
+                 if run['unconfirmed_purchases'] is not None]
+    died = sum(1 for run in runs if run['ending']['kind'] == 'died')
+    errored = sum(1 for run in runs if run['ending']['kind'] == 'error')
+    # How many runs could name their ending at all: `stop_path` only exists since D37, and a
+    # run that wrote nothing is indistinguishable from one that could not write (D176).
+    able = sum(1 for run in runs if (run['ending'].get('path') or '') not in ('', 'process_died'))
+    explored = sum(1 for run in runs if run['explored'])
+    capped = sum(1 for run in runs if run.get('budget_ended'))
+    walked = [run['reached_floor'] for run in runs if run.get('reached_floor')]
+    pace = [run['floor_pace']['per_floor'] for run in runs
+            if run.get('floor_pace') and run['floor_pace'].get('per_floor')]
+    dwell = [entry['seconds']
+             for run in runs
+             for entry in (run.get('dwell') or {}).values() if entry.get('ended_here')]
+    paid = [run['payout'] for run in runs if run['payout'] is not None]
+    claimed = sum(1 for payout in paid if payout['claimed'])
+    values = [run['reads_per_input'] for run in runs
+              if run.get('reads_per_input') is not None
+              and (run.get('inputs') or 0) >= READS_PER_INPUT_FLOOR]
+    return {**_progress_figures(capped, dwell, explored, pace, total, walked),
+            **_payout_and_pace_figures(claimed, documented, paid, reads, stepped, timed, total, values),
+            **_failure_figures(able, advanced, died, errored, purchases, recoveries, total)}
 
 
 # ------------------------------------------------------------------ map clicks (D75)

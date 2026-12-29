@@ -185,6 +185,56 @@ def finish(config,scope,home,*,journal=None):
                 purchase_learning=learning)
 
 
+def _cancel_short_modules(config, directory, observer, journal, deadline, scope, sent, tracked):
+    """Take the refused Claim back, cancel the notice, and keep the reward for later."""
+    # The game refused the Claim: the modules on hand do not cover the offer.
+    # Nothing was charged (only the question's Confirm pays). The press is
+    # taken back with this frame as its proof, the notice is cancelled, and
+    # the run keeps its rewards for a later start.
+    from .reward_claim_transaction import RewardClaimTransaction
+    RewardClaimTransaction(config/'user-reward-claim-transaction.json').reconcile_claim_refused(
+        scope,str(runner.frame_file(directory)),MODULES_SHORT)
+    _note(journal,'reward_claim_refused_by_the_game',scope=scope,reason=MODULES_SHORT,inputs_sent=sent)
+    _say('模块不够付这次领奖，游戏没有扣任何东西；按取消，奖励留着下次领')
+    def still_short(current):
+        again=modules_short_notice(current)
+        if again is None:raise ValueError('The notice about missing modules is gone')
+        return again['cancel']
+    runner.one_shot_click(tracked,observer,[0,0,1,1],label='paid_reward_short_cancel',
+        deadline=deadline,journal=journal,rounds=2,interval=1,preflight=still_short)
+    raise ValueError(MODULES_SHORT)
+
+
+def _resume_bookkeeping(config, journal):
+    """Finish what a payout that ended without an active run left to write."""
+    txpath=config/'user-reward-claim-transaction.json'
+    try:
+        tx=read_json(txpath) if txpath.exists() else {}
+    except (ValueError,OSError) as error:
+        return dict(passed=False,reason=str(error),task='rewards',input_sent=False,
+                    reward_received=False,mail_daily_verified=False)
+    if tx.get('completed') and tx.get('reward_received') and tx.get('home_return_proof'):
+        # The last process may have exited after the authoritative payout
+        # commit but before optional labels were collected. Retry only the
+        # label join; never repeat bookkeeping, rotation or device input.
+        from ..shop.shop_outcomes import refresh_scope
+        refresh_scope(config,tx.get('scope'),trigger='completed_payout_resume',journal=journal)
+    if tx.get('bookkeeping_home') and not tx.get('completed'):
+        try:
+            result=finish(config,tx.get('scope'),Path(tx['bookkeeping_home']),journal=journal)
+            result['input_sent']=False
+            _note(journal,'reward_task_executed',scope=tx.get('scope'),passed=True,
+                  reason=result.get('reason'),reward_received=True,inputs_sent=False,
+                  resumed=True)
+            return result
+        except (ValueError,KeyError,OSError,RuntimeError) as error:
+            _note(journal,'reward_task_skipped',scope=tx.get('scope'),reason=str(error),
+                  inputs_sent=False,resumed=True)
+            return dict(passed=False,reason=str(error),task='rewards',input_sent=False,
+                        reward_received=False,mail_daily_verified=False)
+    return None
+
+
 def execute(config,directory,observer,device,journal,*,deadline=None):
     config,directory=Path(config),Path(directory)
     deadline=deadline or time.monotonic()+90
@@ -197,31 +247,9 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
     active=ledger.get('active') or {}
     scope=active.get('id')
     if not active:
-        txpath=config/'user-reward-claim-transaction.json'
-        try:
-            tx=read_json(txpath) if txpath.exists() else {}
-        except (ValueError,OSError) as error:
-            return dict(passed=False,reason=str(error),task='rewards',input_sent=False,
-                        reward_received=False,mail_daily_verified=False)
-        if tx.get('completed') and tx.get('reward_received') and tx.get('home_return_proof'):
-            # The last process may have exited after the authoritative payout
-            # commit but before optional labels were collected. Retry only the
-            # label join; never repeat bookkeeping, rotation or device input.
-            from ..shop.shop_outcomes import refresh_scope
-            refresh_scope(config,tx.get('scope'),trigger='completed_payout_resume',journal=journal)
-        if tx.get('bookkeeping_home') and not tx.get('completed'):
-            try:
-                result=finish(config,tx.get('scope'),Path(tx['bookkeeping_home']),journal=journal)
-                result['input_sent']=False
-                _note(journal,'reward_task_executed',scope=tx.get('scope'),passed=True,
-                      reason=result.get('reason'),reward_received=True,inputs_sent=False,
-                      resumed=True)
-                return result
-            except (ValueError,KeyError,OSError,RuntimeError) as error:
-                _note(journal,'reward_task_skipped',scope=tx.get('scope'),reason=str(error),
-                      inputs_sent=False,resumed=True)
-                return dict(passed=False,reason=str(error),task='rewards',input_sent=False,
-                            reward_received=False,mail_daily_verified=False)
+        decided = _resume_bookkeeping(config, journal)
+        if decided is not None:
+            return decided
     from ..mirror.run_wiring import payout_state
     if not scope or payout_state(active) is None:
         _note(journal,'reward_task_skipped',scope=scope,
@@ -282,22 +310,7 @@ def execute(config,directory,observer,device,journal,*,deadline=None):
                 return result
             short=modules_short_notice(record)
             if short is not None:
-                # The game refused the Claim: the modules on hand do not cover the offer.
-                # Nothing was charged (only the question's Confirm pays). The press is
-                # taken back with this frame as its proof, the notice is cancelled, and
-                # the run keeps its rewards for a later start.
-                from .reward_claim_transaction import RewardClaimTransaction
-                RewardClaimTransaction(config/'user-reward-claim-transaction.json').reconcile_claim_refused(
-                    scope,str(runner.frame_file(directory)),MODULES_SHORT)
-                _note(journal,'reward_claim_refused_by_the_game',scope=scope,reason=MODULES_SHORT,inputs_sent=sent)
-                _say('模块不够付这次领奖，游戏没有扣任何东西；按取消，奖励留着下次领')
-                def still_short(current):
-                    again=modules_short_notice(current)
-                    if again is None:raise ValueError('The notice about missing modules is gone')
-                    return again['cancel']
-                runner.one_shot_click(tracked,observer,[0,0,1,1],label='paid_reward_short_cancel',
-                    deadline=deadline,journal=journal,rounds=2,interval=1,preflight=still_short)
-                raise ValueError(MODULES_SHORT)
+                _cancel_short_modules(config, directory, observer, journal, deadline, scope, sent, tracked)
             action=action_for(record)
             if action is None:raise ValueError('Reward page or successor not proven')
             _say('操作：'+STAGE_NAMES.get(action,action))

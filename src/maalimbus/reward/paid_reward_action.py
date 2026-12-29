@@ -132,6 +132,129 @@ def summary_pass_receipt(claim_record, after_record, outcome=None):
     return dict(starlight_offer=offered, summary_starlight=printed, total_percent=percent)
 
 
+def _prepare_pass_receipt(record, scope, proof, outcome, size, texts, tx):
+    """Read the pass receipt and note its acknowledgement."""
+    if (not tx.data or tx.data.get('scope')!=scope or not tx.data.get('confirm_sent')
+            or tx.data.get('pass_ack_sent')):
+        raise ValueError('Pass receipt absent or repeated')
+    receipt={}
+    if not tx.data.get('receipt_ack_sent'):
+        # No receipt page was acknowledged: only the route that pays onto the entry
+        # page may go on, and only on the balances that prove it paid.
+        from pathlib import Path
+        try:claim_record=read_json(Path(tx.data['claim_proof']))
+        except (KeyError,OSError,ValueError):claim_record={}
+        balances=entry_balance_receipt(claim_record,record)
+        kind='entry_balances'
+        if balances is None:
+            # The payout landed on the run's own summary; see summary_pass_receipt.
+            balances=summary_pass_receipt(claim_record,record,outcome)
+            kind='summary_pass_popup'
+        if balances is None:
+            raise ValueError('Pass receipt absent or repeated')
+        receipt=dict(receipt_ack_sent=True,receipt_kind=kind,receipt_proof=str(proof),
+                     receipt_visible_amount=balances['starlight_offer'],receipt_balances=balances)
+    headings=[(r'^Pass Level Up$',(.40,.30,.61,.39)),
+              (r'^Pass Level$',(.29,.42,.38,.47)),
+              (r'^Battle Pass XP$',(.39,.42,.57,.49))]
+    levels=find(texts,r'^\d+$',(.29,.45,.38,.57),size,.9)
+    buttons=find(texts,r'^Confirm$',(.43,.60,.58,.70),size,.9)
+    if any(len(find(texts,p,band,size,.9))!=1 for p,band in headings) or len(levels)!=1 or len(buttons)!=1:
+        raise ValueError('Actual pass receipt incomplete')
+    from ..common.storage import write_json
+    tx.data.update(receipt,pass_ack_sent=True,pass_receipt_proof=str(proof),
+                   pending='pass_ack',pass_level=int(levels[0].text))
+    write_json(tx.path,tx.data)
+    return buttons
+
+
+def _prepare_receipt(scope, proof, size, texts, tx):
+    """Read the acquired-reward receipt and note its acknowledgement."""
+    if (not tx.data or tx.data.get('scope')!=scope or not tx.data.get('confirm_sent')
+            or tx.data.get('receipt_ack_sent')):
+        raise ValueError('Reward receipt intent absent or repeated')
+    heading=find(texts,r'^Rewards Acquired$',(.39,.30,.61,.39),size,.9)
+    amount=find(texts,r'^[1-9]\d{0,5}$',(.47,.48,.54,.56),size,.9)
+    buttons=find(texts,r'^Confirm$',(.43,.60,.58,.70),size,.9)
+    if len(heading)!=1 or len(amount)!=1 or len(buttons)!=1:
+        raise ValueError('Actual acquired-reward receipt incomplete')
+    from ..common.storage import write_json
+    tx.data.update(receipt_ack_sent=True,receipt_proof=str(proof),
+                   pending='receipt_ack',receipt_visible_amount=int(amount[0].text))
+    write_json(tx.path,tx.data)
+    return buttons
+
+
+def _prepare_confirm(record, scope, proof, maximum, size, texts, tx):
+    """Prove the question after Claim and note the Confirm intent."""
+    transaction = tx.data or {}
+    reserved = transaction.get('reserved_modules')
+    if (type(reserved) is not int or not 0 < reserved <= maximum
+            or reserved != (transaction.get('offer') or {}).get('cost')):
+        raise ValueError('Reserved payout exceeds or lacks current module authorization')
+    scene=record.get('scene')
+    if scene=='RUN_REWARD_CONFIRM':
+        question=find(texts,r'^Claim the rewards\?$',(.35,.42,.65,.56),size,.9)
+        proven=(len(question)==1 and tx.data is not None
+                and tx.data.get('offer',{}).get('weekly')==0)
+    elif scene=='RUN_REWARD_BONUS':
+        lines=find(texts,r'.+',(.32,.44,.68,.53),size,.9)
+        joined=' '.join(t.text for t in sorted(lines,key=lambda t:(t.box[1],t.box[0])))
+        normalized=re.sub(r"['’]",'',joined)
+        proven=normalized=='Spend your Weekly Bonuses, to claim the bonus rewards?'
+        # The question does not say how many bonuses it spends; the reserved offer
+        # does, and it was read from the dialog this question follows.
+        proven=proven and tx.data is not None and tx.data.get('offer',{}).get('weekly') in (1,3)
+    else:raise ValueError('Exact reward confirmation missing')
+    cancel=find(texts,r'^(?:[x×✕]\s*)?Cancel$',(.34,.64,.46,.73),size,.9)
+    buttons=find(texts,r'^Confirm$',(.56,.64,.66,.73),size,.9)
+    if not proven or len(cancel)!=1 or len(buttons)!=1:
+        raise ValueError('Reward confirmation question/buttons incomplete')
+    tx.confirm_intent(scope,proof,question_proven=True)
+    return buttons
+
+
+def _prepare_claim(record, scope, proof, outcome, policy, size, texts, tx):
+    """Prove the reward dialog is this run's, reserve its cost and note the Claim intent."""
+    if record.get('scene')!='RUN_REWARD_DIALOG':raise ValueError('Current reward page missing')
+    offer = verified_offer(record)
+    if offer is None:
+        raise ValueError('Fresh currency/cost/weekly offer differs')
+    if outcome=='lost' and offer['weekly']!=0:
+        # A weekly bonus is only ever spent on a run that earned its payout.
+        raise ValueError('A lost run does not spend weekly bonuses')
+    # The dialog prints the floor the run ended on and how far it got there. It has
+    # to tell the ledger's story: a cleared floor 5 for a won run, anything short of
+    # it for a lost one. Otherwise this is some other run's dialog.
+    from .reward_cost import floor_count
+    count=floor_count(texts,size)
+    cleared=count is not None and count[0]==5 and count[1]==count[2]
+    # A lost run must show its unfinished floor. A won run is refused only when the
+    # dialog plainly shows an unfinished one: the offer reader already asked for the
+    # count when it read the cost, and a count hidden on this frame denies nothing.
+    if (outcome=='lost' and (count is None or cleared)) or (outcome=='won' and count is not None and not cleared):
+        raise ValueError('The reward dialog disagrees with the ledger about how the run ended')
+    buttons=find(texts,r'^Claim$',(.62,.72,.71,.79),size,.9)
+    if len(buttons)!=1:raise ValueError('Claim control missing')
+    # Net Amount is a computed run-summary value, obscured by this modal; it
+    # cannot stand in for a current wallet balance.
+    balances=dict(modules=None,module_visibility='not_displayed_on_reward_page',
+                  starlight=None,starlight_visibility='not_displayed_on_reward_page')
+    held=tx.data or {}
+    if (held.get('scope')==scope and held.get('pending')=='reserved' and not held.get('claim_sent')
+            and held.get('claim_refusals')):
+        # This run's Claim was pressed before and the game refused it with a notice
+        # (`reconcile_claim_refused`). The reservation made then still stands; it is used again
+        # only for the very offer it was made for and inside today's limit.
+        if offer!=held.get('offer') or type(held.get('reserved_modules')) is not int \
+                or held['reserved_modules']>policy['max_reward_modules']:
+            raise ValueError('Fresh offer differs from the one reserved before the refusal')
+    else:
+        tx.reserve(scope,policy,offer,balances,proof)
+    tx.claim_intent(scope,offer,proof)
+    return buttons
+
+
 def prepare(action, record, config, scope, proof):
     if action in ('claim', 'confirm'):
         path = config/'user-mirror-settings.json'
@@ -157,112 +280,13 @@ def prepare(action, record, config, scope, proof):
     texts=[Text(x['text'],tuple(x['box']),x['score']) for x in record.get('ocr',[])]
     tx=RewardClaimTransaction(config/'user-reward-claim-transaction.json')
     if action=='claim':
-        if record.get('scene')!='RUN_REWARD_DIALOG':raise ValueError('Current reward page missing')
-        offer = verified_offer(record)
-        if offer is None:
-            raise ValueError('Fresh currency/cost/weekly offer differs')
-        if outcome=='lost' and offer['weekly']!=0:
-            # A weekly bonus is only ever spent on a run that earned its payout.
-            raise ValueError('A lost run does not spend weekly bonuses')
-        # The dialog prints the floor the run ended on and how far it got there. It has
-        # to tell the ledger's story: a cleared floor 5 for a won run, anything short of
-        # it for a lost one. Otherwise this is some other run's dialog.
-        from .reward_cost import floor_count
-        count=floor_count(texts,size)
-        cleared=count is not None and count[0]==5 and count[1]==count[2]
-        # A lost run must show its unfinished floor. A won run is refused only when the
-        # dialog plainly shows an unfinished one: the offer reader already asked for the
-        # count when it read the cost, and a count hidden on this frame denies nothing.
-        if (outcome=='lost' and (count is None or cleared)) or (outcome=='won' and count is not None and not cleared):
-            raise ValueError('The reward dialog disagrees with the ledger about how the run ended')
-        buttons=find(texts,r'^Claim$',(.62,.72,.71,.79),size,.9)
-        if len(buttons)!=1:raise ValueError('Claim control missing')
-        # Net Amount is a computed run-summary value, obscured by this modal; it
-        # cannot stand in for a current wallet balance.
-        balances=dict(modules=None,module_visibility='not_displayed_on_reward_page',
-                      starlight=None,starlight_visibility='not_displayed_on_reward_page')
-        held=tx.data or {}
-        if (held.get('scope')==scope and held.get('pending')=='reserved' and not held.get('claim_sent')
-                and held.get('claim_refusals')):
-            # This run's Claim was pressed before and the game refused it with a notice
-            # (`reconcile_claim_refused`). The reservation made then still stands; it is used again
-            # only for the very offer it was made for and inside today's limit.
-            if offer!=held.get('offer') or type(held.get('reserved_modules')) is not int \
-                    or held['reserved_modules']>policy['max_reward_modules']:
-                raise ValueError('Fresh offer differs from the one reserved before the refusal')
-        else:
-            tx.reserve(scope,policy,offer,balances,proof)
-        tx.claim_intent(scope,offer,proof)
+        buttons = _prepare_claim(record, scope, proof, outcome, policy, size, texts, tx)
     elif action=='confirm':
-        transaction = tx.data or {}
-        reserved = transaction.get('reserved_modules')
-        if (type(reserved) is not int or not 0 < reserved <= maximum
-                or reserved != (transaction.get('offer') or {}).get('cost')):
-            raise ValueError('Reserved payout exceeds or lacks current module authorization')
-        scene=record.get('scene')
-        if scene=='RUN_REWARD_CONFIRM':
-            question=find(texts,r'^Claim the rewards\?$',(.35,.42,.65,.56),size,.9)
-            proven=(len(question)==1 and tx.data is not None
-                    and tx.data.get('offer',{}).get('weekly')==0)
-        elif scene=='RUN_REWARD_BONUS':
-            lines=find(texts,r'.+',(.32,.44,.68,.53),size,.9)
-            joined=' '.join(t.text for t in sorted(lines,key=lambda t:(t.box[1],t.box[0])))
-            normalized=re.sub(r"['’]",'',joined)
-            proven=normalized=='Spend your Weekly Bonuses, to claim the bonus rewards?'
-            # The question does not say how many bonuses it spends; the reserved offer
-            # does, and it was read from the dialog this question follows.
-            proven=proven and tx.data is not None and tx.data.get('offer',{}).get('weekly') in (1,3)
-        else:raise ValueError('Exact reward confirmation missing')
-        cancel=find(texts,r'^(?:[x×✕]\s*)?Cancel$',(.34,.64,.46,.73),size,.9)
-        buttons=find(texts,r'^Confirm$',(.56,.64,.66,.73),size,.9)
-        if not proven or len(cancel)!=1 or len(buttons)!=1:
-            raise ValueError('Reward confirmation question/buttons incomplete')
-        tx.confirm_intent(scope,proof,question_proven=True)
+        buttons = _prepare_confirm(record, scope, proof, maximum, size, texts, tx)
     elif action=='receipt':
-        if (not tx.data or tx.data.get('scope')!=scope or not tx.data.get('confirm_sent')
-                or tx.data.get('receipt_ack_sent')):
-            raise ValueError('Reward receipt intent absent or repeated')
-        heading=find(texts,r'^Rewards Acquired$',(.39,.30,.61,.39),size,.9)
-        amount=find(texts,r'^[1-9]\d{0,5}$',(.47,.48,.54,.56),size,.9)
-        buttons=find(texts,r'^Confirm$',(.43,.60,.58,.70),size,.9)
-        if len(heading)!=1 or len(amount)!=1 or len(buttons)!=1:
-            raise ValueError('Actual acquired-reward receipt incomplete')
-        from ..common.storage import write_json
-        tx.data.update(receipt_ack_sent=True,receipt_proof=str(proof),
-                       pending='receipt_ack',receipt_visible_amount=int(amount[0].text))
-        write_json(tx.path,tx.data)
+        buttons = _prepare_receipt(scope, proof, size, texts, tx)
     elif action=='pass':
-        if (not tx.data or tx.data.get('scope')!=scope or not tx.data.get('confirm_sent')
-                or tx.data.get('pass_ack_sent')):
-            raise ValueError('Pass receipt absent or repeated')
-        receipt={}
-        if not tx.data.get('receipt_ack_sent'):
-            # No receipt page was acknowledged: only the route that pays onto the entry
-            # page may go on, and only on the balances that prove it paid.
-            from pathlib import Path
-            try:claim_record=read_json(Path(tx.data['claim_proof']))
-            except (KeyError,OSError,ValueError):claim_record={}
-            balances=entry_balance_receipt(claim_record,record)
-            kind='entry_balances'
-            if balances is None:
-                # The payout landed on the run's own summary; see summary_pass_receipt.
-                balances=summary_pass_receipt(claim_record,record,outcome)
-                kind='summary_pass_popup'
-            if balances is None:
-                raise ValueError('Pass receipt absent or repeated')
-            receipt=dict(receipt_ack_sent=True,receipt_kind=kind,receipt_proof=str(proof),
-                         receipt_visible_amount=balances['starlight_offer'],receipt_balances=balances)
-        headings=[(r'^Pass Level Up$',(.40,.30,.61,.39)),
-                  (r'^Pass Level$',(.29,.42,.38,.47)),
-                  (r'^Battle Pass XP$',(.39,.42,.57,.49))]
-        levels=find(texts,r'^\d+$',(.29,.45,.38,.57),size,.9)
-        buttons=find(texts,r'^Confirm$',(.43,.60,.58,.70),size,.9)
-        if any(len(find(texts,p,band,size,.9))!=1 for p,band in headings) or len(levels)!=1 or len(buttons)!=1:
-            raise ValueError('Actual pass receipt incomplete')
-        from ..common.storage import write_json
-        tx.data.update(receipt,pass_ack_sent=True,pass_receipt_proof=str(proof),
-                       pending='pass_ack',pass_level=int(levels[0].text))
-        write_json(tx.path,tx.data)
+        buttons = _prepare_pass_receipt(record, scope, proof, outcome, size, texts, tx)
     else:
         raise ValueError('Unknown paid reward action')
     return list(buttons[0].box)

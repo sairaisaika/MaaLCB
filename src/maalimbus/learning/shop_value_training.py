@@ -564,6 +564,106 @@ def verification_summary(episodes, *, excluded=()):
                 excluded=[dict(sample=item['sample'], reason=item['reason']) for item in excluded])
 
 
+def _join_reviewed_folder(by_scope, conflicted, excluded, first_use, folder, gift_names, key, keyword_names,
+                          ledger_problem, ledger_state, statuses):
+    """Add one sample folder to its scope, or exclude it with a reason."""
+    sample, problem = _load_json(folder / 'sample.json')
+    if sample is None:
+        excluded.append(_exclude(key, 'sample_missing_or_unreadable'
+                                 if problem == 'missing' else 'sample_%s' % problem))
+        return
+    if sample.get('version') != 1 or sample.get('kind') != 'purchase_outcome':
+        excluded.append(_exclude(key, 'sample_shape_unknown'))
+        return
+    review, problem = _load_json(folder / 'review.json')
+    if review is None:
+        excluded.append(_exclude(key, 'review_missing'
+                                 if problem == 'missing' else 'review_%s' % problem))
+        return
+    status = review.get('status')
+    if not isinstance(status,str):
+        excluded.append(_exclude(key,'review_status_unknown'))
+        return
+    statuses[status] = statuses.get(status, 0) + 1
+    if status == 'rejected':
+        excluded.append(_exclude(key, 'review_rejected'))
+        return
+    if status != 'approved':
+        excluded.append(_exclude(key, 'review_not_approved'))
+        return
+    if sample.get('action_executed') is not True:
+        # An offer nobody bought is not evidence; it must never become a 0.
+        excluded.append(_exclude(key, 'no_purchase_is_not_a_negative_sample'))
+        return
+    outcome, problem = _load_json(folder / 'outcome.json')
+    if outcome is None or outcome.get('training_eligible') is not True:
+        excluded.append(_exclude(key, 'outcome_not_training_eligible'))
+        return
+    benefit = review.get('benefit')
+    if benefit is None:
+        excluded.append(_exclude(key, 'benefit_label_absent'))
+        return
+    if type(benefit) is bool or not isinstance(benefit, (int, float)) or not 0.0 <= float(benefit) <= 1.0:
+        excluded.append(_exclude(key, 'benefit_label_not_a_0..1_number'))
+        return
+    if outcome.get('approved_by') == OBJECTIVE_APPROVAL and not explicit_human_label(review):
+        # The label is re-derived from the bound bits; what review.json claims
+        # has to be exactly what those bytes say, or the folder is excluded.
+        derived = label_from_outcomes(outcome.get('outcomes'))
+        claim = outcome.get('label') if isinstance(outcome.get('label'), dict) else {}
+        if derived is None:
+            excluded.append(_exclude(key, 'objective_label_not_derivable'))
+            return
+        if (claim.get('source') != OBJECTIVE_APPROVAL
+                or claim.get('outcomes_digest') != derived['outcomes_digest']
+                or float(benefit) != derived['benefit']):
+            excluded.append(_exclude(key, 'objective_label_differs_from_its_evidence'))
+            return
+    scope = sample.get('scope')
+    if not isinstance(scope, str) or not scope:
+        excluded.append(_exclude(key, 'scope_absent'))
+        return
+    evidence = verify_episode_evidence(folder, sample, outcome, ledger=ledger_state,
+                                       ledger_problem=ledger_problem)
+    if not evidence['verified']:
+        excluded.append(_exclude(key, evidence['reason']))
+        return
+    try:
+        body = (folder/'review.json').read_bytes()
+        if json.loads(body.decode('utf8')) != review:
+            raise ValueError('Review changed')
+        evidence['review_sha256'] = hashlib.sha256(body).hexdigest()
+    except (OSError, ValueError):
+        excluded.append(_exclude(key, 'review_changed_during_verification'))
+        return
+    # One purchase's bytes cannot honestly be two independent episodes.
+    fingerprint = (evidence['hashes']['before']['json_sha256'],
+                   evidence['hashes']['after']['json_sha256'])
+    owner = first_use.get(fingerprint)
+    if owner is not None:
+        if owner[1] == scope:
+            # Two folders, one purchase: the second is not a second row.
+            excluded.append(_exclude(key, 'duplicate_evidence_in_one_scope'))
+            return
+        conflicted.update((owner[0], key))
+        excluded.append(_exclude(key, 'evidence_reused_across_scopes'))
+        excluded.append(_exclude(owner[0], 'evidence_reused_across_scopes'))
+        return
+    first_use.setdefault(fingerprint, (key, scope))
+    try:
+        observation = sample_observation(sample)
+    except ValueError as error:
+        excluded.append(_exclude(key, 'observation_invalid: %s' % error))
+        return
+    encoded = encode_observation(observation, vocabulary=gift_names,
+                                 keyword_vocabulary=keyword_names)
+    by_scope.setdefault(scope, []).append(dict(
+        sample=key, scope=scope, values=encoded['values'], target=float(benefit),
+        observation=observation, action=observation['action'],
+        evidence=evidence, label_source=(LABEL_SOURCE if explicit_human_label(review)
+            or outcome.get('approved_by')!=OBJECTIVE_APPROVAL else OBJECTIVE_LABEL_SOURCE)))
+
+
 def load_reviewed_episodes(root, catalog, *, min_episodes=MIN_REVIEWED_EPISODES,
                            ledger=DEFAULT_LEDGER):
     """Join the reviewed sample folders into scope-keyed episodes, or say why not.
@@ -583,101 +683,8 @@ def load_reviewed_episodes(root, catalog, *, min_episodes=MIN_REVIEWED_EPISODES,
         for folder in sorted(path for path in root.iterdir() if path.is_dir()):
             key = folder.name
             seen += 1
-            sample, problem = _load_json(folder / 'sample.json')
-            if sample is None:
-                excluded.append(_exclude(key, 'sample_missing_or_unreadable'
-                                         if problem == 'missing' else 'sample_%s' % problem))
-                continue
-            if sample.get('version') != 1 or sample.get('kind') != 'purchase_outcome':
-                excluded.append(_exclude(key, 'sample_shape_unknown'))
-                continue
-            review, problem = _load_json(folder / 'review.json')
-            if review is None:
-                excluded.append(_exclude(key, 'review_missing'
-                                         if problem == 'missing' else 'review_%s' % problem))
-                continue
-            status = review.get('status')
-            if not isinstance(status,str):
-                excluded.append(_exclude(key,'review_status_unknown'))
-                continue
-            statuses[status] = statuses.get(status, 0) + 1
-            if status == 'rejected':
-                excluded.append(_exclude(key, 'review_rejected'))
-                continue
-            if status != 'approved':
-                excluded.append(_exclude(key, 'review_not_approved'))
-                continue
-            if sample.get('action_executed') is not True:
-                # An offer nobody bought is not evidence; it must never become a 0.
-                excluded.append(_exclude(key, 'no_purchase_is_not_a_negative_sample'))
-                continue
-            outcome, problem = _load_json(folder / 'outcome.json')
-            if outcome is None or outcome.get('training_eligible') is not True:
-                excluded.append(_exclude(key, 'outcome_not_training_eligible'))
-                continue
-            benefit = review.get('benefit')
-            if benefit is None:
-                excluded.append(_exclude(key, 'benefit_label_absent'))
-                continue
-            if type(benefit) is bool or not isinstance(benefit, (int, float)) or not 0.0 <= float(benefit) <= 1.0:
-                excluded.append(_exclude(key, 'benefit_label_not_a_0..1_number'))
-                continue
-            if outcome.get('approved_by') == OBJECTIVE_APPROVAL and not explicit_human_label(review):
-                # The label is re-derived from the bound bits; what review.json claims
-                # has to be exactly what those bytes say, or the folder is excluded.
-                derived = label_from_outcomes(outcome.get('outcomes'))
-                claim = outcome.get('label') if isinstance(outcome.get('label'), dict) else {}
-                if derived is None:
-                    excluded.append(_exclude(key, 'objective_label_not_derivable'))
-                    continue
-                if (claim.get('source') != OBJECTIVE_APPROVAL
-                        or claim.get('outcomes_digest') != derived['outcomes_digest']
-                        or float(benefit) != derived['benefit']):
-                    excluded.append(_exclude(key, 'objective_label_differs_from_its_evidence'))
-                    continue
-            scope = sample.get('scope')
-            if not isinstance(scope, str) or not scope:
-                excluded.append(_exclude(key, 'scope_absent'))
-                continue
-            evidence = verify_episode_evidence(folder, sample, outcome, ledger=ledger_state,
-                                               ledger_problem=ledger_problem)
-            if not evidence['verified']:
-                excluded.append(_exclude(key, evidence['reason']))
-                continue
-            try:
-                body = (folder/'review.json').read_bytes()
-                if json.loads(body.decode('utf8')) != review:
-                    raise ValueError('Review changed')
-                evidence['review_sha256'] = hashlib.sha256(body).hexdigest()
-            except (OSError, ValueError):
-                excluded.append(_exclude(key, 'review_changed_during_verification'))
-                continue
-            # One purchase's bytes cannot honestly be two independent episodes.
-            fingerprint = (evidence['hashes']['before']['json_sha256'],
-                           evidence['hashes']['after']['json_sha256'])
-            owner = first_use.get(fingerprint)
-            if owner is not None:
-                if owner[1] == scope:
-                    # Two folders, one purchase: the second is not a second row.
-                    excluded.append(_exclude(key, 'duplicate_evidence_in_one_scope'))
-                    continue
-                conflicted.update((owner[0], key))
-                excluded.append(_exclude(key, 'evidence_reused_across_scopes'))
-                excluded.append(_exclude(owner[0], 'evidence_reused_across_scopes'))
-                continue
-            first_use.setdefault(fingerprint, (key, scope))
-            try:
-                observation = sample_observation(sample)
-            except ValueError as error:
-                excluded.append(_exclude(key, 'observation_invalid: %s' % error))
-                continue
-            encoded = encode_observation(observation, vocabulary=gift_names,
-                                         keyword_vocabulary=keyword_names)
-            by_scope.setdefault(scope, []).append(dict(
-                sample=key, scope=scope, values=encoded['values'], target=float(benefit),
-                observation=observation, action=observation['action'],
-                evidence=evidence, label_source=(LABEL_SOURCE if explicit_human_label(review)
-                    or outcome.get('approved_by')!=OBJECTIVE_APPROVAL else OBJECTIVE_LABEL_SOURCE)))
+            _join_reviewed_folder(by_scope, conflicted, excluded, first_use, folder, gift_names, key,
+                                  keyword_names, ledger_problem, ledger_state, statuses)
     if conflicted:
         for scope in list(by_scope):
             by_scope[scope] = [row for row in by_scope[scope] if row['sample'] not in conflicted]

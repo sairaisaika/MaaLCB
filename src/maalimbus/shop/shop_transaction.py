@@ -396,6 +396,64 @@ class ShopNoticeNameUnproven(ValueError):
     """A named offer is pending and its notice is visible, but the name needs a fresh read."""
 
 
+def _bought_card_notes(baseline, bought, coins, pending, shelf):
+    """What the successor shelf says against a receipt whose card it still shows."""
+    # Actual native shop retains and reorders the card, with Purchased
+    # above its art. The badge must belong to this title and price, where the
+    # title may differ only by the typeface's confusable glyphs (see _same_title).
+    # The exact coin delta above is the receipt. The bought card's own row only
+    # corroborates it: a row that disagrees (no badge, another price) is recorded
+    # on the receipt and the run goes on. The player, 2026-12-10, after a discount
+    # gift repriced its own card and stopped a run: a wrong price is to be
+    # recorded, not to stop the run.
+    try:
+        purchase_execution_witness(baseline,shelf,pending['name'],pending['price'],
+                                   pending['coins'],coins)
+        witness_note=None
+    except ValueError as error:
+        witness_note=dict(reason='the_bought_card_did_not_corroborate_the_exact_currency_delta',
+                          error=str(error)[:120],
+                          observed=[dict(name=o['name'],price=o['price'],
+                                         purchased=bool(o.get('purchased'))) for o in bought])
+    # The card's own Purchased badge plus the exact coin delta above is the
+    # receipt, so the *other* slots do not have to be re-read: the shelf keeps
+    # and reorders its cards, and one faint badge below the reader's floor used
+    # to turn a completed purchase into "Independent complete successor shelf
+    # not proven" (window-20261012-203743 frame-0149, the Gemstone Oscillator's
+    # own badge read at .763 where its neighbour read .823).  What stays refused
+    # is a successor showing a card this shelf never held, because that would
+    # mean the receipt is a different page.  A title that differs only in the
+    # typeface's own confusable glyph counts as the card that was held.
+    held = {_key(offer['name']) for offer in baseline}
+    held |= {_fold(offer['name']) for offer in baseline}
+
+    def held_offer(offer):
+        if _key(offer['name']) in held or _fold(offer['name']) in held:
+            return True
+        # One reading of the typeface's own noise still names the card the shelf
+        # held; see _one_glyph_apart.  The bought card is not asked here -- it is
+        # matched by _same_title above -- so this can never rename a purchase.
+        return any(offer['price'] == kept['price']
+                   and _one_glyph_apart(offer['name'], kept['name'])
+                   for kept in baseline)
+
+    unheld = [offer['name'] for offer in shelf
+              if not _same_title(offer['name'], pending['name'])
+              and not held_offer(offer)]
+    # The receipt is the card's own Purchased badge plus the exact currency delta
+    # proven above.  An offer this session never saw says the shelf is a
+    # different instance than the one the reservation was made on -- a shop that
+    # re-rolled between the two sessions of a resumed run -- and that is not
+    # evidence about what the account paid.  It is recorded, not raised.
+    successor_note = (dict(reason='the_successor_shelf_holds_offers_this_session_'
+                                  'never_saw', offers=unheld[:6],
+                           expected=[offer['name'] for offer in baseline][:6])
+                      if unheld else None)
+    if witness_note is not None:
+        successor_note=dict(witness_note,**({'shelf':successor_note} if successor_note else {}))
+    return successor_note, witness_note
+
+
 class ShopTransaction:
     """One durable store per run; visit IDs must come from proven shop entry.
 
@@ -991,6 +1049,29 @@ class ShopTransaction:
                                refused=[], note='the notice proves no purchase; the '
                                'returning shelf still has to prove the coin delta')
 
+    def _unspent_intent(self, visit, pending, proof, shelf):
+        """Drop an intent the untouched shelf and currency prove was never spent."""
+        # An intent whose click left the shop's own purchase question behind: the
+        # shelf still prints the card once, at the price and without the Purchased
+        # badge it had when the intent was written, and the visit's currency is
+        # exactly what it was.  Nothing was bought, so the intent is dropped unspent
+        # (live: window-20261012-210547, whose shelf offer "Replace Don Qubote's Sil"
+        # opened the skill-replacement chooser instead of a purchase question).
+        still = [o for o in shelf if _same_title(o['name'], pending['name'])]
+        if (pending['stage'] == 'card_intent' and len(still) == 1
+                and still[0]['price'] == pending['price']
+                and not still[0].get('purchased')):
+            data = copy.deepcopy(self.data)
+            data.setdefault('unspent_intents', []).append(dict(
+                name=pending['name'], price=pending['price'], visit=visit,
+                stage=pending['stage'], successor=proof,
+                shelf_evidence='unchanged_shelf_and_untouched_currency'))
+            data['coins_proven'] = pending['coins']
+            data['pending'] = None
+            self._save(data)
+            return True
+        return None
+
     def reconcile_purchase(self, scope, visit, frame_path):
         pending, record, texts, size, proof = self._pending(scope, visit, 'purchase', frame_path)
         # GET overlays need a separate native receipt parser. Until that parser is
@@ -1001,25 +1082,9 @@ class ShopTransaction:
         coins = _coins(texts, size, self.held_coins())
         shelf = _shelf(texts, size)
         if coins == pending['coins'] and shelf:
-            # An intent whose click left the shop's own purchase question behind: the
-            # shelf still prints the card once, at the price and without the Purchased
-            # badge it had when the intent was written, and the visit's currency is
-            # exactly what it was.  Nothing was bought, so the intent is dropped unspent
-            # (live: window-20261012-210547, whose shelf offer "Replace Don Qubote's Sil"
-            # opened the skill-replacement chooser instead of a purchase question).
-            still = [o for o in shelf if _same_title(o['name'], pending['name'])]
-            if (pending['stage'] == 'card_intent' and len(still) == 1
-                    and still[0]['price'] == pending['price']
-                    and not still[0].get('purchased')):
-                data = copy.deepcopy(self.data)
-                data.setdefault('unspent_intents', []).append(dict(
-                    name=pending['name'], price=pending['price'], visit=visit,
-                    stage=pending['stage'], successor=proof,
-                    shelf_evidence='unchanged_shelf_and_untouched_currency'))
-                data['coins_proven'] = pending['coins']
-                data['pending'] = None
-                self._save(data)
-                return True
+            decided = self._unspent_intent(visit, pending, proof, shelf)
+            if decided is not None:
+                return decided
         if coins is None and shelf:
             # The counter this frame does not print cannot prove a deduction, and it
             # cannot deny one either: `-190450` confirmed the question and then died on
@@ -1041,59 +1106,7 @@ class ShopTransaction:
         bought=[o for o in shelf if _same_title(o['name'], pending['name'])]
         witness_note=None
         if bought:
-            # Actual native shop retains and reorders the card, with Purchased
-            # above its art. The badge must belong to this title and price, where the
-            # title may differ only by the typeface's confusable glyphs (see _same_title).
-            # The exact coin delta above is the receipt. The bought card's own row only
-            # corroborates it: a row that disagrees (no badge, another price) is recorded
-            # on the receipt and the run goes on. The player, 2026-12-10, after a discount
-            # gift repriced its own card and stopped a run: a wrong price is to be
-            # recorded, not to stop the run.
-            try:
-                purchase_execution_witness(baseline,shelf,pending['name'],pending['price'],
-                                           pending['coins'],coins)
-                witness_note=None
-            except ValueError as error:
-                witness_note=dict(reason='the_bought_card_did_not_corroborate_the_exact_currency_delta',
-                                  error=str(error)[:120],
-                                  observed=[dict(name=o['name'],price=o['price'],
-                                                 purchased=bool(o.get('purchased'))) for o in bought])
-            # The card's own Purchased badge plus the exact coin delta above is the
-            # receipt, so the *other* slots do not have to be re-read: the shelf keeps
-            # and reorders its cards, and one faint badge below the reader's floor used
-            # to turn a completed purchase into "Independent complete successor shelf
-            # not proven" (window-20261012-203743 frame-0149, the Gemstone Oscillator's
-            # own badge read at .763 where its neighbour read .823).  What stays refused
-            # is a successor showing a card this shelf never held, because that would
-            # mean the receipt is a different page.  A title that differs only in the
-            # typeface's own confusable glyph counts as the card that was held.
-            held = {_key(offer['name']) for offer in baseline}
-            held |= {_fold(offer['name']) for offer in baseline}
-
-            def held_offer(offer):
-                if _key(offer['name']) in held or _fold(offer['name']) in held:
-                    return True
-                # One reading of the typeface's own noise still names the card the shelf
-                # held; see _one_glyph_apart.  The bought card is not asked here -- it is
-                # matched by _same_title above -- so this can never rename a purchase.
-                return any(offer['price'] == kept['price']
-                           and _one_glyph_apart(offer['name'], kept['name'])
-                           for kept in baseline)
-
-            unheld = [offer['name'] for offer in shelf
-                      if not _same_title(offer['name'], pending['name'])
-                      and not held_offer(offer)]
-            # The receipt is the card's own Purchased badge plus the exact currency delta
-            # proven above.  An offer this session never saw says the shelf is a
-            # different instance than the one the reservation was made on -- a shop that
-            # re-rolled between the two sessions of a resumed run -- and that is not
-            # evidence about what the account paid.  It is recorded, not raised.
-            successor_note = (dict(reason='the_successor_shelf_holds_offers_this_session_'
-                                          'never_saw', offers=unheld[:6],
-                                   expected=[offer['name'] for offer in baseline][:6])
-                              if unheld else None)
-            if witness_note is not None:
-                successor_note=dict(witness_note,**({'shelf':successor_note} if successor_note else {}))
+            successor_note, witness_note = _bought_card_notes(baseline, bought, coins, pending, shelf)
         else:
             # Without the card's own badge the *exact currency delta* proven above is the
             # receipt: the account paid exactly the reserved price for exactly the
