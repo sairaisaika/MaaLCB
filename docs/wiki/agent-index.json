@@ -811,13 +811,13 @@
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "check_open_game_foreground",
           "line": 79,
-          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
+          "sha256": "aaa07413ba89765b8257a85c51b7ce68b05585aa4d8a527acffbd41dae524805"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "open_game_first",
           "line": 87,
-          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
+          "sha256": "aaa07413ba89765b8257a85c51b7ce68b05585aa4d8a527acffbd41dae524805"
         }
       ]
     },
@@ -2749,7 +2749,7 @@
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "verdict",
           "line": 37,
-          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
+          "sha256": "aaa07413ba89765b8257a85c51b7ce68b05585aa4d8a527acffbd41dae524805"
         },
         {
           "path": "src/maalimbus/common/storage.py",
@@ -3540,13 +3540,13 @@
           "path": "tools/make_local_app.py",
           "symbol": "require_utf8_program",
           "line": 128,
-          "sha256": "0ff9eb847e4caebb72606312e6329928b74b7f61eebbf37d9effa2cf399ba6cc"
+          "sha256": "f16126056869d1f5a667b64085f034569e2180d658491ee2004122eec044314a"
         },
         {
           "path": "tools/make_local_app.py",
           "symbol": "freeze",
           "line": 143,
-          "sha256": "0ff9eb847e4caebb72606312e6329928b74b7f61eebbf37d9effa2cf399ba6cc"
+          "sha256": "f16126056869d1f5a667b64085f034569e2180d658491ee2004122eec044314a"
         }
       ]
     },
@@ -7153,7 +7153,7 @@
           "path": "tools/verify_packaged_mirror_loop.py",
           "symbol": "handoff_open_game_result",
           "line": 71,
-          "sha256": "05b2d7020893382d2a2ab5361da816e58d8ce372e54eff8474de69bda6da513f"
+          "sha256": "aaa07413ba89765b8257a85c51b7ce68b05585aa4d8a527acffbd41dae524805"
         }
       ]
     },
@@ -10106,7 +10106,7 @@
           "path": "tools/make_local_app.py",
           "symbol": "packaged_pretasks",
           "line": 100,
-          "sha256": "0ff9eb847e4caebb72606312e6329928b74b7f61eebbf37d9effa2cf399ba6cc"
+          "sha256": "f16126056869d1f5a667b64085f034569e2180d658491ee2004122eec044314a"
         },
         {
           "path": "src/maalimbus/device/emulator_registry.py",

@@ -671,9 +671,9 @@ The actual fields of `build-info.json` (sampled from the current `dist/MaaLimbus
   "pending": ["MXU UI validation", "live input postcondition", "full five-floor loop"],
   "self_test": {
     "passed": true,
-    "application_root": "D:\\fgoa\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029",
-    "runner_root": "D:\\fgoa\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029",
-    "private_state_directory": "D:\\fgoa\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029\\config",
+    "application_root": "X:\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029",
+    "runner_root": "X:\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029",
+    "private_state_directory": "X:\\MaaLimbus\\dist\\MaaLimbus.staging-87ecfbf73a0c41b78282157772835029\\config",
     "device_controller": false,
     "locales": ["en", "jp"]
   }
