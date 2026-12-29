@@ -49,22 +49,7 @@ def report(derived=None):
 
 def _branch_pages():
     """Pages still written out as their own branch of ``_plan_step``."""
-    import ast
-
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py').read_text(encoding='utf-8'))
-    function = next(node for node in ast.walk(tree)
-                    if isinstance(node, ast.FunctionDef) and node.name == '_plan_step')
-    found = set()
-    for node in ast.walk(function):
-        if not (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)):
-            continue
-        test = node.test
-        if getattr(test.left, 'id', None) != 'page' or len(test.comparators) != 1:
-            continue
-        value = test.comparators[0]
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
-            found.add(value.value)
-    return sorted(found)
+    return sorted(window.chain_branches())
 
 
 def main(argv=None):

@@ -21,6 +21,9 @@ Rules encoded here:
 
 from __future__ import annotations
 
+import ast
+import pathlib
+
 from ..screen.anchor import classify_refusal
 
 CLICK = 'click'
@@ -201,6 +204,99 @@ def _another_pages_control(page, plan, name):
     return prefix == page.lower() and name.split('.', 1)[0] != prefix
 
 
+def _constants_assigned(node, into):
+    """Collect ``NAME = 'literal'`` and ``a, b = ('x', 'y')`` constants."""
+    if not isinstance(node, ast.Assign) or not isinstance(node.value, (ast.Constant, ast.Tuple, ast.List)):
+        return
+    values = node.value.elts if isinstance(node.value, (ast.Tuple, ast.List)) else [node.value]
+    targets = node.targets[0].elts if isinstance(node.targets[0], (ast.Tuple, ast.List)) else node.targets
+    if len(targets) != len(values):
+        return
+    for target, value in zip(targets, values):
+        if isinstance(target, ast.Name) and isinstance(value, ast.Constant) \
+                and isinstance(value.value, str):
+            into.setdefault(target.id, set()).add(value.value)
+
+
+def _names_of(node, local, constants):
+    """The text a node stands for, or ``<name>`` / ``<expr>`` when only a run can tell."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, ast.Name):
+        if node.id in local:
+            return sorted(local[node.id])
+        if node.id in constants:
+            return sorted(constants[node.id])
+        return ['<%s>' % node.id]
+    return ['<expr>']
+
+
+def chain_branches(source=None):
+    """``{page: [nodes]}``: the ``if page == 'X'`` branch and the page function it calls.
+
+    A long branch lives in its own ``_plan_<page>`` function, so reading only
+    :func:`_plan_step` would find an empty branch.  Every checker that asks what a page
+    may do starts from here.
+    """
+    if source is None:
+        source = pathlib.Path(__file__).read_text(encoding='utf-8')
+    functions = {node.name: node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef)}
+    branches = {}
+    # A page function may ask again which page it is: `_plan_shop` answers the purchase dialog.
+    chain = [node for name in functions if name.startswith('_plan_') for node in ast.walk(functions[name])]
+    for node in chain:
+        test = getattr(node, 'test', None)
+        if not (isinstance(node, ast.If) and isinstance(test, ast.Compare)
+                and len(test.ops) == 1 and isinstance(test.ops[0], ast.Eq)
+                and getattr(test.left, 'id', None) == 'page'
+                and isinstance(test.comparators[0], ast.Constant)
+                and isinstance(test.comparators[0].value, str)):
+            continue
+        called = [functions[call.func.id] for call in ast.walk(node)
+                  if isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                  and call.func.id in functions and call.func.id not in ('_plan', '_refuse')]
+        branches[test.comparators[0].value] = [node] + called
+    return branches
+
+
+def _branch_facts(nodes, constants):
+    """What one page's code may do: its verbs, its successors and its refusals."""
+    local = {}
+    actions, expects, refusals = set(), set(), set()
+    inside = [child for node in nodes for child in ast.walk(node)]
+    for node in inside:
+        _constants_assigned(node, local)
+    for call in inside:
+        if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)):
+            continue
+        if call.func.id == '_plan':
+            actions.add(getattr(call.args[1], 'id', '<expr>') if len(call.args) > 1 else '<expr>')
+            for keyword in call.keywords:
+                if keyword.arg == 'expect':
+                    for element in getattr(keyword.value, 'elts', []):
+                        expects.update(_names_of(element, local, constants))
+        elif call.func.id == '_refuse':
+            refusals.update(_names_of(call.args[1], local, constants) if len(call.args) > 1 else ['<expr>'])
+    return {'actions': sorted(actions), 'expects': sorted(expects), 'refusals': sorted(refusals)}
+
+
+def _row_facts(value, constants):
+    """What one row of :data:`STEP_ROWS` may do."""
+    row = {field.value: item for field, item in zip(value.keys, value.values)
+           if isinstance(field, ast.Constant) and isinstance(field.value, str)}
+    verb = row.get('action')
+    actions = {getattr(verb, 'id', '<expr>')} if verb is not None else {'CLICK'}
+    if row.get('drag') is not None:
+        actions.add('SWIPE')
+    expects, refusals = set(), set()
+    if isinstance(row.get('expect'), ast.Tuple):
+        for element in row['expect'].elts:
+            expects.update(_names_of(element, {}, constants))
+    if row.get('refusal') is not None:
+        refusals.update(_names_of(row['refusal'], {}, constants))
+    return {'actions': sorted(actions), 'expects': sorted(expects), 'refusals': sorted(refusals)}
+
+
 def dispatch_facts(source=None):
     """What each page in this chain may do, derived from the chain itself.
 
@@ -212,7 +308,8 @@ def dispatch_facts(source=None):
     truth for the exact thing that stops runs (``unexpected_successor``).
 
     Returns ``{page: {'actions': [...], 'expects': [...], 'refusals': [...]}}``
-    for every branch of :func:`_plan_step` that asks which page this is.
+    for every branch of :func:`_plan_step` that asks which page this is, the page's
+    own function included.
     ``actions`` are
     the ``_plan`` verbs the branch can return (``CLICK``, ``RECORD``, ...),
     ``expects`` is the union of the ``expect=`` tuples -- the pages that may
@@ -221,83 +318,16 @@ def dispatch_facts(source=None):
     cannot be read statically and is recorded as ``'<expr>'``; the count of those
     is ratcheted so the unreadable part cannot grow silently either.
     """
-    import ast
-    import pathlib
-
     if source is None:
         source = pathlib.Path(__file__).read_text(encoding='utf-8')
     tree = ast.parse(source)
-
-    def assigned(node, into):
-        """Collect ``NAME = 'literal'`` and ``a, b = ('x', 'y')`` constants."""
-        if not isinstance(node, ast.Assign) or not isinstance(node.value, (ast.Constant, ast.Tuple, ast.List)):
-            return
-        values = node.value.elts if isinstance(node.value, (ast.Tuple, ast.List)) else [node.value]
-        targets = node.targets[0].elts if isinstance(node.targets[0], (ast.Tuple, ast.List)) else node.targets
-        if len(targets) != len(values):
-            return
-        for target, value in zip(targets, values):
-            if isinstance(target, ast.Name) and isinstance(value, ast.Constant) \
-                    and isinstance(value.value, str):
-                into.setdefault(target.id, set()).add(value.value)
 
     #: Module-level string constants, so `_refuse(page, reason)` and
     #: `expect=(SUCCESS,)` resolve to their names instead of an expression.
     constants = {}
     for node in tree.body:
-        assigned(node, constants)
-
-    def names_of(node, local):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            return [node.value]
-        if isinstance(node, ast.Name):
-            if node.id in local:
-                return sorted(local[node.id])
-            if node.id in constants:
-                return sorted(constants[node.id])
-            return ['<%s>' % node.id]
-        return ['<expr>']
-
-    facts = {}
-    for function in tree.body:
-        if not (isinstance(function, ast.FunctionDef)
-                and function.name == '_plan_step'):
-            continue
-        local = {}
-        for node in ast.walk(function):
-            assigned(node, local)
-        for node in ast.walk(function):
-            if not isinstance(node, ast.If):
-                continue
-            test = node.test
-            if not (isinstance(test, ast.Compare) and len(test.ops) == 1
-                    and isinstance(test.ops[0], ast.Eq)):
-                continue
-            left, right = test.left, test.comparators[0]
-            if not (isinstance(left, ast.Name) and left.id == 'page'
-                    and isinstance(right, ast.Constant)
-                    and isinstance(right.value, str)):
-                continue
-            actions, expects, refusals = set(), set(), set()
-            for call in ast.walk(node):
-                if not (isinstance(call, ast.Call)
-                        and isinstance(call.func, ast.Name)):
-                    continue
-                if call.func.id == '_plan':
-                    verb = call.args[1] if len(call.args) > 1 else None
-                    actions.add(getattr(verb, 'id', '<expr>')
-                                if verb is not None else '<expr>')
-                    for keyword in call.keywords:
-                        if keyword.arg != 'expect':
-                            continue
-                        for element in getattr(keyword.value, 'elts', []):
-                            expects.update(names_of(element, local))
-                elif call.func.id == '_refuse':
-                    reason = call.args[1] if len(call.args) > 1 else None
-                    refusals.update(names_of(reason, local) if reason is not None else ['<expr>'])
-            facts[right.value] = {'actions': sorted(actions),
-                                  'expects': sorted(expects),
-                                  'refusals': sorted(refusals)}
+        _constants_assigned(node, constants)
+    facts = {page: _branch_facts(nodes, constants) for page, nodes in chain_branches(source).items()}
 
     #: The table is the other half of the chain (D47): a page whose branch had one
     #: shape is one row, and its facts are read from the row.  A refactor that moved
@@ -309,29 +339,9 @@ def dispatch_facts(source=None):
                 and isinstance(node.value, ast.Dict)):
             continue
         for key, value in zip(node.value.keys, node.value.values):
-            if not (isinstance(key, ast.Constant) and isinstance(key.value, str)
+            if (isinstance(key, ast.Constant) and isinstance(key.value, str)
                     and isinstance(value, ast.Dict)):
-                continue
-            row = {}
-            for field, item in zip(value.keys, value.values):
-                if isinstance(field, ast.Constant) and isinstance(field.value, str):
-                    row[field.value] = item
-            verb = row.get('action')
-            actions = {getattr(verb, 'id', '<expr>')} if verb is not None else {'CLICK'}
-            if row.get('drag') is not None:
-                actions.add('SWIPE')
-            expects = set()
-            expect = row.get('expect')
-            if isinstance(expect, ast.Tuple):
-                for element in expect.elts:
-                    expects.update(names_of(element, {}))
-            refusals = set()
-            refusal = row.get('refusal')
-            if refusal is not None:
-                refusals.update(names_of(refusal, {}))
-            facts[key.value] = {'actions': sorted(actions),
-                                'expects': sorted(expects),
-                                'refusals': sorted(refusals)}
+                facts[key.value] = _row_facts(value, constants)
     return facts
 
 
@@ -701,6 +711,923 @@ STEP_ROWS = {
 }
 
 
+def _plan_unknown_dialog(page, controls):
+    """Leave a dialog only through a control that is known to be safe."""
+    choice = controls.get('shop.skill_choice')
+    if choice is not None:
+        return _plan(page, CLICK, target=choice, expect=('UNKNOWN_DIALOG','SHOP'),
+                     control_id='shop.skill_choice',
+                     reason='select_proven_shop_skill_replacement')
+    asked = controls.get('shop.skill_question_confirm')
+    if asked is not None:
+        # The game's second question, "Spend N Cost to replace this Skill?", for the
+        # purchase the chooser's Confirm started (shop_transaction.reserve_skill_question_confirm).
+        return _plan(page, CLICK, target=asked, expect=('UNKNOWN_DIALOG','SHOP'),
+                     control_id='shop.skill_question_confirm',
+                     reason='select_proven_shop_skill_replacement')
+    confirm = controls.get('shop.skill_confirm')
+    if confirm is not None:
+        # The purchase itself: the card was selected on an earlier step and a later
+        # chooser proved it unchanged (shop_transaction.reserve_skill_confirm).
+        return _plan(page, CLICK, target=confirm, expect=('UNKNOWN_DIALOG','SHOP'),
+                     control_id='shop.skill_confirm',
+                     reason='select_proven_shop_skill_replacement')
+    cancel = controls.get('shop.skill_cancel')
+    if cancel is not None:
+        return _plan(page, CLICK, target=cancel, expect=('SHOP',), advance=True,
+                     control_id='shop.skill_cancel',
+                     reason='cancel_verified_unspent_shop_skill_service')
+    # A modal that named no page still shows its own close control, and taking it
+    # is the only safe input: the modal's other control is a Confirm that spends a
+    # resource or accepts what the run never chose. The closing box is bound fresh
+    # from the frame that shows the modal (`plan_controls['unknown_dialog.close']`),
+    # because a modal is drawn wherever the page underneath puts it. The successor
+    # is proven by the covered page being gone, so the expectation is ANY.
+    # Live: the packaged application's run pi-20261012-010122 put the Charge
+    # Enkephalin modal ('Insufficient Enkephalin.', 'Use Lunacy', 'Use Boxes',
+    # 'X Cancel' [710,782], 'Confirm' [1110,784]) over the Window page and the window
+    # stopped with page_is_observe_only without sending anything.
+    if controls.get('leave_for_entry_pending'):
+        confirm = controls.get('pause_exploration.confirm')
+        if confirm is not None:
+            return _plan(page, CLICK, target=confirm, expect=(ANY,), advance=True,
+                         reason='the_way_back_to_the_entry_is_confirmed')
+    box = controls.get('unknown_dialog.close')
+    if box is None:
+        return _refuse(page, 'unknown_dialog_close_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='the_unexpected_dialog_is_dismissed_with_its_own_close')
+
+
+def _plan_battle_hud(page, controls, start_box, auto_assign, battle_assignment, battle_previous,
+                     battle_assigns, battle_pairs, page_detail):
+    """Assign skills and submit the turn."""
+    if page_detail and page_detail.get('back'):
+        # live `packaged-mirror-20261031-125442/frame-0007.png`: Resume 之后进到一场
+        # 还在打的战斗，敌人详情页把整个 HUD 盖住 —— 34 条 OCR 里没有 WAVE/TURN/START
+        # 任何一个词，于是这一页既不是可读的战斗板，也不是 UNKNOWN。
+        # 详情页没有文字锚点，唯一稳定的控件是它自己的返回键（左上角，比例由
+        # `battle_vision.detail_back_box` 给）；点它不会选中、不会提交、不花任何东西。
+        return _plan(page, CLICK, target=page_detail['back'],
+                     expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'UNKNOWN'),
+                     reason='the_detail_page_is_closed_by_its_own_back_button',
+                     settle_rounds=1)
+    if battle_assignment not in ('win_rate','damage','observe'):
+        return _refuse(page,'unknown_battle_assignment_mode')
+    if battle_assignment=='observe':
+        return _refuse(page,'battle_assignment_observe_only')
+    # The board's speed caption is a fixed control (measured x 1661-1667, y 55-59 over
+    # 2,025 battle frames) that the loop had never pressed, so every fight ran at the
+    # game's default speed.  One press per battle, before the first assignment: it is a
+    # mode switch, so one read confirms it (D108's `settle_rounds`), and the runner
+    # keeps the per-battle flag that makes it once.
+    speed = controls.get('battle.speed')
+    if speed is not None:
+        plan = _plan(page, CLICK, target=speed,
+                     expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'UNKNOWN'),
+                     reason='the_battles_speed_toggle_is_enabled_once_per_battle',
+                     settle_rounds=1)
+        # A flag on the plan, not a word the runner has to compare: the reason is
+        # what the journal says, and D48's census counts every comparison of it.
+        plan['speed'] = True
+        return plan
+    # BATTLE_PLANNING is the same battle screen in its skill-planning sub-state
+    # (agent/recognition.py:198 names it when the WAVE/TURN captions are not read
+    # on that frame), so the forward input is unchanged: assign, then submit.
+    # The dial only submits a turn whose skills are already assigned: measured live
+    # on packaged-mirror-20261022-015843, a tap on it with the turn unassigned changed
+    # only the animation, and the same tap after `Win Rate` submitted the turn. Every
+    # new turn starts unassigned, so pressing the dial first is a no-op -- live run
+    # packaged-mirror-20261022-022144 pressed it into floor 3 and the turn stayed at 1
+    # until the stall guard ended the run. So the order alternates: submit, and if the
+    # page comes back with the same turn, assign first. `battle_previous` is what this
+    # run last sent on this battle page; without it the two intents cannot alternate
+    # and the page would sit on one of them forever.
+    # The switch is seen lit: the assignment is on, and pressing it again would turn it
+    # off. A submitted turn that came back unchanged is then answered with the dial
+    # again, not with the switch (pi-20261124-014821, see battle_vision.assignment_lit).
+    lit = ((auto_assign or {}).get('lit') or {}).get(battle_assignment) is True
+    if (battle_previous == 'submit' and auto_assign and not lit
+            and auto_assign.get(battle_assignment)):
+        if battle_pairs >= MAX_BATTLE_SUBMIT_PAIRS:
+            # Three assign-after-submit cycles that changed no page: the switch and the
+            # dial are both being taken and the board is not advancing, so neither is
+            # the missing input. Wait on the board's own animation instead of sending
+            # the pair a fourth time (D112).
+            return _refuse(page, 'the_board_did_not_answer_the_pair_of_inputs')
+        # Literal words, not `battle_assignment + '_is_the_proven_auto_assign_control'`:
+        # the concatenation produced 152 recorded sends under a name no static reader
+        # could see, so the plan could never be gated against its own successors
+        # (D57's declaration, closed by D64). `observe` returned above, so the mode is
+        # one of these two.
+        return _plan(page, CLICK, target=auto_assign[battle_assignment],
+                     expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
+                             'UNKNOWN'),
+                     reason=('win_rate_is_the_proven_auto_assign_control'
+                             if battle_assignment == 'win_rate' else
+                             'damage_is_the_proven_auto_assign_control'),
+                     # A mode switch, not a page turn: one read confirms the click
+                     # landed and every further settle round reads the same board
+                     # (live `packaged-mirror-20261024-082246`: two unreadable rounds
+                     # after each toggle, ~10 s per turn spent confirming a mode).
+                     settle_rounds=1)
+    if start_box:
+        return _plan(page, CLICK, target=start_box,
+                     expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
+                             'UNKNOWN'),
+                     reason='start_button_submits_the_assigned_turn')
+    if auto_assign and auto_assign.get(battle_assignment):
+        if battle_assigns >= MAX_BATTLE_ASSIGNS:
+            # The mode switch changes no page, so a board whose dial the reader cannot
+            # find used to be answered with the same assignment again: live
+            # `packaged-mirror-20261024-092229` sent twenty toggles for nine submitted
+            # turns, three in a row on the worst turn. A repeated mode switch buys
+            # nothing the first one did not, so the missing dial is named instead --
+            # above the observed working maximum (three), because a bound that ends a
+            # working turn is a regression: live `…-092948` stopped at 72 s when this
+            # was two.
+            return _refuse(page, 'the_submit_dial_was_not_found_after_the_assignment')
+        return _plan(page, CLICK, target=auto_assign[battle_assignment],
+                     expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
+                             'UNKNOWN'),
+                     reason=('win_rate_is_the_proven_auto_assign_control'
+                             if battle_assignment == 'win_rate' else
+                             'damage_is_the_proven_auto_assign_control'),
+                     # A mode switch, not a page turn: one read confirms the click
+                     # landed and every further settle round reads the same board
+                     # (live `packaged-mirror-20261024-082246`: two unreadable rounds
+                     # after each toggle, ~10 s per turn spent confirming a mode).
+                     settle_rounds=1)
+    return _refuse(page, 'battle_has_no_proven_control')
+
+
+def _plan_reward_card(page, controls, reward):
+    """Take an encounter reward card."""
+    # A cleared node hands back a pick-one reward screen ("Selectable 0/1").
+    # Confirm does nothing until a card is picked, so the planner reads the
+    # counter instead of clicking blind. Cancel is a registered anchor (its
+    # label is part of the page identity) and is refused as a target, because
+    # refusing a reward the run already earned is a forbidden input.
+    state = reward or {}
+    chosen = int(state.get('chosen') or 0)
+    required = int(state.get('required') or 1)
+    if chosen < required:
+        box = controls.get('reward_card.card_01')
+        if box is None:
+            return _refuse(page, 'reward_card_box_not_anchored')
+        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                     reason='the_reward_card_must_be_picked_before_confirm',
+                     detail={'chosen': chosen, 'required': required})
+    clicked = state.get('last_click') or {}
+    if (clicked.get('left')
+            and clicked.get('reason') == 'confirm_grants_the_picked_encounter_reward'
+            and (clicked.get('back_for') or 0.0) < REWARD_FADE_SECONDS):
+        # Live pi-20261210-204830 frames 0975-0979: Confirm, the gift notice, its
+        # own Confirm, then this page again at 1/1 while it faded out.  A second
+        # Confirm 1.2 s later landed on the floor gift page already under it
+        # (1203,790 is its third card) and selected that card.  A confirmed page
+        # that has handed over is re-read, not pressed (a `no_` refusal spends the
+        # bounded re-read); one that is still here after REWARD_FADE_SECONDS is
+        # confirmed again.  A page that never handed over may be pressed again.
+        return _refuse(page, 'no_new_reward_page_after_its_confirm')
+    box = controls.get('reward_card.confirm_button')
+    if box is None:
+        return _refuse(page, 'reward_card_confirm_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='confirm_grants_the_picked_encounter_reward')
+
+
+def _plan_pre_battle_team(page, controls, team):
+    """Deploy the team in order, then start the battle."""
+    # The page opens with nobody picked, and its Battle! button is dark until
+    # at least one card is in the team (live: window-20261006-030750 has
+    # 0/12 and a dim button; window-20261006-030941 has 12/12 and a bright
+    # one). Selecting is per card and never touches the identity, so the only
+    # safe move is to pick the first card that still has no badge -- unless the
+    # page's own counter already reads full (live: '11/11' with eleven badges and
+    # a bright Battle!, where the twelfth slot does not exist and tapping it was
+    # fifty-seven wasted steps in build/window-run94.json).
+    states = list((team or {}).get('states') or [])
+    picked, capacity = (list((team or {}).get('participants') or []) + [None, None])[:2]
+    full = bool(picked) and bool(capacity) and picked >= capacity
+    if (team or {}).get('preset_mismatch'):
+        # The board is showing a different saved team than the one this run deploys
+        # (live `packaged-mirror-20261024-111024`: 'Preset #1' on the board, preset 2
+        # in the ledger).  The header is also the control, so the first answer is to
+        # press it and read again -- a stop at 14 s with no click is worse than four
+        # bounded attempts (live `…-113756`).  When the column will not cycle the page
+        # is refused by name: every other action here would deploy the wrong team.
+        box = (team or {}).get('saved_box') or (team or {}).get('saved_team_box')
+        tries = int((team or {}).get('tries') or 0)
+        from ..screen.pages import LOADING_PAGE, SELECT_TEAM_TRIES
+
+        if box is not None and tries < SELECT_TEAM_TRIES:
+            return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                         reason='the_saved_team_is_selected_on_the_board')
+        plan = _refuse(page, 'the_board_shows_a_different_saved_team_than_the_plan_deploys')
+        # The refusal must say *which* two numbers disagree: the operator's next move
+        # is to add the board's team to the rotation, or to have the loop select the
+        # ledger's team in the game, and neither is possible from this page alone
+        # (live `…-115826`: board 1, rotation (2,), two presses, then this refusal).
+        plan['detail'] = {'board': (team or {}).get('saved_team'),
+                          'tries': tries}
+        return plan
+    if (team or {}).get('reset_required'):
+        box=controls.get('pre_battle.clear_selection')
+        if box is None:return _refuse(page,'deployment_clear_selection_not_anchored')
+        return _plan(page,CLICK,target=box,expect=(ANY,),advance=True,
+                     reason='clear_inherited_participant_order_before_saved_deployment')
+    if full and (team or {}).get('order') and not (team or {}).get('order_verified'):
+        return _refuse(page,'saved_deployment_sequence_not_proven')
+    if not full:
+        order = (team or {}).get('order') or list(range(1, len(states) + 1))
+        unavailable=set((team or {}).get('unavailable') or [])
+        if (len(set(order))!=len(order) or set(order) != set(range(1, len(states) + 1))-unavailable):
+            return _refuse(page, 'saved_deployment_order_invalid')
+        for position, card in enumerate(order):
+            index = card - 1
+            state = states[index]
+            box = controls.get('pre_battle.card_%02d' % (index + 1))
+            if state is None and box is not None:
+                # The cards sit where they sit, so the rest of the saved order is
+                # pressed in the same step and read once (the player, 2026-12-11:
+                # one read per pick made twelve picks take two minutes). The run
+                # stops at the first card it cannot press in order; the settle read
+                # books what the board shows (DeploymentTransaction.observe_burst).
+                then, points = [], []
+                for later in order[position + 1:]:
+                    later_box = controls.get('pre_battle.card_%02d' % later)
+                    if states[later - 1] is not None or later_box is None:
+                        break
+                    then.append(later)
+                    points.append([later_box[0] + later_box[2] // 2, later_box[1] + later_box[3] // 2])
+                return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                             reason='team_card_joins_the_next_unpicked_identity',
+                             detail={'card_index': index + 1, 'then': then, 'then_points': points})
+    box = controls.get('pre_battle.battle_button')
+    if box is None:
+        return _refuse(page, 'battle_button_not_anchored')
+    return _plan(page, CLICK, target=box,
+                 # A submitted deployment is followed by the game's own scene
+                 # loader before the battle HUD (D120), so LOADING is a legal
+                 # successor here -- live `packaged-mirror-20261025-082528` was
+                 # judged `unexpected_successor` on exactly that page.
+                 expect=('BATTLE_HUD', 'DEPLOYMENT', 'THEME_PACKS', 'LOADING', 'UNKNOWN'),
+                 reason='battle_button_submits_the_team')
+
+
+def _plan_dungeon_team(page, controls, team):
+    """Choose the team this run plays."""
+    # A Mirror Dungeon run opens on the loadout picker: seven TEAMS slots down the
+    # left edge and one Confirm on the bottom right. The rotation decides which
+    # slot to bring, and only Confirm starts the run (live:
+    # evidence/runtime/window-20261006-193439/frame-0002.json reads TEAMS #1..#7
+    # at x≈150 and Confirm [1632,853,170,52] with Starlight Bonus 107).
+    wanted = (team or {}).get('wanted')
+    chosen = (team or {}).get('selected')
+    slot=((team or {}).get('visible_target') if 'visible_rows' in (team or {})
+          else controls.get('team.slot_%02d' % wanted) if wanted else None)
+    navigation=(team or {}).get('navigation') or {}
+    if chosen!=wanted and slot is None and navigation.get('start'):
+        return _plan(page,SWIPE,target=navigation['start'],to=navigation['to'],duration=600,
+                     expect=('DUNGEON_TEAM',),reason='scrolling_visible_team_list_for_saved_slot',
+                     detail={'slot':wanted,'direction':navigation['direction'],'attempt':navigation['attempt']})
+    if chosen!=wanted and navigation.get('reason'):
+        return _refuse(page,navigation['reason'])
+    if slot is not None and chosen != wanted:
+        return _plan(page, CLICK, target=slot, expect=(ANY,), advance=True,
+                     reason='dungeon_team_slot_is_selected_for_the_rotation',
+                     detail={'slot': wanted})
+    confirm = controls.get('team.confirm_button')
+    if wanted is not None and chosen != wanted:
+        return _refuse(page, 'wanted_team_header_not_proven')
+    if confirm is None:
+        return _refuse(page, 'dungeon_team_confirm_not_anchored')
+    return _plan(page, CLICK, target=confirm,
+                 expect=('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP',
+                         'LEVEL_WARNING', 'UNKNOWN'),
+                 reason='dungeon_team_confirm_brings_the_chosen_team_in')
+
+
+def _plan_star_confirm(page, controls, graces):
+    """Confirm the chosen star graces."""
+    status=graces or {}
+    if status.get('incomplete'):
+        box=controls.get('star_confirm.cancel_button')
+        if box is None:return _refuse(page,'star_cancel_not_anchored')
+        return _plan(page,CLICK,target=box,expect=('STAR_GRACES',),
+                     reason='incomplete_graces_return_to_selection')
+    if not status.get('complete'):return _refuse(page,'grace_transaction_not_proven')
+    if status.get('conversion')=='checked':
+        return _plan(page,CLICK,target=status['conversion_box'],expect=(ANY,),advance=True,
+                     reason='disable_unauthorized_starlight_conversion')
+    if status.get('conversion')!='unchecked' or status.get('cost')!=0:
+        return _refuse(page,'starlight_conversion_off_and_cost_zero_not_proven')
+    box=controls.get('star_confirm.confirm_button')
+    if box is None:return _refuse(page,'star_confirm_button_not_anchored')
+    return _plan(page,CLICK,target=box,
+                 expect=('INITIAL_GIFTS','THEME_PACKS','MAP','STAR_GRACES','UNKNOWN'),
+                 reason='the_grace_selection_is_confirmed_before_the_run_starts')
+
+
+def _plan_initial_gifts(page, controls, initial):
+    """Choose the keyword and the starting gifts."""
+    # The run opens on the starting E.G.O Gift picker: eight keyword columns, a
+    # "Selected E.G.O Gift" tray, and a Select button that stays inert until the
+    # counter fills. The rotation's keyword names the column and the first icon
+    # under it is the gift (live:
+    # evidence/runtime/window-20261006-195104/frame-0001.json reads 'Bleed'
+    # [510,236,64,32], Select [1524,859,110,42] and '0/1' [1684,851,62,52]).
+    state = initial or {}
+    point = state.get('point')
+    if point is not None:
+        # The reason names which of the two legal picks this click is, and it is
+        # written here as literals rather than carried in `initial['reason']`: a
+        # word travelling through a state dict is invisible to every static reader,
+        # which is why `the_starting_gift_row_is_taken_from_the_tray` had 8 recorded
+        # sends and no plan the index could name (D57's declaration, closed by D64).
+        # `state.get('gift')` is the same distinction the runner made: a named row
+        # from the tray, or the rotation keyword's first icon.
+        return _plan(page, CLICK, target=[point[0] - 30, point[1] - 30, 60, 60],
+                     expect=(ANY,), advance=True,
+                     reason=('the_starting_gift_row_is_taken_from_the_tray'
+                             if state.get('gift') else
+                             'the_starting_gift_is_picked_from_the_rotation_keyword'),
+                     detail={'keyword': state.get('keyword'),
+                             'gift': state.get('gift')})
+    if state.get('chosen') is None or state.get('chosen')!=state.get('required'):
+        return _refuse(page,'initial_gift_selection_incomplete')
+    box = controls.get('initial_gifts.select_button')
+    if box is None:
+        return _refuse(page, 'initial_gift_select_not_anchored')
+    return _plan(page, CLICK, target=box,
+                 expect=('GIFT_GET', 'MAP', 'THEME_PACKS', 'UNKNOWN'),
+                 reason='select_takes_the_starting_gift')
+
+
+def _plan_gift_search(page, controls, search):
+    """Leave or answer the gift search."""
+    # The run's optional gift search: picking up to three gifts off the pool costs
+    # starlight (the tray header prints the running price, and Select stays inert
+    # until something is picked). The player asked for the search to be refused
+    # outright, so the planner takes the page's own Refuse Gift and spends nothing;
+    # mode 'select' keeps the alternative of leaving through Select. Live:
+    # evidence/runtime/window-20261006-195803/frame-0001.json reads the title, the
+    # tray label, Select [1568,845,88,30], Refuse Gift [1302,843,152,34] and '0/3'.
+    mode = (search or {}).get('mode', 'refuse')
+    if mode == 'refuse':
+        name, reason = ('gift_search.refuse_button',
+                        'the_player_asked_the_optional_gift_search_to_be_refused')
+        missing = 'gift_search_refuse_not_anchored'
+    else:
+        name, reason = ('gift_search.select_button',
+                        'the_gift_search_is_left_without_spending_starlight')
+        missing = 'gift_search_select_not_anchored'
+    box = controls.get(name)
+    if box is None:
+        return _refuse(page, missing)
+    return _plan(page, CLICK, target=box,
+                 expect=('GIFT_SEARCH_FORGO', 'MAP', 'THEME_PACKS', 'UNKNOWN'),
+                 reason=reason)
+
+
+def _plan_star_graces(page, controls, graces):
+    """Choose the star graces, then confirm."""
+    # The Graces page sells buffs for starlight. The rotation's own card order is
+    # the instruction and the budget is what the run may still spend, so the
+    # planner buys exactly the next card the driver says is affordable and leaves
+    # through the page's Enter otherwise (live:
+    # evidence/runtime/window-20261006-193843/frame-0004.json reads the page title
+    # and Enter [1740,986,102,42]).
+    buy = graces or {}
+    point = buy.get('point')
+    if buy.get('level_card') and buy.get('box'):
+        # The card's own + or ++ button, pressed before the card is selected: it
+        # changes the card's level and price and buys nothing, so the detail names
+        # no `card` and no purchase is booked for this press.
+        return _plan(page, CLICK, target=list(buy['box']), expect=(ANY,), advance=True,
+                     reason='grace_card_is_bought_within_the_available_starlight',
+                     detail={'level_card': buy['level_card'], 'level': buy['level']})
+    if point is not None and buy.get('card'):
+        return _plan(page, CLICK,
+                     target=[point[0] - 45, point[1] - 23, 90, 46],
+                     expect=(ANY,), advance=True,
+                     reason='grace_card_is_bought_within_the_available_starlight',
+                     detail={'card': buy['card']})
+    box = controls.get('graces.enter_button')
+    if box is None:
+        return _refuse(page, 'graces_enter_not_anchored')
+    # Enter asks its own question before the run starts ("Continue with selected
+    # effects?"), so that confirm is an expected successor: live run105 bought five
+    # graces, pressed Enter and was stopped as an unexpected successor on STAR_CONFIRM
+    # (build/window-run105.json step8).
+    return _plan(page, CLICK, target=box,
+                 expect=('STAR_CONFIRM', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP', 'UNKNOWN'),
+                 reason='the_graces_page_is_left_with_its_own_enter')
+
+
+def _plan_gift_pick(page, controls, gift, cards):
+    """Pick the offered gifts, then confirm."""
+    if (gift or {}).get('clear'):
+        # A pick this run never made, named by its outline (floor_gifts.
+        # picked_by_outline): pressing the card again clears it, and the page is
+        # read again before anything else is pressed.
+        return _plan(page, CLICK, target=gift['clear'], expect=('GIFT_PICK',),
+                     reason='an_unattributed_gift_pick_is_pressed_again_to_clear_it')
+    if (gift or {}).get('refuse_owned'):
+        box=(gift or {}).get('refuse_target')
+        if not box:return _refuse(page,'owned_gift_refuse_control_missing')
+        # Refuse Gift asks "Continue without choosing an E.G.O Gift?" first; the
+        # runner answers that exact question with `confirm_proven_owned_gift_refusal`.
+        return _plan(page,CLICK,target=box,expect=('UNKNOWN_DIALOG','MAP','REWARD_CARD','GIFT_WARNING','UNKNOWN'),
+                     reason='refuse_proven_owned_single_free_gift')
+    # The floor hands out its gifts here: a row of cards and a Select button that
+    # stays dark until the pick is satisfied. Two live variants exist — a
+    # four-card round that prints "Select 0/2" and a three-card round that prints
+    # a bare "Select" with no counter at all (evidence/runtime/window-20261006-043531),
+    # so the planner takes the counter when it reads and the button's own
+    # brightness when it does not. Refuse Gift is anchored but forbidden, so no
+    # plan may ever land on it.
+    state = gift or {}
+    chosen = int(state.get('chosen') or 0)
+    required = state.get('required')
+    ready = state.get('ready')
+    # The counter settles the pick whenever it reads: the button lights up with a
+    # single choice made ("Select 1/2" is bright), so brightness alone confirms
+    # early — live window-20261006-052152 raised the "remaining E.G.O Gift
+    # choices" warning exactly that way. Without a counter (the three-card round)
+    # brightness is the only completion signal, and an early Select is
+    # recoverable because that warning's own Cancel brings the pick straight back.
+    if required is not None:
+        settled = chosen >= int(required)
+    else:
+        settled = ready is True
+    if not settled and chosen < 4:
+        # The number of offered gifts changes the card's own size (a single-card
+        # round draws one card about 390x585, the four-card round draws 240x200
+        # slots), so the boxes read from this frame's plates come first and the
+        # anchored slot is only the fallback.
+        derived = list(cards or [])
+        box = state.get('target') or (derived[chosen] if chosen < len(derived)
+               else controls.get('gift_pick.card_%02d' % (chosen + 1)))
+        if box is None:
+            return _refuse(page, 'gift_pick_card_not_anchored')
+        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                     reason='the_floor_gift_card_must_be_picked_before_select',
+                     detail={'chosen': chosen, 'required': required, 'ready': ready})
+    if not settled:
+        # Every anchored card has been offered and the button still reads dark:
+        # repeating a pick would be a blind guess, so the driver stops instead.
+        return _refuse(page, 'gift_pick_cards_exhausted_without_a_lit_select')
+    box = controls.get('gift_pick.select_button')
+    if box is None:
+        return _refuse(page, 'gift_pick_select_not_anchored')
+    return _plan(page, CLICK, target=box,
+                 expect=('GIFT_GET', 'GIFT_PICK', 'MAP', 'UNKNOWN'),
+                 reason='select_takes_the_picked_floor_gifts')
+
+
+def _plan_shop(page, controls, shop):
+    """Buy, refresh or leave the shop."""
+    # The shop is paid for with the run's own currency, never with Modules, so
+    # buying here cannot touch the budget the module gate guards.  What the page
+    # offers is read off the frame (maalimbus.shop.shop_vision): the plan first answers
+    # the shop's own purchase question when one is up, then buys an offer the gift
+    # plan asked for and the shop covers, then refreshes the shelf while the visit
+    # still has refreshes and the currency covers one twice over.  Otherwise Leave
+    # is the only input this project sends: Heal/Enhance/Fuse/Sell and the keyword
+    # refresh are deliberately left unanchored so no plan can land on them: the one
+    # exception is Heal Sinner, which is taken only while a key saved slot is dead
+    # and whose successor is left to the next step (see ``shop['revive']``).
+    confirm = (shop or {}).get('confirm')
+    if confirm:
+        return _plan(page, CLICK, target=confirm,
+                     expect=('SHOP', 'SHOP_PURCHASE', 'GIFT_GET', 'MAP', 'UNKNOWN'),
+                     control_id='shop.confirm_purchase',
+                     reason='confirming_the_purchase_the_shop_asked_about')
+    if page == 'SHOP_PURCHASE':
+        # A purchase question is up that this project did not reserve: the dialog's
+        # own Cancel is the answer, and it is the safe one -- buying or refreshing
+        # behind the modal would spend currency nobody asked for, while a refusal
+        # would end the run over one reading.  Only a dialog whose own Cancel could
+        # not be read at all is recorded instead of clicked.
+        cancel = (shop or {}).get('cancel')
+        if cancel:
+            return _plan(page, CLICK, target=cancel,
+                         expect=('SHOP', 'SHOP_PURCHASE', 'MAP', 'UNKNOWN'),
+                         reason='the_dialogs_own_cancel_answers_a_question_this_project_did_not_reserve',
+                         detail={'why': (shop or {}).get('cancel_reason')})
+        return _refuse(page, 'the_shop_asked_about_a_purchase_and_its_confirm_was_not_read')
+    revive = (shop or {}).get('revive')
+    if revive and revive.get('box'):
+        # The operator's standing rule (2026-10-12): a Sinner the deployment page's
+        # own proof could not field whose saved slot is among the first seven comes
+        # back, and the shop's Heal Sinner service is the way to the list it is
+        # chosen from.  The target is the service's own label box; the modal it opens
+        # asks for the Sinner itself and is planned from its own frames (the picker,
+        # then the notice that says who came back).
+        return _plan(page, CLICK, target=revive['box'], expect=(ANY,), advance=True,
+                     reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
+                     detail={'cards': revive.get('cards'), 'cost': revive.get('cost'),
+                             'currency': (shop or {}).get('currency')})
+    buy = (shop or {}).get('buy')
+    if buy:
+        if buy.get('why') == 'skill_service':
+            return _plan(page, CLICK, target=buy['box'], expect=('UNKNOWN_DIALOG', 'SHOP'),
+                         reason='open_verified_frontline_skill_service',
+                         detail={'name': buy['name']})
+        # Two rules can offer a purchase and both are the shelf's own printed card:
+        # the gift plan asked for it, or the visit would otherwise carry out more
+        # coins than its cap holds.
+        carrying_cap = buy.get('why') == 'carry_cap'
+        return _plan(page, CLICK, target=buy['box'],
+                     expect=('SHOP_PURCHASE', 'SHOP', 'MAP', 'UNKNOWN'),
+                     reason=('spending_the_coins_this_visit_would_carry_out_on_the_shelf'
+                             if carrying_cap else
+                             'buying_the_gift_the_gift_plan_asked_for'),
+                     detail={'name': buy.get('name'), 'price': buy.get('price'),
+                             'why': buy.get('why'),
+                             'currency': (shop or {}).get('currency')})
+    refresh = (shop or {}).get('refresh')
+    if refresh and refresh.get('box'):
+        return _plan(page, CLICK, target=refresh['box'],
+                     expect=('SHOP', 'SHOP_PURCHASE', 'UNKNOWN'),
+                     reason='refreshing_the_shelf_for_the_gift_the_plan_wants',
+                     detail={'cost': refresh.get('cost'),
+                             'currency': (shop or {}).get('currency')})
+    fuse = (shop or {}).get('fuse')
+    if fuse:
+        # Nothing left to buy or refresh: before leaving, the visit looks once at
+        # what a recipe can make from the gifts it holds. Opening the panel spends
+        # nothing; what may be pressed inside it is ``fusion_vision``'s to say.
+        return _plan(page, CLICK, target=fuse, expect=('FUSION', 'SHOP', 'UNKNOWN'),
+                     reason='opening_fuse_gifts_to_see_what_a_recipe_can_make')
+    box = controls.get('shop.leave_button')
+    if box is None:
+        return _refuse(page, 'shop_leave_button_not_anchored')
+    return _plan(page, CLICK, target=box, expect=('SHOP_LEAVE', 'MAP', 'UNKNOWN'),
+                 reason='leaving_the_shop_is_the_only_budget_safe_input')
+
+
+def _plan_revive_pick(page, controls):
+    """Choose who is revived, then confirm."""
+    # The shop's Heal Sinner service opens the modal's second step: it asks which
+    # Sinner to bring back (live
+    # evidence/runtime/window-20261012-213008/frame-0002.json reads 'Select the Sinner
+    # to revive.' and keeps only the revive row above its own bottom button), and the
+    # game wants that Sinner picked in the party bar before the modal answers the pick.
+    # Which Sinner is dead is the deployment page's proof, so the bar box is the deck
+    # slot that proof names; the answer is the modal's own button, never an option row
+    # and never the portrait a second time (the row does nothing until a portrait is
+    # picked, and clicking a picked portrait takes the pick back, both measured live in
+    # window-20261012-214600).  A picker with neither is refused rather than clicked: a
+    # portrait guessed from its look would spend the shop's currency on whatever the
+    # game took it to mean.
+    action = controls.get('revive_pick.action')
+    if action is not None:
+        return _plan(page, CLICK, target=action,
+                     expect=('REVIVE_DONE', 'SHOP', 'PRE_BATTLE_TEAM', 'MAP', 'UNKNOWN'),
+                     reason='the_modals_own_button_answers_the_pick_the_bar_made',
+                     advance=True)
+    slot = controls.get('revive_pick.slot')
+    if slot is not None:
+        return _plan(page, CLICK, target=slot,
+                     expect=('REVIVE_PICK', 'SHOP', 'PRE_BATTLE_TEAM', 'UNKNOWN'),
+                     reason='picking_the_dead_key_slot_the_deployment_page_could_not_field',
+                     advance=True)
+    return _refuse(page, 'the_picker_asked_for_a_sinner_no_proven_loss_names')
+
+
+def _plan_map(page, controls, candidates, candidate_index):
+    """Press one node of the map."""
+    # A page that is read as MAP but refuses every click is a state, not a reading
+    # error: the controlled experiment on one device clicked nine times before
+    # `entry -> Enter -> Dungeon Progress -> Resume` (300..2000 px of animation only)
+    # and the first click after the resume opened the node panel (107860 px).  When the
+    # runner has seen that refusal streak it offers the map's own progress control,
+    # and the resume behind it is what makes the next node click land.
+    resume = controls.get('map.progress_button')
+    if resume is not None:
+        # The resume behind that control opens the progress panel first and only then
+        # returns to the map (the plan directly above leaves it with its own
+        # Continue), so the panel is a page this input is allowed to reach.  The
+        # archive says so 55 times out of 55 (D58): every one of those landings used
+        # to be an `unexpected_successor`, which the loop answered with a recovery
+        # ladder instead of a Continue.
+        return _plan(page, CLICK, target=resume,
+                     target_role='page_control', control_id='map.progress_button',
+                     expect=('MAP', 'DUNGEON_PROGRESS', 'UNKNOWN'),
+                     reason='the_exploration_must_be_resumed_before_a_node_click',
+                     detail={'candidate_count': len(candidates)})
+    if not candidates:
+        return _refuse(page, 'no_candidate_node_observed')
+    if not 0 <= candidate_index < len(candidates):
+        return _refuse(page, 'candidate_index_out_of_range')
+    # The map is the run's hub: a node opens its own panel (the proven case), and a
+    # battle node can hand the run straight to the pre-battle team instead - live
+    # build/window-run73.json step17 clicked a node and landed on PRE_BATTLE_TEAM,
+    # which used to stop the run as an unexpected successor. Everything an Enter on a
+    # node panel can produce is therefore a legitimate answer here, and the click is
+    # judged by the page actually changing rather than by which one it became.
+    return _plan(page, CLICK, target=candidates[candidate_index],
+                 target_role='map_node',
+                 expect=('NODE_PANEL', 'NODE_PREVIEW', 'PRE_BATTLE_TEAM', 'DEPLOYMENT', 'SHOP',
+                         'SHOP_LEAVE', 'CUTSCENE', 'EVENT_CHOICE', 'EVENT_CHECK',
+                         'EVENT_CHECK_RESULT', 'EVENT_CHECK_READY', 'EVENT_RESULT',
+                         'EVENT_RESULT_READY', 'GIFT_PICK', 'GIFT_GET', 'REWARD_CARD',
+                         'EGO_GIFT_POPUP', 'WINDOW_RESET', 'UNKNOWN'),
+                 reason='map_node_click_is_the_only_proven_forward_input',
+                 # Two reads, not six.  Measured on the 610 s run of 2026-10-24
+                 # (`packaged-mirror-20261024-124531`): after a map click the settle
+                 # loop read `MAP` four times in a row -- 4.8 s per click that changed
+                 # nothing -- while the click that did land showed its page on the
+                 # first read (D76's late verdict settles the ones that arrive after
+                 # the window).  D110 already hands the pause back to the loop, so the
+                 # rounds are polls, and two polls are enough to call a page stuck.
+                 settle_rounds=2,
+                 detail={'candidate_count': len(candidates),
+                         'candidate_index': candidate_index})
+
+
+def _plan_dungeon_progress(page, controls):
+    """Leave the progress panel, which parks the game while it is open."""
+    # The dungeon's pause panel parks the game and states its progress. It is
+    # never a step: the only input that belongs here is its own Continue, and
+    # without that anchor the page is left alone rather than guessed at.
+    if controls.get('dungeon_progress.resume_via_entry'):
+        # Measured: a paused panel's Continue returns the same map, whose node clicks
+        # the client then ignores (party frozen at (1628,562) across eight frames and
+        # three clicks).  The resume that works leaves through the panel's own window
+        # control and uses the entry dialog's Resume.
+        resume = controls.get('dungeon_progress.resume_button')
+        if resume is not None:
+            return _plan(page, CLICK, target=resume, expect=(ANY,), advance=True,
+                         reason='the_suspended_exploration_is_resumed_from_the_entry')
+        away = controls.get('dungeon_progress.window_button')
+        if away is not None:
+            return _plan(page, CLICK, target=away, expect=(ANY,), advance=False,
+                         reason='the_suspended_exploration_is_left_for_the_entry')
+    box = controls.get('dungeon_progress.continue_button')
+    if box is None:
+        return _refuse(page, 'continue_button_not_anchored')
+    return _plan(page, CLICK, target=box, expect=('MAP', ANY), advance=True,
+                 reason='the_paused_panel_is_left_with_its_own_continue')
+
+
+def _plan_node_preview(page, preview):
+    """Enter the node whose preview is open."""
+    # 地图上点一格只会打开这个面板：名字 + 右下 Enter。点 Enter 才是“真的进去”，
+    # 点左边箭头是回退。以前它被判成 UNKNOWN，循环在它上面耗尽预算，而每一次
+    # “点了没动”其实都是“选中了却没按 Enter”（用户 2026-10-31，D379）。
+    if preview and preview.get('enter'):
+        # This is the same node-entry operation as NODE_PANEL: its known
+        # successors are recorded by that row above. An unread page or a
+        # changed preview alone does not prove the Enter input landed.
+        return _plan(page, CLICK, target=preview['enter'],
+                     expect=('PRE_BATTLE_TEAM', 'SHOP', 'MAP', 'CUTSCENE',
+                             'EVENT_CHOICE', 'EVENT_RESULT', 'EVENT_RESULT_READY',
+                             'GIFT_PICK', 'REWARD_CARD', 'WINDOW_RESET'),
+                     advance=False,
+                     reason='the_preview_is_confirmed_with_its_own_enter')
+    return _refuse(page, 'the_preview_panel_has_no_enter_to_press')
+
+
+def _plan_event_choice(page, candidates, candidate_index):
+    """Choose one answer of an event."""
+    # The event's "Choices" page lists two to four rows of spoken text; any row
+    # advances the run, and the rows are read live because their count moves them.
+    # A reward announcement under a row names what that row grants, so the hinted
+    # row is the one taken when the driver can see one.
+    if not candidates:
+        return _refuse(page, 'no_event_choice_observed')
+    if not 0 <= candidate_index < len(candidates):
+        return _refuse(page, 'event_choice_index_out_of_range')
+    return _plan(page, CLICK, target=candidates[candidate_index],
+                 expect=('EVENT_CHOICE', ANY), advance=True,
+                 reason='the_event_choice_that_names_its_reward_is_taken',
+                 detail={'option_count': len(candidates),
+                         'option_index': candidate_index})
+
+
+def _plan_event_check(page, controls, check):
+    """Choose who attempts a skill check, then start it."""
+    # The event's skill check asks which identity attempts the roll and prints each
+    # one's odds caption over its card. The driver reads those captions off the live
+    # frame (OCR merges the whole row into one token) and hands over the best slot's
+    # card box, so the roll goes to the identity the game itself rates highest.
+    # Choosing the identity does not leave the page: it swaps the bottom-right SKIP
+    # for Commence and prints the prediction (live frame window-20261006-205435/
+    # frame-0002 reads 'Commence' [1578,946,240,48] with 'Predicted Odds: Very High'),
+    # so the driver's second pass over the same page reports that stage and its
+    # button is what commits the roll.
+    state = check or {}
+    if state.get('stage') == 'commence':
+        box = controls.get('event_check.commence_button')
+        if box is None:
+            return _refuse(page, 'event_check_commence_not_anchored')
+        return _plan(page, CLICK, target=box, advance=True,
+                     expect=('CUTSCENE', 'EVENT_RESULT', 'EVENT_RESULT_READY',
+                             'EVENT_CHECK', 'EVENT_CHECK_RESULT', ANY),
+                     reason='the_skill_check_is_committed_with_its_commence',
+                     detail={'slot': state.get('slot'), 'tier': state.get('tier')})
+    box = state.get('box')
+    if not box:
+        # The page opens on its story: the question is printed, but the odds row and
+        # the identity cards have not faded in yet and the bottom-right slot is the
+        # dark SKIP. Live build/window-run88.json refused this page four times in a
+        # row, and the user's rule (m10140) is to keep tapping the small screen until
+        # the control lights up, so the story panel is the target until the row or
+        # Commence arrives.
+        panel = controls.get('event_check.story_panel')
+        if panel is None:
+            return _refuse(page, 'no_event_check_candidate_observed')
+        return _plan(page, CLICK, target=panel, expect=('EVENT_CHECK', ANY), advance=True,
+                     reason='the_skill_check_story_is_tapped_through_until_it_asks',
+                     detail={'slot': state.get('slot'), 'tier': state.get('tier')})
+    return _plan(page, CLICK, target=box, expect=('EVENT_CHECK', ANY), advance=True,
+                 reason='the_skill_check_is_rolled_by_the_best_odds',
+                 detail={'slot': state.get('slot'), 'tier': state.get('tier')})
+
+
+def _plan_event_result(page, controls):
+    """Leave the result of an event."""
+    if controls.get('factory_result.result_panel'):
+        return _plan(page,CLICK,target=controls['factory_result.result_panel'],expect=(ANY,),advance=True,
+                     reason='the_factory_result_is_acknowledged_on_its_own_panel')
+    if controls.get('event_result.skip_button'):
+        return _plan(page, CLICK, target=controls['event_result.skip_button'],
+                     expect=('EVENT_RESULT_READY','EVENT_CHECK','EVENT_CHECK_RESULT',
+                             'GIFT_GET','REWARD_CARD','MAP','LOADING','UNKNOWN'),
+                     reason='the_result_story_is_skipped_with_its_own_button',
+                     control_id='event_result.skip_button', advance=True)
+    # The outcome page plays the event's own story with a dimmed bottom-right
+    # control, and tapping the story panel is what turns that control into a
+    # bright Continue (live: window-20261006-045451/frame-0001.json is dim, and
+    # one tap produced frame-0002.json with Continue). The tap changes the frame
+    # rather than the page, so this plan is an advancing one.
+    box = controls.get('event_result.story_panel')
+    if box is None:
+        return _refuse(page, 'event_result_story_panel_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='the_event_result_story_is_tapped_to_reveal_its_continue')
+
+
+def _plan_theme_packs(page, controls, difficulty):
+    """Pick a theme pack, after the wanted difficulty is set."""
+    if difficulty=='normal' and controls.get('theme_packs.enable_hard'):
+        return _plan(page,CLICK,target=controls['theme_packs.enable_hard'],expect=(ANY,),advance=True,
+                     reason='enable_hard_on_proven_floor_one')
+    if difficulty != 'hard':
+        return _refuse(page, 'hard_difficulty_not_proven')
+    # "SELECT FLOOR n THEME PACK" hangs the candidate packs from a rack and asks
+    # for one to be taken: the page's own prompt is "Select a Pack And Pull", and
+    # a click on a pack only plays its hover animation (live probe
+    # build/theme-probe-click.json: the frame changed, no pack was taken), so
+    # this page needs a drag down rather than a click. The leftmost pack is taken
+    # so the choice is deterministic; matching a pack to the team's affinities is
+    # a later refinement, not a licence to guess a coordinate here. The page must
+    # hand back something other than itself, so a drag that did nothing is not
+    # recorded as progress.
+    box = controls.get('theme_packs.pack_01')
+    if box is None:
+        return _refuse(page, 'theme_pack_card_not_anchored')
+    drop = controls.get('theme_packs.pull_to')
+    if drop is None:
+        return _refuse(page, 'theme_pack_pull_target_not_anchored')
+    x, y, width, height = (int(value) for value in drop)
+    return _plan(page, SWIPE, target=box, to=(x + width // 2, y + height // 2),
+                 duration=700, expect=(ANY,),
+                 reason='the_floor_theme_pack_is_pulled_down_to_be_taken')
+
+
+def _plan_mirror_entry(page, controls):
+    """Enter the mirror dungeon from its menu."""
+    box = controls.get('entry.enter_button')
+    if box is None:
+        return _refuse(page, 'entry_enter_button_not_anchored')
+    # Enter does not always start a fresh run: when the game still holds one, the
+    # same press answers with the Dungeon Progress prompt instead (live:
+    # evidence/runtime/window-20261008-030251/frame-0008.json is RESUME_DIALOG
+    # straight after this page's Enter, and the window stopped on it as an
+    # unexpected successor). Accept it and let that prompt's own Resume carry on.
+    return _plan(page, CLICK, target=box,
+                 expect=('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP',
+                         'LEVEL_WARNING', 'ENTRY_CONFIRM', 'PASS_LEVEL_UP', 'RESUME_DIALOG',
+                         'UNKNOWN'),
+                 control_id='entry.enter_button',
+                 reason='before_entry_enter_starts_the_free_run')
+
+
+def _plan_battle_defeat(page, controls, defeat):
+    """Answer a lost battle with the one button its panel offers."""
+    # A wiped stage asks what happens to the run: live
+    # evidence/runtime/window-20261007-044408/frame-0001.json reads the three rows
+    # 'Return to Stage Select' [948,343,262,28], 'Retry Stage' [946,480,144,34] and
+    # 'Accept results and return to Stage select' [952,625,362,20] over 'All
+    # participating Sinners have been killed.' and 'Remaining Units: 0/12', with the
+    # Confirm [930,770,126,36] that commits whichever row is picked. Retrying the
+    # stage is the only input that keeps the run alive, and it is bounded by the
+    # driver: once the retries are spent nothing is sent and the player decides,
+    # because accepting the deaths ends the run for real -- unless the window was
+    # started with --defeat-accept, which is the operator saying they want the run
+    # filed and the next one opened without them (the ledger files it as abandoned
+    # through run_wiring.reconcile once the game is back at the picker).
+    defeat = defeat or {}
+    if defeat.get('accept_sent'):
+        # The accept row is highlighted: its own Confirm is what ends the run. Until
+        # 2026-11-24 this branch did not exist, so a window told to accept pressed
+        # the row again on every step and never confirmed it.
+        box = controls.get('defeat.confirm_button')
+        if box is None:
+            return _refuse(page, 'defeat_confirm_not_anchored')
+        # One word for both presses of accepting: the row and its Confirm are the same
+        # decision. Which of the two this is rides on the plan as a flag, because the
+        # runner's comparisons of reason words are counted and may only shrink.
+        plan = _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                     reason='the_wiped_run_is_accepted_and_the_stage_select_comes_back')
+        plan['defeat_accept'] = 'confirm'
+        return plan
+    if defeat.get('row_sent'):
+        # The row is already highlighted: this dialog is one Confirm away from
+        # restarting the stage, and a retry in flight is never abandoned.
+        box = controls.get('defeat.confirm_button')
+        if box is None:
+            return _refuse(page, 'defeat_confirm_not_anchored')
+        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                     reason='the_retry_is_confirmed_and_the_stage_starts_over')
+    if defeat.get('spent'):
+        if defeat.get('accept'):
+            box = controls.get('defeat.accept_button')
+            if box is None:
+                return _refuse(page, 'defeat_accept_row_not_anchored')
+            plan = _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                         reason='the_wiped_run_is_accepted_and_the_stage_select_comes_back')
+            plan['defeat_accept'] = 'row'
+            return plan
+        return _refuse(page, 'defeat_retries_exhausted')
+    box = controls.get('defeat.retry_button')
+    if box is None:
+        return _refuse(page, 'defeat_retry_row_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='the_wiped_stage_is_picked_for_a_retry')
+
+
+def _plan_run_reward_bonus(page, controls):
+    """Answer the weekly-bonus question of the payout."""
+    # The game asks this question only when a weekly bonus is there to spend
+    # (operator, 2026-10-25: the dialog appears only after the weekly reset hands a
+    # bonus back), so the anchored Confirm is the answer and the ledger only records
+    # it.  A page that shows the question without a Confirm control is refused by
+    # name instead of being cancelled silently.
+    box = controls.get('run_reward_bonus.confirm_button')
+    if box is not None:
+        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                     reason='the_weekly_bonus_question_is_answered_while_it_is_asked')
+    box = controls.get('run_reward_bonus.cancel_button')
+    if box is None:
+        return _refuse(page, 'run_reward_bonus_confirm_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='the_weekly_bonus_question_has_no_confirm_control_to_answer')
+
+
+def _plan_tutorial(page, controls, arrows):
+    """Page through a tutorial card, or close it once its last page shows."""
+    # ``arrows`` comes from the live frame (maalimbus.screen.overlay_vision): the two
+    # page-turn triangles move, and the book's last page shows only ``previous``
+    # (live: evidence/runtime/window-20261006-030152/frame-0014.png), where a
+    # fixed right-edge box clicks empty space and proves nothing.
+    #
+    # The book's own header arrow in the top-left corner is tried first: it closes
+    # the whole guide, while its ▶ only ever turns one page. The player pointed
+    # this out after a run turned eleven pages without reaching the team page
+    # underneath (build/window-run50.json).
+    arrows = arrows or {}
+    close = controls.get('tutorial.book_close')
+    if close is not None:
+        return _plan(page, CLICK, target=close, expect=(ANY,), advance=True,
+                     reason='tutorial_book_is_closed_from_its_own_header_arrow')
+    if arrows.get('next'):
+        box = arrows['next']
+    elif arrows:
+        box = None
+    else:
+        box = controls.get('tutorial.next_button')
+    if box is None:
+        if arrows.get('previous'):
+            # Last card of the book: there is no forward page-turn control, and
+            # the only way out is the book's own header arrow, which closes it
+            # and uncovers the page underneath (live: clicking it over the team
+            # page reached PRE_BATTLE_TEAM).
+            close = controls.get('tutorial.book_close')
+            if close is None:
+                return _refuse(page, 'tutorial_last_page_has_no_forward_control')
+            return _plan(page, CLICK, target=close, expect=(ANY,), advance=True,
+                         reason='tutorial_last_page_is_closed_from_the_book_header')
+        return _refuse(page, 'tutorial_next_button_not_anchored')
+    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
+                 reason='tutorial_overlay_must_be_dismissed_before_enter_is_live')
+
+
 def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
                candidates=None, candidate_index=0, nodes=None, arrows=None, team=None,
                reward=None, gift=None, cards=None, graces=None, initial=None,
@@ -732,106 +1659,11 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
         return _plan(page,CLICK,target=box,expect=('PRE_BATTLE_TEAM',),
                      reason='confirm_pending_deployment_reset_once')
     if page == 'TUTORIAL':
-        # ``arrows`` comes from the live frame (maalimbus.screen.overlay_vision): the two
-        # page-turn triangles move, and the book's last page shows only ``previous``
-        # (live: evidence/runtime/window-20261006-030152/frame-0014.png), where a
-        # fixed right-edge box clicks empty space and proves nothing.
-        #
-        # The book's own header arrow in the top-left corner is tried first: it closes
-        # the whole guide, while its ▶ only ever turns one page. The player pointed
-        # this out after a run turned eleven pages without reaching the team page
-        # underneath (build/window-run50.json).
-        arrows = arrows or {}
-        close = controls.get('tutorial.book_close')
-        if close is not None:
-            return _plan(page, CLICK, target=close, expect=(ANY,), advance=True,
-                         reason='tutorial_book_is_closed_from_its_own_header_arrow')
-        if arrows.get('next'):
-            box = arrows['next']
-        elif arrows:
-            box = None
-        else:
-            box = controls.get('tutorial.next_button')
-        if box is None:
-            if arrows.get('previous'):
-                # Last card of the book: there is no forward page-turn control, and
-                # the only way out is the book's own header arrow, which closes it
-                # and uncovers the page underneath (live: clicking it over the team
-                # page reached PRE_BATTLE_TEAM).
-                close = controls.get('tutorial.book_close')
-                if close is None:
-                    return _refuse(page, 'tutorial_last_page_has_no_forward_control')
-                return _plan(page, CLICK, target=close, expect=(ANY,), advance=True,
-                             reason='tutorial_last_page_is_closed_from_the_book_header')
-            return _refuse(page, 'tutorial_next_button_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='tutorial_overlay_must_be_dismissed_before_enter_is_live')
+        return _plan_tutorial(page, controls, arrows)
     if page == 'RUN_REWARD_BONUS':
-        # The game asks this question only when a weekly bonus is there to spend
-        # (operator, 2026-10-25: the dialog appears only after the weekly reset hands a
-        # bonus back), so the anchored Confirm is the answer and the ledger only records
-        # it.  A page that shows the question without a Confirm control is refused by
-        # name instead of being cancelled silently.
-        box = controls.get('run_reward_bonus.confirm_button')
-        if box is not None:
-            return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                         reason='the_weekly_bonus_question_is_answered_while_it_is_asked')
-        box = controls.get('run_reward_bonus.cancel_button')
-        if box is None:
-            return _refuse(page, 'run_reward_bonus_confirm_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='the_weekly_bonus_question_has_no_confirm_control_to_answer')
+        return _plan_run_reward_bonus(page, controls)
     if page == 'BATTLE_DEFEAT':
-        # A wiped stage asks what happens to the run: live
-        # evidence/runtime/window-20261007-044408/frame-0001.json reads the three rows
-        # 'Return to Stage Select' [948,343,262,28], 'Retry Stage' [946,480,144,34] and
-        # 'Accept results and return to Stage select' [952,625,362,20] over 'All
-        # participating Sinners have been killed.' and 'Remaining Units: 0/12', with the
-        # Confirm [930,770,126,36] that commits whichever row is picked. Retrying the
-        # stage is the only input that keeps the run alive, and it is bounded by the
-        # driver: once the retries are spent nothing is sent and the player decides,
-        # because accepting the deaths ends the run for real -- unless the window was
-        # started with --defeat-accept, which is the operator saying they want the run
-        # filed and the next one opened without them (the ledger files it as abandoned
-        # through run_wiring.reconcile once the game is back at the picker).
-        defeat = defeat or {}
-        if defeat.get('accept_sent'):
-            # The accept row is highlighted: its own Confirm is what ends the run. Until
-            # 2026-11-24 this branch did not exist, so a window told to accept pressed
-            # the row again on every step and never confirmed it.
-            box = controls.get('defeat.confirm_button')
-            if box is None:
-                return _refuse(page, 'defeat_confirm_not_anchored')
-            # One word for both presses of accepting: the row and its Confirm are the same
-            # decision. Which of the two this is rides on the plan as a flag, because the
-            # runner's comparisons of reason words are counted and may only shrink.
-            plan = _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                         reason='the_wiped_run_is_accepted_and_the_stage_select_comes_back')
-            plan['defeat_accept'] = 'confirm'
-            return plan
-        if defeat.get('row_sent'):
-            # The row is already highlighted: this dialog is one Confirm away from
-            # restarting the stage, and a retry in flight is never abandoned.
-            box = controls.get('defeat.confirm_button')
-            if box is None:
-                return _refuse(page, 'defeat_confirm_not_anchored')
-            return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                         reason='the_retry_is_confirmed_and_the_stage_starts_over')
-        if defeat.get('spent'):
-            if defeat.get('accept'):
-                box = controls.get('defeat.accept_button')
-                if box is None:
-                    return _refuse(page, 'defeat_accept_row_not_anchored')
-                plan = _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                             reason='the_wiped_run_is_accepted_and_the_stage_select_comes_back')
-                plan['defeat_accept'] = 'row'
-                return plan
-            return _refuse(page, 'defeat_retries_exhausted')
-        box = controls.get('defeat.retry_button')
-        if box is None:
-            return _refuse(page, 'defeat_retry_row_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='the_wiped_stage_is_picked_for_a_retry')
+        return _plan_battle_defeat(page, controls, defeat)
     if page == 'BATTLE_RESULT':
         # The victory screen has a proven producer and the pipeline clicks it
         # through PostBattleObserve, but no control for it has been anchored on a
@@ -839,751 +1671,46 @@ def _plan_step(page, *, controls=None, start_box=None, auto_assign=None,
         # generic observe-only answer, so the driver says what is missing.
         return _refuse(page, 'battle_result_control_not_anchored')
     if page in ('MIRROR_ENTRY', 'BEFORE_ENTRY'):
-        box = controls.get('entry.enter_button')
-        if box is None:
-            return _refuse(page, 'entry_enter_button_not_anchored')
-        # Enter does not always start a fresh run: when the game still holds one, the
-        # same press answers with the Dungeon Progress prompt instead (live:
-        # evidence/runtime/window-20261008-030251/frame-0008.json is RESUME_DIALOG
-        # straight after this page's Enter, and the window stopped on it as an
-        # unexpected successor). Accept it and let that prompt's own Resume carry on.
-        return _plan(page, CLICK, target=box,
-                     expect=('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP',
-                             'LEVEL_WARNING', 'ENTRY_CONFIRM', 'PASS_LEVEL_UP', 'RESUME_DIALOG',
-                             'UNKNOWN'),
-                     control_id='entry.enter_button',
-                     reason='before_entry_enter_starts_the_free_run')
+        return _plan_mirror_entry(page, controls)
     if page == 'THEME_PACKS':
-        if difficulty=='normal' and controls.get('theme_packs.enable_hard'):
-            return _plan(page,CLICK,target=controls['theme_packs.enable_hard'],expect=(ANY,),advance=True,
-                         reason='enable_hard_on_proven_floor_one')
-        if difficulty != 'hard':
-            return _refuse(page, 'hard_difficulty_not_proven')
-        # "SELECT FLOOR n THEME PACK" hangs the candidate packs from a rack and asks
-        # for one to be taken: the page's own prompt is "Select a Pack And Pull", and
-        # a click on a pack only plays its hover animation (live probe
-        # build/theme-probe-click.json: the frame changed, no pack was taken), so
-        # this page needs a drag down rather than a click. The leftmost pack is taken
-        # so the choice is deterministic; matching a pack to the team's affinities is
-        # a later refinement, not a licence to guess a coordinate here. The page must
-        # hand back something other than itself, so a drag that did nothing is not
-        # recorded as progress.
-        box = controls.get('theme_packs.pack_01')
-        if box is None:
-            return _refuse(page, 'theme_pack_card_not_anchored')
-        drop = controls.get('theme_packs.pull_to')
-        if drop is None:
-            return _refuse(page, 'theme_pack_pull_target_not_anchored')
-        x, y, width, height = (int(value) for value in drop)
-        return _plan(page, SWIPE, target=box, to=(x + width // 2, y + height // 2),
-                     duration=700, expect=(ANY,),
-                     reason='the_floor_theme_pack_is_pulled_down_to_be_taken')
+        return _plan_theme_packs(page, controls, difficulty)
     if page == 'EVENT_RESULT':
-        if controls.get('factory_result.result_panel'):
-            return _plan(page,CLICK,target=controls['factory_result.result_panel'],expect=(ANY,),advance=True,
-                         reason='the_factory_result_is_acknowledged_on_its_own_panel')
-        if controls.get('event_result.skip_button'):
-            return _plan(page, CLICK, target=controls['event_result.skip_button'],
-                         expect=('EVENT_RESULT_READY','EVENT_CHECK','EVENT_CHECK_RESULT',
-                                 'GIFT_GET','REWARD_CARD','MAP','LOADING','UNKNOWN'),
-                         reason='the_result_story_is_skipped_with_its_own_button',
-                         control_id='event_result.skip_button', advance=True)
-        # The outcome page plays the event's own story with a dimmed bottom-right
-        # control, and tapping the story panel is what turns that control into a
-        # bright Continue (live: window-20261006-045451/frame-0001.json is dim, and
-        # one tap produced frame-0002.json with Continue). The tap changes the frame
-        # rather than the page, so this plan is an advancing one.
-        box = controls.get('event_result.story_panel')
-        if box is None:
-            return _refuse(page, 'event_result_story_panel_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='the_event_result_story_is_tapped_to_reveal_its_continue')
+        return _plan_event_result(page, controls)
     if page == 'EVENT_CHECK':
-        # The event's skill check asks which identity attempts the roll and prints each
-        # one's odds caption over its card. The driver reads those captions off the live
-        # frame (OCR merges the whole row into one token) and hands over the best slot's
-        # card box, so the roll goes to the identity the game itself rates highest.
-        # Choosing the identity does not leave the page: it swaps the bottom-right SKIP
-        # for Commence and prints the prediction (live frame window-20261006-205435/
-        # frame-0002 reads 'Commence' [1578,946,240,48] with 'Predicted Odds: Very High'),
-        # so the driver's second pass over the same page reports that stage and its
-        # button is what commits the roll.
-        state = check or {}
-        if state.get('stage') == 'commence':
-            box = controls.get('event_check.commence_button')
-            if box is None:
-                return _refuse(page, 'event_check_commence_not_anchored')
-            return _plan(page, CLICK, target=box, advance=True,
-                         expect=('CUTSCENE', 'EVENT_RESULT', 'EVENT_RESULT_READY',
-                                 'EVENT_CHECK', 'EVENT_CHECK_RESULT', ANY),
-                         reason='the_skill_check_is_committed_with_its_commence',
-                         detail={'slot': state.get('slot'), 'tier': state.get('tier')})
-        box = state.get('box')
-        if not box:
-            # The page opens on its story: the question is printed, but the odds row and
-            # the identity cards have not faded in yet and the bottom-right slot is the
-            # dark SKIP. Live build/window-run88.json refused this page four times in a
-            # row, and the user's rule (m10140) is to keep tapping the small screen until
-            # the control lights up, so the story panel is the target until the row or
-            # Commence arrives.
-            panel = controls.get('event_check.story_panel')
-            if panel is None:
-                return _refuse(page, 'no_event_check_candidate_observed')
-            return _plan(page, CLICK, target=panel, expect=('EVENT_CHECK', ANY), advance=True,
-                         reason='the_skill_check_story_is_tapped_through_until_it_asks',
-                         detail={'slot': state.get('slot'), 'tier': state.get('tier')})
-        return _plan(page, CLICK, target=box, expect=('EVENT_CHECK', ANY), advance=True,
-                     reason='the_skill_check_is_rolled_by_the_best_odds',
-                     detail={'slot': state.get('slot'), 'tier': state.get('tier')})
+        return _plan_event_check(page, controls, check)
     if page == 'EVENT_CHOICE':
-        # The event's "Choices" page lists two to four rows of spoken text; any row
-        # advances the run, and the rows are read live because their count moves them.
-        # A reward announcement under a row names what that row grants, so the hinted
-        # row is the one taken when the driver can see one.
-        if not candidates:
-            return _refuse(page, 'no_event_choice_observed')
-        if not 0 <= candidate_index < len(candidates):
-            return _refuse(page, 'event_choice_index_out_of_range')
-        return _plan(page, CLICK, target=candidates[candidate_index],
-                     expect=('EVENT_CHOICE', ANY), advance=True,
-                     reason='the_event_choice_that_names_its_reward_is_taken',
-                     detail={'option_count': len(candidates),
-                             'option_index': candidate_index})
+        return _plan_event_choice(page, candidates, candidate_index)
     if page == 'NODE_PREVIEW':
-        # 地图上点一格只会打开这个面板：名字 + 右下 Enter。点 Enter 才是“真的进去”，
-        # 点左边箭头是回退。以前它被判成 UNKNOWN，循环在它上面耗尽预算，而每一次
-        # “点了没动”其实都是“选中了却没按 Enter”（用户 2026-10-31，D379）。
-        if preview and preview.get('enter'):
-            # This is the same node-entry operation as NODE_PANEL: its known
-            # successors are recorded by that row above. An unread page or a
-            # changed preview alone does not prove the Enter input landed.
-            return _plan(page, CLICK, target=preview['enter'],
-                         expect=('PRE_BATTLE_TEAM', 'SHOP', 'MAP', 'CUTSCENE',
-                                 'EVENT_CHOICE', 'EVENT_RESULT', 'EVENT_RESULT_READY',
-                                 'GIFT_PICK', 'REWARD_CARD', 'WINDOW_RESET'),
-                         advance=False,
-                         reason='the_preview_is_confirmed_with_its_own_enter')
-        return _refuse(page, 'the_preview_panel_has_no_enter_to_press')
+        return _plan_node_preview(page, preview)
     if page == 'DUNGEON_PROGRESS':
-        # The dungeon's pause panel parks the game and states its progress. It is
-        # never a step: the only input that belongs here is its own Continue, and
-        # without that anchor the page is left alone rather than guessed at.
-        if controls.get('dungeon_progress.resume_via_entry'):
-            # Measured: a paused panel's Continue returns the same map, whose node clicks
-            # the client then ignores (party frozen at (1628,562) across eight frames and
-            # three clicks).  The resume that works leaves through the panel's own window
-            # control and uses the entry dialog's Resume.
-            resume = controls.get('dungeon_progress.resume_button')
-            if resume is not None:
-                return _plan(page, CLICK, target=resume, expect=(ANY,), advance=True,
-                             reason='the_suspended_exploration_is_resumed_from_the_entry')
-            away = controls.get('dungeon_progress.window_button')
-            if away is not None:
-                return _plan(page, CLICK, target=away, expect=(ANY,), advance=False,
-                             reason='the_suspended_exploration_is_left_for_the_entry')
-        box = controls.get('dungeon_progress.continue_button')
-        if box is None:
-            return _refuse(page, 'continue_button_not_anchored')
-        return _plan(page, CLICK, target=box, expect=('MAP', ANY), advance=True,
-                     reason='the_paused_panel_is_left_with_its_own_continue')
+        return _plan_dungeon_progress(page, controls)
     if page == 'MAP':
-        # A page that is read as MAP but refuses every click is a state, not a reading
-        # error: the controlled experiment on one device clicked nine times before
-        # `entry -> Enter -> Dungeon Progress -> Resume` (300..2000 px of animation only)
-        # and the first click after the resume opened the node panel (107860 px).  When the
-        # runner has seen that refusal streak it offers the map's own progress control,
-        # and the resume behind it is what makes the next node click land.
-        resume = controls.get('map.progress_button')
-        if resume is not None:
-            # The resume behind that control opens the progress panel first and only then
-            # returns to the map (the plan directly above leaves it with its own
-            # Continue), so the panel is a page this input is allowed to reach.  The
-            # archive says so 55 times out of 55 (D58): every one of those landings used
-            # to be an `unexpected_successor`, which the loop answered with a recovery
-            # ladder instead of a Continue.
-            return _plan(page, CLICK, target=resume,
-                         target_role='page_control', control_id='map.progress_button',
-                         expect=('MAP', 'DUNGEON_PROGRESS', 'UNKNOWN'),
-                         reason='the_exploration_must_be_resumed_before_a_node_click',
-                         detail={'candidate_count': len(candidates)})
-        if not candidates:
-            return _refuse(page, 'no_candidate_node_observed')
-        if not 0 <= candidate_index < len(candidates):
-            return _refuse(page, 'candidate_index_out_of_range')
-        # The map is the run's hub: a node opens its own panel (the proven case), and a
-        # battle node can hand the run straight to the pre-battle team instead - live
-        # build/window-run73.json step17 clicked a node and landed on PRE_BATTLE_TEAM,
-        # which used to stop the run as an unexpected successor. Everything an Enter on a
-        # node panel can produce is therefore a legitimate answer here, and the click is
-        # judged by the page actually changing rather than by which one it became.
-        return _plan(page, CLICK, target=candidates[candidate_index],
-                     target_role='map_node',
-                     expect=('NODE_PANEL', 'NODE_PREVIEW', 'PRE_BATTLE_TEAM', 'DEPLOYMENT', 'SHOP',
-                             'SHOP_LEAVE', 'CUTSCENE', 'EVENT_CHOICE', 'EVENT_CHECK',
-                             'EVENT_CHECK_RESULT', 'EVENT_CHECK_READY', 'EVENT_RESULT',
-                             'EVENT_RESULT_READY', 'GIFT_PICK', 'GIFT_GET', 'REWARD_CARD',
-                             'EGO_GIFT_POPUP', 'WINDOW_RESET', 'UNKNOWN'),
-                     reason='map_node_click_is_the_only_proven_forward_input',
-                     # Two reads, not six.  Measured on the 610 s run of 2026-10-24
-                     # (`packaged-mirror-20261024-124531`): after a map click the settle
-                     # loop read `MAP` four times in a row -- 4.8 s per click that changed
-                     # nothing -- while the click that did land showed its page on the
-                     # first read (D76's late verdict settles the ones that arrive after
-                     # the window).  D110 already hands the pause back to the loop, so the
-                     # rounds are polls, and two polls are enough to call a page stuck.
-                     settle_rounds=2,
-                     detail={'candidate_count': len(candidates),
-                             'candidate_index': candidate_index})
+        return _plan_map(page, controls, candidates, candidate_index)
     if page == 'REVIVE_PICK':
-        # The shop's Heal Sinner service opens the modal's second step: it asks which
-        # Sinner to bring back (live
-        # evidence/runtime/window-20261012-213008/frame-0002.json reads 'Select the Sinner
-        # to revive.' and keeps only the revive row above its own bottom button), and the
-        # game wants that Sinner picked in the party bar before the modal answers the pick.
-        # Which Sinner is dead is the deployment page's proof, so the bar box is the deck
-        # slot that proof names; the answer is the modal's own button, never an option row
-        # and never the portrait a second time (the row does nothing until a portrait is
-        # picked, and clicking a picked portrait takes the pick back, both measured live in
-        # window-20261012-214600).  A picker with neither is refused rather than clicked: a
-        # portrait guessed from its look would spend the shop's currency on whatever the
-        # game took it to mean.
-        action = controls.get('revive_pick.action')
-        if action is not None:
-            return _plan(page, CLICK, target=action,
-                         expect=('REVIVE_DONE', 'SHOP', 'PRE_BATTLE_TEAM', 'MAP', 'UNKNOWN'),
-                         reason='the_modals_own_button_answers_the_pick_the_bar_made',
-                         advance=True)
-        slot = controls.get('revive_pick.slot')
-        if slot is not None:
-            return _plan(page, CLICK, target=slot,
-                         expect=('REVIVE_PICK', 'SHOP', 'PRE_BATTLE_TEAM', 'UNKNOWN'),
-                         reason='picking_the_dead_key_slot_the_deployment_page_could_not_field',
-                         advance=True)
-        return _refuse(page, 'the_picker_asked_for_a_sinner_no_proven_loss_names')
+        return _plan_revive_pick(page, controls)
     if page in ('SHOP', 'SHOP_PURCHASE'):
-        # The shop is paid for with the run's own currency, never with Modules, so
-        # buying here cannot touch the budget the module gate guards.  What the page
-        # offers is read off the frame (maalimbus.shop.shop_vision): the plan first answers
-        # the shop's own purchase question when one is up, then buys an offer the gift
-        # plan asked for and the shop covers, then refreshes the shelf while the visit
-        # still has refreshes and the currency covers one twice over.  Otherwise Leave
-        # is the only input this project sends: Heal/Enhance/Fuse/Sell and the keyword
-        # refresh are deliberately left unanchored so no plan can land on them: the one
-        # exception is Heal Sinner, which is taken only while a key saved slot is dead
-        # and whose successor is left to the next step (see ``shop['revive']``).
-        confirm = (shop or {}).get('confirm')
-        if confirm:
-            return _plan(page, CLICK, target=confirm,
-                         expect=('SHOP', 'SHOP_PURCHASE', 'GIFT_GET', 'MAP', 'UNKNOWN'),
-                         control_id='shop.confirm_purchase',
-                         reason='confirming_the_purchase_the_shop_asked_about')
-        if page == 'SHOP_PURCHASE':
-            # A purchase question is up that this project did not reserve: the dialog's
-            # own Cancel is the answer, and it is the safe one -- buying or refreshing
-            # behind the modal would spend currency nobody asked for, while a refusal
-            # would end the run over one reading.  Only a dialog whose own Cancel could
-            # not be read at all is recorded instead of clicked.
-            cancel = (shop or {}).get('cancel')
-            if cancel:
-                return _plan(page, CLICK, target=cancel,
-                             expect=('SHOP', 'SHOP_PURCHASE', 'MAP', 'UNKNOWN'),
-                             reason='the_dialogs_own_cancel_answers_a_question_this_project_did_not_reserve',
-                             detail={'why': (shop or {}).get('cancel_reason')})
-            return _refuse(page, 'the_shop_asked_about_a_purchase_and_its_confirm_was_not_read')
-        revive = (shop or {}).get('revive')
-        if revive and revive.get('box'):
-            # The operator's standing rule (2026-10-12): a Sinner the deployment page's
-            # own proof could not field whose saved slot is among the first seven comes
-            # back, and the shop's Heal Sinner service is the way to the list it is
-            # chosen from.  The target is the service's own label box; the modal it opens
-            # asks for the Sinner itself and is planned from its own frames (the picker,
-            # then the notice that says who came back).
-            return _plan(page, CLICK, target=revive['box'], expect=(ANY,), advance=True,
-                         reason='a_key_saved_slot_is_dead_and_the_shop_sells_the_way_back',
-                         detail={'cards': revive.get('cards'), 'cost': revive.get('cost'),
-                                 'currency': (shop or {}).get('currency')})
-        buy = (shop or {}).get('buy')
-        if buy:
-            if buy.get('why') == 'skill_service':
-                return _plan(page, CLICK, target=buy['box'], expect=('UNKNOWN_DIALOG', 'SHOP'),
-                             reason='open_verified_frontline_skill_service',
-                             detail={'name': buy['name']})
-            # Two rules can offer a purchase and both are the shelf's own printed card:
-            # the gift plan asked for it, or the visit would otherwise carry out more
-            # coins than its cap holds.
-            carrying_cap = buy.get('why') == 'carry_cap'
-            return _plan(page, CLICK, target=buy['box'],
-                         expect=('SHOP_PURCHASE', 'SHOP', 'MAP', 'UNKNOWN'),
-                         reason=('spending_the_coins_this_visit_would_carry_out_on_the_shelf'
-                                 if carrying_cap else
-                                 'buying_the_gift_the_gift_plan_asked_for'),
-                         detail={'name': buy.get('name'), 'price': buy.get('price'),
-                                 'why': buy.get('why'),
-                                 'currency': (shop or {}).get('currency')})
-        refresh = (shop or {}).get('refresh')
-        if refresh and refresh.get('box'):
-            return _plan(page, CLICK, target=refresh['box'],
-                         expect=('SHOP', 'SHOP_PURCHASE', 'UNKNOWN'),
-                         reason='refreshing_the_shelf_for_the_gift_the_plan_wants',
-                         detail={'cost': refresh.get('cost'),
-                                 'currency': (shop or {}).get('currency')})
-        fuse = (shop or {}).get('fuse')
-        if fuse:
-            # Nothing left to buy or refresh: before leaving, the visit looks once at
-            # what a recipe can make from the gifts it holds. Opening the panel spends
-            # nothing; what may be pressed inside it is ``fusion_vision``'s to say.
-            return _plan(page, CLICK, target=fuse, expect=('FUSION', 'SHOP', 'UNKNOWN'),
-                         reason='opening_fuse_gifts_to_see_what_a_recipe_can_make')
-        box = controls.get('shop.leave_button')
-        if box is None:
-            return _refuse(page, 'shop_leave_button_not_anchored')
-        return _plan(page, CLICK, target=box, expect=('SHOP_LEAVE', 'MAP', 'UNKNOWN'),
-                     reason='leaving_the_shop_is_the_only_budget_safe_input')
+        return _plan_shop(page, controls, shop)
     if page == 'GIFT_PICK':
-        if (gift or {}).get('clear'):
-            # A pick this run never made, named by its outline (floor_gifts.
-            # picked_by_outline): pressing the card again clears it, and the page is
-            # read again before anything else is pressed.
-            return _plan(page, CLICK, target=gift['clear'], expect=('GIFT_PICK',),
-                         reason='an_unattributed_gift_pick_is_pressed_again_to_clear_it')
-        if (gift or {}).get('refuse_owned'):
-            box=(gift or {}).get('refuse_target')
-            if not box:return _refuse(page,'owned_gift_refuse_control_missing')
-            # Refuse Gift asks "Continue without choosing an E.G.O Gift?" first; the
-            # runner answers that exact question with `confirm_proven_owned_gift_refusal`.
-            return _plan(page,CLICK,target=box,expect=('UNKNOWN_DIALOG','MAP','REWARD_CARD','GIFT_WARNING','UNKNOWN'),
-                         reason='refuse_proven_owned_single_free_gift')
-        # The floor hands out its gifts here: a row of cards and a Select button that
-        # stays dark until the pick is satisfied. Two live variants exist — a
-        # four-card round that prints "Select 0/2" and a three-card round that prints
-        # a bare "Select" with no counter at all (evidence/runtime/window-20261006-043531),
-        # so the planner takes the counter when it reads and the button's own
-        # brightness when it does not. Refuse Gift is anchored but forbidden, so no
-        # plan may ever land on it.
-        state = gift or {}
-        chosen = int(state.get('chosen') or 0)
-        required = state.get('required')
-        ready = state.get('ready')
-        # The counter settles the pick whenever it reads: the button lights up with a
-        # single choice made ("Select 1/2" is bright), so brightness alone confirms
-        # early — live window-20261006-052152 raised the "remaining E.G.O Gift
-        # choices" warning exactly that way. Without a counter (the three-card round)
-        # brightness is the only completion signal, and an early Select is
-        # recoverable because that warning's own Cancel brings the pick straight back.
-        if required is not None:
-            settled = chosen >= int(required)
-        else:
-            settled = ready is True
-        if not settled and chosen < 4:
-            # The number of offered gifts changes the card's own size (a single-card
-            # round draws one card about 390x585, the four-card round draws 240x200
-            # slots), so the boxes read from this frame's plates come first and the
-            # anchored slot is only the fallback.
-            derived = list(cards or [])
-            box = state.get('target') or (derived[chosen] if chosen < len(derived)
-                   else controls.get('gift_pick.card_%02d' % (chosen + 1)))
-            if box is None:
-                return _refuse(page, 'gift_pick_card_not_anchored')
-            return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                         reason='the_floor_gift_card_must_be_picked_before_select',
-                         detail={'chosen': chosen, 'required': required, 'ready': ready})
-        if not settled:
-            # Every anchored card has been offered and the button still reads dark:
-            # repeating a pick would be a blind guess, so the driver stops instead.
-            return _refuse(page, 'gift_pick_cards_exhausted_without_a_lit_select')
-        box = controls.get('gift_pick.select_button')
-        if box is None:
-            return _refuse(page, 'gift_pick_select_not_anchored')
-        return _plan(page, CLICK, target=box,
-                     expect=('GIFT_GET', 'GIFT_PICK', 'MAP', 'UNKNOWN'),
-                     reason='select_takes_the_picked_floor_gifts')
+        return _plan_gift_pick(page, controls, gift, cards)
     if page == 'STAR_GRACES':
-        # The Graces page sells buffs for starlight. The rotation's own card order is
-        # the instruction and the budget is what the run may still spend, so the
-        # planner buys exactly the next card the driver says is affordable and leaves
-        # through the page's Enter otherwise (live:
-        # evidence/runtime/window-20261006-193843/frame-0004.json reads the page title
-        # and Enter [1740,986,102,42]).
-        buy = graces or {}
-        point = buy.get('point')
-        if buy.get('level_card') and buy.get('box'):
-            # The card's own + or ++ button, pressed before the card is selected: it
-            # changes the card's level and price and buys nothing, so the detail names
-            # no `card` and no purchase is booked for this press.
-            return _plan(page, CLICK, target=list(buy['box']), expect=(ANY,), advance=True,
-                         reason='grace_card_is_bought_within_the_available_starlight',
-                         detail={'level_card': buy['level_card'], 'level': buy['level']})
-        if point is not None and buy.get('card'):
-            return _plan(page, CLICK,
-                         target=[point[0] - 45, point[1] - 23, 90, 46],
-                         expect=(ANY,), advance=True,
-                         reason='grace_card_is_bought_within_the_available_starlight',
-                         detail={'card': buy['card']})
-        box = controls.get('graces.enter_button')
-        if box is None:
-            return _refuse(page, 'graces_enter_not_anchored')
-        # Enter asks its own question before the run starts ("Continue with selected
-        # effects?"), so that confirm is an expected successor: live run105 bought five
-        # graces, pressed Enter and was stopped as an unexpected successor on STAR_CONFIRM
-        # (build/window-run105.json step8).
-        return _plan(page, CLICK, target=box,
-                     expect=('STAR_CONFIRM', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP', 'UNKNOWN'),
-                     reason='the_graces_page_is_left_with_its_own_enter')
+        return _plan_star_graces(page, controls, graces)
     if page == 'GIFT_SEARCH':
-        # The run's optional gift search: picking up to three gifts off the pool costs
-        # starlight (the tray header prints the running price, and Select stays inert
-        # until something is picked). The player asked for the search to be refused
-        # outright, so the planner takes the page's own Refuse Gift and spends nothing;
-        # mode 'select' keeps the alternative of leaving through Select. Live:
-        # evidence/runtime/window-20261006-195803/frame-0001.json reads the title, the
-        # tray label, Select [1568,845,88,30], Refuse Gift [1302,843,152,34] and '0/3'.
-        mode = (search or {}).get('mode', 'refuse')
-        if mode == 'refuse':
-            name, reason = ('gift_search.refuse_button',
-                            'the_player_asked_the_optional_gift_search_to_be_refused')
-            missing = 'gift_search_refuse_not_anchored'
-        else:
-            name, reason = ('gift_search.select_button',
-                            'the_gift_search_is_left_without_spending_starlight')
-            missing = 'gift_search_select_not_anchored'
-        box = controls.get(name)
-        if box is None:
-            return _refuse(page, missing)
-        return _plan(page, CLICK, target=box,
-                     expect=('GIFT_SEARCH_FORGO', 'MAP', 'THEME_PACKS', 'UNKNOWN'),
-                     reason=reason)
+        return _plan_gift_search(page, controls, search)
     if page == 'INITIAL_GIFTS':
-        # The run opens on the starting E.G.O Gift picker: eight keyword columns, a
-        # "Selected E.G.O Gift" tray, and a Select button that stays inert until the
-        # counter fills. The rotation's keyword names the column and the first icon
-        # under it is the gift (live:
-        # evidence/runtime/window-20261006-195104/frame-0001.json reads 'Bleed'
-        # [510,236,64,32], Select [1524,859,110,42] and '0/1' [1684,851,62,52]).
-        state = initial or {}
-        point = state.get('point')
-        if point is not None:
-            # The reason names which of the two legal picks this click is, and it is
-            # written here as literals rather than carried in `initial['reason']`: a
-            # word travelling through a state dict is invisible to every static reader,
-            # which is why `the_starting_gift_row_is_taken_from_the_tray` had 8 recorded
-            # sends and no plan the index could name (D57's declaration, closed by D64).
-            # `state.get('gift')` is the same distinction the runner made: a named row
-            # from the tray, or the rotation keyword's first icon.
-            return _plan(page, CLICK, target=[point[0] - 30, point[1] - 30, 60, 60],
-                         expect=(ANY,), advance=True,
-                         reason=('the_starting_gift_row_is_taken_from_the_tray'
-                                 if state.get('gift') else
-                                 'the_starting_gift_is_picked_from_the_rotation_keyword'),
-                         detail={'keyword': state.get('keyword'),
-                                 'gift': state.get('gift')})
-        if state.get('chosen') is None or state.get('chosen')!=state.get('required'):
-            return _refuse(page,'initial_gift_selection_incomplete')
-        box = controls.get('initial_gifts.select_button')
-        if box is None:
-            return _refuse(page, 'initial_gift_select_not_anchored')
-        return _plan(page, CLICK, target=box,
-                     expect=('GIFT_GET', 'MAP', 'THEME_PACKS', 'UNKNOWN'),
-                     reason='select_takes_the_starting_gift')
+        return _plan_initial_gifts(page, controls, initial)
     if page == 'STAR_CONFIRM':
-        status=graces or {}
-        if status.get('incomplete'):
-            box=controls.get('star_confirm.cancel_button')
-            if box is None:return _refuse(page,'star_cancel_not_anchored')
-            return _plan(page,CLICK,target=box,expect=('STAR_GRACES',),
-                         reason='incomplete_graces_return_to_selection')
-        if not status.get('complete'):return _refuse(page,'grace_transaction_not_proven')
-        if status.get('conversion')=='checked':
-            return _plan(page,CLICK,target=status['conversion_box'],expect=(ANY,),advance=True,
-                         reason='disable_unauthorized_starlight_conversion')
-        if status.get('conversion')!='unchecked' or status.get('cost')!=0:
-            return _refuse(page,'starlight_conversion_off_and_cost_zero_not_proven')
-        box=controls.get('star_confirm.confirm_button')
-        if box is None:return _refuse(page,'star_confirm_button_not_anchored')
-        return _plan(page,CLICK,target=box,
-                     expect=('INITIAL_GIFTS','THEME_PACKS','MAP','STAR_GRACES','UNKNOWN'),
-                     reason='the_grace_selection_is_confirmed_before_the_run_starts')
+        return _plan_star_confirm(page, controls, graces)
     if page == 'DUNGEON_TEAM':
-        # A Mirror Dungeon run opens on the loadout picker: seven TEAMS slots down the
-        # left edge and one Confirm on the bottom right. The rotation decides which
-        # slot to bring, and only Confirm starts the run (live:
-        # evidence/runtime/window-20261006-193439/frame-0002.json reads TEAMS #1..#7
-        # at x≈150 and Confirm [1632,853,170,52] with Starlight Bonus 107).
-        wanted = (team or {}).get('wanted')
-        chosen = (team or {}).get('selected')
-        slot=((team or {}).get('visible_target') if 'visible_rows' in (team or {})
-              else controls.get('team.slot_%02d' % wanted) if wanted else None)
-        navigation=(team or {}).get('navigation') or {}
-        if chosen!=wanted and slot is None and navigation.get('start'):
-            return _plan(page,SWIPE,target=navigation['start'],to=navigation['to'],duration=600,
-                         expect=('DUNGEON_TEAM',),reason='scrolling_visible_team_list_for_saved_slot',
-                         detail={'slot':wanted,'direction':navigation['direction'],'attempt':navigation['attempt']})
-        if chosen!=wanted and navigation.get('reason'):
-            return _refuse(page,navigation['reason'])
-        if slot is not None and chosen != wanted:
-            return _plan(page, CLICK, target=slot, expect=(ANY,), advance=True,
-                         reason='dungeon_team_slot_is_selected_for_the_rotation',
-                         detail={'slot': wanted})
-        confirm = controls.get('team.confirm_button')
-        if wanted is not None and chosen != wanted:
-            return _refuse(page, 'wanted_team_header_not_proven')
-        if confirm is None:
-            return _refuse(page, 'dungeon_team_confirm_not_anchored')
-        return _plan(page, CLICK, target=confirm,
-                     expect=('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP',
-                             'LEVEL_WARNING', 'UNKNOWN'),
-                     reason='dungeon_team_confirm_brings_the_chosen_team_in')
+        return _plan_dungeon_team(page, controls, team)
     if page == 'PRE_BATTLE_TEAM':
-        # The page opens with nobody picked, and its Battle! button is dark until
-        # at least one card is in the team (live: window-20261006-030750 has
-        # 0/12 and a dim button; window-20261006-030941 has 12/12 and a bright
-        # one). Selecting is per card and never touches the identity, so the only
-        # safe move is to pick the first card that still has no badge -- unless the
-        # page's own counter already reads full (live: '11/11' with eleven badges and
-        # a bright Battle!, where the twelfth slot does not exist and tapping it was
-        # fifty-seven wasted steps in build/window-run94.json).
-        states = list((team or {}).get('states') or [])
-        picked, capacity = (list((team or {}).get('participants') or []) + [None, None])[:2]
-        full = bool(picked) and bool(capacity) and picked >= capacity
-        if (team or {}).get('preset_mismatch'):
-            # The board is showing a different saved team than the one this run deploys
-            # (live `packaged-mirror-20261024-111024`: 'Preset #1' on the board, preset 2
-            # in the ledger).  The header is also the control, so the first answer is to
-            # press it and read again -- a stop at 14 s with no click is worse than four
-            # bounded attempts (live `…-113756`).  When the column will not cycle the page
-            # is refused by name: every other action here would deploy the wrong team.
-            box = (team or {}).get('saved_box') or (team or {}).get('saved_team_box')
-            tries = int((team or {}).get('tries') or 0)
-            from ..screen.pages import LOADING_PAGE, SELECT_TEAM_TRIES
-
-            if box is not None and tries < SELECT_TEAM_TRIES:
-                return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                             reason='the_saved_team_is_selected_on_the_board')
-            plan = _refuse(page, 'the_board_shows_a_different_saved_team_than_the_plan_deploys')
-            # The refusal must say *which* two numbers disagree: the operator's next move
-            # is to add the board's team to the rotation, or to have the loop select the
-            # ledger's team in the game, and neither is possible from this page alone
-            # (live `…-115826`: board 1, rotation (2,), two presses, then this refusal).
-            plan['detail'] = {'board': (team or {}).get('saved_team'),
-                              'tries': tries}
-            return plan
-        if (team or {}).get('reset_required'):
-            box=controls.get('pre_battle.clear_selection')
-            if box is None:return _refuse(page,'deployment_clear_selection_not_anchored')
-            return _plan(page,CLICK,target=box,expect=(ANY,),advance=True,
-                         reason='clear_inherited_participant_order_before_saved_deployment')
-        if full and (team or {}).get('order') and not (team or {}).get('order_verified'):
-            return _refuse(page,'saved_deployment_sequence_not_proven')
-        if not full:
-            order = (team or {}).get('order') or list(range(1, len(states) + 1))
-            unavailable=set((team or {}).get('unavailable') or [])
-            if (len(set(order))!=len(order) or set(order) != set(range(1, len(states) + 1))-unavailable):
-                return _refuse(page, 'saved_deployment_order_invalid')
-            for position, card in enumerate(order):
-                index = card - 1
-                state = states[index]
-                box = controls.get('pre_battle.card_%02d' % (index + 1))
-                if state is None and box is not None:
-                    # The cards sit where they sit, so the rest of the saved order is
-                    # pressed in the same step and read once (the player, 2026-12-11:
-                    # one read per pick made twelve picks take two minutes). The run
-                    # stops at the first card it cannot press in order; the settle read
-                    # books what the board shows (DeploymentTransaction.observe_burst).
-                    then, points = [], []
-                    for later in order[position + 1:]:
-                        later_box = controls.get('pre_battle.card_%02d' % later)
-                        if states[later - 1] is not None or later_box is None:
-                            break
-                        then.append(later)
-                        points.append([later_box[0] + later_box[2] // 2, later_box[1] + later_box[3] // 2])
-                    return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                                 reason='team_card_joins_the_next_unpicked_identity',
-                                 detail={'card_index': index + 1, 'then': then, 'then_points': points})
-        box = controls.get('pre_battle.battle_button')
-        if box is None:
-            return _refuse(page, 'battle_button_not_anchored')
-        return _plan(page, CLICK, target=box,
-                     # A submitted deployment is followed by the game's own scene
-                     # loader before the battle HUD (D120), so LOADING is a legal
-                     # successor here -- live `packaged-mirror-20261025-082528` was
-                     # judged `unexpected_successor` on exactly that page.
-                     expect=('BATTLE_HUD', 'DEPLOYMENT', 'THEME_PACKS', 'LOADING', 'UNKNOWN'),
-                     reason='battle_button_submits_the_team')
+        return _plan_pre_battle_team(page, controls, team)
     if page == 'REWARD_CARD':
-        # A cleared node hands back a pick-one reward screen ("Selectable 0/1").
-        # Confirm does nothing until a card is picked, so the planner reads the
-        # counter instead of clicking blind. Cancel is a registered anchor (its
-        # label is part of the page identity) and is refused as a target, because
-        # refusing a reward the run already earned is a forbidden input.
-        state = reward or {}
-        chosen = int(state.get('chosen') or 0)
-        required = int(state.get('required') or 1)
-        if chosen < required:
-            box = controls.get('reward_card.card_01')
-            if box is None:
-                return _refuse(page, 'reward_card_box_not_anchored')
-            return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                         reason='the_reward_card_must_be_picked_before_confirm',
-                         detail={'chosen': chosen, 'required': required})
-        clicked = state.get('last_click') or {}
-        if (clicked.get('left')
-                and clicked.get('reason') == 'confirm_grants_the_picked_encounter_reward'
-                and (clicked.get('back_for') or 0.0) < REWARD_FADE_SECONDS):
-            # Live pi-20261210-204830 frames 0975-0979: Confirm, the gift notice, its
-            # own Confirm, then this page again at 1/1 while it faded out.  A second
-            # Confirm 1.2 s later landed on the floor gift page already under it
-            # (1203,790 is its third card) and selected that card.  A confirmed page
-            # that has handed over is re-read, not pressed (a `no_` refusal spends the
-            # bounded re-read); one that is still here after REWARD_FADE_SECONDS is
-            # confirmed again.  A page that never handed over may be pressed again.
-            return _refuse(page, 'no_new_reward_page_after_its_confirm')
-        box = controls.get('reward_card.confirm_button')
-        if box is None:
-            return _refuse(page, 'reward_card_confirm_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='confirm_grants_the_picked_encounter_reward')
+        return _plan_reward_card(page, controls, reward)
     if page in ('BATTLE_HUD', 'BATTLE_PLANNING'):
-        if page_detail and page_detail.get('back'):
-            # live `packaged-mirror-20261031-125442/frame-0007.png`: Resume 之后进到一场
-            # 还在打的战斗，敌人详情页把整个 HUD 盖住 —— 34 条 OCR 里没有 WAVE/TURN/START
-            # 任何一个词，于是这一页既不是可读的战斗板，也不是 UNKNOWN。
-            # 详情页没有文字锚点，唯一稳定的控件是它自己的返回键（左上角，比例由
-            # `battle_vision.detail_back_box` 给）；点它不会选中、不会提交、不花任何东西。
-            return _plan(page, CLICK, target=page_detail['back'],
-                         expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'UNKNOWN'),
-                         reason='the_detail_page_is_closed_by_its_own_back_button',
-                         settle_rounds=1)
-        if battle_assignment not in ('win_rate','damage','observe'):
-            return _refuse(page,'unknown_battle_assignment_mode')
-        if battle_assignment=='observe':
-            return _refuse(page,'battle_assignment_observe_only')
-        # The board's speed caption is a fixed control (measured x 1661-1667, y 55-59 over
-        # 2,025 battle frames) that the loop had never pressed, so every fight ran at the
-        # game's default speed.  One press per battle, before the first assignment: it is a
-        # mode switch, so one read confirms it (D108's `settle_rounds`), and the runner
-        # keeps the per-battle flag that makes it once.
-        speed = controls.get('battle.speed')
-        if speed is not None:
-            plan = _plan(page, CLICK, target=speed,
-                         expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'UNKNOWN'),
-                         reason='the_battles_speed_toggle_is_enabled_once_per_battle',
-                         settle_rounds=1)
-            # A flag on the plan, not a word the runner has to compare: the reason is
-            # what the journal says, and D48's census counts every comparison of it.
-            plan['speed'] = True
-            return plan
-        # BATTLE_PLANNING is the same battle screen in its skill-planning sub-state
-        # (agent/recognition.py:198 names it when the WAVE/TURN captions are not read
-        # on that frame), so the forward input is unchanged: assign, then submit.
-        # The dial only submits a turn whose skills are already assigned: measured live
-        # on packaged-mirror-20261022-015843, a tap on it with the turn unassigned changed
-        # only the animation, and the same tap after `Win Rate` submitted the turn. Every
-        # new turn starts unassigned, so pressing the dial first is a no-op -- live run
-        # packaged-mirror-20261022-022144 pressed it into floor 3 and the turn stayed at 1
-        # until the stall guard ended the run. So the order alternates: submit, and if the
-        # page comes back with the same turn, assign first. `battle_previous` is what this
-        # run last sent on this battle page; without it the two intents cannot alternate
-        # and the page would sit on one of them forever.
-        # The switch is seen lit: the assignment is on, and pressing it again would turn it
-        # off. A submitted turn that came back unchanged is then answered with the dial
-        # again, not with the switch (pi-20261124-014821, see battle_vision.assignment_lit).
-        lit = ((auto_assign or {}).get('lit') or {}).get(battle_assignment) is True
-        if (battle_previous == 'submit' and auto_assign and not lit
-                and auto_assign.get(battle_assignment)):
-            if battle_pairs >= MAX_BATTLE_SUBMIT_PAIRS:
-                # Three assign-after-submit cycles that changed no page: the switch and the
-                # dial are both being taken and the board is not advancing, so neither is
-                # the missing input. Wait on the board's own animation instead of sending
-                # the pair a fourth time (D112).
-                return _refuse(page, 'the_board_did_not_answer_the_pair_of_inputs')
-            # Literal words, not `battle_assignment + '_is_the_proven_auto_assign_control'`:
-            # the concatenation produced 152 recorded sends under a name no static reader
-            # could see, so the plan could never be gated against its own successors
-            # (D57's declaration, closed by D64). `observe` returned above, so the mode is
-            # one of these two.
-            return _plan(page, CLICK, target=auto_assign[battle_assignment],
-                         expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
-                                 'UNKNOWN'),
-                         reason=('win_rate_is_the_proven_auto_assign_control'
-                                 if battle_assignment == 'win_rate' else
-                                 'damage_is_the_proven_auto_assign_control'),
-                         # A mode switch, not a page turn: one read confirms the click
-                         # landed and every further settle round reads the same board
-                         # (live `packaged-mirror-20261024-082246`: two unreadable rounds
-                         # after each toggle, ~10 s per turn spent confirming a mode).
-                         settle_rounds=1)
-        if start_box:
-            return _plan(page, CLICK, target=start_box,
-                         expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
-                                 'UNKNOWN'),
-                         reason='start_button_submits_the_assigned_turn')
-        if auto_assign and auto_assign.get(battle_assignment):
-            if battle_assigns >= MAX_BATTLE_ASSIGNS:
-                # The mode switch changes no page, so a board whose dial the reader cannot
-                # find used to be answered with the same assignment again: live
-                # `packaged-mirror-20261024-092229` sent twenty toggles for nine submitted
-                # turns, three in a row on the worst turn. A repeated mode switch buys
-                # nothing the first one did not, so the missing dial is named instead --
-                # above the observed working maximum (three), because a bound that ends a
-                # working turn is a regression: live `…-092948` stopped at 72 s when this
-                # was two.
-                return _refuse(page, 'the_submit_dial_was_not_found_after_the_assignment')
-            return _plan(page, CLICK, target=auto_assign[battle_assignment],
-                         expect=('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_RESULT', 'DEFEAT',
-                                 'UNKNOWN'),
-                         reason=('win_rate_is_the_proven_auto_assign_control'
-                                 if battle_assignment == 'win_rate' else
-                                 'damage_is_the_proven_auto_assign_control'),
-                         # A mode switch, not a page turn: one read confirms the click
-                         # landed and every further settle round reads the same board
-                         # (live `packaged-mirror-20261024-082246`: two unreadable rounds
-                         # after each toggle, ~10 s per turn spent confirming a mode).
-                         settle_rounds=1)
-        return _refuse(page, 'battle_has_no_proven_control')
+        return _plan_battle_hud(page, controls, start_box, auto_assign, battle_assignment, battle_previous,
+                                battle_assigns, battle_pairs, page_detail)
     if page == 'UNKNOWN_DIALOG':
-        choice = controls.get('shop.skill_choice')
-        if choice is not None:
-            return _plan(page, CLICK, target=choice, expect=('UNKNOWN_DIALOG','SHOP'),
-                         control_id='shop.skill_choice',
-                         reason='select_proven_shop_skill_replacement')
-        asked = controls.get('shop.skill_question_confirm')
-        if asked is not None:
-            # The game's second question, "Spend N Cost to replace this Skill?", for the
-            # purchase the chooser's Confirm started (shop_transaction.reserve_skill_question_confirm).
-            return _plan(page, CLICK, target=asked, expect=('UNKNOWN_DIALOG','SHOP'),
-                         control_id='shop.skill_question_confirm',
-                         reason='select_proven_shop_skill_replacement')
-        confirm = controls.get('shop.skill_confirm')
-        if confirm is not None:
-            # The purchase itself: the card was selected on an earlier step and a later
-            # chooser proved it unchanged (shop_transaction.reserve_skill_confirm).
-            return _plan(page, CLICK, target=confirm, expect=('UNKNOWN_DIALOG','SHOP'),
-                         control_id='shop.skill_confirm',
-                         reason='select_proven_shop_skill_replacement')
-        cancel = controls.get('shop.skill_cancel')
-        if cancel is not None:
-            return _plan(page, CLICK, target=cancel, expect=('SHOP',), advance=True,
-                         control_id='shop.skill_cancel',
-                         reason='cancel_verified_unspent_shop_skill_service')
-        # A modal that named no page still shows its own close control, and taking it
-        # is the only safe input: the modal's other control is a Confirm that spends a
-        # resource or accepts what the run never chose. The closing box is bound fresh
-        # from the frame that shows the modal (`plan_controls['unknown_dialog.close']`),
-        # because a modal is drawn wherever the page underneath puts it. The successor
-        # is proven by the covered page being gone, so the expectation is ANY.
-        # Live: the packaged application's run pi-20261012-010122 put the Charge
-        # Enkephalin modal ('Insufficient Enkephalin.', 'Use Lunacy', 'Use Boxes',
-        # 'X Cancel' [710,782], 'Confirm' [1110,784]) over the Window page and the window
-        # stopped with page_is_observe_only without sending anything.
-        if controls.get('leave_for_entry_pending'):
-            confirm = controls.get('pause_exploration.confirm')
-            if confirm is not None:
-                return _plan(page, CLICK, target=confirm, expect=(ANY,), advance=True,
-                             reason='the_way_back_to_the_entry_is_confirmed')
-        box = controls.get('unknown_dialog.close')
-        if box is None:
-            return _refuse(page, 'unknown_dialog_close_not_anchored')
-        return _plan(page, CLICK, target=box, expect=(ANY,), advance=True,
-                     reason='the_unexpected_dialog_is_dismissed_with_its_own_close')
+        return _plan_unknown_dialog(page, controls)
     if page == 'LOADING':
         # A named loader is a transition, not an unreadable page: its reason is
         # distinct so the runner can put it on the transition clock instead of the

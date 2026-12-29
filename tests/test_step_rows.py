@@ -11,7 +11,6 @@ These tests hold the three things the transcription had and the table must not l
 * a page may be answered in exactly one place -- a row or a branch, never both, so
   the drift gate can never be satisfied by two disagreeing answers.
 """
-import ast
 import sys
 from pathlib import Path
 
@@ -29,22 +28,7 @@ BOX = [1668, 780, 124, 63]
 
 def _chain_pages(source=None):
     """Pages still answered by a literal ``if page == 'X':`` branch."""
-    if source is None:
-        source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py').read_text(encoding='utf-8')
-    tree = ast.parse(source)
-    function = next(node for node in ast.walk(tree)
-                    if isinstance(node, ast.FunctionDef) and node.name == '_plan_step')
-    found = set()
-    for node in ast.walk(function):
-        if not (isinstance(node, ast.If) and isinstance(node.test, ast.Compare)):
-            continue
-        test = node.test
-        if getattr(test.left, 'id', None) != 'page' or len(test.comparators) != 1:
-            continue
-        value = test.comparators[0]
-        if isinstance(value, ast.Constant) and isinstance(value.value, str):
-            found.add(value.value)
-    return found
+    return set(window.chain_branches(source))
 
 
 def test_the_table_covers_only_pages_the_loop_knows():
