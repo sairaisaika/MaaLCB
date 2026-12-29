@@ -13,6 +13,7 @@ import pytest
 
 import maalimbus.mirror.runner as runner
 from maalimbus.screen.vision import Text
+from maalimbus.mirror.whole_source import whole_file
 
 
 class _Journal:
@@ -112,7 +113,7 @@ def test_every_choice_asks_the_one_saved_team_of_the_run():
     # The shop used to follow the team the last pre-battle page named, so in one task the
     # next run's first shop still bought for the run before. A board that names another
     # team stops the run, so the ledger's slot is the team in play, for every choice.
-    text = open(runner.__file__, encoding='utf-8').read()
+    text = whole_file(runner.__file__)
     assert text.count('profile=self._saved_team()') == 3        # shop, floor gifts, theme packs
     assert 'priority(self._saved_team())' in text               # starting gifts
     assert text.count("'user-team-profiles.json'") == 2         # _saved_team and the deployment order

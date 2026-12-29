@@ -12,6 +12,8 @@ import re
 
 import pytest
 
+from maalimbus.mirror.whole_source import LOOP_MODULES
+
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (ROOT / 'src/maalimbus', ROOT / 'agent')
 PAGES = {'zh_cn': ('docs/wiki/zh_cn/2-architecture.md', '### 图 2-2'),
@@ -29,6 +31,8 @@ def figure(language):
 
 def files(label):
     """The source files a node label names; ``*_x.py`` names every file ending in ``_x.py``."""
+    if 'runner.py' in label:
+        return [ROOT / 'src/maalimbus/mirror' / (name.replace('.', '/') + '.py') for name in LOOP_MODULES]
     found = []
     for name in re.findall(r'(\*?[A-Za-z_]\w*)\.py', label):
         for directory in SOURCES:

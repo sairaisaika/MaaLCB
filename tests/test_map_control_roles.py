@@ -8,6 +8,7 @@ import pytest
 
 from maalimbus.mirror_map import map_dispatch
 from maalimbus.mirror import runner, window
+from patching import patch_loop
 
 
 @pytest.mark.needs_local('evidence/runtime/packaged-mirror-20261117-061129')
@@ -76,7 +77,7 @@ def test_whole_runner_dispatches_progress_once_without_reserving_a_node(tmp_path
     loop.state['map_refused_streak']=3
     monkeypatch.setattr(loop,'_observe',lambda **kw:next(reads))
     monkeypatch.setattr(loop,'_normalise_view_once',lambda r:r)
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[[1100,500,100,100]]))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[[1100,500,100,100]]))
     monkeypatch.setattr(loop,'_map_click_allowed',lambda point:pytest.fail('page control was tested as node'))
     result=loop.step()
     assert len(device.clicks)==1
@@ -100,8 +101,8 @@ def test_actual_progress_modal_uses_its_own_window_control_not_blind_map_boxes(t
     loop=runner.MirrorRunner(device,directory=tmp_path,settings=dict(interval=0,rounds=1))
     loop.state['resume_requested']=True
     monkeypatch.setattr(loop,'_observe',lambda **kw:next(reads))
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:(None,None))
-    monkeypatch.setattr(runner,'blind_map_boxes',lambda *a,**kw:pytest.fail('known modal became background map'))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:(None,None))
+    patch_loop(monkeypatch, 'blind_map_boxes', lambda *a,**kw:pytest.fail('known modal became background map'))
     monkeypatch.setattr(loop,'_map_click_allowed',lambda point:pytest.fail('modal control tested as node'))
     result=loop.step()
     assert result['input_sent'] and len(device.clicks)==1

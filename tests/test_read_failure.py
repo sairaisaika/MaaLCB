@@ -29,6 +29,7 @@ import pytest
 
 import maalimbus.mirror.runner as runner
 from maalimbus.mirror.runner import FakeDevice, MirrorRunner
+from patching import patch_loop
 
 PAGE = 'DRIVE'
 PLAN = {'page': PAGE, 'action': 'click', 'target': [880, 520, 160, 48], 'node': None,
@@ -76,8 +77,8 @@ class _Reads:
 def _run(tmp_path, reads, monkeypatch, *, read_retries=None, steps=1, plan=None,
          unreadable_rounds=None, rounds=1):
     plan = dict(PLAN if plan is None else plan)
-    monkeypatch.setattr(runner, 'plan_step', lambda *args, **kwargs: dict(plan))
-    monkeypatch.setattr(runner, 'observe', reads)
+    patch_loop(monkeypatch, 'plan_step', lambda *args, **kwargs: dict(plan))
+    patch_loop(monkeypatch, 'observe', reads)
     settings = {'rounds': rounds, 'interval': 0, 'steps': steps,
                 'stall_seconds': 0, 'progress_seconds': 0}
     if read_retries is not None:

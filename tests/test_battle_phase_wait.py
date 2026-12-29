@@ -9,6 +9,7 @@ import json
 from types import SimpleNamespace
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 UNKNOWN_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
                 'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}
@@ -41,15 +42,15 @@ def _waits(tmp_path, monkeypatch, *, before, controls=(), **settings):
                                directory=tmp_path, journal=_Journal(tmp_path))
     loop.observer = _Observer(controls=controls)
     sleeps = []
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: observer.record())
     base = runner.time
     start = base.monotonic()
     elapsed = [0.0]
     def sleep(seconds):
         sleeps.append(seconds)
         elapsed[0] += seconds
-    monkeypatch.setattr(runner, 'time', SimpleNamespace(
+    patch_loop(monkeypatch, 'time', SimpleNamespace(
         monotonic=lambda: start + elapsed[0], sleep=sleep, time=base.time))
     loop.state['last_named_page'] = before
     loop.run(steps=1, interval=0, round_limit=1)
@@ -122,12 +123,12 @@ def _finished_step(tmp_path, monkeypatch, *, before, controls=()):
     loop = runner.MirrorRunner(runner.FakeDevice(), settings={'rounds': 1, 'interval': 0},
                                directory=tmp_path, journal=_Journal(tmp_path))
     loop.observer = _FrameObserver(controls=controls)
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: observer.record())
     base = runner.time
     start = base.monotonic()
     elapsed = [0.0]
-    monkeypatch.setattr(runner, 'time', SimpleNamespace(
+    patch_loop(monkeypatch, 'time', SimpleNamespace(
         monotonic=lambda: start + elapsed[0],
         sleep=lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds), time=base.time))
     loop.state['last_named_page'] = before
@@ -160,8 +161,8 @@ def _peeking(tmp_path, monkeypatch, looks, *, before='BATTLE_HUD'):
                                directory=tmp_path, journal=_Journal(tmp_path))
     loop.observer = _FrameObserver()
     reads, sleeps, asked = [], [], []
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: (reads.append(1), observer.record())[1])
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: (reads.append(1), observer.record())[1])
     base = runner.time
     start = base.monotonic()
     elapsed = [0.0]
@@ -169,7 +170,7 @@ def _peeking(tmp_path, monkeypatch, looks, *, before='BATTLE_HUD'):
     def sleep(seconds):
         sleeps.append(round(seconds, 2))
         elapsed[0] += seconds
-    monkeypatch.setattr(runner, 'time', SimpleNamespace(monotonic=lambda: start + elapsed[0], sleep=sleep, time=base.time))
+    patch_loop(monkeypatch, 'time', SimpleNamespace(monotonic=lambda: start + elapsed[0], sleep=sleep, time=base.time))
     queue = list(looks)
 
     def look():
@@ -224,12 +225,12 @@ def test_outside_a_battle_nothing_is_looked_at(tmp_path, monkeypatch):
     loop.observer = _FrameObserver(controls=controls)
     asked = []
     loop.peek = lambda: asked.append(1) or 'UNKNOWN'
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: observer.record())
     base = runner.time
     start = base.monotonic()
     elapsed = [0.0]
-    monkeypatch.setattr(runner, 'time', SimpleNamespace(
+    patch_loop(monkeypatch, 'time', SimpleNamespace(
         monotonic=lambda: start + elapsed[0],
         sleep=lambda seconds: elapsed.__setitem__(0, elapsed[0] + seconds), time=base.time))
     loop.state['last_named_page'] = 'MAP'

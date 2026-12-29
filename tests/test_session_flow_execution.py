@@ -4,6 +4,7 @@ import time
 import pytest
 from maalimbus.mirror import runner
 from maalimbus.mirror.session_flow import flow
+from patching import patch_loop
 
 
 def test_actual_flow_dispatch_has_no_undefined_runner_owner_and_touches_once(tmp_path,monkeypatch):
@@ -18,7 +19,7 @@ def test_actual_flow_dispatch_has_no_undefined_runner_owner_and_touches_once(tmp
     def dispatch(c,job,**kw):
         assert c is controller and job=='job'
         kw['on_soft']('isolated soft observation')
-    monkeypatch.setattr(runner,'dispatch',dispatch)
+    patch_loop(monkeypatch, 'dispatch', dispatch)
     result=runner.run_flow(None,controller,journal,tmp_path,time.monotonic()+10,
                            [flow('launch')[2]],observer=observer,rounds=1)
     assert result[0]['passed'] and result[0]['clicks']==1 and len(points)==1

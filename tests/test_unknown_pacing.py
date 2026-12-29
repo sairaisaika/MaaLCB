@@ -10,6 +10,7 @@ hazard is flat, so a longer pause is latency rather than patience -- while one r
 import pytest
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 UNKNOWN_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
                 'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}
@@ -46,9 +47,8 @@ def _run(tmp_path, monkeypatch, **settings):
                                                              **settings},
                                directory=tmp_path, journal=_Journal(tmp_path))
     loop.observer = _Observer()
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
-    monkeypatch.setattr(runner, 'observe',
-                        lambda observer, deadline=None: {
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(UNKNOWN_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {
                             'scene': 'UNKNOWN', 'image_sha256': 'same',
                             'size': [1920, 1080], 'ocr': []})
     sleeps = []

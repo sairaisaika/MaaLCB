@@ -54,7 +54,7 @@ stateDiagram-v2
 | ① 全屏 OCR + 分类 | `agent/recognition.py:140` `LimbusRecognition.observe()` 取整屏 OCR，`agent/recognition.py:168` 调 `scene = classify(records, self.locale, size)`；`classify` 定义在 `src/maalimbus/screen/vision.py:63` | 45 个页面常量，兜底 `UNKNOWN`（`src/maalimbus/screen/vision.py:473`） |
 | ② 局部复读与独立页探针 | `agent/recognition.py:169-201` 地图页头复读、`:202-209` 战斗 `TURN`、`:210-222` `HARD`；`UNKNOWN` 时再用独立控件把页面升为 `INITIAL_GIFTS`（`agent/recognition.py:223-224`）、`STAR_GRACES`（`:225-226`）、`DEPLOYMENT`（`:227-228`） | 修正后的 `scene` |
 | ③ 观测事件落地 | `limbus_map_observe` → `agent/recognition.py:1130` `MapObservation` 写 `map_observed`（`agent/recognition.py:1146`）；战斗帧由 `limbus_battle_observe` 写 `battle_observed`（`agent/recognition.py:1184`） | 观战记录里的 `scene` 字段 |
-| ④ 驱动侧改名 | `src/maalimbus/mirror/runner.py:838` `resolve_scene()`：`scene == 'UNKNOWN'` 且检定提示词读到 `commence` 时升为 `EVENT_CHECK`（`src/maalimbus/mirror/runner.py:846`）；随后交 `src/maalimbus/mirror/window.py:79` `resolve_overlay()` | 最终 `page` |
+| ④ 驱动侧改名 | `src/maalimbus/mirror/runner.py` `resolve_scene()`：`scene == 'UNKNOWN'` 且检定提示词读到 `commence` 时升为 `EVENT_CHECK`（`src/maalimbus/mirror/runner.py`）；随后交 `src/maalimbus/mirror/window.py:79` `resolve_overlay()` | 最终 `page` |
 
 `resolve_overlay`（`src/maalimbus/mirror/window.py:79`）是唯一一处「**后判定的覆盖层压过先判定的页面**」：命中教学浮层时无论底下是什么页都返回 `TUTORIAL`（`src/maalimbus/mirror/window.py:88`）。
 
@@ -114,7 +114,7 @@ stateDiagram-v2
 
 - 页面常量全集：`src/maalimbus/screen/vision.py:65-473`（50 个 `return`）。
 - 页面判定补充：`agent/recognition.py:140-228`。
-- 驱动侧改名与覆盖层：`src/maalimbus/mirror/runner.py:838`、`src/maalimbus/mirror/window.py:79-88`。
+- 驱动侧改名与覆盖层：`src/maalimbus/mirror/runner.py`、`src/maalimbus/mirror/window.py:79-88`。
 - 每个页面的输入与后继：`src/maalimbus/mirror/window.py:139-953`（`_plan_step`）。
 - 锚点注册表：`assets/resource/base/anchors.json`；离线复检：`tools/probes/verify_anchors.py`。
 </details>
@@ -196,7 +196,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> no_active
     no_active --> preparing : start 建 active 并抽 uuid storage.py:177
-    preparing --> entry_pending : entry_intent 记下 Enter 前那一帧 runner.py:2356
+    preparing --> entry_pending : entry_intent 记下 Enter 前那一帧 runner.py
     entry_pending --> entry_pending : entry_warning_intent 记下等级警告帧 storage.py:213
     entry_pending --> entered : entry_observed 只认四个后继页 storage.py:199
     entered --> entered : record floor_clear 必须 1..5 顺序 storage.py:259
@@ -214,9 +214,9 @@ stateDiagram-v2
 | `phase` | 谁写 | 前置条件 |
 | --- | --- | --- |
 | `preparing` | `RunStore.start()`（`src/maalimbus/common/storage.py:177`） | 没有 active 时才建 |
-| `entry_pending` | `RunStore.entry_intent()`（`src/maalimbus/common/storage.py:186`），调用点 `src/maalimbus/mirror/runner.py:2469` | 必须先有 Enter 前那一帧的 sha256 |
-| `entry_pending`（加警告） | `RunStore.entry_warning_intent()`（`src/maalimbus/common/storage.py:213`），调用点 `src/maalimbus/mirror/runner.py:2471` | 同一 phase 内只允许一次 |
-| `entered` | `RunStore.entry_observed()`（`src/maalimbus/common/storage.py:199`），调用点 `src/maalimbus/mirror/runner.py:1533` | 后继页只能是 `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` 之一 |
+| `entry_pending` | `RunStore.entry_intent()`（`src/maalimbus/common/storage.py:186`），调用点 `src/maalimbus/mirror/runner.py` | 必须先有 Enter 前那一帧的 sha256 |
+| `entry_pending`（加警告） | `RunStore.entry_warning_intent()`（`src/maalimbus/common/storage.py:213`），调用点 `src/maalimbus/mirror/runner.py` | 同一 phase 内只允许一次 |
+| `entered` | `RunStore.entry_observed()`（`src/maalimbus/common/storage.py:199`），调用点 `src/maalimbus/mirror/runner.py` | 后继页只能是 `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` 之一 |
 
 推进（或回退）轮换的三条路径，都在 `src/maalimbus/mirror/run_wiring.py`：
 

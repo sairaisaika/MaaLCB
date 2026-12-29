@@ -22,7 +22,8 @@ SOURCE = ROOT / "src" / "maalimbus"
 
 # file -> sorted `enclosing scope` names that start a pipeline node.
 RUN_NODE_SITES = {
-    "runner.py": ["MaaObserver.observe", "MirrorRunner._act"],
+    "act.py": ["ActSteps._act"],
+    "observer.py": ["MaaObserver.observe"],
 }
 
 # The doors a `run_node` call may hand its deadline to: a bare deadline is the defect.
@@ -30,7 +31,7 @@ BOUNDED_DOORS = ("bounded_read", "bounded_action")
 
 # file -> sorted scopes that call a page observer's own `.observe()`: the module door.
 OBSERVER_CALLS = {
-    "runner.py": ["observe"],
+    "observer.py": ["observe"],
 }
 
 # The diagnostics that do their own bounded reads (they are not the product loop).

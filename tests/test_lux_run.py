@@ -11,6 +11,7 @@ from maalimbus.daily import lux_run
 from maalimbus.mirror import runner
 from maalimbus.daily.daily_ledger import DailyLedger
 from test_lux_pages import EXP, LEVELS, SIZE, THREAD
+from patching import patch_loop
 
 NOW = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
 BUILD = SimpleNamespace(slot=2)
@@ -43,21 +44,21 @@ def walk(monkeypatch, tmp_path, pages, task='experience', battle=None, build=BUI
     """
     queue = list(pages)
     pressed = []
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
 
     def click(device, observer, box, **kw):
         pressed.append(list(box))
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
 
     def swipe(device, observer, parts, **kw):
         pressed.append(('drag', list(parts[:4])))
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
-    monkeypatch.setattr(runner, 'one_shot_swipe', swipe)
+    patch_loop(monkeypatch, 'one_shot_swipe', swipe)
     monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
     journal = Journal()
     folder = tmp_path / 'pi-test'
@@ -190,7 +191,7 @@ def test_the_back_press_after_the_fight_uses_a_fresh_device_and_its_own_clock(mo
     # was not pressed either time ("access violation" from the device bound before the
     # fight). The Mirror task after them found the stage list and stopped.
     queue = [('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE)), ('DRIVE', [])]
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
     used = []
 
     def click(device, observer, box, deadline=None, **kw):
@@ -200,7 +201,7 @@ def test_the_back_press_after_the_fight_uses_a_fresh_device_and_its_own_clock(mo
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
     monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
     clock = [1000.0]
     monkeypatch.setattr(lux_run.time, 'monotonic', lambda: clock[0])
@@ -257,7 +258,7 @@ def test_after_a_restart_the_walk_presses_with_a_pair_bound_after_the_title_scre
     # the title screen took 73 s, and the first press on HOME timed out at once.
     drive = rows([('Luxcavationf', (587, 167, 146, 34), .965), ('Dungeons', (604, 323, 109, 29), .999)])
     queue = [('SHOP', []), ('DRIVE', drive), ('LUXCAVATION', EXP), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))]
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
     used, bound, waited = [], [], []
 
     def click(device, observer, box, **kw):
@@ -265,7 +266,7 @@ def test_after_a_restart_the_walk_presses_with_a_pair_bound_after_the_title_scre
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
     monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
     monkeypatch.setattr(lux_run.startup_wait, 'wait', lambda observer, device, journal, task: waited.append(device))
 

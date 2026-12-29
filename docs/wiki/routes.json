@@ -63,12 +63,12 @@
           "symbol": "mirror_entry_components"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._page_checkpoint"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._page_checkpoint"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -207,15 +207,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice._send"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.send_through_a_task"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "InputDispatchUncertain"
         }
       ],
@@ -307,8 +307,8 @@
           "symbol": "retire"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -339,16 +339,16 @@
           "symbol": "candidates"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resume_login"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._resume_login"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -414,11 +414,11 @@
           "symbol": "observation_frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "observe"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver"
         },
         {
@@ -571,12 +571,12 @@
           "symbol": "pinch_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.pinch"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
           "path": "src/maalimbus/common/jobs.py",
@@ -625,7 +625,7 @@
           "symbol": "checkpoint_index"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow"
         },
         {
@@ -779,8 +779,8 @@
           "symbol": "Journal.frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -835,8 +835,8 @@
           "symbol": "_delete_rows"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress"
         },
         {
           "path": "agent/recognition.py",
@@ -859,8 +859,8 @@
           "symbol": "completed_cold_retirement"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_activity"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_activity"
         },
         {
           "path": "src/maalimbus/evidence/cold_retention.py",
@@ -883,8 +883,8 @@
           "symbol": "EvidenceCapacity.consume_capture"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         }
       ],
       "docs": [
@@ -1130,8 +1130,8 @@
           "symbol": "TransitionVerdict"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click"
         }
       ],
       "docs": [
@@ -1176,7 +1176,7 @@
           "symbol": "MirrorRunner.step"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -1279,7 +1279,7 @@
           "symbol": "connected_red_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -1315,8 +1315,8 @@
           "symbol": "connected_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
@@ -1443,11 +1443,11 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ObservationCallbackFailed"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver._check_callback"
         },
         {
@@ -1533,15 +1533,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recovery_gesture"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recovery_gesture"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/frames.py",
           "symbol": "frame_for"
         },
         {
@@ -1549,15 +1549,15 @@
           "symbol": "prepare_view_change"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "locomotive_marker"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes"
         }
       ],
@@ -1644,12 +1644,12 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._incoming_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._incoming_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_battle_submission"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._settle_battle_submission"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -1692,11 +1692,11 @@
           "symbol": "settle_entry_successor"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/one_shot.py",
           "symbol": "one_shot_click"
         },
         {
@@ -1761,7 +1761,7 @@
           "symbol": "refresh_scope"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/run_records.py",
           "symbol": "record_ledger_event"
         },
         {
@@ -1971,16 +1971,16 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._map_click_allowed"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._map_click_allowed"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
@@ -2369,15 +2369,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.click"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.swipe"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "point_override"
         },
         {
@@ -2421,8 +2421,8 @@
           "symbol": "FloorGiftTransaction.retire_stale_run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._retire_foreign_pending"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._retire_foreign_pending"
         }
       ],
       "docs": [
@@ -2480,11 +2480,11 @@
           "symbol": "MirrorLoopAction.run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.__init__"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -2492,7 +2492,7 @@
           "symbol": "AgentTasker.post_task"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "    def _page_after_a_failed_node(self, page):"
         },
         {
@@ -2500,7 +2500,7 @@
           "needle": "def loading_screen("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _loading_wait(self, page, settings):"
         },
         {
@@ -2728,15 +2728,15 @@
           "symbol": "carries_saved_order"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_verdict"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._saved_team"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._saved_team"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/team.py",
           "needle": "    def _check_team(self, team, *, page="
         },
         {
@@ -2760,7 +2760,7 @@
           "symbol": "Journal.frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_state"
         },
         {
@@ -2845,6 +2845,10 @@
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.reconcile_purchase"
+        },
+        {
+          "path": "src/maalimbus/mirror/steps/shop.py",
+          "symbol": "ShopSteps._step_shop"
         },
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
@@ -2950,8 +2954,8 @@
           "symbol": "recover_closed_receipts"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_floor_receipt"
+          "path": "src/maalimbus/mirror/steps/gifts.py",
+          "symbol": "GiftSteps._resolve_floor_receipt"
         },
         {
           "path": "src/maalimbus/gifts/floor_gift_transaction.py",
@@ -3172,7 +3176,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "symbol": "Settings"
         }
       ],
@@ -3432,15 +3436,15 @@
           "symbol": "decide"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_view.py",
           "symbol": "pinch_out"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recover"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recover"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "stall_watchdog"
         },
         {
@@ -3468,7 +3472,7 @@
           "symbol": "node_view"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/map.py",
           "needle": "self.note('map_nodes_offered',"
         },
         {
@@ -3476,27 +3480,27 @@
           "symbol": "click_kinds"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def box_key(box):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def _kind_rank(kind):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
           "needle": "CLICK_VERDICTS = ('accepted', 'rejected', 'superseded', 'unjudged')"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "map_escape_wanted"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "MAP_ESCAPE_REFUSALS = 3"
         },
         {
@@ -3504,7 +3508,7 @@
           "needle": "SKILL_ROW_POINT = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "FIXED_CONTROL_PAGES = ('BATTLE_HUD'"
         },
         {
@@ -4030,7 +4034,7 @@
           "symbol": "census"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class ReadNeverReturned("
         },
         {
@@ -4038,7 +4042,7 @@
           "needle": "def _unreadable_frame("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unreadable_rounds': 2,"
         },
         {
@@ -4098,7 +4102,7 @@
           "needle": "    def timing_fields(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ActionNodeFailed"
         },
         {
@@ -4110,7 +4114,7 @@
           "needle": "ENDING_KINDS = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unknown_interval': 3.0,"
         },
         {
@@ -4122,19 +4126,19 @@
           "symbol": "is_unreadable"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def note_binding_lost(self, reason):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "BINDING_GONE_AFTER_A_TORN_TASK = '"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_NEEDS_A_TASK = "
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class RouteLost(RuntimeError):"
         },
         {
@@ -4142,23 +4146,23 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    route_suspect = False"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def mark_action_ended(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "def point_override(entry, payload, *, post_delay=150):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def send_through_a_task(self, what, payload):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "PIPELINE_INPUT_NODES = "
         },
         {
@@ -4170,11 +4174,11 @@
           "needle": "def call_with_a_deadline(call, *, timeout, clock=time.monotonic):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_CALL_SECONDS = 10.0"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/watch.py",
           "needle": "    PROGRESS_SECONDS = 90.0"
         },
         {
@@ -4182,7 +4186,7 @@
           "needle": "def _pause_between_steps(self, interval):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "self.artifacts['input_at'] = time.monotonic()"
         },
         {
@@ -4202,11 +4206,11 @@
           "symbol": "_floor_of"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _pending_transaction_wait(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "PENDING_TRANSACTION_UNREADABLE = 'the_outcome"
         },
         {
@@ -4218,12 +4222,12 @@
           "needle": "def floor_time("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._execution_stack"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._execution_stack"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
@@ -4795,8 +4799,8 @@
           "symbol": "priority"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._starting_gift_systems"
+          "path": "src/maalimbus/mirror/steps/entry.py",
+          "symbol": "EntrySteps._starting_gift_systems"
         }
       ],
       "docs": [
@@ -4865,7 +4869,7 @@
           "symbol": "train_body"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -5058,7 +5062,7 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "binding_is_empty"
         },
         {
@@ -5128,12 +5132,12 @@
           "needle": "SKILL_ROW_POINT = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "battle_progress"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -5190,7 +5194,7 @@
           "symbol": "party_from_flame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "party_point"
         }
       ],
@@ -5228,8 +5232,8 @@
           "symbol": "group_target"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         }
       ],
       "docs": [
@@ -5262,8 +5266,8 @@
           "symbol": "saved_team_header"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._check_team"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._check_team"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -5297,7 +5301,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver.observe"
         },
         {
@@ -5334,8 +5338,8 @@
           "symbol": "observe_map_checkpoint"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_incoming_floor_checkpoint"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._settle_incoming_floor_checkpoint"
         }
       ],
       "docs": [
@@ -5368,7 +5372,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "pre_battle_identity_evidence"
         },
         {
@@ -5666,7 +5670,7 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -5729,11 +5733,11 @@
           "symbol": "classify"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -5745,8 +5749,8 @@
           "symbol": "MainTaskAction.run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._service_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._service_handoff"
         },
         {
           "path": "src/maalimbus/screen/service_notice.py",

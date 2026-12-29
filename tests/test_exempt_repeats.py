@@ -12,6 +12,7 @@ import sys
 import types
 
 import pytest
+from patching import patch_loop
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -107,7 +108,7 @@ def test_a_press_that_always_passes_is_bounded_without_the_ladder(tmp_path, monk
     passed, so the guard waited for a ladder nobody was climbing.
     """
     monkeypatch.setattr(runner_module.time, 'sleep', lambda *a, **k: None)
-    monkeypatch.setattr(runner_module, 'plan_step', lambda page, **known: dict(
+    patch_loop(monkeypatch, 'plan_step', lambda page, **known: dict(
         page=page, action='click', target=[900, 500, 60, 40], node=None, expect=[page],
         advance=False, reason='a_press_that_always_passes'))
     device = runner_module.FakeDevice()

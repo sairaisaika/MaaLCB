@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 
 FAILURE=dict(callback='MapObservation',node='WindowMapObserve',error_type='ValueError',
@@ -23,8 +24,8 @@ def test_native_failure_provider_preempts_empty_record_and_timeout_retries(tmp_p
         failure=dict(FAILURE)
         if phase=='node_raises':raise runner.ReadNeverReturned('node did not return')
         return dict(task_succeeded=False)
-    monkeypatch.setattr(runner,'run_node',run_node)
-    monkeypatch.setattr(runner,'events',lambda directory,event:list(records) if event=='map_observed' else [])
+    patch_loop(monkeypatch, 'run_node', run_node)
+    patch_loop(monkeypatch, 'events', lambda directory,event:list(records) if event=='map_observed' else [])
     observer=runner.MaaObserver(SimpleNamespace(tasker=object()),tmp_path,
                                failure_provider=lambda:failure)
     with pytest.raises(runner.ObservationCallbackFailed,match='Workspace budget exceeded') as caught:

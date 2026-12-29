@@ -62,7 +62,7 @@ flowchart LR
 | Resource | 本项目 | 控制器/任务/选项声明、锚点、流水线节点、本地化 | `assets/interface.json:2`（`interface_version: 2`）、`assets/resource/base/anchors.json`、`assets/resource/base/pipeline/mirror.json`、`assets/i18n/` | 只声明，不含判定逻辑 |
 | Tasker | 上游 MaaFramework `v5.12.2` | 截图、识别、图调度、输入换算、超时 | `maafw/`（`pyproject.toml` 钉 `maafw==5.12.2`，见 `docs/maaframework-conformance.md:11`） | 不做业务判断；坐标换算在 `ControllerAgent::preproc_touch_point`（`docs/maaframework-conformance.md:37-48`） |
 | Agent | 本项目 | 自定义识别与自定义动作，把页面转成结构化证据 | `agent/main.py:48-69`、`agent/recognition.py:103`、`agent/recognition.py:1478` | 不自己建第二个 controller |
-| 业务（`src/maalimbus/`） | 本项目 | 页面→动作规划、账本、事务、离线学习 | `src/maalimbus/mirror/runner.py:1`（95 个模块） | 规划/事务为纯逻辑；runner 适配器与 neural_shadow 仍调用 Maa，目录并非全纯业务 |
+| 业务（`src/maalimbus/`） | 本项目 | 页面→动作规划、账本、事务、离线学习 | `src/maalimbus/mirror/runner.py`（95 个模块） | 规划/事务为纯逻辑；runner 适配器与 neural_shadow 仍调用 Maa，目录并非全纯业务 |
 | Controller | MaaFramework + 本项目选型 | 唯一的真实设备所有权 | `src/maalimbus/device/windows_controller.py:9`、`src/maalimbus/device/adb_device.py:1` | 同一时刻只允许一个 controller（`src/maalimbus/common/controller_lease.py:1`） |
 
 ### 端到端链路
@@ -73,7 +73,7 @@ flowchart LR
 4. 动作内部调用 `src/maalimbus/` 的业务逻辑与 Maa 适配器。`MirrorLoopAction`（`agent/recognition.py:1478`）就是整条闭环：它把 PI 的 controller 包成 `runner.MaaDevice`，把 `AgentTasker` 包成 `runner.MaaObserver`，然后交给 `runner.MirrorRunner`（`agent/recognition.py:1509-1522`）。
 5. 业务层的每一个输入都通过 `MaaDevice` 的 `post_click` / `post_swipe` 回到 PI 自己的 controller，不新建设备通道（`docs/agent-loop.md:105-107`）。
 
-> 关键约束：**输入只有一个出口**。`src/maalimbus/mirror/runner.py:251` 的 `Device` Protocol 与 `:550` 的 `Observer` Protocol 是业务层与设备之间唯一的两个缝。这也是它能离线测试的原因——`FrameObserver`（`:566`）重放归档帧，`FakeDevice`（`:386`）记录发出去的输入，于是 `tests/test_runner.py` 用真实归档证据驱动真实循环而完全不接设备。
+> 关键约束：**输入只有一个出口**。`src/maalimbus/mirror/runner.py` 的 `Device` Protocol 与 `:550` 的 `Observer` Protocol 是业务层与设备之间唯一的两个缝。这也是它能离线测试的原因——`FrameObserver`（`:566`）重放归档帧，`FakeDevice`（`:386`）记录发出去的输入，于是 `tests/test_runner.py` 用真实归档证据驱动真实循环而完全不接设备。
 
 ### 三个外部依赖与它们的许可
 
@@ -94,7 +94,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     subgraph ORCH["编排层"]
-        RUNNER["runner.py<br/>MirrorRunner.step / run"]
+        RUNNER["runner.py, mirror/steps/<br/>MirrorRunner.step / run"]
         AGENT["agent/recognition.py<br/>MXU 自定义动作入口"]
         WIRING["run_wiring.py<br/>ledger_event / settle / expire / reconcile"]
         FLOWS["session_flow.py<br/>具名实机会话流"]
@@ -173,15 +173,15 @@ flowchart TD
     THEMEV --> LOCAL
 ```
 
-本图只画代表性模块：`runner.py` 目前直接 import 65 个本包模块，图中画出其中有代表性的一部分。`budget.py` 和 `mirror_learning_policy.py` 没有任何模块 import，已于 2026-12-04 删除。图中每条边都由 `tests/test_wiki_figure_imports.py` 对照源码的 import 语句核对（2026-11-23 核对时发现 5 条边已不成立并更正）。
+本图只画代表性模块：`runner.py` 与它的部件（表 2.2-3）合为一个节点，它们 import 的模块画出有代表性的一部分。`budget.py` 和 `mirror_learning_policy.py` 没有任何模块 import，已于 2026-12-04 删除。图中每条边都由 `tests/test_wiki_figure_imports.py` 对照源码的 import 语句核对（2026-11-23 核对时发现 5 条边已不成立并更正）。
 
-图中每一根边的依据：`src/maalimbus/mirror/runner.py:46-72`（模块级 import 块）、`src/maalimbus/mirror_map/map_vision.py:16-17`、`src/maalimbus/common/storage.py:12`、`agent/recognition.py:20-43`、`src/maalimbus/mirror/runner.py:1862`（函数内 import `shop_revive`）与 `src/maalimbus/shop/shop_revive.py:20`（它只依赖 `shop_vision` 的读数助手）。
+图中每一根边的依据：`src/maalimbus/mirror/runner.py`（模块级 import 块）、`src/maalimbus/mirror_map/map_vision.py:16-17`、`src/maalimbus/common/storage.py:12`、`agent/recognition.py:20-43`、`src/maalimbus/mirror/runner.py`（函数内 import `shop_revive`）与 `src/maalimbus/shop/shop_revive.py:20`（它只依赖 `shop_vision` 的读数助手）。
 
 ### 十个簇与它们的规模
 
 | 簇 | 模块数 | 一句话 | 代表模块 |
 | --- | --- | --- | --- |
-| 编排与驱动 | 7 | 把一局游戏走完，并把该记的记下来 | `runner.py:1`、`run_wiring.py:1` |
+| 编排与驱动 | 7 | 把一局游戏走完，并把该记的记下来 | `runner.py`、`run_wiring.py:1` |
 | 决策与策略（纯函数） | 10 | 只算「下一步该做什么」，不碰设备 | `window.py:1`、`policies.py`、`route_plan.py:1` |
 | 视觉 / 页面读取 | 30 | 把一帧变成可判定的证据 | `vision.py:1`、`map_vision.py:1`、`anchors.py:1` |
 | 持久层 | 9 | 先落盘再输入，路径与 cwd 解耦 | `storage.py:1`、`runtime_paths.py:1` |
@@ -200,7 +200,7 @@ flowchart TD
 | 模板匹配 | `src/maalimbus/screen/anchors.py:132` `check_template(...)` | 钉住的位图 + 阈值 | `gift_vision.py`、`battle_counter_native.py` |
 | 几何 | `src/maalimbus/screen/anchors.py:159` `check_geometry(...)` | 归一化 ROI 与尺寸关系 | `theme_vision.py`、`star_vision.py` |
 
-锚点注册表由 `assets/resource/base/anchors.json` 承载（`src/maalimbus/mirror/runner.py:226` 把 `REGISTRY` 指向它），`anchors.validate()`（`src/maalimbus/screen/anchors.py:31`）在加载时先校验结构，`anchors.evaluate()`（`:192`）在运行时逐锚点求值。
+锚点注册表由 `assets/resource/base/anchors.json` 承载（`src/maalimbus/mirror/runner.py` 把 `REGISTRY` 指向它），`anchors.validate()`（`src/maalimbus/screen/anchors.py:31`）在加载时先校验结构，`anchors.evaluate()`（`:192`）在运行时逐锚点求值。
 
 ---
 
@@ -213,7 +213,7 @@ flowchart TD
 | # | 决策 | 理由（一句话） | 锚点 |
 | --- | --- | --- | --- |
 | D1 | Maa 只负责截图/输入与有界 Pipeline 调度，业务逻辑全在纯 Python | 让判定可离线复现、可单测 | `PROJECT.md:1338`、`docs/runner.md:3-14` |
-| D2 | 循环做成库，页面与输入注入 | 循环原先锁死在 CLI 里，无法测试也无法被 App 复用 | `docs/runner.md:5-14`、`src/maalimbus/mirror/runner.py:1-31` |
+| D2 | 循环做成库，页面与输入注入 | 循环原先锁死在 CLI 里，无法测试也无法被 App 复用 | `docs/runner.md:5-14`、`src/maalimbus/mirror/runner.py` |
 | D3 | 一页最多一个输入，没有可靠控件就拒绝 | 误点会丢掉一个已经打了一半的运行 | `src/maalimbus/mirror/window.py:13-19`、`window.py:106` |
 | D4 | 存在一张永远不会被点的控件黑名单 | 有些控件是可用的页面标识，但点了就丢运行 | `src/maalimbus/mirror/window.py:50-63`、`window.py:128-135` |
 | D5 | 输入前先持久化意图（reserve-before-input） | 崩溃/重启后不得重放或扩大预算 | `src/maalimbus/common/storage.py:126`、`run_wiring.py:81` |
@@ -240,16 +240,16 @@ flowchart LR
     end
 
     subgraph READ["只读判定"]
-        SCENE["resolve_scene<br/>runner.py:838"]
+        SCENE["resolve_scene<br/>runner.py"]
         OVL["resolve_overlay<br/>window.py:79"]
-        CAND["candidates_of / check_of<br/>runner.py:743 / 766"]
+        CAND["candidates_of / check_of<br/>runner.py / 766"]
         PLAN["window.plan_step<br/>window.py:110"]
         SCENE --> OVL --> PLAN
         REC --> CAND --> PLAN
     end
 
     subgraph WRITE["输入与落盘"]
-        DEV["Device.click / swipe<br/>runner.py:251"]
+        DEV["Device.click / swipe<br/>runner.py"]
         FRAME["store_frame<br/>frame-NNNN.png/.json"]
         JRN["events.jsonl"]
         LEDGER["RunStore.record<br/>storage.py:126"]
@@ -270,27 +270,27 @@ flowchart LR
 
 | 数据 | 写在哪里 | 谁写 | 锚点 |
 | --- | --- | --- | --- |
-| 每页 PNG + JSON 记录 | `<run_dir>/frame-NNNN.png` / `.json` | `store_frame()` | `src/maalimbus/mirror/runner.py:498` |
-| 运行日志（机器读） | `<run_dir>/events.jsonl` | `Journal.record` / `MirrorRunner.note()` | `agent/recognition.py:76`、`runner.py:1375` |
+| 每页 PNG + JSON 记录 | `<run_dir>/frame-NNNN.png` / `.json` | `store_frame()` | `src/maalimbus/mirror/runner.py` |
+| 运行日志（机器读） | `<run_dir>/events.jsonl` | `Journal.record` / `MirrorRunner.note()` | `agent/recognition.py:76`、`runner.py` |
 | 运行摘要 | `<run_dir>/agent-result.json` | `MirrorLoopAction.run` 收尾 | `agent/recognition.py:1547-1548` |
 | 人读日志 | 同次运行的文本报告 | `event_log.report()` | `src/maalimbus/report/event_log.py:131` |
 | 完成事件（有序、有证据） | 运行账本 | `RunStore.record()` | `src/maalimbus/common/storage.py:126` |
 | 队伍轮换 | 运行账本 | `RunLedger.complete()` | `src/maalimbus/common/policies.py:140-148` |
 | 队伍与偏好 | `config/user-team-profiles.json` 等 17 份 | `ProfileStore` | `src/maalimbus/common/storage.py:69` |
-| 锚点与模板 | `assets/resource/base/anchors.json` | 仓库维护，运行时只读 | `src/maalimbus/mirror/runner.py:226` |
-| 地图探测授权 | `build/map-probe-authorization.json` | `runner.authorized(nonce)` 只读校验 | `src/maalimbus/mirror/runner.py:226`、`:238` |
+| 锚点与模板 | `assets/resource/base/anchors.json` | 仓库维护，运行时只读 | `src/maalimbus/mirror/runner.py` |
+| 地图探测授权 | `build/map-probe-authorization.json` | `runner.authorized(nonce)` 只读校验 | `src/maalimbus/mirror/runner.py` |
 
 `run_dir` 的解析优先级写在 `docs/agent-loop.md:68-69`：`custom_action_param["directory"]` → 环境变量 `MAALIMBUS_RUN_DIR` → 应用根下的 `evidence/runtime/pi-<YYYYmmdd-HHMMSS>`；相对路径按应用根解析。
 
 ### 观测节点与流水线节点的对应
 
-`src/maalimbus/mirror/runner.py:120-140` 的 `PIPELINE` 字典是运行时按需写的三个节点，与 `assets/resource/base/pipeline/mirror.json` 里**已发布**的节点同名：
+`src/maalimbus/mirror/runner.py` 的 `PIPELINE` 字典是运行时按需写的三个节点，与 `assets/resource/base/pipeline/mirror.json` 里**已发布**的节点同名：
 
 | 节点 | 识别 | 动作 | 定义位置 |
 | --- | --- | --- | --- |
-| `WindowMapObserve` | `DirectHit` | `Custom` → `limbus_map_observe` | `runner.py:121-125`；`mirror.json:1455` |
-| `WindowBattleObserve` | `DirectHit` | `Custom` → `limbus_battle_observe` | `runner.py:126-130`；`mirror.json:1463` |
-| `WindowDrive` | `Custom` → `limbus_scene`（scene `DRIVE`，token `mirror_menu`） | `Click`，`target: True` | `runner.py:133-139` |
+| `WindowMapObserve` | `DirectHit` | `Custom` → `limbus_map_observe` | `runner.py`；`mirror.json:1455` |
+| `WindowBattleObserve` | `DirectHit` | `Custom` → `limbus_battle_observe` | `runner.py`；`mirror.json:1463` |
+| `WindowDrive` | `Custom` → `limbus_scene`（scene `DRIVE`，token `mirror_menu`） | `Click`，`target: True` | `runner.py` |
 | `MirrorLoop` | `DirectHit` | `Custom` → `limbus_mirror_loop` | `mirror.json:1526-1529` |
 | `MirrorLoopDone` | — | 终端节点 | `mirror.json:1553` |
 

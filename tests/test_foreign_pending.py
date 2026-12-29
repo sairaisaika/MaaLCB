@@ -11,6 +11,7 @@ import json
 import pathlib
 import sys
 import types
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -81,7 +82,7 @@ def test_a_quiet_ledger_is_not_touched(tmp_path):
 
 
 def test_the_retirement_happens_before_the_first_step(tmp_path):
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     walk = source[source.index('    def _walk(self'):]
     body = walk[:walk.index('while self.state')]
     assert '_retire_foreign_pending()' in body

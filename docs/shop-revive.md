@@ -6,7 +6,7 @@ purchase. It is a **service** document — the shop's shelf, its refresh and its
 `docs/shop-settings.md`.
 
 Module: `src/maalimbus/shop/shop_revive.py`. Planner: `src/maalimbus/mirror/window.py:557-593`, `:615-626`,
-`:988-1001`. Runner: `src/maalimbus/mirror/runner.py:1823-1867`, `:2031-2081`. Receipt store:
+`:988-1001`. Runner: `src/maalimbus/mirror/runner.py`. Receipt store:
 `src/maalimbus/team/deployment_transaction.py:69-92`. Tests: `tests/test_shop_revive.py`,
 `tests/test_runner.py`, `tests/test_vision.py`, `tests/test_window.py`,
 `tests/test_deployment_transaction.py`.
@@ -23,7 +23,7 @@ Read as steps, the whole route is:
 
 | Step | Page | The page prints | What the plan clicks |
 | --- | --- | --- | --- |
-| 1 | `SHOP` | the `Heal Sinner` service in the left panel | the service's own label box (`src/maalimbus/mirror/runner.py:1854-1866`) |
+| 1 | `SHOP` | the `Heal Sinner` service in the left panel | the service's own label box (`src/maalimbus/mirror/runner.py`) |
 | 2 | `HEAL_SINNERS` | `Heal Sinners`, three numbered ways, `Return` bottom-right | the third row, `3. Revive a single Sinner.` (`src/maalimbus/mirror/window.py:988-1001`) |
 | 3 | `REVIVE_PICK` | `Select the Sinner to revive.` | the dead card's portrait in the party bar, then the modal's own `Select` (`src/maalimbus/mirror/window.py:568-593`) |
 | 4 | `REVIVE_DONE` | `<Sinner>, revived, returns to battle.` | the modal's own `Leave` (`src/maalimbus/mirror/window.py:557-567`) |
@@ -87,7 +87,7 @@ so it is booked only against a delta:
 
 1. `runner` plans the service and stores `state['revive_receipt'] = {card, cost, coins_before}`
    with `coins_before` from the shop's counter on that frame, noting `shop_revive_planned`
-   (`src/maalimbus/mirror/runner.py:1860-1866`).
+   (`src/maalimbus/mirror/runner.py`).
 2. On the next `SHOP` frame it consumes the receipt: the game's `currency` must be exactly
    `coins_before - cost`. Then `book_revive(card, cost, coins_before, coins_after, proof)`
    appends `{card, cost, coins_before, coins_after, proof}` to the store's `revives` and persists

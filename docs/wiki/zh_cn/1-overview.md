@@ -75,7 +75,7 @@ flowchart TB
   MXU["Client 层（本项目扩展）<br/>desktop/mxu/limbus_update.rs · SoftwareUpdatePanel.tsx<br/>TeamBuildEditor.tsx · teamOrder.ts"]:::ext
   IF["assets/interface.json<br/>interface_version=2 · 4 controller · 6 task"]:::shared
   AG["agent/main.py:20 main()<br/>main.py:48-55 注册 limbus_scene 识别 + limbus_terminal/team/star_proof/preflight 动作"]:::shared
-  RUN["src/maalimbus/mirror/runner.py<br/>187332 B，本仓库最大模块"]:::shared
+  RUN["src/maalimbus/mirror/runner.py<br/>一步的顺序；各页在 mirror/steps/"]:::shared
   PLAN["src/maalimbus/mirror/window.py:110 plan_step(page, ...)<br/>实现体 window.py:139 _plan_step(...)"]:::shared
   ANCH["assets/resource/base/anchors.json（3369 行）<br/>pages + 三种锚点 kind: ocr / template / geometry"]:::shared
   VIS["src/maalimbus/screen/vision.py find()<br/>src/maalimbus/ 共 93 个 .py"]:::shared

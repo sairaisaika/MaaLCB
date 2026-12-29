@@ -6,6 +6,7 @@ import pytest
 
 from maalimbus.mirror import runner
 from maalimbus.common.storage import write_json
+from patching import patch_loop
 
 
 @pytest.mark.parametrize('point,allowed', [([150,150],True),([151,150],False),([100,49],False)])
@@ -46,8 +47,8 @@ def test_each_map_dispatch_withholds_before_reserving_an_unsent_input(tmp_path,m
         result=loop._explore_unknown(record,'frame-0001',[])
         assert result is None
     else:
-        monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[target] if route=='planned' else []))
-        monkeypatch.setattr(runner,'blind_map_boxes',lambda *a,**kw:[target])
+        patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[target] if route=='planned' else []))
+        patch_loop(monkeypatch, 'blind_map_boxes', lambda *a,**kw:[target])
         result=loop.step()
         assert result['waiting']
     assert checked, repr(result)

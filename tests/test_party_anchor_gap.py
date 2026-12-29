@@ -2,6 +2,7 @@
 import ast
 import pathlib
 import sys
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -22,7 +23,7 @@ def test_a_missing_party_that_still_offers_nodes_names_the_party_gap():
 
 
 def test_the_loop_writes_the_gap_as_its_own_event():
-    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
     tree = ast.parse(source)
     records = [node for node in ast.walk(tree)
                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

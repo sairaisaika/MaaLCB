@@ -237,7 +237,7 @@ Source boundaries: `src/maalimbus/device/game_launch.py:8` (`open_game`); `agent
   3. `mirror_starlight.collect` (`src/maalimbus/mirror/mirror_starlight.py:74`) → `apply` (`:17`): source and budget of the Starlight rules.
   4. Read the `MirrorLoop` node's `custom_action_param`, then layer on the initial keywords, gift search, step cap and deployment assignment from `mirror_task_options.collect` (`src/maalimbus/settings/mirror_task_options.py:5`).
   5. Use `shop_settings.FIELDS` (`src/maalimbus/shop/shop_settings.py:289`) to overlay the three nodes `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` item by item into the parameters (`agent/recognition.py:1641-1644`); the resolution logic is `src/maalimbus/shop/shop_settings.py:134 resolve_shop_settings` and `:282 collect`.
-  6. Hand over to `MirrorLoopAction.run` (`agent/recognition.py:1478`, `:1499`): create the directory, read parameters and budget (`:1501-1504`, default 5400 seconds, `agent/recognition.py:1259`), assemble `runner.MaaDevice` (`:1517`) and `runner.MaaObserver` (`:1518`), then build `runner.MirrorRunner` (`:1257`, `:1526`) and call `run(steps, interval, round_limit, deadline)` (`src/maalimbus/mirror/runner.py:2907`).
+  6. Hand over to `MirrorLoopAction.run` (`agent/recognition.py:1478`, `:1499`): create the directory, read parameters and budget (`:1501-1504`, default 5400 seconds, `agent/recognition.py:1259`), assemble `runner.MaaDevice` (`:1517`) and `runner.MaaObserver` (`:1518`), then build `runner.MirrorRunner` (`:1257`, `:1526`) and call `run(steps, interval, round_limit, deadline)` (`src/maalimbus/mirror/runner.py`).
   7. Inside the loop, each step's decision reads a set of independent policy pieces: `src/maalimbus/mirror/route_plan.py:108 plan_route`, `src/maalimbus/gifts/gift_plan.py:15 load`, `src/maalimbus/shop/shop_priority.py:5 load`.
 - **Step-by-step sequence**:
 
@@ -256,7 +256,7 @@ sequenceDiagram
   Agent->>Agent: mirror_preferences / mirror_starlight persisted
   Agent->>Agent: read MirrorLoop node + task options + shop FIELDS
   Agent->>Runner: MirrorLoopAction.run (recognition.py:1612)
-  Runner->>Ctrl: observe / one_shot_click (runner.py:2845)
+  Runner->>Ctrl: observe / one_shot_click (runner.py)
   Ctrl-->>Runner: page record + frame-NNNN written
   Runner-->>Agent: loop summary passed / reason
   Agent->>Tasker: journal.record + write_loop_result (recognition.py:1638-1640)
@@ -345,7 +345,7 @@ sequenceDiagram
 
 Startup does not clear old state from the broad MIRROR_ENTRY label: Before Entry and Enter require independent high-confidence readings with matching JSON/PNG hashes and dimensions. Active gameplay, pending entry and same-scope payout remain protected. Existing clear facts survive; no active dungeon does not imply payout. Queue changes follow this reconciliation. Expected settings refusal writes explicit result/human logs rather than an unexplained red task.
 
-Source boundaries: `src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py:1` (`MirrorRunner.step`).
+Source boundaries: `src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py` (`MirrorRunner.step`).
 
 
 <a id="feature-4-3-3"></a>
@@ -398,7 +398,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-Source boundaries: `src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
+Source boundaries: `src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
 
 
 **2026-11-17 owned replacement and old attribution recovery (source; actual zero-input bookkeeping verified)**: Selection order was Skeletal Crumbs then Employee Card, while the client printed the owned Employee Card replacement Faint Vestige first, then Skeletal Crumbs. Notice order is not selection order. New unknown replacements prefer the unique owned outstanding pick. An independent next notice plus that unique owned pick may revise an old premature attribution, retaining the prior attribution. Recovery verifies printed instead of demanding that a replacement equal expected.
@@ -571,7 +571,7 @@ flowchart TD
   I -->|result observed| J["Read outcome, not click-as-victory / 读取结果，不以点击当胜利"]
 ```
 
-Source boundaries: `src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
+Source boundaries: `src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py`.
 
 
 <a id="feature-4-3-7"></a>
@@ -658,7 +658,7 @@ flowchart TD
   K --> L
 ```
 
-Source boundaries: `src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
+Source boundaries: `src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py`.
 
 
 <a id="feature-4-3-8"></a>
@@ -840,7 +840,7 @@ Source boundaries: `src/maalimbus/team/owned_inventory.py:1` (`build_index`, `re
 ## 4.4 `experience`: Automatic Experience Stage
 
 - **Trigger entry**: `ExperienceTask` (`assets/resource/base/pipeline/mirror.json:2375`), option `experience_team` (`assets/interface.json:136-138`); UI text at `assets/i18n/zh_cn.json:79-80`, which states plainly that "stage selection, combat and cost verification are not supported yet".
-- **Step-by-step business actions** (`agent/recognition.py:1623-1633`): first `lux_task.prepare(data_directory(ROOT), 'experience', choice)` (`src/maalimbus/daily/lux_task.py:21`), where `choice` comes from `context.get_node_data('LuxExperienceTeam')['attach']['slot']`; `prepare` first runs `check_run` (`src/maalimbus/daily/lux_task.py:11`) to refuse navigation while a mirror run is unfinished, then validates and saves the default team; failure gives `reject(str(error))`. Then it builds `local_device(..., deadline=now+45)` (`src/maalimbus/mirror/runner.py:380`) and calls `execute` (`src/maalimbus/daily/lux_task.py:65`), with `result['saved_team']={slot, keywords, deployment}` attached.
+- **Step-by-step business actions** (`agent/recognition.py:1623-1633`): first `lux_task.prepare(data_directory(ROOT), 'experience', choice)` (`src/maalimbus/daily/lux_task.py:21`), where `choice` comes from `context.get_node_data('LuxExperienceTeam')['attach']['slot']`; `prepare` first runs `check_run` (`src/maalimbus/daily/lux_task.py:11`) to refuse navigation while a mirror run is unfinished, then validates and saves the default team; failure gives `reject(str(error))`. Then it builds `local_device(..., deadline=now+45)` (`src/maalimbus/mirror/runner.py`) and calls `execute` (`src/maalimbus/daily/lux_task.py:65`), with `result['saved_team']={slot, keywords, deployment}` attached.
 - **Step-by-step business actions (navigation part)**: `target(record)` (`src/maalimbus/daily/lux_task.py:45`) recognizes only two pages: `HOME`'s three independently readable widgets Window / Sinners / Inventory plus a unique `Drive`, and `DRIVE`'s `Luxcavation`; past `DRIVE` there is no independently verified next stop.
 - **Termination conditions**: reject = an unfinished mirror run (`active_mirror_run_blocks_lux_navigation`), an illegal choice, or an existing intent belonging to another task/team; stop = the session ended or the input bound was exceeded, and `lux_task.execute` returns `lux_navigation_successor_requires_verification` after successfully clicking Drive (`src/maalimbus/daily/lux_task.py:127-128`), which **does not count as pass**.
 - **Evidence produced**: `lux-menu-home-input.json` / `lux-menu-drive-input.json` input reports, `user-lux-task-transaction.json` intent file, `lux_navigation_stopped` event, `agent-result.json`.
@@ -886,7 +886,7 @@ Source boundaries: `src/maalimbus/daily/lux_task.py:11` (`check_run`, `prepare`,
 
 - **Trigger entry**: `RewardsTask` (`assets/resource/base/pipeline/mirror.json:2397`), option `reward_module_budget` (`assets/interface.json:155-158`); UI text at `assets/i18n/zh_cn.json:83-84` (requires this round's module budget; mail and daily-quest claiming are not supported yet).
 - **Step-by-step business actions** (`agent/recognition.py:1614-1622`): first `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])` (`src/maalimbus/reward/reward_task_budget.py:6`), which requires a currently existing "verified, unpaid five-floor clear" run and binds the cap to that scope; then `reward_task.execute` (`src/maalimbus/reward/reward_task.py:72`), with a 90-second deadline (`agent/recognition.py:1619`).
-- **Step-by-step business actions (claim loop)**: each round `execute` calls `runner.observe` (`src/maalimbus/mirror/runner.py:657`) to read one page; `action_for` (`src/maalimbus/reward/reward_task.py:15`) maps the page to `claim` / `confirm` / `receipt` / `pass` (`src/maalimbus/reward/reward_task.py:10 ACTIONS`); then `runner.one_shot_click` sends one click and writes a `reward-<action>-input.json` input report; only back on `HOME` does it call `finish` (`src/maalimbus/reward/reward_task.py:27`) to audit receipts and advance rotation. The loop is bounded at 5 iterations (`src/maalimbus/reward/reward_task.py:108`).
+- **Step-by-step business actions (claim loop)**: each round `execute` calls `runner.observe` (`src/maalimbus/mirror/runner.py`) to read one page; `action_for` (`src/maalimbus/reward/reward_task.py:15`) maps the page to `claim` / `confirm` / `receipt` / `pass` (`src/maalimbus/reward/reward_task.py:10 ACTIONS`); then `runner.one_shot_click` sends one click and writes a `reward-<action>-input.json` input report; only back on `HOME` does it call `finish` (`src/maalimbus/reward/reward_task.py:27`) to audit receipts and advance rotation. The loop is bounded at 5 iterations (`src/maalimbus/reward/reward_task.py:108`).
 - **Termination conditions**: success = `finish` passes the receipt chain and the independent HOME verification, returning `mirror_payout_and_home_verified` (`src/maalimbus/reward/reward_task.py:68`); reject = there is no verified complete mirror run, returning `completed_mirror_run_required` (`:97-99`); stop = the page/successor is unproven, the input bound is exhausted, or the device was interrupted (`:115`, `:129-132`).
 - **Evidence produced**: `reward-<action>-input.json` input reports, `user-reward-claim-transaction.json` transaction, `user-run-ledger.json` ledger events, `reward_task_stopped` event, `agent-result.json`.
 
@@ -933,7 +933,7 @@ Source boundaries: `src/maalimbus/reward/reward_task.py:27` (`finish`, `execute`
 ## 4.7 `stamina`: Stamina Exchange (Not Implemented)
 
 - **Trigger entry**: `StaminaTask` (`assets/resource/base/pipeline/mirror.json:2408`), no option; UI text at `assets/i18n/zh_cn.json:85-86`: "in-budget stamina exchange recognition is still in development; it currently saves the scene and stops, without spending".
-- **Step-by-step business actions** (`agent/recognition.py:1634-1637`): `stamina` falls into the branch beyond mirror — it only does one `runner.observe(observer, now+30)` (`src/maalimbus/mirror/runner.py:657`), then puts the observation record into the result and returns.
+- **Step-by-step business actions** (`agent/recognition.py:1634-1637`): `stamina` falls into the branch beyond mirror — it only does one `runner.observe(observer, now+30)` (`src/maalimbus/mirror/runner.py`), then puts the observation record into the result and returns.
 - **Termination conditions**: **it never passes.** The result is fixed at `passed=False, reason='task_page_policy_not_implemented', input_sent=False, verified_clear=False` (`agent/recognition.py:1636-1637`); no stamina or currency is spent.
 - **Evidence produced**: the frame pair from one observation + a `main_task_stopped` event + `agent-result.json`; the unit test `tests/test_main_task_dispatch.py:45 test_unimplemented_task_captures_evidence_and_returns_failure_without_input` pins "captures evidence, returns failure, zero input".
 - **Stated status**: `README.md:52` lists stamina exchange / daily rewards as verified for "independent entry and budget basis", with the unfinished part being "the actual page and settlement; currently saves the scene and stops"; `docs/acceptance.md:944` likewise admits only a pure budget boundary passing, with no spending implementation.

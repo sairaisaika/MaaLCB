@@ -19,6 +19,7 @@ from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
 from maalimbus.mirror.grace_transaction import GraceTransaction
 from maalimbus.common.policies import Team
 from maalimbus.common.storage import ProfileStore, write_json
+from patching import patch_loop
 
 ROOT = Path(__file__).resolve().parents[1]
 PAGE = json.loads((ROOT / 'tests/fixtures/floor-gift-page-fading-in.json').read_text(encoding='utf-8'))
@@ -232,7 +233,7 @@ BALANCE = [['Available', [1350, 90, 120, 32], .99], ['60', [1480, 90, 40, 32], .
 
 def test_auto_candidates_without_a_price_are_looked_at_again(started, tmp_path, monkeypatch):
     monkeypatch.setattr(grace_vision, 'observed_board', lambda *args: None)
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
     loop = _graces(started, tmp_path, BALANCE, grace_auto=True)
     _stops_after_the_looks(loop, 'Automatic star candidate costs not proven')
 
@@ -241,7 +242,7 @@ def test_a_price_no_level_explains_is_looked_at_again_and_never_bought(started, 
     monkeypatch.setattr(grace_vision, 'observed_board', lambda *args: dict(
         costs=[7] * 10, points={n: (900, 500) for n in range(1, 11)}, level_boxes={}))
     monkeypatch.setattr(grace_vision, 'level_of', lambda card, cost: None)
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
     _stops_after_the_looks(_graces(started, tmp_path, BALANCE), 'grace_cost_is_not_a_known_level')
 
 

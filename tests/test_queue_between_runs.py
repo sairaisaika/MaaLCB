@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from maalimbus.common.storage import RunStore, read_json, write_json
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,7 +61,7 @@ def test_an_unusable_ledger_between_runs_stops_before_a_start(tmp_path, change):
 
 
 def test_the_runner_reloads_after_the_settings_and_before_the_start():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     hook = source.index("hook=getattr(self,'on_new_run',None)")
     reload = source.index('self.store.reload_between_runs()', hook)
     assert hook < reload < source.index('self.run_id=self.store.start()', hook)
@@ -76,5 +77,5 @@ def test_the_log_names_a_floor_only_while_its_run_is_open():
     assert runner._run_is_open() is True
     runner.store = None
     assert runner._run_is_open() is True
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert 'if themes is not None and self._run_is_open() else None' in source

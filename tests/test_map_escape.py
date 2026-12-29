@@ -11,6 +11,7 @@ import pytest
 
 import maalimbus.mirror.runner as runner
 from maalimbus.mirror.whole_source import whole_file
+from patching import patch_loop
 
 
 class _Journal:
@@ -77,7 +78,7 @@ def test_whole_runner_reserves_one_resume_then_stops_before_another_roundtrip(tm
     monkeypatch.setattr(loop,'_observe',lambda **kw:next(reads))
     monkeypatch.setattr(loop,'_normalise_view_once',lambda r:None)
     monkeypatch.setattr(loop,'_admit_capacity',lambda *a,**kw:None)
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[[1100,500,100,100]]))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[[1100,500,100,100]]))
     result=loop.step()
     assert result['input_sent'] and len(device.clicks)==1
     assert loop.state['map_resume_attempted']['frame']=='frame-0001'
@@ -147,7 +148,7 @@ def test_the_refusal_streak_presses_the_own_node_once_before_the_panel(tmp_path,
     monkeypatch.setattr(loop,'_normalise_view_once',lambda r:None)
     monkeypatch.setattr(loop,'_admit_capacity',lambda *a,**kw:None)
     monkeypatch.setattr(loop,'_explore_unknown',lambda *a,**kw:None)
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[[672,681,190,190]]))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[[672,681,190,190]]))
     notes=[];note=loop.note
     monkeypatch.setattr(loop,'note',lambda name,**fields:(notes.append(dict(fields,event=name)),note(name,**fields))[1])
     own=lambda:[row for row in notes if row['event']=='map_own_node_offered']
@@ -173,6 +174,6 @@ def test_an_accepted_node_click_forgets_the_escape_own_node():
     assert escape_own_node(state,(941,607),190)==[941-31,607-31,62,62]
     assert escape_own_node(state,(941,607),190) is None
     assert escape_own_node({},None,190) is None
-    text=open(runner.__file__,encoding='utf-8').read()
+    text=whole_file(runner.__file__)
     accepted=text.index("reason='the_click_was_taken_after_the_verdict'")
     assert "self.state.pop('map_escape_own_node',None)" in text[accepted:accepted+600]

@@ -2037,7 +2037,7 @@ and HOME. No purchase, private budget change or Release occurred.
   `pending={"kind":"receipt","title":"Phlebotomy Pack","proof":"…\\pi-20261012-151818\\frame-0177.json"}`,
   `selected=['Phlebotomy Pack']`, `commit_sent=True`, `completed=False`, `receipts=[]` — the run had
   clicked the notice's Confirm and the game had moved on to the encounter reward page.
-- Cause: the guard at `runner.py:1784` attempted retained-evidence recovery only when the fresh page
+- Cause: the guard at `runner.py` attempted retained-evidence recovery only when the fresh page
   was itself a `GIFT_GET` notice (`page=='GIFT_GET' and (d.get('pending') or {}).get('kind')=='receipt'`),
   so every other page — including the `REWARD_CARD` the run was standing on — fell to
   `floor_gift_receipt_unknown_repeated_or_pending` and stopped the run. `_resolve_floor_receipt` also
@@ -2058,7 +2058,7 @@ and HOME. No purchase, private budget change or Release occurred.
   `observe_receipt('REWARD_CARD', None, frame-0178, next_reward_offer=…)` on a copy of the live state
   moves it from `completed False / pending kind receipt / receipts 0` to `completed True / pending None`,
   recording `frame-0178` as the receipt's successor.
-- Second defect, found by the new runner test: `runner.py:2131` booked a receipt intent from
+- Second defect, found by the new runner test: `runner.py` booked a receipt intent from
   `initial_gifts.receipt_name`'s loose middle-band read on **any** page with a commit outstanding, and
   the real encounter reward page prints `2~3 E.G.O Gift` straight into that band (the older retained
   reward frame `window-20261008-111130/frame-0002.json`, box `[602,591,154,28]`, score 0.981), so the

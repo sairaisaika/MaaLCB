@@ -75,7 +75,7 @@ flowchart TB
   MXU["Client layer (a MaaLimbus extension)<br/>desktop/mxu/limbus_update.rs · SoftwareUpdatePanel.tsx<br/>TeamBuildEditor.tsx · teamOrder.ts"]:::ext
   IF["assets/interface.json<br/>interface_version=2 · 4 controllers · 6 tasks"]:::shared
   AG["agent/main.py:20 main()<br/>main.py:48-55 registers limbus_scene recognition + limbus_terminal/team/star_proof/preflight actions"]:::shared
-  RUN["src/maalimbus/mirror/runner.py<br/>187332 B, the largest module in the repo"]:::shared
+  RUN["src/maalimbus/mirror/runner.py<br/>the order of one step; pages in mirror/steps/"]:::shared
   PLAN["src/maalimbus/mirror/window.py:110 plan_step(page, ...)<br/>body at window.py:139 _plan_step(...)"]:::shared
   ANCH["assets/resource/base/anchors.json (3369 lines)<br/>pages + anchor kinds: ocr / template / geometry"]:::shared
   VIS["src/maalimbus/screen/vision.py find()<br/>src/maalimbus/ holds 93 .py files"]:::shared

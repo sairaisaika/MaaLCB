@@ -1,5 +1,6 @@
 """拖动方向与“别把我方推过头”都是测量（m19160/m19189）。"""
 import pathlib, sys
+from maalimbus.mirror.whole_source import whole_file
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 from maalimbus.mirror import runner
 
@@ -41,7 +42,7 @@ def test_it_stops_once_the_party_is_inside_the_band():
 
 
 def test_the_band_is_never_the_whole_frame():
-    source = (pathlib.Path(runner.__file__)).read_text(encoding='utf-8')
+    source = whole_file(runner.__file__)
     body = source[source.index('def normalise_view'):source.index('def pinch_out')]
     assert 'band = (0.22, 0.88)' in body
 

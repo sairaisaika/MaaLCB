@@ -10,6 +10,7 @@ import pytest
 
 from maalimbus.mirror import runner
 from maalimbus.mirror.whole_source import whole_function
+from patching import patch_loop
 
 
 BOXES = [{'box': (400, 300, 190, 190), 'kind': 'gold_badge_node'},
@@ -21,14 +22,14 @@ def _record():
 
 
 def _stub(monkeypatch, party, *, boxes=BOXES):
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'test'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, *, template=None, player=None:
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'test'))
+    patch_loop(monkeypatch, 'map_clicks', lambda image, *, template=None, player=None:
                         [dict(item) for item in boxes])
     monkeypatch.setattr(runner.map_vision, 'party_tracked',
                         lambda image, previous=None: (party, 'primary'))
-    monkeypatch.setattr(runner, 'party_point', lambda image: party)
-    monkeypatch.setattr(runner, 'node_badge_template', lambda: None)
-    monkeypatch.setattr(runner, 'header_chrome', lambda record: None)
+    patch_loop(monkeypatch, 'party_point', lambda image: party)
+    patch_loop(monkeypatch, 'node_badge_template', lambda: None)
+    patch_loop(monkeypatch, 'header_chrome', lambda record: None)
 
 
 def test_an_unread_party_refuses_and_says_which_reading_failed(monkeypatch):

@@ -9,6 +9,7 @@ import pytest
 from maalimbus.mirror import runner
 from maalimbus.mirror_map import map_dispatch
 from maalimbus.common.storage import write_json
+from patching import patch_loop
 
 
 def fixture(tmp_path,monkeypatch,successors=('MAP','MAP')):
@@ -24,10 +25,10 @@ def fixture(tmp_path,monkeypatch,successors=('MAP','MAP')):
         swipe=lambda *args:calls.append(('drag',args)))
     loop=runner.MirrorRunner(device,settings=dict(interval=0),directory=tmp_path)
     monkeypatch.setattr(loop,'_observe',lambda **kw:next(queue))
-    monkeypatch.setattr(runner,'frame_for',lambda directory,r:
+    patch_loop(monkeypatch, 'frame_for', lambda directory,r:
         (np.full((4,4,3),int(r['frame'][-1]),np.uint8),r['frame']))
-    monkeypatch.setattr(runner,'party_point',lambda im:(100*int(im[0,0,0]),300))
-    monkeypatch.setattr(runner,'pinch_out',lambda *args,**kw:
+    patch_loop(monkeypatch, 'party_point', lambda im:(100*int(im[0,0,0]),300))
+    patch_loop(monkeypatch, 'pinch_out', lambda *args,**kw:
         (_ for _ in ()).throw(AssertionError('viewport bypassed the shared device owner')))
     return loop,records,calls
 
@@ -38,7 +39,7 @@ def normalisation_probe(monkeypatch):
         measured.append(measure()[0]);zoom();measured.append(measure()[0])
         drag(100,0);measured.append(measure()[0])
         return dict(zoomed=True,dragged=1,steps=measured,centred=True)
-    monkeypatch.setattr(runner,'normalise_view',normalise)
+    patch_loop(monkeypatch, 'normalise_view', normalise)
     return measured
 
 
@@ -60,7 +61,7 @@ def test_whole_step_offers_the_fresh_record_to_candidate_measurement(tmp_path,mo
         raise CandidatesReached()
     loop.state.update(map_party_point=dict(point=[999,999],at=runner.time.monotonic()),
                       map_party_floor=1,map_floor=1,last_party=[999,999])
-    monkeypatch.setattr(runner,'candidates_of',candidates)
+    patch_loop(monkeypatch, 'candidates_of', candidates)
     with pytest.raises(CandidatesReached):loop.step()
     assert [c[0] for c in calls]==['zoom','drag']
 

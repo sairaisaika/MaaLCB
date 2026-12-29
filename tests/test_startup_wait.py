@@ -10,6 +10,7 @@ from maalimbus.mirror import runner
 from maalimbus.device import startup_wait
 from maalimbus.screen.vision import Text
 from test_daily_tasks import BAR, Journal, SIZE
+from patching import patch_loop
 
 NOW = datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc)
 LOGO = [('PROJECT MOON', (760, 500, 400, 60), .99)]
@@ -46,13 +47,13 @@ def stage(monkeypatch, script):
     def advance(*args, **kwargs):
         if len(queue) > 1:
             queue.pop(0)
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: page())
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: page())
 
     def click(device, observer, box, label=None, **kw):
         pressed.append((label, list(box)))
         advance()
         return dict(passed=True, settled=page())
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
     monkeypatch.setattr(startup_wait.time, 'sleep', advance)
     return pressed
 

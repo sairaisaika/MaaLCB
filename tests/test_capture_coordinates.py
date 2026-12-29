@@ -6,6 +6,7 @@ import pytest
 from maalimbus.mirror.runner import controls_by_id,REGISTRY
 from maalimbus.mirror.theme_vision import selection_header,selection_floor
 from maalimbus.screen.vision import Text
+from patching import patch_loop
 
 
 def test_verified_boxes_use_the_measured_frame_not_the_catalog_reference():
@@ -92,7 +93,7 @@ def test_visible_connected_native_room_does_not_spend_a_viewport_gesture(tmp_pat
     # A previous failed navigation still earns the actual recovery path.
     loop.state.pop('view_normalised');loop.state['map_refused_streak']=1
     recovered=[]
-    monkeypatch.setattr(runner,'normalise_view',lambda *a,**k:
+    patch_loop(monkeypatch, 'normalise_view', lambda *a,**k:
         (recovered.append(True) or dict(centred=True,zoomed=False)))
     loop._normalise_view_once(record)
     assert recovered==[True]

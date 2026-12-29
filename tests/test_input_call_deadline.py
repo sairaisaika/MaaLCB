@@ -7,6 +7,7 @@ import pytest
 
 from maalimbus.common import jobs
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 
 def test_an_answered_call_returns_its_value():
@@ -79,7 +80,7 @@ def _device_class():
 
 def test_an_unanswered_request_is_not_replayed_when_it_can_execute_late(monkeypatch,request):
     """A missing acknowledgement cannot authorize a second physical request."""
-    monkeypatch.setattr(runner, 'INPUT_CALL_SECONDS', 0.2)
+    patch_loop(monkeypatch, 'INPUT_CALL_SECONDS', 0.2)
     Device = _device_class()
     device = Device()
     carried = []
@@ -114,7 +115,7 @@ def test_an_unanswered_request_is_not_replayed_when_it_can_execute_late(monkeypa
 
 
 def test_an_abandoned_request_without_a_payload_ends_by_name(monkeypatch,request):
-    monkeypatch.setattr(runner, 'INPUT_CALL_SECONDS', 0.2)
+    patch_loop(monkeypatch, 'INPUT_CALL_SECONDS', 0.2)
     Device = _device_class()
     device = Device()
     release=threading.Event()

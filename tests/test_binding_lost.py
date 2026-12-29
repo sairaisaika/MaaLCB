@@ -3,6 +3,7 @@ import pathlib
 import sys
 
 import pytest
+from patching import patch_loop
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
@@ -153,13 +154,10 @@ def test_a_device_with_a_tasker_keeps_clicking_through_a_task_after_the_binding_
     tasker = _Tasker()
     device = runner.MaaDevice(_Controller(), tasker=tasker)
     device.note_binding_lost(runner.BINDING_GONE_AFTER_A_TORN_TASK)
-    original = runner.wait_task
-    runner.wait_task = lambda tasker, job, deadline=None: {'task_succeeded': True}
-    try:
+    with pytest.MonkeyPatch.context() as patch:
+        patch_loop(patch, 'wait_task', lambda tasker, job, deadline=None: {'task_succeeded': True})
         device.click(10, 20)
         device.swipe(1, 2, 3, 4, 100)
-    finally:
-        runner.wait_task = original
     assert tasker.posted == ['MirrorPointClick', 'MirrorPointSwipe']
     assert device.controller.posted == []          # the released handle was never used
     with pytest.raises(RuntimeError):

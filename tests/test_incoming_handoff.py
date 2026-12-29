@@ -7,6 +7,7 @@ import pytest
 from maalimbus.mirror import runner
 from maalimbus.team.deployment_transaction import DeploymentTransaction
 from maalimbus.common.storage import RunStore,write_json
+from patching import patch_loop
 
 
 def loop_for(tmp_path,monkeypatch,page,**settings):
@@ -18,7 +19,7 @@ def loop_for(tmp_path,monkeypatch,page,**settings):
     frame=tmp_path/'frame-0001.json';write_json(frame,record)
     monkeypatch.setattr(loop,'_observe',lambda **kwargs:record)
     monkeypatch.setattr(loop,'_normalise_view_once',forbidden)
-    monkeypatch.setattr(runner,'candidates_of',forbidden)
+    patch_loop(monkeypatch, 'candidates_of', forbidden)
     return loop,record
 
 

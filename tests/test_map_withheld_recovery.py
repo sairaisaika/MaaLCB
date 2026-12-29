@@ -7,6 +7,7 @@ import pytest
 
 from maalimbus.mirror import runner
 from maalimbus.common.storage import write_json
+from patching import patch_loop
 
 
 @pytest.mark.parametrize('pending',[False,True])
@@ -21,7 +22,7 @@ def test_full_step_does_not_reserve_or_supersede_an_input_the_guard_withholds(tm
     monkeypatch.setattr(loop,'_observe',lambda **kw:record)
     monkeypatch.setattr(loop,'_normalise_view_once',lambda r:r)
     target=[793,381,190,190]
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[target]))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[target]))
     monkeypatch.setattr(loop,'_map_click_allowed',lambda point:False)
     monkeypatch.setattr(loop,'_resolve_map_click',lambda page,**kwargs:None)
     if pending:

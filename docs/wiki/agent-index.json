@@ -89,12 +89,12 @@
           "symbol": "mirror_entry_components"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._page_checkpoint"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._page_checkpoint"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -132,16 +132,16 @@
           "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._page_checkpoint",
-          "line": 4766,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._page_checkpoint",
+          "line": 61,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity",
-          "line": 4923,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity",
+          "line": 205,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -241,8 +241,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -347,15 +347,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice._send"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.send_through_a_task"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "InputDispatchUncertain"
         }
       ],
@@ -376,22 +376,22 @@
       "boundary": "Tasker/Context ownership is selected before dispatch; missing acknowledgement cannot authorize replay. Native in-memory proof has zero game inputs. Generic executor, physical acceptance and whole-run completion remain open.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice._send",
-          "line": 1316,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 417,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.send_through_a_task",
-          "line": 1261,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 362,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "InputDispatchUncertain",
-          "line": 1106,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 207,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         }
       ]
     },
@@ -481,8 +481,8 @@
           "symbol": "retire"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -513,16 +513,16 @@
           "symbol": "candidates"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resume_login"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._resume_login"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -588,10 +588,10 @@
           "sha256": "da0b102d5acd41aceabfd93cda298108d0b13982b8172285e48398514cdd65ee"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery",
-          "line": 10797,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery",
+          "line": 465,
+          "sha256": "c4eaed702040fc8ee282aa4f1bfdf79ae59149f328dc534620a94b806c934efa"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -636,22 +636,22 @@
           "sha256": "da0b102d5acd41aceabfd93cda298108d0b13982b8172285e48398514cdd65ee"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff",
-          "line": 10550,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff",
+          "line": 790,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resume_login",
-          "line": 10651,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._resume_login",
+          "line": 891,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 10525,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve",
+          "line": 753,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -686,11 +686,11 @@
           "symbol": "observation_frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "observe"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver"
         },
         {
@@ -734,16 +734,16 @@
           "sha256": "4aef34dc079bd176823a3d0557c68aa02e49edc1d41ff6020ef41947c0f5d13d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "observe",
-          "line": 1969,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 185,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver",
-          "line": 1846,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 62,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "src/maalimbus/device/capture_profiles.py",
@@ -903,8 +903,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -957,12 +957,12 @@
           "symbol": "pinch_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.pinch"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
           "path": "src/maalimbus/common/jobs.py",
@@ -1002,16 +1002,16 @@
           "sha256": "c0a931c2943fb265a2b6e35782dd212dd175499da8b455eb605c2c858bf93bba"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.pinch",
-          "line": 1390,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 491,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4615,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once",
+          "line": 179,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
           "path": "src/maalimbus/common/jobs.py",
@@ -1049,7 +1049,7 @@
           "symbol": "checkpoint_index"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow"
         },
         {
@@ -1084,10 +1084,10 @@
           "sha256": "b528ebb04855c2ac1b648f8ddd525b8d3aff687a1f6fe3332eb76ed7f4097cfe"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow",
-          "line": 3785,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 73,
+          "sha256": "8de7b1072ccb87b918176dc125be367f728afb640ec84a7388103e8151384b64"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -1267,8 +1267,8 @@
           "symbol": "Journal.frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -1323,8 +1323,8 @@
           "symbol": "_delete_rows"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress"
         },
         {
           "path": "agent/recognition.py",
@@ -1347,8 +1347,8 @@
           "symbol": "completed_cold_retirement"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_activity"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_activity"
         },
         {
           "path": "src/maalimbus/evidence/cold_retention.py",
@@ -1371,8 +1371,8 @@
           "symbol": "EvidenceCapacity.consume_capture"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         }
       ],
       "docs": [
@@ -1457,10 +1457,10 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._admit_capacity",
-          "line": 4923,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._admit_capacity",
+          "line": 205,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "src/maalimbus/evidence/capture_retention.py",
@@ -1519,8 +1519,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/common/workspace.py",
@@ -1541,10 +1541,10 @@
           "sha256": "64eed85d48d6bea628c8cde497b030c7a3940f6c73a6b315dbda6e0c4f468671"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress",
-          "line": 9558,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress",
+          "line": 24,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         },
         {
           "path": "agent/recognition.py",
@@ -1577,10 +1577,10 @@
           "sha256": "da0b102d5acd41aceabfd93cda298108d0b13982b8172285e48398514cdd65ee"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_activity",
-          "line": 9551,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_activity",
+          "line": 17,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         },
         {
           "path": "src/maalimbus/evidence/cold_retention.py",
@@ -1613,10 +1613,10 @@
           "sha256": "cc4ffae03bc6f1ea8e75c6afecfafd54cc47e48a8fb90973ff363dec2e569bba"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 10525,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve",
+          "line": 753,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         }
       ]
     },
@@ -1926,8 +1926,8 @@
           "symbol": "TransitionVerdict"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click"
         }
       ],
       "docs": [
@@ -1954,10 +1954,10 @@
           "sha256": "ea3eea4480c8f8b26b3cc8931a2fdec7c60bacb3cd49fae10d37604c5be13ca4"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click",
-          "line": 4390,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click",
+          "line": 110,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         }
       ]
     },
@@ -1986,7 +1986,7 @@
           "symbol": "MirrorRunner.step"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -2039,14 +2039,14 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of",
-          "line": 3190,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 1212,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
           "path": "src/maalimbus/mirror/window.py",
@@ -2147,7 +2147,7 @@
           "symbol": "connected_red_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -2183,8 +2183,8 @@
           "symbol": "connected_node"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
@@ -2241,10 +2241,10 @@
           "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of",
-          "line": 3190,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 1212,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2295,10 +2295,10 @@
           "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4615,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once",
+          "line": 179,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_geometry.py",
@@ -2354,8 +2354,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2437,11 +2437,11 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ObservationCallbackFailed"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver._check_callback"
         },
         {
@@ -2463,16 +2463,16 @@
       "boundary": "Typed native backend cause preserves original message and stops futile retries; genuine transient read failures still retry.74 related passes; source-only until installation.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ObservationCallbackFailed",
-          "line": 772,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 145,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver._check_callback",
-          "line": 1874,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 90,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "agent/recognition.py",
@@ -2533,8 +2533,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -2579,15 +2579,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recovery_gesture"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recovery_gesture"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/frames.py",
           "symbol": "frame_for"
         },
         {
@@ -2595,15 +2595,15 @@
           "symbol": "prepare_view_change"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
           "symbol": "locomotive_marker"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes"
         }
       ],
@@ -2626,22 +2626,22 @@
       "boundary": "Source follow-up covers all recovery producers, keeps navigation intent, and prioritizes supported lit glyphs with a unique flame/body anchor. Actual four-frame and counterfactual checks do not certify live room entry or neural promotion. Previous bounded run failed; new installation and live verification pending.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4615,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once",
+          "line": 179,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recovery_gesture",
-          "line": 10775,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recovery_gesture",
+          "line": 443,
+          "sha256": "c4eaed702040fc8ee282aa4f1bfdf79ae59149f328dc534620a94b806c934efa"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/frames.py",
           "symbol": "frame_for",
-          "line": 1658,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 118,
+          "sha256": "bd577eb9b2187207a67bc50de4d4d53f8f3321fbaebc59ece6b671471ddbec54"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -2650,10 +2650,10 @@
           "sha256": "897f6c888c9550b8c1cf42f84a0f0a9673fafb43dc403df3011cddd138fc3de3"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._viewport_recovery",
-          "line": 10797,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._viewport_recovery",
+          "line": 465,
+          "sha256": "c4eaed702040fc8ee282aa4f1bfdf79ae59149f328dc534620a94b806c934efa"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
@@ -2662,10 +2662,10 @@
           "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes",
-          "line": 2376,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 435,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         }
       ]
     },
@@ -2742,8 +2742,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner._run_count_reached",
-          "line": 4243,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 252,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
@@ -2772,12 +2772,12 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._incoming_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._incoming_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_battle_submission"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._settle_battle_submission"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -2799,22 +2799,22 @@
       "boundary": "A fresh named-page handoff passes with zero new input before view/candidate actions; UNKNOWN is not accepted. Existing same-scope successor bookkeeping may settle, without clear/reward/rotation credit. Source tests do not prove installed behavior or full Mirror completion; preserve the older failed diagnostic report.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._incoming_handoff",
-          "line": 10346,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._incoming_handoff",
+          "line": 774,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_battle_submission",
-          "line": 10134,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._settle_battle_submission",
+          "line": 587,
+          "sha256": "2f3c78ff7a87578ecf0abd185f438f7e8d4eb0cab44496d6bbb7c281f7c88e08"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         }
       ]
     },
@@ -2840,11 +2840,11 @@
           "symbol": "settle_entry_successor"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/one_shot.py",
           "symbol": "one_shot_click"
         },
         {
@@ -2885,16 +2885,16 @@
           "sha256": "50e5f927354bfd2a87c7ea99afb417a6e8c90f719bdd9606c65f6bb6208711ec"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/node_flow.py",
           "symbol": "run_flow",
-          "line": 3785,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 73,
+          "sha256": "8de7b1072ccb87b918176dc125be367f728afb640ec84a7388103e8151384b64"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/one_shot.py",
           "symbol": "one_shot_click",
-          "line": 11417,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 40,
+          "sha256": "e1ad1d17fe2b3e5868e7156e0b32f5d4bff041a9cd0d65a5a1a6aea9c4a7bcfe"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
@@ -2947,7 +2947,7 @@
           "symbol": "refresh_scope"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/run_records.py",
           "symbol": "record_ledger_event"
         },
         {
@@ -3006,10 +3006,10 @@
           "sha256": "7f0b884f32c12666dd132d8c95eb19521017dc73c208c6f53b6c0d9d3823d86d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/run_records.py",
           "symbol": "record_ledger_event",
-          "line": 3694,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 9,
+          "sha256": "ecbde489f2b140d322c683cb1cf3dfe611fb10d297ef3fa44a72bc3ab67eaedb"
         },
         {
           "path": "src/maalimbus/reward/reward_task.py",
@@ -3303,16 +3303,16 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._map_click_allowed"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._map_click_allowed"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
@@ -3367,22 +3367,22 @@
       "boundary": "Unique raw position measurements survive destination-size filtering; ambiguous marks do not name a party. Node size and one-step input bounds remain. Unit/replay checks do not prove live MAP progression. Actual6f763e3 reaches Hard floor1 but small neutral glyphs were filtered while bright paths survived. New repeated compact-neutral glyph proposals reuse lit_icon lane, keep independent MAP/party/step/outcome guards, and log measurement provenance. Source retained1920/1280/panned candidate chains and erased/synthetic negatives pass; full regression, clean freeze and live node entry still required. Current full serial3792passed/699historical skips/459.92s/pytest exit0. Actual same-Context two-dispatch native proof passes; new Agent freeze and live continuation next. New glyph journal fields are not an approved/trained model or a verified review-UI integration. Current92a3f68 live traverses first glyph/event then stops before384px white neighbor. New neutral-ring lane measures independent column pitch and requires train/ring/dark interior/bright corridor/one-step/uniqueness; old colored lane and general fallback are retained.56focused checks pass; new complete regression, clean freeze and live neighbor input/independent successor still required. bright_share and warm_share are distinct measured fractions, not training approval. Current white-neighbor source complete3813pass/699historical skips/499.96s/pytest exit0; new Agent install and actual node successor still required.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of",
-          "line": 3190,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 1212,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "node_sized_boxes",
-          "line": 2376,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 435,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._map_click_allowed",
-          "line": 4369,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._map_click_allowed",
+          "line": 89,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
           "path": "src/maalimbus/mirror_map/map_vision.py",
@@ -3999,15 +3999,15 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.click"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.swipe"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "point_override"
         },
         {
@@ -4030,22 +4030,22 @@
       "boundary": "Maa 5.12.2 owns screenshot-to-raw conversion. Actual installed-DLL callbacks prove direct/Pipeline click/swipe coordinates with zero device input; this is not a successful live game action. Keep frame coordinates at the Maa boundary, never manually scale by adb wm size.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.click",
-          "line": 1362,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 463,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.swipe",
-          "line": 1371,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 472,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "point_override",
-          "line": 1114,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 215,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "tools/probes/verify_controller_coordinates.py",
@@ -4077,8 +4077,8 @@
           "symbol": "FloorGiftTransaction.retire_stale_run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._retire_foreign_pending"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._retire_foreign_pending"
         }
       ],
       "docs": [
@@ -4107,10 +4107,10 @@
           "sha256": "4c68e3d03f9d6565ba1fac4cf4a07a6da38002fc2cf1707aff9611d6f6bf4ea4"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._retire_foreign_pending",
-          "line": 10937,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._retire_foreign_pending",
+          "line": 74,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         }
       ]
     },
@@ -4156,11 +4156,11 @@
           "symbol": "MirrorLoopAction.run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.__init__"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -4168,7 +4168,7 @@
           "symbol": "AgentTasker.post_task"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "    def _page_after_a_failed_node(self, page):"
         },
         {
@@ -4176,7 +4176,7 @@
           "needle": "def loading_screen("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _loading_wait(self, page, settings):"
         },
         {
@@ -4238,16 +4238,16 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "MaaDevice.__init__",
-          "line": 1166,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 267,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node",
-          "line": 3673,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 258,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "agent/recognition.py",
@@ -4256,10 +4256,10 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "    def _page_after_a_failed_node(self, page):",
-          "line": 4807,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 90,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "src/maalimbus/screen/vision.py",
@@ -4268,10 +4268,10 @@
           "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _loading_wait(self, page, settings):",
-          "line": 10050,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 731,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
           "path": "src/maalimbus/screen/pages.py",
@@ -4554,15 +4554,15 @@
           "symbol": "carries_saved_order"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_verdict"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._saved_team"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._saved_team"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/team.py",
           "needle": "    def _check_team(self, team, *, page="
         },
         {
@@ -4586,7 +4586,7 @@
           "symbol": "Journal.frame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_state"
         },
         {
@@ -4634,22 +4634,22 @@
           "sha256": "365327c70cad1e34946aeba42fdb12aec41246c6f11ce879e61002d01b036978"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_verdict",
-          "line": 3373,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 161,
+          "sha256": "aa174223caeed127b8944361651ea6014eaa7457585e8c3bbbae20c8e376a22a"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._saved_team",
-          "line": 4579,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._saved_team",
+          "line": 88,
+          "sha256": "2f3c78ff7a87578ecf0abd185f438f7e8d4eb0cab44496d6bbb7c281f7c88e08"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/team.py",
           "needle": "    def _check_team(self, team, *, page=",
-          "line": 4565,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 74,
+          "sha256": "2f3c78ff7a87578ecf0abd185f438f7e8d4eb0cab44496d6bbb7c281f7c88e08"
         },
         {
           "path": "src/maalimbus/team/team_vision.py",
@@ -4682,10 +4682,10 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "team_state",
-          "line": 3338,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 126,
+          "sha256": "aa174223caeed127b8944361651ea6014eaa7457585e8c3bbbae20c8e376a22a"
         },
         {
           "path": "src/maalimbus/battle/party_vision.py",
@@ -4751,6 +4751,10 @@
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
           "symbol": "ShopTransaction.reconcile_purchase"
+        },
+        {
+          "path": "src/maalimbus/mirror/steps/shop.py",
+          "symbol": "ShopSteps._step_shop"
         },
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
@@ -4843,6 +4847,12 @@
           "symbol": "ShopTransaction.reconcile_purchase",
           "line": 1098,
           "sha256": "6a1b187207bd47b31e14b32e9a9e3901cd4db87eadacc3d47111cd8fffc1c646"
+        },
+        {
+          "path": "src/maalimbus/mirror/steps/shop.py",
+          "symbol": "ShopSteps._step_shop",
+          "line": 184,
+          "sha256": "349c992d0c300f6a989b8fca8c4c65ec4c33a539a96b96f0d205da04d8028dbf"
         },
         {
           "path": "src/maalimbus/shop/shop_transaction.py",
@@ -4948,8 +4958,8 @@
           "symbol": "recover_closed_receipts"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_floor_receipt"
+          "path": "src/maalimbus/mirror/steps/gifts.py",
+          "symbol": "GiftSteps._resolve_floor_receipt"
         },
         {
           "path": "src/maalimbus/gifts/floor_gift_transaction.py",
@@ -4990,10 +5000,10 @@
           "sha256": "0bd9cfa3bb5887bf61c396f87ac1c9758d8662365c214cc97ba3b0df5563c521"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_floor_receipt",
-          "line": 10099,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/gifts.py",
+          "symbol": "GiftSteps._resolve_floor_receipt",
+          "line": 471,
+          "sha256": "6be638b11f14b93a4a4b44131608f01adc2077a9cb10cd4773c937881ab7cbcb"
         },
         {
           "path": "src/maalimbus/gifts/floor_gift_transaction.py",
@@ -5290,7 +5300,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "symbol": "Settings"
         }
       ],
@@ -5307,10 +5317,10 @@
       "boundary": "完整局数是设计要求；Settings步数上限不是通关次数。",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "symbol": "Settings",
-          "line": 281,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 136,
+          "sha256": "333d230c5d63e086abb8b1bd61b672365ff78a14e24c6fb280213df482053a54"
         }
       ]
     },
@@ -5648,15 +5658,15 @@
           "symbol": "decide"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_view.py",
           "symbol": "pinch_out"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recover"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recover"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "stall_watchdog"
         },
         {
@@ -5684,7 +5694,7 @@
           "symbol": "node_view"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/map.py",
           "needle": "self.note('map_nodes_offered',"
         },
         {
@@ -5692,27 +5702,27 @@
           "symbol": "click_kinds"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def box_key(box):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def _kind_rank(kind):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
           "needle": "CLICK_VERDICTS = ('accepted', 'rejected', 'superseded', 'unjudged')"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "map_escape_wanted"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "MAP_ESCAPE_REFUSALS = 3"
         },
         {
@@ -5720,7 +5730,7 @@
           "needle": "SKILL_ROW_POINT = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "FIXED_CONTROL_PAGES = ('BATTLE_HUD'"
         },
         {
@@ -5781,22 +5791,22 @@
           "sha256": "fdde2bc9ad33f92e0d4fb67dcc3d335911969e418b97aa480d84f9a736592915"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_view.py",
           "symbol": "pinch_out",
-          "line": 923,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 117,
+          "sha256": "d0d2fdc90e550ac67fdd5d562093693f9ae2d08ef0837c4be89243050ad392a8"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._recover",
-          "line": 10811,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/recover.py",
+          "symbol": "RecoverSteps._recover",
+          "line": 479,
+          "sha256": "c4eaed702040fc8ee282aa4f1bfdf79ae59149f328dc534620a94b806c934efa"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "stall_watchdog",
-          "line": 952,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 177,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5835,10 +5845,10 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/map.py",
           "needle": "self.note('map_nodes_offered',",
-          "line": 5421,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 560,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5847,22 +5857,22 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def box_key(box):",
-          "line": 2154,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 214,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "needle": "def _kind_rank(kind):",
-          "line": 2159,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 219,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._resolve_map_click",
-          "line": 4390,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._resolve_map_click",
+          "line": 110,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -5871,16 +5881,16 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "map_escape_wanted",
-          "line": 3900,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 372,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "MAP_ESCAPE_REFUSALS = 3",
-          "line": 3897,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 369,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
@@ -5889,10 +5899,10 @@
           "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "FIXED_CONTROL_PAGES = ('BATTLE_HUD'",
-          "line": 482,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 76,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
           "path": "src/maalimbus/mirror_map/map_dispatch.py",
@@ -6217,8 +6227,8 @@
         {
           "path": "src/maalimbus/mirror/whole_source.py",
           "symbol": "whole",
-          "line": 44,
-          "sha256": "7eb5efab46f3c011ccbca4d8cd303c58ac8fc0266f3ec1dfeb2dea98bd65f829"
+          "line": 49,
+          "sha256": "292591d24a3849d93fb6304da897386ff71f471492d4985e025d08ed975834b3"
         },
         {
           "path": "src/maalimbus/mirror/plan_reasons.py",
@@ -6547,7 +6557,7 @@
           "symbol": "census"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class ReadNeverReturned("
         },
         {
@@ -6555,7 +6565,7 @@
           "needle": "def _unreadable_frame("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unreadable_rounds': 2,"
         },
         {
@@ -6615,7 +6625,7 @@
           "needle": "    def timing_fields(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ActionNodeFailed"
         },
         {
@@ -6627,7 +6637,7 @@
           "needle": "ENDING_KINDS = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unknown_interval': 3.0,"
         },
         {
@@ -6639,19 +6649,19 @@
           "symbol": "is_unreadable"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def note_binding_lost(self, reason):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "BINDING_GONE_AFTER_A_TORN_TASK = '"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_NEEDS_A_TASK = "
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class RouteLost(RuntimeError):"
         },
         {
@@ -6659,23 +6669,23 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    route_suspect = False"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def mark_action_ended(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "def point_override(entry, payload, *, post_delay=150):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def send_through_a_task(self, what, payload):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "PIPELINE_INPUT_NODES = "
         },
         {
@@ -6687,11 +6697,11 @@
           "needle": "def call_with_a_deadline(call, *, timeout, clock=time.monotonic):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_CALL_SECONDS = 10.0"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/watch.py",
           "needle": "    PROGRESS_SECONDS = 90.0"
         },
         {
@@ -6699,7 +6709,7 @@
           "needle": "def _pause_between_steps(self, interval):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "self.artifacts['input_at'] = time.monotonic()"
         },
         {
@@ -6719,11 +6729,11 @@
           "symbol": "_floor_of"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _pending_transaction_wait(self):"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "PENDING_TRANSACTION_UNREADABLE = 'the_outcome"
         },
         {
@@ -6735,12 +6745,12 @@
           "needle": "def floor_time("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._execution_stack"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._execution_stack"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
@@ -6856,22 +6866,22 @@
           "sha256": "666ce35808eb1bd4b249ff3351fee16e71955cc30b02ac7a866a45e7a33ef736"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class ReadNeverReturned(",
-          "line": 755,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 128,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def _unreadable_frame(",
-          "line": 4795,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 407,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unreadable_rounds': 2,",
-          "line": 238,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 93,
+          "sha256": "333d230c5d63e086abb8b1bd61b672365ff78a14e24c6fb280213df482053a54"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -6958,10 +6968,10 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "ActionNodeFailed",
-          "line": 728,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 101,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "tools/selfrun_mirror.py",
@@ -6976,10 +6986,10 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_settings.py",
           "needle": "'unknown_interval': 3.0,",
-          "line": 208,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 63,
+          "sha256": "333d230c5d63e086abb8b1bd61b672365ff78a14e24c6fb280213df482053a54"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -6994,28 +7004,28 @@
           "sha256": "8a9c0fde2ee209150720943f9374d5aa416542fba6fd94c9851069239dff66b9"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def note_binding_lost(self, reason):",
-          "line": 1229,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 330,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "BINDING_GONE_AFTER_A_TORN_TASK = '",
-          "line": 1059,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 283,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_NEEDS_A_TASK = ",
-          "line": 1069,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 173,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "class RouteLost(RuntimeError):",
-          "line": 1094,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 195,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "tools/probes/probe_route.py",
@@ -7024,34 +7034,34 @@
           "sha256": "87b6cf121eedf2792e7e73d4718f7d88f7992bea100941698014d5e9d29df2aa"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    route_suspect = False",
-          "line": 1298,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 399,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def mark_action_ended(self):",
-          "line": 1307,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 408,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "def point_override(entry, payload, *, post_delay=150):",
-          "line": 1114,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 215,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "    def send_through_a_task(self, what, payload):",
-          "line": 1261,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 362,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "PIPELINE_INPUT_NODES = ",
-          "line": 1076,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 179,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "tests/test_input_route_after_action.py",
@@ -7066,28 +7076,28 @@
           "sha256": "e5ecaa931eb1736f64eacd518a812559ab3187c317d8f5f8bc97c32262a18203"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "needle": "INPUT_CALL_SECONDS = 10.0",
-          "line": 1072,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 176,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/watch.py",
           "needle": "    PROGRESS_SECONDS = 90.0",
-          "line": 10905,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 41,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "needle": "def _pause_between_steps(self, interval):",
-          "line": 9569,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 533,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/act.py",
           "needle": "self.artifacts['input_at'] = time.monotonic()",
-          "line": 8525,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 510,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "tools/selfrun_mirror.py",
@@ -7114,16 +7124,16 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/steps/page.py",
           "needle": "    def _pending_transaction_wait(self):",
-          "line": 9911,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 662,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "needle": "PENDING_TRANSACTION_UNREADABLE = 'the_outcome",
-          "line": 1013,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 237,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -7138,16 +7148,16 @@
           "sha256": "6ca5e52421025705342b22a96c26e1a6401b9b0c3e6adc92bc47d8d4e1f3f17c"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._execution_stack",
-          "line": 11161,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._execution_stack",
+          "line": 298,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._storage_progress",
-          "line": 9558,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/watch.py",
+          "symbol": "LoopWatches._storage_progress",
+          "line": 24,
+          "sha256": "870cba31bdb6f5875934048402dceaa013f99910ad632a5b73bc9f080188367a"
         },
         {
           "path": "tools/verify_packaged_mirror_loop.py",
@@ -7368,8 +7378,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.note",
-          "line": 4489,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 269,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/reward/reward_task.py",
@@ -7852,8 +7862,8 @@
           "symbol": "priority"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._starting_gift_systems"
+          "path": "src/maalimbus/mirror/steps/entry.py",
+          "symbol": "EntrySteps._starting_gift_systems"
         }
       ],
       "docs": [
@@ -7951,10 +7961,10 @@
           "sha256": "65821a2f38553fd5499c96fe1dd5420929adeacfeb46aa386cc1642d8c919a2e"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._starting_gift_systems",
-          "line": 4591,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/entry.py",
+          "symbol": "EntrySteps._starting_gift_systems",
+          "line": 22,
+          "sha256": "f5f6f4ee432e3421c63f6c93facae90fa8932e4e31930110ba1d396ffe3b5fc6"
         }
       ]
     },
@@ -8008,7 +8018,7 @@
           "symbol": "train_body"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of"
         },
         {
@@ -8065,10 +8075,10 @@
           "sha256": "38b39de5893920e2151a060cb17bffd9cc685bad90cbb927ebf48b8ab608eea0"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "candidates_of",
-          "line": 3190,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 1212,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         },
         {
           "path": "src/maalimbus/mirror_map/map_node_kinds.py",
@@ -8315,7 +8325,7 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "binding_is_empty"
         },
         {
@@ -8364,10 +8374,10 @@
           "sha256": "5bec9fa54985970ad53ab962338053ed6717346ca0d5ef800f5226f940df7ce2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/game_input.py",
           "symbol": "binding_is_empty",
-          "line": 1138,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 239,
+          "sha256": "ab36c0bfc5fd8563b4cb956a758a63bbab3c8159a03259a502e8580e76fe2a33"
         },
         {
           "path": "src/maalimbus/report/run_metrics.py",
@@ -8423,12 +8433,12 @@
           "needle": "SKILL_ROW_POINT = ("
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "battle_progress"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
@@ -8487,22 +8497,22 @@
           "sha256": "818906417112e5b262b2869ad62c4cd3a93911270a146738d19a6a4ce4c27add"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/loop_limits.py",
           "symbol": "battle_progress",
-          "line": 3911,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 383,
+          "sha256": "91a61998ab698ca3e8c2863a002442ffef6c0aaf9f5de86dfb002ff1804a8b6d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._capacity_reobserve",
-          "line": 10525,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/act.py",
+          "symbol": "ActSteps._capacity_reobserve",
+          "line": 753,
+          "sha256": "3608b82addcea129cadbba9299f1f39f10d51101fdfc7a60fcb67a0e79a1e6fd"
         },
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "src/maalimbus/battle/battle_vision.py",
@@ -8541,7 +8551,7 @@
           "symbol": "party_from_flame"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "party_point"
         }
       ],
@@ -8565,10 +8575,10 @@
           "sha256": "48f07c9d3bf731fe8ad05efb9e5842b0c9fe7b073522631f27ebd889e37e236d"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/map_nodes.py",
           "symbol": "party_point",
-          "line": 537,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 64,
+          "sha256": "5e4543b14dd596514dac23e6efc3c8726e90ec689f43c99c9d5b34ae6521c96e"
         }
       ]
     },
@@ -8593,8 +8603,8 @@
           "symbol": "group_target"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once"
         }
       ],
       "docs": [
@@ -8624,10 +8634,10 @@
           "sha256": "cf2c9305d6052f6bc5f1071fa40c12e91cb0835eae85e9a59acadb742258dfaa"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._normalise_view_once",
-          "line": 4615,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/map.py",
+          "symbol": "MapSteps._normalise_view_once",
+          "line": 179,
+          "sha256": "870cc3ea45deca8d7868e514ec83ca26bfec57a7435e4e762659c1274e857af4"
         }
       ]
     },
@@ -8647,8 +8657,8 @@
           "symbol": "saved_team_header"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._check_team"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._check_team"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -8677,10 +8687,10 @@
           "sha256": "365327c70cad1e34946aeba42fdb12aec41246c6f11ce879e61002d01b036978"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._check_team",
-          "line": 4565,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/team.py",
+          "symbol": "TeamSteps._check_team",
+          "line": 74,
+          "sha256": "2f3c78ff7a87578ecf0abd185f438f7e8d4eb0cab44496d6bbb7c281f7c88e08"
         },
         {
           "path": "src/maalimbus/team/deployment_transaction.py",
@@ -8702,7 +8712,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver.observe"
         },
         {
@@ -8725,10 +8735,10 @@
       "boundary": "New native reads remain mandatory; routing hints cannot supply cached controls, input authority or completion.119related tests passed; native installation/continuation pending.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "MaaObserver.observe",
-          "line": 1883,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 99,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "agent/recognition.py",
@@ -8753,8 +8763,8 @@
           "symbol": "observe_map_checkpoint"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_incoming_floor_checkpoint"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._settle_incoming_floor_checkpoint"
         }
       ],
       "docs": [
@@ -8779,10 +8789,10 @@
           "sha256": "50e5f927354bfd2a87c7ea99afb417a6e8c90f719bdd9606c65f6bb6208711ec"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._settle_incoming_floor_checkpoint",
-          "line": 10332,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._settle_incoming_floor_checkpoint",
+          "line": 760,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         }
       ]
     },
@@ -8801,7 +8811,7 @@
       ],
       "sources": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "pre_battle_identity_evidence"
         },
         {
@@ -8830,10 +8840,10 @@
       "boundary": "Measured card presence, printed slot order, resolved identities and neural predictions are separate facts. Teacher does not read detector; partial captions leave identity-order unverified. Actual11neural boxes are shadow,not production quality or input authority.",
       "locations": [
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/page_facts.py",
           "symbol": "pre_battle_identity_evidence",
-          "line": 3386,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 174,
+          "sha256": "aa174223caeed127b8944361651ea6014eaa7457585e8c3bbbae20c8e376a22a"
         },
         {
           "path": "src/maalimbus/team/pre_battle_identity.py",
@@ -9311,8 +9321,8 @@
         {
           "path": "src/maalimbus/mirror/runner.py",
           "symbol": "MirrorRunner.step",
-          "line": 9439,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 420,
+          "sha256": "a3431376692d2eae339aca41da0ec0754a132c853c2f5225027b766a16fb1626"
         },
         {
           "path": "agent/recognition.py",
@@ -9369,7 +9379,7 @@
           "symbol": "main"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -9441,10 +9451,10 @@
           "sha256": "0faa08fc7a75f5e5f4138a2025887dc28d222b427fdaf2b59be05db1870f9177"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node",
-          "line": 3673,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 258,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "agent/recognition.py",
@@ -9488,11 +9498,11 @@
           "symbol": "classify"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node"
         },
         {
@@ -9504,8 +9514,8 @@
           "symbol": "MainTaskAction.run"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._service_handoff"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._service_handoff"
         },
         {
           "path": "src/maalimbus/screen/service_notice.py",
@@ -9582,16 +9592,16 @@
           "sha256": "8c39c654141e5034ee9273e3e233fb82307dca5fa20a3ce239ab65441294c691"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._startup_handoff",
-          "line": 10550,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._startup_handoff",
+          "line": 790,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
+          "path": "src/maalimbus/mirror/observer.py",
           "symbol": "run_node",
-          "line": 3673,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "line": 258,
+          "sha256": "c1f65ecb5fbe3934cbeaa650281e598e2a5fa98ae31a23d3153bead7e39d4241"
         },
         {
           "path": "src/maalimbus/mirror/run_wiring.py",
@@ -9606,10 +9616,10 @@
           "sha256": "b0334d85536faef7dfcc25f9dad1ebae0293002208b453f7971d50c79cb51ed2"
         },
         {
-          "path": "src/maalimbus/mirror/runner.py",
-          "symbol": "MirrorRunner._service_handoff",
-          "line": 10580,
-          "sha256": "a0df2e2dc56206a89bd7ed5540c2489d6977786b8a21c40b045bc90d6983b9fd"
+          "path": "src/maalimbus/mirror/steps/page.py",
+          "symbol": "PageSteps._service_handoff",
+          "line": 820,
+          "sha256": "e740553cabb7b31af2d2b3732b87c3641291366bfc554535bb0aaddcb57f8596"
         },
         {
           "path": "src/maalimbus/screen/service_notice.py",

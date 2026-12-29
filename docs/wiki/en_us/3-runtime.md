@@ -110,7 +110,7 @@ At runtime there are **two** page identifiers, and they must not be confused.
 | Identifier | Defined by | Entry point | Criterion |
 |---|---|---|---|
 | `scene` | OCR text + normalized position | `src/maalimbus/screen/vision.py:63 def classify(records, locale, size)` | which strings were read this frame, inside which ROI |
-| `page` | `pages[].id` in the anchor table | `src/maalimbus/mirror/runner.py:839 def resolve_scene(registry, directory, record)` | scene + anchor hits + overlay precedence |
+| `page` | `pages[].id` in the anchor table | `src/maalimbus/mirror/page_facts.py def resolve_scene(registry, directory, record)` | scene + anchor hits + overlay precedence |
 
 - Text-reading primitive: `src/maalimbus/screen/vision.py:19 def find(records, pattern, roi, size, threshold=.65)`; the record type is `src/maalimbus/screen/vision.py:13 class Text` (`text / box / score`).
 - The overlay outranks the label underneath: `src/maalimbus/mirror/window.py:79 def resolve_overlay(page, *, overlay_hit)`, which returns `'TUTORIAL'` when it hits (`src/maalimbus/mirror/window.py:88`). The reason is written at `src/maalimbus/mirror/window.py:82-86`: the overlay's own continue control does not change from card to card, so "a visible continue" outranks the label below it.
@@ -118,7 +118,7 @@ At runtime there are **two** page identifiers, and they must not be confused.
 
 ### 3.1.2 The anchor table
 
-File: `assets/resource/base/anchors.json` (3369 lines). Runtime constant: `src/maalimbus/mirror/runner.py:225 REGISTRY = ROOT / 'assets/resource/base/anchors.json'`.
+File: `assets/resource/base/anchors.json` (3369 lines). Runtime constant: `src/maalimbus/mirror/runner.py REGISTRY = ROOT / 'assets/resource/base/anchors.json'`.
 
 Top level (`assets/resource/base/anchors.json:1-6`):
 
@@ -152,7 +152,7 @@ Loading and offline re-checking all live in `src/maalimbus/screen/anchors.py`:
 - per-kind criteria: `check_ocr` (`:122`), `check_template` (`:132`), `check_geometry` (`:159`)
 - aggregation: `src/maalimbus/screen/anchors.py:169 def evaluate_anchor(...)`, `src/maalimbus/screen/anchors.py:192 def evaluate(...)`, `src/maalimbus/screen/anchors.py:212 def failures(report, *, require_geometry=False)`
 
-At runtime the table is flattened into `{anchor name: pixel box}` by `src/maalimbus/mirror/runner.py:693 def controls_by_id(registry: dict) -> dict`. That mapping is exactly the `controls` the planner receives (`src/maalimbus/mirror/window.py:146-147` states it: `controls` maps anchor names such as `node_panel.enter_button` to pixel boxes).
+At runtime the table is flattened into `{anchor name: pixel box}` by `src/maalimbus/mirror/observer.py def controls_by_id(registry: dict) -> dict`. That mapping is exactly the `controls` the planner receives (`src/maalimbus/mirror/window.py:146-147` states it: `controls` maps anchor names such as `node_panel.enter_button` to pixel boxes).
 
 ### 3.1.3 Vision modules
 
@@ -214,7 +214,7 @@ flowchart TD
   I -->|fresh event| H
 ```
 
-Source boundaries: `src/maalimbus/mirror/runner.py:1` (`MaaObserver.observe`, `resolve_scene`); `src/maalimbus/screen/overlay_dismissal.py:1`; `agent/recognition.py:1`.
+Source boundaries: `src/maalimbus/mirror/runner.py` (`MaaObserver.observe`, `resolve_scene`); `src/maalimbus/screen/overlay_dismissal.py:1`; `agent/recognition.py:1`.
 
 ## 3.2 Decision and execution
 
@@ -235,12 +235,12 @@ def plan_step(page, *, controls=None, start_box=None, auto_assign=None,
 - **Refusal**: `src/maalimbus/mirror/window.py:106 def _refuse(page, reason)` returns `_plan(page, RECORD, reason=...)`.
 - **The second verdict**: `plan_step`'s own body does exactly one thing — a target that lands on a `FORBIDDEN_CONTROLS` control (`src/maalimbus/mirror/window.py:50-63`) is re-issued as `control_is_forbidden` (`src/maalimbus/mirror/window.py:128-135`). Two whitelisted exceptions: `STAR_CONFIRM`'s `star_confirm.cancel_button` and `GIFT_PICK`'s `gift_pick.refuse_button` (`src/maalimbus/mirror/window.py:129-133`).
 - **Split of work**: `src/maalimbus/mirror/window.py:139 def _plan_step(...)` shares the signature and carries the whole "page -> input" dispatch; `plan_step` is only the forbidden-control verdict plus delegation (`src/maalimbus/mirror/window.py:120-127`).
-- **Caller**: `src/maalimbus/mirror/runner.py:2415-2425`, inside `MirrorRunner.step` (`src/maalimbus/mirror/runner.py:1490`): `plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`.
-- The import sits at `src/maalimbus/mirror/runner.py:67` (the `from maalimbus.mirror.window import ...` line). The module docstring at `src/maalimbus/mirror/runner.py:1-31` also names `tools/probes/window_step.py` as the second frontend; that file was opened this round and its usability checked (419 lines; `tools/probes/window_step.py:62-209` is its `build_parser()`, and `C:\Python313\python.exe tools\probes\window_step.py --help` prints usage normally). Details in 3.5.
+- **Caller**: `src/maalimbus/mirror/runner.py`, inside `MirrorRunner.step` (`src/maalimbus/mirror/runner.py`): `plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`.
+- The import sits at `src/maalimbus/mirror/runner.py` (the `from maalimbus.mirror.window import ...` line). The module docstring at `src/maalimbus/mirror/runner.py` also names `tools/probes/window_step.py` as the second frontend; that file was opened this round and its usability checked (419 lines; `tools/probes/window_step.py:62-209` is its `build_parser()`, and `C:\Python313\python.exe tools\probes\window_step.py --help` prints usage normally). Details in 3.5.
 
 ### 3.2.2 A real data-shape example
 
-The object below is assembled from the real field definition of `_plan` (`src/maalimbus/mirror/window.py:93-96`) and the real `confirm_proven_owned_gift_refusal` branch on `UNKNOWN_DIALOG` (`src/maalimbus/mirror/runner.py:2434`); every field name comes from the code:
+The object below is assembled from the real field definition of `_plan` (`src/maalimbus/mirror/window.py:93-96`) and the real `confirm_proven_owned_gift_refusal` branch on `UNKNOWN_DIALOG` (`src/maalimbus/mirror/runner.py`); every field name comes from the code:
 
 ```python
 plan = {
@@ -259,7 +259,7 @@ Field semantics (all anchored):
 | Key | Semantics | Anchor |
 |---|---|---|
 | `page` | the page id the plan was made for | `window.py:93` |
-| `action` | `'click'` / `SWIPE` / `NODE` / `RECORD` | `window.py:93`; constants imported at `src/maalimbus/mirror/runner.py:67` |
+| `action` | `'click'` / `SWIPE` / `NODE` / `RECORD` | `window.py:93`; constants imported at `src/maalimbus/mirror/runner.py` |
 | `target` | the box to click/drag (`None` = no input) | `window.py:94` |
 | `node` | set when running a pipeline node instead of a target | `window.py:95` |
 | `expect` | the set of acceptable successor pages; `ANY` means "just change" | `window.py:95`, `window.py:1046-1048` |
@@ -271,7 +271,7 @@ The verdict record is assembled by `src/maalimbus/mirror/window.py:1052 def step
 
 ### 3.2.3 The loop guard (against repeating an action)
 
-It lives at the tail of `MirrorRunner.step`: `src/maalimbus/mirror/runner.py:2985-2995`.
+It lives at the tail of `MirrorRunner.step`: `src/maalimbus/mirror/runner.py`.
 
 ```python
 if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT_REASONS:
@@ -287,29 +287,29 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
         return self._result(page, plan.get('target'), True, entry['stopped'], done=True)
 ```
 
-- The counter is keyed by `(page, action, node, target box)`; it resets when the page changes (`src/maalimbus/mirror/runner.py:2968`).
-- The default threshold is `loop_guard = 3` (`src/maalimbus/mirror/runner.py:160`), with CLI `--loop-guard` (`src/maalimbus/mirror/runner.py:3271`). The test is `>= max(2, loop_guard)`, so the smallest effective value is 2. That threshold waits for the page's recovery ladder to be spent, and the ladder climbs only on failed steps, so a repeat whose every step "passes" has an absolute limit of its own: `LOOP_GUARD_ABSOLUTE = 4` times the threshold (12 by default) stops the run whatever the ladder says.
+- The counter is keyed by `(page, action, node, target box)`; it resets when the page changes (`src/maalimbus/mirror/runner.py`).
+- The default threshold is `loop_guard = 3` (`src/maalimbus/mirror/runner.py`), with CLI `--loop-guard` (`src/maalimbus/mirror/runner.py`). The test is `>= max(2, loop_guard)`, so the smallest effective value is 2. That threshold waits for the page's recovery ladder to be spent, and the ladder climbs only on failed steps, so a repeat whose every step "passes" has an absolute limit of its own: `LOOP_GUARD_ABSOLUTE = 4` times the threshold (12 by default) stops the run whatever the ladder says.
 - The shop has two limits of its own that do not wait for the loop guard. A visit that closed one action as unproven 3 times, or 8 in all (`shop_transaction.UNPROVEN_SAME` / `UNPROVEN_VISIT`, counted from the shop record, so a restart remembers them), buys nothing more and presses Leave; a shop that is still there after 5 presses of Leave (`SHOP_LEAVE_TRIES`) stops with `'shop_could_not_be_left'`.
-- Exemptions: page-level `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')` (`src/maalimbus/mirror/runner.py:77`); reason-level `LOOP_GUARD_EXEMPT_REASONS` (`src/maalimbus/mirror/runner.py:88-117`, covering tutorial card turns, alternating battle steps, story clicking, and so on — each one carries its own live evidence).
-- There is a second, cross-page counter for the "claim family": `CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')` (`src/maalimbus/mirror/runner.py:83`); when `claim_steps > max(1, settings.claim_tries)` it stops with `'claim_family_made_no_progress'` (`src/maalimbus/mirror/runner.py:2974-2978`).
+- Exemptions: page-level `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')` (`src/maalimbus/mirror/runner.py`); reason-level `LOOP_GUARD_EXEMPT_REASONS` (`src/maalimbus/mirror/runner.py`, covering tutorial card turns, alternating battle steps, story clicking, and so on — each one carries its own live evidence).
+- There is a second, cross-page counter for the "claim family": `CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')` (`src/maalimbus/mirror/runner.py`); when `claim_steps > max(1, settings.claim_tries)` it stops with `'claim_family_made_no_progress'` (`src/maalimbus/mirror/runner.py`).
 
 ### 3.2.4 Budgets (steps / time / spend)
 
 Three unrelated budgets:
 
-1. **Step budget**: `src/maalimbus/mirror/runner.py:2999 def run(self, *, steps=300, interval=6.0, round_limit=5, deadline=None)`; the main loop condition is `while self.state['step'] < goal and walked < max(0, int(round_limit))` (`src/maalimbus/mirror/runner.py:3014`). The CLI defaults are `steps = 1` and `rounds = 3` (`src/maalimbus/mirror/runner.py:154`).
-2. **Time budget**: `deadline` (`src/maalimbus/mirror/runner.py:2999`). The Agent side derives it from the action parameters: `budget = loop_budget(params)`, `deadline = time.monotonic() + budget` (`agent/recognition.py:1503-1504`); `loop_budget` reads `params['budget']`, then an environment variable, then the default `LOOP_BUDGET_SECONDS` (`agent/recognition.py:1318-1323`). Expiry is a `TimeoutError`, collapsed into `result['reason'] = 'loop_deadline_exceeded'` (`agent/recognition.py:1540`).
+1. **Step budget**: `src/maalimbus/mirror/runner.py def run(self, *, steps=300, interval=6.0, round_limit=5, deadline=None)`; the main loop condition is `while self.state['step'] < goal and walked < max(0, int(round_limit))` (`src/maalimbus/mirror/runner.py`). The CLI defaults are `steps = 1` and `rounds = 3` (`src/maalimbus/mirror/runner.py`).
+2. **Time budget**: `deadline` (`src/maalimbus/mirror/runner.py`). The Agent side derives it from the action parameters: `budget = loop_budget(params)`, `deadline = time.monotonic() + budget` (`agent/recognition.py:1503-1504`); `loop_budget` reads `params['budget']`, then an environment variable, then the default `LOOP_BUDGET_SECONDS` (`agent/recognition.py:1318-1323`). Expiry is a `TimeoutError`, collapsed into `result['reason'] = 'loop_deadline_exceeded'` (`agent/recognition.py:1540`).
 3. **Spend budget** (modules for the Mirror payout): the task's "claim rewards after a clear" choice and `src/maalimbus/reward/reward_task_budget.py` decide whether a payout may be paid, and the claim is a transaction recorded before it is pressed. An earlier resource-side gate, `budget.py` with `assets/resource/base/budget.json`, was never wired into the program and was deleted on 2026-12-04.
 
 ### 3.2.5 Issuing the action
 
-Three exits, by `plan['action']` (`src/maalimbus/mirror/runner.py:2498-2524`):
+Three exits, by `plan['action']` (`src/maalimbus/mirror/runner.py`):
 
-- `NODE` → `run_node(self.tasker, plan['node'], self.deadline)` (`runner.py:2503`; `run_node` at `runner.py:1136` is `tasker.post_task(name)` plus `wait_task`).
-- `SWIPE` → jitter the start inside the target box, jitter the end within ±8px of `plan['to']`, then `self.device.swipe(point[0], point[1], drop[0], drop[1], duration)` (`runner.py:2504-2517`).
-- anything else → `box = inset_box(tuple(plan['target']), .3)`, jitter a point inside it, `self.device.click(*point)` (`runner.py:2518-2524`).
+- `NODE` → `run_node(self.tasker, plan['node'], self.deadline)` (`runner.py`; `run_node` at `runner.py` is `tasker.post_task(name)` plus `wait_task`).
+- `SWIPE` → jitter the start inside the target box, jitter the end within ±8px of `plan['to']`, then `self.device.swipe(point[0], point[1], drop[0], drop[1], duration)` (`runner.py`).
+- anything else → `box = inset_box(tuple(plan['target']), .3)`, jitter a point inside it, `self.device.click(*point)` (`runner.py`).
 
-The intent lands on disk before the input is sent: `self.note('window_intent', page=..., target=..., reason=..., point=..., delay_ms=...)` (`runner.py:2564` / `:2579` / `:2587`), and `note` hands off to `Journal.record` (`src/maalimbus/mirror/runner.py:1413`).
+The intent lands on disk before the input is sent: `self.note('window_intent', page=..., target=..., reason=..., point=..., delay_ms=...)` (`runner.py`), and `note` hands off to `Journal.record` (`src/maalimbus/mirror/runner.py`).
 
 ---
 
@@ -362,13 +362,13 @@ sequenceDiagram
     Action->>Tasker: return bool(result.get('passed'))
 ```
 
-Code behind it: `agent/recognition.py:1499-1561` (the action body), `src/maalimbus/mirror/runner.py:1490 def step`, `src/maalimbus/mirror/runner.py:604 class MaaObserver`, `agent/recognition.py:1410 class AgentTasker`, `src/maalimbus/mirror/runner.py:628 def observe`, `agent/recognition.py:1119 class MapObservation`, `agent/recognition.py:143 LimbusRecognition.observe`.
+Code behind it: `agent/recognition.py:1499-1561` (the action body), `src/maalimbus/mirror/runner.py def step`, `src/maalimbus/mirror/observer.py class MaaObserver`, `agent/recognition.py:1410 class AgentTasker`, `src/maalimbus/mirror/observer.py def observe`, `agent/recognition.py:1119 class MapObservation`, `agent/recognition.py:143 LimbusRecognition.observe`.
 
 **Why observation must go through `AgentTasker` instead of `context.tasker.post_task`**: `context.tasker`'s executor is a single worker, so posting a node from inside a custom action queues it behind the very task that is waiting for it, and the wait eventually ends in a stop that kills the run; `Context.run_task` is the framework's own door for "run a node synchronously from a callback". That rationale is implemented by `AgentTasker.post_task`. `post_task` also does one extra thing: before reading the one-shot nodes `WindowMapObserve` / `WindowBattleObserve` it must call `context.clear_hit_count(entry)`, otherwise `max_hit=1` would make every later observation a permanent skip (`agent/recognition.py:1440-1446`).
 Current one-action exception: `Context.run_task` also shares input hit counts. A Runner-owned MirrorDrive dispatch is identified by the exact override `{MirrorDrive: {next: [], on_error: []}}`. AgentTasker clears only that node's hit count before this invocation; standalone/unowned graphs, every other input node and all business transactions retain their state. Failed reset dispatches nothing. The node keeps max_hit1 inside the child task; clearing a native counter is not permission to repeat a business transaction. Actual same-Context production memory replay first failed at the second dispatch, then passed both after repair (build/drive-reentry-before-fix-native.json; build/drive-map-after-fix-native.json), zero device inputs.
 
 
-A second trap is documented in `MaaObserver.observe`'s docstring (`src/maalimbus/mirror/runner.py:622-633`): trusting "the latest event of this kind" would mistake the **previous** frame's page for this one's, so when the node records no event it re-runs `read_tries` times; the docstring names the live incident `evidence/runtime/packaged-mirror-20261012-032032`.
+A second trap is documented in `MaaObserver.observe`'s docstring (`src/maalimbus/mirror/runner.py`): trusting "the latest event of this kind" would mistake the **previous** frame's page for this one's, so when the node records no event it re-runs `read_tries` times; the docstring names the live incident `evidence/runtime/packaged-mirror-20261012-032032`.
 
 ### 3.3.2 Exit conditions of the main loop
 
@@ -400,18 +400,18 @@ The four exit families, all anchored:
 
 | Family | Trigger | `stopped` / `reason` value | Anchor |
 |---|---|---|---|
-| Success / natural finish | budget ran out or this page has nothing left to do; the loop returns | `run()` returns `summary()` | `src/maalimbus/mirror/runner.py:3014-3021`, `:3187` |
-| Budget exhausted (steps) | `state['step'] >= goal` or `walked >= round_limit` | no stop string, `done=False` | `src/maalimbus/mirror/runner.py:3014` |
+| Success / natural finish | budget ran out or this page has nothing left to do; the loop returns | `run()` returns `summary()` | `src/maalimbus/mirror/runner.py` |
+| Budget exhausted (steps) | `state['step'] >= goal` or `walked >= round_limit` | no stop string, `done=False` | `src/maalimbus/mirror/runner.py` |
 | Budget exhausted (time) | `deadline` expires, raising `TimeoutError` | `'loop_deadline_exceeded'` | `agent/recognition.py:1540` |
-| Refusal (planner declines) | `plan['action']` is not an executable action | `'observe_only'` or `plan['reason']` | `src/maalimbus/mirror/runner.py:2445-2446` |
-| Refusal (screen did not move / re-reads spent) | `step_result` says `passed=False` and no re-read is left | that step's own `reason` (e.g. `unexpected_successor`) | `src/maalimbus/mirror/runner.py:2876`, `:2914` |
-| Refusal (protocol guard) | loop guard / claim family | `'the_same_plan_repeated'` / `'claim_family_made_no_progress'` | `src/maalimbus/mirror/runner.py:2991` / `:2978` |
-| Refusal (caller-named page) | `stop_page` reached | `'stop_page_reached'` | `src/maalimbus/mirror/runner.py:1538`, `:2898` |
+| Refusal (planner declines) | `plan['action']` is not an executable action | `'observe_only'` or `plan['reason']` | `src/maalimbus/mirror/runner.py` |
+| Refusal (screen did not move / re-reads spent) | `step_result` says `passed=False` and no re-read is left | that step's own `reason` (e.g. `unexpected_successor`) | `src/maalimbus/mirror/runner.py` |
+| Refusal (protocol guard) | loop guard / claim family | `'the_same_plan_repeated'` / `'claim_family_made_no_progress'` | `src/maalimbus/mirror/runner.py` |
+| Refusal (caller-named page) | `stop_page` reached | `'stop_page_reached'` | `src/maalimbus/mirror/runner.py` |
 | Error | any uncaught exception | `'mirror_loop_failed'` + `journal mirror_loop_error` (with traceback) | `agent/recognition.py:1538-1546` |
 
-`_result`'s `done` semantics: `'done': bool(done or stopped is not None)` (`src/maalimbus/mirror/runner.py:3183`) — the moment a step produces a stop string, the loop ends.
+`_result`'s `done` semantics: `'done': bool(done or stopped is not None)` (`src/maalimbus/mirror/runner.py`) — the moment a step produces a stop string, the loop ends.
 
-**Not yet verified**: `MirrorLoopAction.run`'s return value is `bool(result.get('passed'))` (`agent/recognition.py:1553`), but the full assignment path of `passed` (including the positive criterion for a whole successful run) was not traced line by line this round. The related fact we do have is that `record_ledger_event` sets `state['run_settled_itself'] = True` on the `final_victory` / `reward_received` events (`src/maalimbus/mirror/runner.py:2821`).
+**Not yet verified**: `MirrorLoopAction.run`'s return value is `bool(result.get('passed'))` (`agent/recognition.py:1553`), but the full assignment path of `passed` (including the positive criterion for a whole successful run) was not traced line by line this round. The related fact we do have is that `record_ledger_event` sets `state['run_settled_itself'] = True` on the `final_victory` / `reward_received` events (`src/maalimbus/mirror/runner.py`).
 
 ---
 
@@ -443,7 +443,7 @@ Lines 48-69 of `agent/main.py` are the whole registration surface:
 
 Until 2026-11-27 there were 15. The other ten (`limbus_team`, `limbus_star_proof`, `limbus_initial_gift_proof`, `limbus_initial_receipt_proof`, `limbus_difficulty_proof`, `limbus_preflight`, `limbus_theme_observe`, `limbus_deployment_proof`, `limbus_battle_plan_observe`, `limbus_global_settings`) were named only by nodes of the pipeline-only Mirror layer and were removed with it; see [the cleanup record in chapter 9](9-execution-plan.md#legacy-pipeline-layer-removed). The classes `InputPreflight` and `GlobalSettingsAction` remain: `MainTaskAction` calls them directly, and they are no longer registered as pipeline actions.
 
-The matching pipeline nodes (`assets/resource/base/pipeline/mirror.json`): `WindowMapObserve` (`:108-115`, `custom_action: limbus_map_observe`), `WindowBattleObserve` (`:116-123`), `MirrorLoop` (`:124-150`, `custom_action: limbus_mirror_loop`, parameters including `steps: 400` / `interval: 4.0` / `rounds: 3` / `run_store: config/user-run-ledger.json`), `MirrorLoopDone` (`:151-156`, `DoNothing`). `MirrorDrive` (`:2-22`) is the only click node the loop posts by name; its `next` and `on_error` are empty lists. The `PIPELINE` constant at `runner.py:135-156` is the Python copy of the same node set (`prepare()` writes it out).
+The matching pipeline nodes (`assets/resource/base/pipeline/mirror.json`): `WindowMapObserve` (`:108-115`, `custom_action: limbus_map_observe`), `WindowBattleObserve` (`:116-123`), `MirrorLoop` (`:124-150`, `custom_action: limbus_mirror_loop`, parameters including `steps: 400` / `interval: 4.0` / `rounds: 3` / `run_store: config/user-run-ledger.json`), `MirrorLoopDone` (`:151-156`, `DoNothing`). `MirrorDrive` (`:2-22`) is the only click node the loop posts by name; its `next` and `on_error` are empty lists. The `PIPELINE` constant at `runner.py` is the Python copy of the same node set (`prepare()` writes it out).
 
 ### 3.4.2 Agent-side registration and callbacks
 
@@ -483,19 +483,19 @@ Code behind it: `agent/main.py:20-72`, `agent/recognition.py:103-141`, `agent/re
 The three are three roles of one chain:
 
 1. **`MirrorLoopAction`** (`agent/recognition.py:1478`) is the shell around a whole run. It hands the `runner` the three things the PI already gave the Agent: the controller as the device (`runner.MaaDevice(context.tasker.controller, deadline=deadline)`, `agent/recognition.py:1502-1510`), `context.run_task` as the tasker (`runner.MaaObserver(AgentTasker(context), directory)`, `:1510`), and the evidence directory as the journal (`journal = Journal(directory)`, `:1502`). Its docstring (`:1479-1492`) states the reason: input goes out through the controller's own `post_click`/`post_swipe`, because that controller is the side that owns the device.
-2. **`MaaObserver`** (`src/maalimbus/mirror/runner.py:598`) is "read one page out of an Maa pipeline node". It depends on exactly three things on the context: `tasker`, `run`, `journal` (`:598-613`). It reads through the two node names `WindowMapObserve` / `WindowBattleObserve` (`:622-633`), and on a battle page it reads `battle_observed` once more (`:646`).
+2. **`MaaObserver`** (`src/maalimbus/mirror/runner.py`) is "read one page out of an Maa pipeline node". It depends on exactly three things on the context: `tasker`, `run`, `journal` (`:598-613`). It reads through the two node names `WindowMapObserve` / `WindowBattleObserve` (`:622-633`), and on a battle page it reads `battle_observed` once more (`:646`).
 3. **`AgentTasker`** (`agent/recognition.py:1410`) is the adapter. It gives `MaaObserver` the familiar `post_task` interface while actually forwarding to `context.run_task(entry, pipeline_override)` (`agent/recognition.py:1428-1437`), wrapping the synchronous result as an `AgentJob` that is always `done=True` (`agent/recognition.py:1397-1407`).
 
-**The boundary**: `agent/` does exactly two things — implement callbacks using the `maa` SDK types (`CustomAction` / `CustomRecognition` / `JOCR`, `agent/recognition.py:15-18`), and adapt the context the PI handed over into the interface `src/maalimbus` expects. All decision-making, recognition, ledgers, and vision live in `src/maalimbus/`; `agent/main.py` itself judges no page. `src/maalimbus/mirror/runner.py:70-72` explains why the adaptation layer is needed: the repository root must resolve relative to `runtime_paths.ROOT`, because the Maa agent's cwd is not the repository (`src/maalimbus/common/runtime_paths.py:8-20`).
+**The boundary**: `agent/` does exactly two things — implement callbacks using the `maa` SDK types (`CustomAction` / `CustomRecognition` / `JOCR`, `agent/recognition.py:15-18`), and adapt the context the PI handed over into the interface `src/maalimbus` expects. All decision-making, recognition, ledgers, and vision live in `src/maalimbus/`; `agent/main.py` itself judges no page. `src/maalimbus/mirror/runner.py` explains why the adaptation layer is needed: the repository root must resolve relative to `runtime_paths.ROOT`, because the Maa agent's cwd is not the repository (`src/maalimbus/common/runtime_paths.py:8-20`).
 
 ### 3.4.4 Where evidence and results land
 
 - One directory per whole run; the Agent-side default is `evidence/runtime/pi-<yyyymmdd-hhmmss>` (`agent/recognition.py:1337`). The project-wide shape for evidence directories is `evidence/runtime/<task-name>-<yyyymmdd-hhmmss>/`.
 - The whole-run summary goes to `agent-result.json`: `agent/recognition.py:1361 def write_loop_result(directory, result)`.
 - The human-readable log goes to `run.log`: `agent/recognition.py:1377 def write_run_log(directory, result)`.
-- Per-step `observation` / `plan` / `frame` / `passed` / `clicks_sent` accumulate in `artifacts['steps']` and come back with `summary()` (`src/maalimbus/mirror/runner.py:2894`).
+- Per-step `observation` / `plan` / `frame` / `passed` / `clicks_sent` accumulate in `artifacts['steps']` and come back with `summary()` (`src/maalimbus/mirror/runner.py`).
 - The crash path also lands on disk: after the `mirror_loop_error` event (with traceback) it still calls `write_loop_result` + `write_run_log` (`agent/recognition.py:1538-1546`).
-- The module-level `_load_registry()` reads that same anchor table (`src/maalimbus/mirror/runner.py:3292`).
+- The module-level `_load_registry()` reads that same anchor table (`src/maalimbus/mirror/runner.py`).
 
 ## 3.5 Driving one run locally
 
@@ -538,15 +538,15 @@ Start with the evidence directory of this run, then read the **stop reason strin
 | Symptom | Where to look | Source |
 | --- | --- | --- |
 | One human-readable line per step | `run.log` | `agent/recognition.py:1377 def write_run_log` |
-| The machine-readable event stream | `events.jsonl` (`window_intent` / `map_observed` / `battle_observed`) | `src/maalimbus/mirror/runner.py:1409 def note` |
+| The machine-readable event stream | `events.jsonl` (`window_intent` / `map_observed` / `battle_observed`) | `src/maalimbus/mirror/runner.py def note` |
 | Result summary | `agent-result.json` | `agent/recognition.py:1361 def write_loop_result` |
 | One sentence explaining a stop reason | the `GLOSSARY` table at `src/maalimbus/report/event_log.py:20-73` (`explain()` at `:79-89`) | it maps every reason to what it means and what to look at next |
-| The same page kept offering the same plan | reason `the_same_plan_repeated` | `src/maalimbus/mirror/runner.py:2991` |
-| The claim family made no progress | reason `claim_family_made_no_progress` | `src/maalimbus/mirror/runner.py:2978` |
-| The input was sent but the page did not move | reason `unexpected_successor` | `src/maalimbus/mirror/window.py:1065`, `src/maalimbus/mirror/runner.py:2914` |
+| The same page kept offering the same plan | reason `the_same_plan_repeated` | `src/maalimbus/mirror/runner.py` |
+| The claim family made no progress | reason `claim_family_made_no_progress` | `src/maalimbus/mirror/runner.py` |
+| The input was sent but the page did not move | reason `unexpected_successor` | `src/maalimbus/mirror/window.py:1065`, `src/maalimbus/mirror/runner.py` |
 | The time budget ran out | reason `loop_deadline_exceeded` | `agent/recognition.py:1528-1533` |
 | The loop raised instead of stopping | event `mirror_loop_error` (with a traceback), reason `mirror_loop_failed` | `agent/recognition.py:1534-1546` |
-| It stopped because the caller named this page | reason `stop_page_reached` | `src/maalimbus/mirror/runner.py:1538` |
+| It stopped because the caller named this page | reason `stop_page_reached` | `src/maalimbus/mirror/runner.py` |
 | The page has no proven control, so it is recorded only | reason `page_is_observe_only` | `src/maalimbus/report/event_log.py:47-50` |
 | Packaging / console logs | `build/*.log` (for example `build/mirror-console-*.log`) | run logs under the repository `build/` |
 | A test fails with `PermissionError [Errno 13]` on `%LOCALAPPDATA%\MaaLimbus\controller.lock` | first check whether a real app or agent instance is running on this machine; the lock is held, which is not a code defect | the lock path comes from `src/maalimbus/common/controller_lease.py:12-14`; the suite-versus-live-instance row in `docs/wiki/en_us/7-quality.md` records the symptom |
@@ -583,7 +583,7 @@ flowchart TD
   K -.-> N["Human review; not ground truth / 人工复核，尚非真值"]
 ```
 
-Source boundaries: `src/maalimbus/screen/unknown_exploration.py:1` (`candidates`, `Exploration.choose/reserve/finish`); `src/maalimbus/mirror/runner.py:3024` (`_explore_unknown`).
+Source boundaries: `src/maalimbus/screen/unknown_exploration.py:1` (`candidates`, `Exploration.choose/reserve/finish`); `src/maalimbus/mirror/runner.py` (`_explore_unknown`).
 
 
 <a id="feature-3-8"></a>

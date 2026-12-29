@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from maalimbus.mirror import event_score
+from maalimbus.mirror.whole_source import whole_file
 
 BASE = Path(__file__).resolve().parents[1] / 'assets/resource/base'
 POLICY = event_score.load_policy(BASE)
@@ -36,7 +37,7 @@ def test_a_gift_announcement_beats_the_declining_row_which_beats_unknown_rows():
 
 
 def test_the_runner_scores_options_instead_of_always_declining():
-    source = (BASE.parents[2] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(BASE.parents[2] / 'src/maalimbus/mirror/runner.py')
     assert 'choice_index,_scores=event_score.choose(' in source
     assert "self.note('event_option_scores'" in source
 

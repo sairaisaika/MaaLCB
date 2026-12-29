@@ -14,6 +14,7 @@ import pytest
 
 from maalimbus.mirror_map import map_vision
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 BOSS_FRAME = REPO / "evidence/runtime/packaged-mirror-20261025-040555/frame-0004.png"
@@ -93,14 +94,11 @@ def test_a_header_only_map_offers_the_room_the_band_would_drop(tmp_path):
 
     shutil.copy(BOSS_FRAME, tmp_path / "frame-0001.png")
     record = {"scene": "UNKNOWN", "size": [1920, 1080], "ocr": []}
-    original = runner.party_point
-    runner.party_point = lambda image: (482, 347)
-    try:
+    with pytest.MonkeyPatch.context() as patch:
+        patch_loop(patch, 'party_point', lambda image: (482, 347))
         unnamed = runner.candidates_of(tmp_path, dict(record))
         named = runner.candidates_of(tmp_path, dict(record, scene="MAP"))
         header_only = runner.candidates_of(tmp_path, dict(record), header_only=True)
-    finally:
-        runner.party_point = original
     assert unnamed == (None, None), "an unnamed frame still refuses the walk by default"
     assert [list(box) for box in header_only[1]] == [list(box) for box in named[1]]
     assert [1026, 306, 324, 248] in [list(box) for box in header_only[1]]

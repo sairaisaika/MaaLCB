@@ -14,6 +14,7 @@ import maalimbus.mirror.runner as runner
 import maalimbus.mirror.theme_vision as theme_vision
 from maalimbus.common.policies import Team
 from maalimbus.common.storage import ProfileStore, write_json
+from patching import patch_loop
 
 HARD_BUTTON = [1320, 33, 40, 24]
 
@@ -53,8 +54,7 @@ class _Screen:
 def started(tmp_path, monkeypatch):
     def start(shows, saved=None):
         monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
-        monkeypatch.setattr(runner, 'latest_frame',
-                            lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
+        patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
         device = runner.FakeDevice()
         screen = _Screen(tmp_path, device, shows)
 

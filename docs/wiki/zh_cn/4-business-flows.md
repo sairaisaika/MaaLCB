@@ -237,7 +237,7 @@ flowchart TD
   3. `mirror_starlight.collect`（`src/maalimbus/mirror/mirror_starlight.py:74`）→ `apply`（`:17`）：星光规则来源与预算。
   4. 读 `MirrorLoop` 节点的 `custom_action_param`，再叠加 `mirror_task_options.collect`（`src/maalimbus/settings/mirror_task_options.py:5`）得到的初始关键词、礼物搜索、步数上限、出战指派。
   5. 用 `shop_settings.FIELDS`（`src/maalimbus/shop/shop_settings.py:289`）把 `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` 三个节点逐项覆盖进参数（`agent/recognition.py:1641-1644`）；解析逻辑在 `src/maalimbus/shop/shop_settings.py:134 resolve_shop_settings` 与 `:282 collect`。
-  6. 交给 `MirrorLoopAction.run`（`agent/recognition.py:1478`、`:1499`）：建目录、读参数与预算（`:1501-1504`，默认 5400 秒，`agent/recognition.py:1259`），组装 `runner.MaaDevice`（`:1517`）与 `runner.MaaObserver`（`:1518`），再建 `runner.MirrorRunner`（`:1257`、`:1526`）并调 `run(steps, interval, round_limit, deadline)`（`src/maalimbus/mirror/runner.py:2907`）。
+  6. 交给 `MirrorLoopAction.run`（`agent/recognition.py:1478`、`:1499`）：建目录、读参数与预算（`:1501-1504`，默认 5400 秒，`agent/recognition.py:1259`），组装 `runner.MaaDevice`（`:1517`）与 `runner.MaaObserver`（`:1518`），再建 `runner.MirrorRunner`（`:1257`、`:1526`）并调 `run(steps, interval, round_limit, deadline)`（`src/maalimbus/mirror/runner.py`）。
   7. 循环内部每步决策读的是一组独立的策略件：`src/maalimbus/mirror/route_plan.py:108 plan_route`、`src/maalimbus/gifts/gift_plan.py:15 load`、`src/maalimbus/shop/shop_priority.py:5 load`。
 - **逐步时序**：
 
@@ -256,7 +256,7 @@ sequenceDiagram
   Agent->>Agent: mirror_preferences / mirror_starlight 落盘
   Agent->>Agent: 读 MirrorLoop 节点 + 任务选项 + shop FIELDS
   Agent->>Runner: MirrorLoopAction.run (recognition.py:1612)
-  Runner->>Ctrl: observe / one_shot_click (runner.py:2845)
+  Runner->>Ctrl: observe / one_shot_click (runner.py)
   Ctrl-->>Runner: 页面记录 + 落盘 frame-NNNN
   Runner-->>Agent: 循环摘要 passed / reason
   Agent->>Tasker: journal.record + write_loop_result (recognition.py:1638-1640)
@@ -345,7 +345,7 @@ sequenceDiagram
 
 启动前不会仅凭 MIRROR_ENTRY 这个宽分类清旧状态：Before Entry 和 Enter 必须独立高置信读出，JSON/PNG 哈希和尺寸必须一致。真实活动局、入场 pending 和同局领奖 pending 保留。旧局通关事实保留，但不根据“现在无局”推断奖励已到账；新队列在此核对之后才应用。设置拒绝写明确结果/人类日志，不再只有红色失败。
 
-源码落点：`src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py:1` (`MirrorRunner.step`).
+源码落点：`src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py` (`MirrorRunner.step`).
 
 
 <a id="feature-4-3-3"></a>
@@ -398,7 +398,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-源码落点：`src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
+源码落点：`src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
 
 
 **2026-11-17 已拥有替换与旧归属恢复（源码；真实零输入核账通过）**：本次选取顺序是 Skeletal Crumbs、Employee Card，但游戏先显示已拥有的 Employee Card 对应的 Faint Vestige，再显示 Skeletal Crumbs。GET 顺序不是点选顺序。新未知替换优先归属唯一已拥有的未领选项；旧 pending 错挂到第一选项时，独立下一张具名 GET 加唯一 owned 选项才可修订，并保存原归属。恢复读 printed 名，而非要求替换名等于 expected。
@@ -571,7 +571,7 @@ flowchart TD
   I -->|result observed| J["Read outcome, not click-as-victory / 读取结果，不以点击当胜利"]
 ```
 
-源码落点：`src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
+源码落点：`src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py`.
 
 
 <a id="feature-4-3-7"></a>
@@ -658,7 +658,7 @@ flowchart TD
   K --> L
 ```
 
-源码落点：`src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
+源码落点：`src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py`.
 
 
 <a id="feature-4-3-8"></a>
@@ -840,7 +840,7 @@ flowchart TD
 ## 4.4 `experience`：自动经验本
 
 - **触发入口**：`ExperienceTask`（`assets/resource/base/pipeline/mirror.json:2375`），option `experience_team`（`assets/interface.json:136-138`）；文案见 `assets/i18n/zh_cn.json:79-80`，其中明确「关卡选择、战斗及消耗验证尚未支持」。
-- **逐步业务动作**（`agent/recognition.py:1623-1633`）：先 `lux_task.prepare(data_directory(ROOT), 'experience', choice)`（`src/maalimbus/daily/lux_task.py:21`），`choice` 来自 `context.get_node_data('LuxExperienceTeam')['attach']['slot']`；`prepare` 先跑 `check_run`（`src/maalimbus/daily/lux_task.py:11`）拒绝在未完成镜牢期间导航，再校验并保存默认队伍；失败即 `reject(str(error))`。随后建 `local_device(..., deadline=now+45)`（`src/maalimbus/mirror/runner.py:380`）并调 `execute`（`src/maalimbus/daily/lux_task.py:65`），结果附加 `result['saved_team']={slot, keywords, deployment}`。
+- **逐步业务动作**（`agent/recognition.py:1623-1633`）：先 `lux_task.prepare(data_directory(ROOT), 'experience', choice)`（`src/maalimbus/daily/lux_task.py:21`），`choice` 来自 `context.get_node_data('LuxExperienceTeam')['attach']['slot']`；`prepare` 先跑 `check_run`（`src/maalimbus/daily/lux_task.py:11`）拒绝在未完成镜牢期间导航，再校验并保存默认队伍；失败即 `reject(str(error))`。随后建 `local_device(..., deadline=now+45)`（`src/maalimbus/mirror/runner.py`）并调 `execute`（`src/maalimbus/daily/lux_task.py:65`），结果附加 `result['saved_team']={slot, keywords, deployment}`。
 - **逐步业务动作（导航部分）**：`target(record)`（`src/maalimbus/daily/lux_task.py:45`）只认两种页面：`HOME` 上独立可读的 Window / Sinners / Inventory 三个控件 + 唯一的 `Drive`，以及 `DRIVE` 上的 `Luxcavation`；到 `DRIVE` 之后没有已独立验证的下一站。
 - **终止条件**：拒绝＝有未完成镜牢（`active_mirror_run_blocks_lux_navigation`）、选择非法、既有意图属于别的任务/队伍；停止＝会话结束或超出输入界，`lux_task.execute` 在成功点到 Drive 之后返回 `lux_navigation_successor_requires_verification`（`src/maalimbus/daily/lux_task.py:127-128`），**不算通过**。
 - **产出证据**：`lux-menu-home-input.json` / `lux-menu-drive-input.json` 输入报告、`user-lux-task-transaction.json` 意图文件、`lux_navigation_stopped` 事件、`agent-result.json`。
@@ -886,7 +886,7 @@ sequenceDiagram
 
 - **触发入口**：`RewardsTask`（`assets/resource/base/pipeline/mirror.json:2397`），option `reward_module_budget`（`assets/interface.json:155-158`）；文案见 `assets/i18n/zh_cn.json:83-84`（需要本轮模块预算；邮件与每日任务领取尚未支持）。
 - **逐步业务动作**（`agent/recognition.py:1614-1622`）：先 `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])`（`src/maalimbus/reward/reward_task_budget.py:6`），它要求当前存在「已验证、未领奖的五层通关」运行，并把上限绑定到该 scope；再 `reward_task.execute`（`src/maalimbus/reward/reward_task.py:72`），deadline 为 90 秒（`agent/recognition.py:1619`）。
-- **逐步业务动作（领奖循环）**：`execute` 每轮 `runner.observe`（`src/maalimbus/mirror/runner.py:657`）读一页；`action_for`（`src/maalimbus/reward/reward_task.py:15`）把页面映射成 `claim` / `confirm` / `receipt` / `pass`（`src/maalimbus/reward/reward_task.py:10 ACTIONS`）；再用 `runner.one_shot_click` 发一次点击并写 `reward-<action>-input.json` 输入报告；回到 `HOME` 才调 `finish`（`src/maalimbus/reward/reward_task.py:27`）做回执审计并推进轮换。循环上限 5 次（`src/maalimbus/reward/reward_task.py:108`）。
+- **逐步业务动作（领奖循环）**：`execute` 每轮 `runner.observe`（`src/maalimbus/mirror/runner.py`）读一页；`action_for`（`src/maalimbus/reward/reward_task.py:15`）把页面映射成 `claim` / `confirm` / `receipt` / `pass`（`src/maalimbus/reward/reward_task.py:10 ACTIONS`）；再用 `runner.one_shot_click` 发一次点击并写 `reward-<action>-input.json` 输入报告；回到 `HOME` 才调 `finish`（`src/maalimbus/reward/reward_task.py:27`）做回执审计并推进轮换。循环上限 5 次（`src/maalimbus/reward/reward_task.py:108`）。
 - **终止条件**：成功＝`finish` 通过回执链与 HOME 独立验证，返回 `mirror_payout_and_home_verified`（`src/maalimbus/reward/reward_task.py:104`）；拒绝＝没有已验证的完整镜牢运行，返回 `completed_mirror_run_required`（`:97-99`）；停止＝页面/后继未被证明、输入界耗尽或设备中断（`:115`、`:129-132`）。
 - **产出证据**：`reward-<action>-input.json` 输入报告、`user-reward-claim-transaction.json` 事务、`user-run-ledger.json` 账本事件、`reward_task_stopped` 事件、`agent-result.json`。
 
@@ -933,7 +933,7 @@ sequenceDiagram
 ## 4.7 `stamina`：体力兑换（未实现）
 
 - **触发入口**：`StaminaTask`（`assets/resource/base/pipeline/mirror.json:2408`），无 option；文案见 `assets/i18n/zh_cn.json:85-86`：「预算内体力兑换识别尚在开发，当前保存现场后停止，不消费」。
-- **逐步业务动作**（`agent/recognition.py:1634-1637`）：`stamina` 落进镜像之外的分支——只做一次 `runner.observe(observer, now+30)`（`src/maalimbus/mirror/runner.py:657`），然后把观察记录塞进结果并返回。
+- **逐步业务动作**（`agent/recognition.py:1634-1637`）：`stamina` 落进镜像之外的分支——只做一次 `runner.observe(observer, now+30)`（`src/maalimbus/mirror/runner.py`），然后把观察记录塞进结果并返回。
 - **终止条件**：**永远不通过**。结果固定为 `passed=False, reason='task_page_policy_not_implemented', input_sent=False, verified_clear=False`（`agent/recognition.py:1636-1637`）；没有消费任何体力或货币。
 - **产出证据**：一次观察写入的 frame 对 + `main_task_stopped` 事件 + `agent-result.json`；单测 `tests/test_main_task_dispatch.py:45 test_unimplemented_task_captures_evidence_and_returns_failure_without_input` 钉住「保存证据、返回失败、零输入」。
 - **口径**：`README.md:52` 把体力兑换/每日奖励列为「独立入口和预算基础」已验证，未完成部分是「实际页面和到账；当前保存画面停止」；`docs/acceptance.md:944` 也只承认纯预算边界通过、没有消费实现。

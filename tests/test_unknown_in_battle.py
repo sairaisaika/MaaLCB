@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 WAIT_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
              'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}
@@ -62,13 +63,13 @@ def _run(tmp_path, monkeypatch, last_page=None, ocr=None, **settings):
     if last_page is not None:
         loop.state['last_named_page'] = last_page
     loop.observer = _Observer() if ocr is None else _Fixed(ocr)
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(WAIT_PLAN))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: observer.record())
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(WAIT_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: observer.record())
     base=runner.time
     clock=base.monotonic
     elapsed=[0.0]
     def sleep(seconds):elapsed[0]+=seconds
-    monkeypatch.setattr(runner,'time',SimpleNamespace(
+    patch_loop(monkeypatch, 'time', SimpleNamespace(
         monotonic=lambda:clock()+elapsed[0],sleep=sleep,time=base.time))
     loop.run(steps=1, interval=4, round_limit=1)
     return loop

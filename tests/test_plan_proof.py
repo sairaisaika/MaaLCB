@@ -28,6 +28,7 @@ from maalimbus.screen import pages
 from maalimbus.mirror.runner import FakeDevice, MirrorRunner
 
 import maalimbus.mirror.runner as runner
+from patching import patch_loop
 
 
 # 28 until D57 taught the index to read the `or` fallback a plan uses to pick its word
@@ -143,9 +144,8 @@ def test_a_click_that_states_no_successor_is_journalled(tmp_path, monkeypatch):
     page = 'DRIVE'
     plan = {'page': page, 'action': 'click', 'target': [880, 520, 160, 48], 'node': None,
             'expect': (), 'reason': 'a_word_without_a_proof', 'advance': False}
-    monkeypatch.setattr(runner, 'plan_step', lambda *args, **kwargs: dict(plan))
-    monkeypatch.setattr(runner, 'observe',
-                        lambda observer, deadline=None: {'scene': page,
+    patch_loop(monkeypatch, 'plan_step', lambda *args, **kwargs: dict(plan))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {'scene': page,
                                                          'image_sha256': 'same',
                                                          'size': [1920, 1080], 'ocr': []})
     loop = MirrorRunner(FakeDevice(), settings={'rounds': 1, 'interval': 0, 'steps': 1,

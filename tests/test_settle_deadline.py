@@ -20,6 +20,7 @@ import pytest
 
 from maalimbus.mirror import runner
 from maalimbus.mirror.runner import FakeDevice, MaaObserver, MirrorRunner
+from patching import patch_loop
 
 
 def _patch_observe(monkeypatch, record, sha="same"):
@@ -27,7 +28,7 @@ def _patch_observe(monkeypatch, record, sha="same"):
         record.append(deadline)
         return {"image_sha256": sha}
 
-    monkeypatch.setattr(runner, "observe", fake)
+    patch_loop(monkeypatch, 'observe', fake)
 
 
 class _Journal:
@@ -123,7 +124,7 @@ def test_the_read_in_flight_is_visible_to_the_watchdog(tmp_path, monkeypatch):
         during.append(loop._in_flight_report())
         return {"image_sha256": "same"}
 
-    monkeypatch.setattr(runner, "observe", fake)
+    patch_loop(monkeypatch, 'observe', fake)
     loop.state["page"] = "RESUME_DIALOG"
     loop._observe(phase="settle")
     inside, = during
@@ -189,7 +190,7 @@ def test_a_wedged_read_ends_its_run_instead_of_eating_the_budget(tmp_path, monke
         def post_stop(self):
             return Finished()
 
-    monkeypatch.setattr(runner, "ONE_READ_SECONDS", 0.2)
+    patch_loop(monkeypatch, 'ONE_READ_SECONDS', 0.2)
     context = SimpleNamespace(tasker=Tasker(), directory=tmp_path, run=None, journal=None)
     loop = MirrorRunner(FakeDevice(), settings={"rounds": 1, "interval": 0, "steps": 1,
                                                 "stall_seconds": 0, "progress_seconds": 0},
@@ -248,7 +249,7 @@ def test_a_read_is_bounded_with_no_runner_and_no_deadline(tmp_path, monkeypatch)
     in the runner's private door leaves every one of those open.
     """
 
-    monkeypatch.setattr(runner, "ONE_READ_SECONDS", 0.2)
+    patch_loop(monkeypatch, 'ONE_READ_SECONDS', 0.2)
     tasker = _WedgedTasker()
     started = time.monotonic()
     with pytest.raises(RuntimeError, match="observation node recorded no page"):
@@ -261,7 +262,7 @@ def test_a_read_is_bounded_with_no_runner_and_no_deadline(tmp_path, monkeypatch)
 def test_a_retry_gets_its_own_window_and_not_the_whole_call(tmp_path, monkeypatch):
     """Two attempts cost two windows, so a retry cannot silently double the bound."""
 
-    monkeypatch.setattr(runner, "ONE_READ_SECONDS", 0.2)
+    patch_loop(monkeypatch, 'ONE_READ_SECONDS', 0.2)
     tasker = _WedgedTasker()
     started = time.monotonic()
     with pytest.raises(RuntimeError):
@@ -274,7 +275,7 @@ def test_a_retry_gets_its_own_window_and_not_the_whole_call(tmp_path, monkeypatc
 def test_a_tighter_caller_window_still_wins(tmp_path, monkeypatch):
     """The door clamps; it never extends a caller that already asked for less."""
 
-    monkeypatch.setattr(runner, "ONE_READ_SECONDS", 30.0)
+    patch_loop(monkeypatch, 'ONE_READ_SECONDS', 30.0)
     tasker = _WedgedTasker()
     started = time.monotonic()
     with pytest.raises(RuntimeError):

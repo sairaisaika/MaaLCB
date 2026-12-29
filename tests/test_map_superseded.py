@@ -16,8 +16,9 @@ import pathlib
 
 import maalimbus.mirror.runner as runner
 from maalimbus.mirror.runner import MirrorRunner
+from maalimbus.mirror.whole_source import whole_file
 
-SOURCE = pathlib.Path(runner.__file__).read_text(encoding='utf-8')
+SOURCE = whole_file(runner.__file__)
 REPLACED = 'a_new_target_replaced_this_one_before_the_page_settled'
 
 

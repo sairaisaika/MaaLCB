@@ -4,17 +4,18 @@ from __future__ import annotations
 import inspect
 
 from maalimbus.mirror import runner
+from maalimbus.mirror.whole_source import whole_file
 
 
 def test_every_stage_of_the_funnel_is_named():
-    source = inspect.getsource(runner)
+    source = whole_file(runner.__file__)
     for key in ("'raw'", "'after_decoration'", "'before_pick'"):
         assert key in source, key
 
 
 def test_no_stage_records_the_same_length_twice():
     """同一个值记两次就是装饰，不是仪表。"""
-    source = inspect.getsource(runner)
+    source = whole_file(runner.__file__)
     rights = [line.split('=', 1)[1].strip()
               for line in source.splitlines()
               if "record['map_filter_funnel']" in line and '[' in line and '=' in line

@@ -6,6 +6,7 @@ from maalimbus.team.team_navigation import browse
 from maalimbus.team.team_vision import selected_saved_team
 from maalimbus.screen.vision import Text
 from maalimbus.mirror.window import plan_step
+from patching import patch_loop
 
 def row(n,y=470):return Text('TEAMS #%d'%n,(150,y,120,28),.99)
 
@@ -79,7 +80,7 @@ def test_runner_uses_ledger_team_and_current_sidebar_in_actual_entry_step(tmp_pa
     def capture(page,**kw):
         seen.append((kw['team'],planner(page,**kw)))
         return dict(page=page,action='record',target=None,expect=[],reason='captured_entry_plan')
-    monkeypatch.setattr(module,'plan_step',capture)
+    patch_loop(monkeypatch, 'plan_step', capture)
     device=FakeDevice([cv2.imread(str(source.with_suffix('.png')))])
     instance=MirrorRunner(device,settings=dict(team=7,rounds=1,interval=0),directory=tmp_path/'frames',
         observer=FrameObserver(tmp_path/'frames',[str(source)]),registry=json.loads(REGISTRY.read_text()),
@@ -100,8 +101,8 @@ def test_entry_frame_calls_global_reconcile_without_prior_shop_branch(tmp_path,m
     store=RunStore(tmp_path/'user-run-ledger.json',[SimpleNamespace(slot=7)]);scope=store.start()
     calls=[];original=module.reconcile
     def track(*a,**kw):calls.append(kw['page']);return original(*a,**kw)
-    monkeypatch.setattr(module,'reconcile',track)
-    monkeypatch.setattr(module,'plan_step',lambda page,**kw:dict(page=page,action='record',
+    patch_loop(monkeypatch, 'reconcile', track)
+    patch_loop(monkeypatch, 'plan_step', lambda page,**kw:dict(page=page,action='record',
         target=None,expect=[],reason='entry_regression_checked'))
     device=FakeDevice([cv2.imread(str(frame.with_suffix('.png')))])
     instance=MirrorRunner(device,settings=dict(rounds=1,interval=0),directory=tmp_path,
@@ -126,7 +127,7 @@ def test_new_entry_rebinds_scope_files_and_result_without_claiming_previous_succ
                             visits={'old':dict(refreshes=0,closed=True)},bought=[],pending=None))
     old_bytes=old_shop.read_bytes()
     result=dict(run_ledger=dict(run=previous,team=7,rotation=0))
-    monkeypatch.setattr(module,'plan_step',lambda page,**kw:dict(page=page,action='record',
+    patch_loop(monkeypatch, 'plan_step', lambda page,**kw:dict(page=page,action='record',
         target=None,expect=[],reason='scope_regression_checked'))
     device=FakeDevice([cv2.imread(str(frame.with_suffix('.png')))])
     instance=MirrorRunner(device,settings=dict(rounds=1,interval=0),directory=tmp_path/'frames',

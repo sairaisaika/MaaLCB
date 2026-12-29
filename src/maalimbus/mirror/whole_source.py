@@ -13,6 +13,11 @@ import re
 import textwrap
 from pathlib import Path
 
+#: The Mirror loop's own files, in reading order: the parts first, the loop that uses them last.
+LOOP_MODULES = ('loop_limits', 'loop_settings', 'game_input', 'frames', 'observer', 'page_facts', 'map_nodes',
+                'map_view', 'node_flow', 'one_shot', 'run_records', 'steps.page', 'steps.map', 'steps.team',
+                'steps.shop', 'steps.gifts', 'steps.entry', 'steps.pages', 'steps.act', 'steps.recover',
+                'steps.watch', 'runner')
 _CALL = re.compile(r'^(\s*)(return |decided = )?(?:self\.)?(\w+)\((\w+)\)\s*$')
 
 
@@ -72,8 +77,12 @@ def whole(source):
 
 
 def whole_file(path):
-    """The text of ``path`` with its phases put back."""
-    return whole(Path(path).read_text(encoding='utf-8'))
+    """The text of ``path`` with its phases put back; for ``runner.py``, the whole Mirror loop."""
+    path = Path(path)
+    if path.name != 'runner.py':
+        return whole(path.read_text(encoding='utf-8'))
+    files = [path.parent / (name.replace('.', '/') + '.py') for name in LOOP_MODULES]
+    return whole('\n\n'.join(file.read_text(encoding='utf-8') for file in files))
 
 
 def whole_function(function):

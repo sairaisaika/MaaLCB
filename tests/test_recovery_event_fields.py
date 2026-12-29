@@ -9,6 +9,7 @@ import pathlib
 
 import pytest
 
+from maalimbus.mirror.whole_source import whole_file
 from maalimbus.screen.pages import kind_of
 
 RUNNER = pathlib.Path(__file__).resolve().parents[1] / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
@@ -31,7 +32,7 @@ def _note_calls(source):
 
 
 def test_every_recovery_writer_goes_through_the_shared_fields():
-    source = RUNNER.read_text(encoding='utf-8')
+    source = whole_file(RUNNER)
     calls = _note_calls(source)
     assert len(calls) >= 2, 'expected the pinch path and the ladder path'
     for call in calls:
@@ -73,7 +74,7 @@ def test_the_shared_builder_fills_a_kind_for_both_real_shapes():
 
 
 def test_the_exhausted_ladder_also_records_a_kind():
-    source = RUNNER.read_text(encoding='utf-8')
+    source = whole_file(RUNNER)
     tree = ast.parse(source)
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):

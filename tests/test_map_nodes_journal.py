@@ -18,6 +18,7 @@ import pytest
 
 import maalimbus.mirror.runner as runner
 from maalimbus.mirror.runner import FakeDevice, MirrorRunner
+from patching import patch_loop
 
 
 class _Journal(object):
@@ -47,14 +48,12 @@ def _run(tmp_path, monkeypatch, boxes=None):
     # `step` names the frame file for its record when no image object is handed over.
     (Path(tmp_path) / 'frame-0001.json').write_text(
         json.dumps({'image_sha256': 'a' * 64, 'frame': 1}), encoding='utf-8')
-    monkeypatch.setattr(runner, 'candidates_of',
-                        lambda directory, record, **kw: (frame, list(BOXES if boxes is None else boxes)))
+    patch_loop(monkeypatch, 'candidates_of', lambda directory, record, **kw: (frame, list(BOXES if boxes is None else boxes)))
     plan = {'page': 'MAP', 'action': 'click', 'target': [120, 220, 40, 40], 'node': None,
             'expect': ('MAP',), 'reason': 'map_node_click_is_the_only_proven_forward_input',
             'advance': False}
-    monkeypatch.setattr(runner, 'plan_step', lambda *args, **kwargs: dict(plan))
-    monkeypatch.setattr(runner, 'observe',
-                        lambda observer, deadline=None: {'scene': 'MAP',
+    patch_loop(monkeypatch, 'plan_step', lambda *args, **kwargs: dict(plan))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {'scene': 'MAP',
                                                          'image_sha256': 'same',
                                                          'size': [1920, 1080], 'ocr': []})
     monkeypatch.setattr(runner.time, 'sleep', lambda *_a, **_k: None)
@@ -88,14 +87,12 @@ def test_the_row_carries_the_party_it_was_filtered_against(tmp_path, monkeypatch
 
 
 def test_a_non_map_page_offers_nothing(tmp_path, monkeypatch):
-    monkeypatch.setattr(runner, 'candidates_of', lambda directory, record, **kw: (None, None))
-    monkeypatch.setattr(runner, 'plan_step',
-                        lambda *args, **kwargs: {'page': 'DRIVE', 'action': 'none',
+    patch_loop(monkeypatch, 'candidates_of', lambda directory, record, **kw: (None, None))
+    patch_loop(monkeypatch, 'plan_step', lambda *args, **kwargs: {'page': 'DRIVE', 'action': 'none',
                                                  'target': None, 'node': None,
                                                  'expect': (), 'reason': 'a_drive_plan',
                                                  'advance': False})
-    monkeypatch.setattr(runner, 'observe',
-                        lambda observer, deadline=None: {'scene': 'DRIVE',
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {'scene': 'DRIVE',
                                                          'image_sha256': 'same',
                                                          'size': [1920, 1080], 'ocr': []})
     monkeypatch.setattr(runner.time, 'sleep', lambda *_a, **_k: None)

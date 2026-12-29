@@ -16,6 +16,7 @@ from maalimbus.screen import page_names, pages
 from maalimbus.reward import reward_task
 from maalimbus.reward.paid_reward_action import entry_balance_receipt, prepare
 from maalimbus.common.storage import read_json, write_json
+from maalimbus.mirror.whole_source import whole_file
 
 
 def row(text, box, score=1.0):
@@ -198,7 +199,7 @@ def test_the_task_log_names_each_recognised_page_without_repeating_itself():
 
 def test_the_loop_and_the_payout_both_write_what_they_recognised():
     root = Path(__file__).resolve().parents[1]
-    runner = (root / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    runner = whole_file(root / 'src/maalimbus/mirror/runner.py')
     assert runner.index("self.journal.record('step_finished'") < runner.index('page_line(memory')
     assert 'reward_task.entry_return(config, self.run_id, record)' in runner
     payout = (root / 'src/maalimbus/reward/reward_task.py').read_text(encoding='utf-8')

@@ -28,6 +28,7 @@ from pathlib import Path
 import cv2
 import pytest
 from maalimbus.mirror.whole_source import whole_file
+from patching import patch_loop
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -115,7 +116,7 @@ def _ledger(tmp_path, monkeypatch, completed):
     from maalimbus.common.storage import RunStore
     store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()
-    monkeypatch.setattr(runner_module, '_completed_runs', lambda ledger: completed)
+    patch_loop(monkeypatch, '_completed_runs', lambda ledger: completed)
     return store, scope
 
 
@@ -131,9 +132,9 @@ def test_a_named_run_count_is_delivered_only_by_a_verified_run(tmp_path, monkeyp
                           directory=tmp_path, store=store, run_id=scope)
     assert (runner.run_baseline, runner._verified_runs()) == (1, 0)
     assert runner._run_count_reached() is None
-    monkeypatch.setattr(runner_module, '_completed_runs', lambda ledger: 2)
+    patch_loop(monkeypatch, '_completed_runs', lambda ledger: 2)
     assert (runner._verified_runs(), runner._run_count_reached()) == (1, None)
-    monkeypatch.setattr(runner_module, '_completed_runs', lambda ledger: 3)
+    patch_loop(monkeypatch, '_completed_runs', lambda ledger: 3)
     assert runner._run_count_reached() == dict(target=2, completed=2)
 
 
@@ -151,7 +152,7 @@ def test_the_window_hands_control_back_once_the_named_run_count_is_delivered(tmp
     runner, device = window(tmp_path, [CLAIM_FRAME, CLAIM_SUCCESSOR],
                             {'rounds': 1, 'run_count': 1})
     runner.store, runner.run_id, runner.run_baseline = store, scope, 0
-    monkeypatch.setattr(runner_module, '_completed_runs', lambda ledger: 1)
+    patch_loop(monkeypatch, '_completed_runs', lambda ledger: 1)
     result = runner.step()
     assert (result['reason'], result['stopped'], result['input_sent'], result['done']) == (
         'run_count_reached', 'run_count_reached', True, True)
@@ -287,8 +288,8 @@ def test_the_runner_reaches_for_neither_the_framework_nor_the_agent():
 def test_paid_reward_controls_stop_with_missing_module_budget(tmp_path,monkeypatch,page):
     import maalimbus.mirror.runner as module
     runner,device=window(tmp_path,[CLAIM_FRAME],{'rounds':1})
-    monkeypatch.setattr(module,'ROOT',tmp_path)
-    monkeypatch.setattr(module,'resolve_scene',lambda *args:page)
+    patch_loop(monkeypatch, 'ROOT', tmp_path)
+    patch_loop(monkeypatch, 'resolve_scene', lambda *args:page)
     result=runner.step()
     assert result['stopped']=='reward_module_budget_pending'
     assert result['done'] and not result['input_sent']
@@ -299,8 +300,8 @@ def test_old_scoped_reward_budget_is_reported_as_pending(tmp_path,monkeypatch):
     import maalimbus.mirror.runner as module
     from maalimbus.common.storage import write_json
     runner,device=window(tmp_path,[CLAIM_FRAME],{'rounds':1})
-    monkeypatch.setattr(module,'ROOT',tmp_path)
-    monkeypatch.setattr(module,'resolve_scene',lambda *args:'RUN_REWARD_CONFIRM')
+    patch_loop(monkeypatch, 'ROOT', tmp_path)
+    patch_loop(monkeypatch, 'resolve_scene', lambda *args:'RUN_REWARD_CONFIRM')
     write_json(tmp_path/'config/user-mirror-settings.json',dict(
         max_reward_modules=6,module_budget_pending=False,reward_budget_scope='old-run'))
     result=runner.step()
@@ -370,7 +371,7 @@ GRACE_REASON = 'grace_card_is_bought_within_the_available_starlight'
 def grace_window(tmp_path, frames, settings, monkeypatch, reading, notes=None):
     """A Grace-page runner whose counter reading is the case's own."""
     import maalimbus.mirror.runner as runner_module
-    monkeypatch.setattr(runner_module, 'available_starlight', reading)
+    patch_loop(monkeypatch, 'available_starlight', reading)
     device = FakeDevice([archived(frame) for frame in frames])
     observer = FrameObserver(tmp_path, [str(frame) for frame in frames])
     runner = MirrorRunner(device, settings=settings, registry=json.loads(
@@ -451,7 +452,7 @@ def test_a_configured_set_the_page_cannot_pay_for_narrows_and_leaves_the_page(tm
     notes = Notes()
     device = FakeDevice([archived(GRACE_CLEAN) for _ in range(4)])
     observer = FrameObserver(tmp_path, [str(GRACE_CLEAN)] * 4)
-    monkeypatch.setattr(runner_module, 'available_starlight', lambda records, size, **o: 0)
+    patch_loop(monkeypatch, 'available_starlight', lambda records, size, **o: 0)
     runner = MirrorRunner(device, settings={'rounds': 1, 'interval': 0.0, 'page_tries': 2,
                                             'recovery_tries': 0,
                                             'graces': '2,4,5,7', 'grace_budget': 100},
@@ -586,7 +587,7 @@ def test_an_observation_node_that_records_no_page_is_run_again(tmp_path, monkeyp
     event of its kind cannot see that, so the node runs again instead.
     """
     run, calls = silent_node(tmp_path, OBSERVATION_RECORD, on_call=2)
-    monkeypatch.setattr(runner_module, 'run_node', run)
+    patch_loop(monkeypatch, 'run_node', run)
     record = MaaObserver(object(), tmp_path).observe()
     assert record['frame'] == 'frame-0002'
     assert calls == ['WindowMapObserve', 'WindowMapObserve']
@@ -598,7 +599,7 @@ def test_a_stale_page_is_never_returned_as_this_frame(tmp_path, monkeypatch):
         json.dumps({'event': 'map_observed', 'scene': 'PRE_BATTLE_TEAM',
                     'participant_texts': ['2/12']}) + '\n', encoding='utf-8')
     run, calls = silent_node(tmp_path)
-    monkeypatch.setattr(runner_module, 'run_node', run)
+    patch_loop(monkeypatch, 'run_node', run)
     with pytest.raises(RuntimeError, match='observation node recorded no page'):
         MaaObserver(object(), tmp_path).observe()
     assert len(calls) == 2, 'a silent node is retried, then the run stops with the reason'
@@ -608,7 +609,7 @@ def test_a_battle_frame_whose_observation_records_nothing_stops(tmp_path, monkey
     """The battle node is guarded the same way as the map node."""
     run, calls = silent_node(tmp_path, {'event': 'map_observed', 'scene': 'BATTLE_HUD',
                                         'frame': 'frame-0002'}, on_call=1)
-    monkeypatch.setattr(runner_module, 'run_node', run)
+    patch_loop(monkeypatch, 'run_node', run)
     with pytest.raises(RuntimeError, match='battle observation node recorded no page'):
         MaaObserver(object(), tmp_path).observe()
     assert calls == ['WindowMapObserve', 'WindowBattleObserve', 'WindowBattleObserve']

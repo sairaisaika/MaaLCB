@@ -20,6 +20,7 @@ import pytest
 
 from maalimbus.mirror import runner
 from maalimbus.mirror.runner import ActionNeverReturned, FakeDevice, MirrorRunner, bounded_action
+from patching import patch_loop
 
 NODE = "MirrorDrive"
 
@@ -100,7 +101,7 @@ def test_the_action_bound_is_a_ceiling_and_never_an_extension():
 
 def test_a_wedged_action_returns_instead_of_spending_the_run(tmp_path, monkeypatch):
     """The action door's own wedge: one node that never finishes."""
-    monkeypatch.setattr(runner, "ONE_ACTION_SECONDS", 0.2)
+    patch_loop(monkeypatch, 'ONE_ACTION_SECONDS', 0.2)
     tasker = _Tasker()
     loop = _runner(tmp_path, tasker=tasker)
     started = time.monotonic()
@@ -180,9 +181,8 @@ def test_an_action_that_came_back_unconfirmed_ends_the_run(tmp_path):
 
 def test_a_wedged_action_ends_its_run_with_its_own_reason(tmp_path, monkeypatch):
     """Integration: the loop ends on the action's reason instead of on silence."""
-    monkeypatch.setattr(runner, "ONE_ACTION_SECONDS", 0.2)
-    monkeypatch.setattr(runner, "observe",
-                        lambda observer, deadline=None: {"scene": "DRIVE",
+    patch_loop(monkeypatch, 'ONE_ACTION_SECONDS', 0.2)
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {"scene": "DRIVE",
                                                          "image_sha256": "same",
                                                          "size": [1920, 1080],
                                                          "ocr": []})

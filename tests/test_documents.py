@@ -2,6 +2,7 @@
 import ast
 import json
 import pathlib
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 import sys
@@ -72,7 +73,7 @@ def test_the_evidence_writers_use_the_shared_writer():
 
 
 def test_the_runner_writes_its_frame_documents_through_the_writer():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert "write_document(directory / (str(name) + '.json'), record)" in source
     assert "write_document(Path(self.directory) / 'agent-stall.json', record)" in source
 

@@ -2,6 +2,7 @@
 import ast
 import pathlib
 import sys
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
@@ -49,7 +50,7 @@ def test_a_short_reading_is_named_not_guessed():
 
 
 def test_the_loop_reads_the_order_before_it_deploys():
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
+    tree = ast.parse(whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'))
     imported = {alias.name for node in ast.walk(tree)
                 if isinstance(node, ast.ImportFrom) and node.module == 'team.team_order'
                 for alias in node.names}

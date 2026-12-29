@@ -13,6 +13,8 @@ import pathlib
 import types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+from maalimbus.mirror.whole_source import whole_file  # noqa: E402
+
 RUNNER = ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
 
 
@@ -65,7 +67,7 @@ def test_the_interval_is_the_caller_s_number(monkeypatch):
 
 
 def test_the_step_stamps_the_moment_the_input_left():
-    source = RUNNER.read_text(encoding='utf-8')
+    source = whole_file(RUNNER)
     stamp = "self.artifacts['input_at'] = time.monotonic()"
     assert stamp in source
     # and it sits with a counter, right after an input went out

@@ -11,6 +11,7 @@ import types
 
 import numpy as np
 import pytest
+from patching import patch_loop
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
@@ -29,9 +30,9 @@ def _clicks(with_lit=True):
 
 def _run(monkeypatch, *, party):
     image = np.zeros((1080, 1920, 3), np.uint8)
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (image, 'frame-0001'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, **kw: _clicks())
-    monkeypatch.setattr(runner, 'party_point', lambda image: party)
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (image, 'frame-0001'))
+    patch_loop(monkeypatch, 'map_clicks', lambda image, **kw: _clicks())
+    patch_loop(monkeypatch, 'party_point', lambda image: party)
     monkeypatch.setattr(runner.map_vision,'party_tracked',lambda image,previous=None:(party,'primary'))
     record = {'scene': 'MAP'}
     name, boxes = runner.candidates_of('/tmp/does-not-matter', record)
@@ -61,9 +62,9 @@ def test_a_reading_far_from_the_mark_is_not_the_party(monkeypatch):
 
 def test_without_a_mark_gold_guesses_do_not_invent_a_party(monkeypatch):
     image = np.zeros((1080, 1920, 3), np.uint8)
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (image, 'frame-0001'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, **kw: _clicks(with_lit=False))
-    monkeypatch.setattr(runner, 'party_point', lambda image: None)
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (image, 'frame-0001'))
+    patch_loop(monkeypatch, 'map_clicks', lambda image, **kw: _clicks(with_lit=False))
+    patch_loop(monkeypatch, 'party_point', lambda image: None)
     monkeypatch.setattr(runner.map_vision,'party_tracked',lambda image,previous=None:(None,'none'))
     record = {'scene': 'MAP'}
     _name, boxes = runner.candidates_of('/tmp/does-not-matter', record)
@@ -75,11 +76,11 @@ def test_without_a_mark_gold_guesses_do_not_invent_a_party(monkeypatch):
 
 def test_two_marks_do_not_silently_choose_one_party(monkeypatch):
     image=np.zeros((1080,1920,3),np.uint8)
-    monkeypatch.setattr(runner,'latest_frame',lambda directory:(image,'frame-0001'))
-    monkeypatch.setattr(runner,'map_clicks',lambda image,**kw:_clicks()+[
+    patch_loop(monkeypatch, 'latest_frame', lambda directory:(image,'frame-0001'))
+    patch_loop(monkeypatch, 'map_clicks', lambda image,**kw:_clicks()+[
         {'box':(680,224,40,40),'kind':'lit_node','point':(700,244)}])
     monkeypatch.setattr(runner.map_vision,'party_tracked',lambda image,previous=None:(None,'none'))
-    monkeypatch.setattr(runner,'party_point',lambda image:None)
+    patch_loop(monkeypatch, 'party_point', lambda image:None)
     record={'scene':'MAP'}
     runner.candidates_of('/tmp/does-not-matter',record)
     assert record['map_party'] is None and record['map_party_source']=='none'

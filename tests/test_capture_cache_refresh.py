@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from patching import patch_loop
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'agent'))
@@ -57,7 +58,7 @@ def test_actual_map_observer_cache_publishes_required_record_then_resumes_reuse(
     action=recognition.MapObservation(reader)
     def run_capture(*_args):
         return dict(task_succeeded=action.run(context,SimpleNamespace(node_name='WindowMapObserve')))
-    monkeypatch.setattr(runner,'run_node',run_capture)
+    patch_loop(monkeypatch, 'run_node', run_capture)
     observer=runner.MaaObserver(context,journal.directory,identity_only=True)
     fresh=runner.observe(observer)
     assert len(captures)==1 and reads and fresh['frame']!=old

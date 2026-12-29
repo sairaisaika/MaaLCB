@@ -3,6 +3,7 @@ from pathlib import Path
 
 from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction, majority_title
 from maalimbus.common.storage import write_json
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 PICKS = ['Contaminated Needle & Thread', 'Nightvision Goggles']
@@ -55,7 +56,7 @@ def test_a_pick_whose_notice_never_came_is_closed_off_the_notice_page(tmp_path):
 
 def test_a_new_shelf_closes_this_runs_own_unpaid_commit(tmp_path):
     """Live 2026-12-11 00:53: the floor-1 debt refused the floor-3 shelf."""
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert "'a_new_floor_gift_shelf_replaced_it'" in source
     path = tmp_path / 'tx.json'
     write_json(path, dict(schema=2, scope='run', commit_sent=True, selected=PICKS, offer='floor-1',
@@ -69,7 +70,7 @@ def test_a_new_shelf_closes_this_runs_own_unpaid_commit(tmp_path):
 
 
 def test_the_runner_rereads_then_continues_at_every_receipt_check():
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert 'MISMATCH_REREADS = 2' in source
     assert source.count("self.note('mismatch_accepted_and_continued'") >= 2
     assert source.count('return self._accept_shop_mismatch(') == 7
@@ -96,7 +97,7 @@ def test_a_shop_action_whose_successor_never_matched_is_closed_unproven(tmp_path
 def test_a_purchase_whose_coins_do_not_add_up_is_reread_then_closed_unproven():
     # Live pi-20261210-112638 (12:03) stopped on "Exact shop purchase currency delta not
     # proven"; the purchase, refresh and unreadable-balance paths now go on.
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     for reason in ('shop_purchase_delta_unproven', 'shop_refresh_delta_unproven',
                    'shop_purchase_balance_unreadable'):
         assert "'%s'" % reason in source

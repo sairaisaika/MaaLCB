@@ -9,12 +9,13 @@ import ast
 import pathlib
 
 from maalimbus.mirror_map import map_vision
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _map_vision_names():
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
+    tree = ast.parse(whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'))
     names = set()
     for node in ast.walk(tree):
         if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)

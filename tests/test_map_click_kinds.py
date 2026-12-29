@@ -15,6 +15,7 @@ import pytest
 
 import maalimbus.report.run_metrics as run_metrics
 import maalimbus.mirror.runner as runner
+from patching import patch_loop
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 PAST = '2026-10-23T10:00:00'
@@ -94,18 +95,18 @@ def test_candidates_of_keeps_the_kind_of_the_boxes_it_offers(tmp_path, monkeypat
     # 重写（`tools/data/collect_fixtures.py` 已能把帧攒进 `tests/fixtures/frames/`）。
     pytest.skip("合成 fixture 与 D345 的框重算冲突，需要用真实帧重写")
     import numpy as np
-    monkeypatch.setattr(runner, 'cyan_step_boxes', lambda image, party: [])
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
+    patch_loop(monkeypatch, 'cyan_step_boxes', lambda image, party: [])
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
                                                                   'frame-0001'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, template=None, **kw: [
+    patch_loop(monkeypatch, 'map_clicks', lambda image, template=None, **kw: [
         {'box': [10, 10, 190, 190], 'kind': 'gold_badge_node'},
         {'box': [200, 200, 40, 40], 'kind': 'lit_icon'},
     ])
-    monkeypatch.setattr(runner, 'header_chrome', lambda record: None)
-    monkeypatch.setattr(runner, 'party_point', lambda image: (100, 100))
+    patch_loop(monkeypatch, 'header_chrome', lambda record: None)
+    patch_loop(monkeypatch, 'party_point', lambda image: (100, 100))
     # The adjacency filter is not what this test is about: it keeps one box and the
     # kinds must still line up with the boxes that survived.
-    monkeypatch.setattr(runner, 'adjacent_to', lambda party, boxes: [boxes[1]])
+    patch_loop(monkeypatch, 'adjacent_to', lambda party, boxes: [boxes[1]])
     record = {'scene': 'MAP'}
     name, boxes = runner.candidates_of(tmp_path, record)
     assert name == 'frame-0001' and boxes == [[200, 200, 40, 40]]
@@ -161,20 +162,20 @@ def test_the_marked_step_is_tried_before_a_badge_tile(tmp_path, monkeypatch):
     """D75's live evidence: two `gold_badge_node` clicks were refused while the one
     `bright_lit_icon` box sat fourth in the list and was never reached."""
     import numpy as np
-    monkeypatch.setattr(runner, 'cyan_step_boxes', lambda image, party: [])
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
+    patch_loop(monkeypatch, 'cyan_step_boxes', lambda image, party: [])
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
                                                                   'frame-0001'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, template=None, **kw: [
+    patch_loop(monkeypatch, 'map_clicks', lambda image, template=None, **kw: [
         {'box': [755, 238, 190, 190], 'kind': 'gold_badge_node'},
         {'box': [1002, 447, 40, 40], 'kind': 'lit_icon'},
         {'box': [545, 239, 190, 190], 'kind': 'gold_badge_node'},
     ])
-    monkeypatch.setattr(runner, 'header_chrome', lambda record: None)
+    patch_loop(monkeypatch, 'header_chrome', lambda record: None)
     # D280: the party must be standing on a node before any candidate is offered, so the
     # fixture puts it on the lit_icon box this test is about (centre of 1002,447,40,40).
-    monkeypatch.setattr(runner, 'party_point', lambda image: (1022, 467))
+    patch_loop(monkeypatch, 'party_point', lambda image: (1022, 467))
     # Adjacency is not the question here: the ordering is applied to whatever survived it.
-    monkeypatch.setattr(runner, 'adjacent_to', lambda party, boxes: list(boxes))
+    patch_loop(monkeypatch, 'adjacent_to', lambda party, boxes: list(boxes))
     record = {'scene': 'MAP'}
     _, boxes = runner.candidates_of(tmp_path, record)
     assert boxes[0] == [1002, 447, 40, 40]
@@ -189,17 +190,17 @@ def test_an_unknown_kind_is_kept_at_the_end_and_not_dropped(tmp_path, monkeypatc
     # 都已经不是被测对象了。用一张真实 1080 帧重写它，别继续维护这份合成 fixture。
     pytest.skip("写死的坐标早于 D300 的权重表和 D345 的框重算，需要真实帧重写")
     import numpy as np
-    monkeypatch.setattr(runner, 'cyan_step_boxes', lambda image, party: [])
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
+    patch_loop(monkeypatch, 'cyan_step_boxes', lambda image, party: [])
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((10, 10, 3), np.uint8),
                                                                   'frame-0001'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, template=None, **kw: [
+    patch_loop(monkeypatch, 'map_clicks', lambda image, template=None, **kw: [
         {'box': [1, 1, 40, 40], 'kind': 'something_new'},
         {'box': [80, 80, 40, 40], 'kind': 'lit_node'},
     ])
-    monkeypatch.setattr(runner, 'header_chrome', lambda record: None)
+    patch_loop(monkeypatch, 'header_chrome', lambda record: None)
     # D280: the party reads on a node, otherwise no candidate is offered at all.
-    monkeypatch.setattr(runner, 'party_point', lambda image: (21, 21))
-    monkeypatch.setattr(runner, 'adjacent_to', lambda party, boxes: list(boxes))
+    patch_loop(monkeypatch, 'party_point', lambda image: (21, 21))
+    patch_loop(monkeypatch, 'adjacent_to', lambda party, boxes: list(boxes))
     _, boxes = runner.candidates_of(tmp_path, {'scene': 'MAP'})
     assert boxes == [[80, 80, 40, 40], [1, 1, 40, 40]]
 

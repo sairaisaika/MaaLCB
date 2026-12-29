@@ -234,7 +234,7 @@ def test_the_ending_that_belongs_to_a_transition_has_its_own_name():
     assert 'SUBMIT_TRANSITION_UNREADABLE' in source
     # one writer: the branch still ends through `_end_session`
     start = source.index('def _submit_transition_wait')
-    body = source[start:source.index('def _explore_unknown')]
+    body = source[start:source.index('\n    def ', start + 1)]
     assert '_end_session' not in body
 
 

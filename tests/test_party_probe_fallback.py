@@ -1,6 +1,7 @@
 """A second reading of the same frame may stand in for a null party field (D287)."""
 import pathlib
 from maalimbus.mirror.whole_source import whole_file
+from patching import patch_loop
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = whole_file(ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
@@ -51,11 +52,10 @@ def _step(tmp_path, monkeypatch, scene):
     asked = []
     monkeypatch.setattr(map_vision, 'party_readings',
                         lambda image: asked.append('party_readings') or {'chosen': None})
-    monkeypatch.setattr(runner, 'party_probe',
-                        lambda directory, record: asked.append('party_probe')
+    patch_loop(monkeypatch, 'party_probe', lambda directory, record: asked.append('party_probe')
                         or {'read': True, 'point': [960, 540], 'size': [1920, 1080], 'channels': 3})
-    monkeypatch.setattr(runner, 'candidates_of', lambda directory, record, **kw: (None, None))
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None: {
+    patch_loop(monkeypatch, 'candidates_of', lambda directory, record, **kw: (None, None))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: {
         'scene': scene, 'image_sha256': 'a' * 64, 'size': [1920, 1080], 'ocr': [], 'frame': 'frame-0001'})
     monkeypatch.setattr(runner.time, 'sleep', lambda *_a, **_k: None)
 

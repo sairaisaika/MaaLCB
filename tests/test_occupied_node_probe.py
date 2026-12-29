@@ -13,6 +13,7 @@ import pytest
 from maalimbus.mirror_map import map_node_geometry
 from maalimbus.mirror import runner
 from maalimbus.screen.unknown_exploration import Exploration, candidates
+from patching import patch_loop
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'evidence/runtime/packaged-mirror-20261117-064652/frame-0014.json'
@@ -149,7 +150,7 @@ def test_current_room_probe_prevents_normalization_from_hiding_its_fresh_control
     _,record,e=setup(tmp_path)
     device=SimpleNamespace(controller=object())
     loop=runner.MirrorRunner(device,directory=tmp_path,settings={});loop.exploration=e
-    monkeypatch.setattr(runner,'normalise_view',lambda *a,**kw:pytest.fail('known current-room box was moved'))
+    patch_loop(monkeypatch, 'normalise_view', lambda *a,**kw:pytest.fail('known current-room box was moved'))
     assert loop._normalise_view_once(record) is record
     assert not loop.state.get('view_normalised')
 
@@ -163,8 +164,8 @@ def test_optional_map_zoom_defers_when_the_native_door_requires_fresh_planning(t
     device=SimpleNamespace(controller=object(),pinch=before_pinch)
     loop=runner.MirrorRunner(device,directory=tmp_path,settings={})
     record=dict(scene='MAP', frame='frame-0001',size=[1920,1080])
-    monkeypatch.setattr(runner,'frame_for',lambda *args:(None,None))
-    monkeypatch.setattr(runner,'normalise_view',lambda measure,zoom,drag:zoom())
+    patch_loop(monkeypatch, 'frame_for', lambda *args:(None,None))
+    patch_loop(monkeypatch, 'normalise_view', lambda measure,zoom,drag:zoom())
     assert loop._normalise_view_once(record) is None
     assert loop.state['view_read_pending'] and not loop.state['view_refresh_input_sent']
     assert loop.state['view_normalised'] and not loop.state.get('map_pending')

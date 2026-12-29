@@ -6,6 +6,7 @@ from maalimbus.screen import service_notice
 from maalimbus.mirror import runner
 from maalimbus.screen.vision import Text,classify
 from test_recovery_budget import _loop
+from patching import patch_loop
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -69,7 +70,7 @@ def test_runner_node_job_cannot_traverse_legacy_entry_confirmation(monkeypatch):
     calls=[];job=object()
     class Tasker:
         def post_task(self,*args):calls.append(args);return job
-    monkeypatch.setattr(runner,'wait_task',lambda tasker,handle,**kw:{'task_succeeded':handle is job})
+    patch_loop(monkeypatch, 'wait_task', lambda tasker,handle,**kw:{'task_succeeded':handle is job})
     assert runner.run_node(Tasker(),'MirrorDrive',100.)['task_succeeded']
     assert calls==[('MirrorDrive',{'MirrorDrive':{'next':[],'on_error':[]}})]
     calls.clear();runner.run_node(Tasker(),'LimbusMapObserve',100.)

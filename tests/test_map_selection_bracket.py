@@ -5,6 +5,7 @@ import json
 
 import numpy as np
 import pytest
+from patching import patch_loop
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
@@ -21,16 +22,16 @@ def _record(scene='MAP'):
 
 
 def _wire(monkeypatch, boxes, bracket):
-    monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'frame-0001.png'))
-    monkeypatch.setattr(runner, 'map_clicks', lambda image, *, template=None, player=None:
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'frame-0001.png'))
+    patch_loop(monkeypatch, 'map_clicks', lambda image, *, template=None, player=None:
                         [{'box': list(b), 'kind': 'lit_icon'} for b in boxes])
-    monkeypatch.setattr(runner, 'header_chrome', lambda record: None)
+    patch_loop(monkeypatch, 'header_chrome', lambda record: None)
     # Stub the image readers, retaining real lock/size/adjacency/box geometry.
     # The party stands at ORIGIN's exact centre; RIGHT and DOWN are one pitch away.
-    monkeypatch.setattr(runner, 'party_point', lambda image: (620, 520))
+    patch_loop(monkeypatch, 'party_point', lambda image: (620, 520))
     monkeypatch.setattr(runner.map_vision, 'party_tracked',
                         lambda image, previous=None: ((620, 520), 'primary'))
-    monkeypatch.setattr(runner, 'order_candidates', lambda boxes, kinds: [list(b) for b in boxes])
+    patch_loop(monkeypatch, 'order_candidates', lambda boxes, kinds: [list(b) for b in boxes])
     monkeypatch.setattr(runner.map_vision, 'selection_bracket', lambda image: bracket)
 
 

@@ -6,6 +6,7 @@ import sys
 
 import numpy as np
 import pytest
+from patching import patch_loop
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
 import recognition
@@ -340,7 +341,7 @@ def test_native_plan_admission_refuses_before_confirming_existing_deployment_int
     loop.deployment_transaction = tx
     loop.run_id = 'scope'
     monkeypatch.setattr(loop, '_observe', lambda **kw: record)
-    monkeypatch.setattr(runner, 'candidates_of', lambda *a, **kw: ('frame-0001.png', []))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a, **kw: ('frame-0001.png', []))
     monkeypatch.setattr(workspace.shutil, 'disk_usage', lambda _root: type('Usage', (), {'free': 100})())
     with pytest.raises(capacity.EvidenceCapacityUnavailable):
         loop.step()

@@ -13,6 +13,7 @@ from types import SimpleNamespace
 import pytest
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 TRANSITION_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
                    'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}
@@ -45,9 +46,8 @@ def _run(tmp_path, monkeypatch, **settings):
     loop = runner.MirrorRunner(runner.FakeDevice(), settings={'rounds': 1, 'interval': 4, **settings},
                                directory=tmp_path, journal=_Journal(tmp_path))
     loop.observer = _Observer()
-    monkeypatch.setattr(runner, 'plan_step', lambda page, **kw: dict(TRANSITION_PLAN))
-    monkeypatch.setattr(runner, 'observe',
-                        lambda observer, deadline=None: observer.record())
+    patch_loop(monkeypatch, 'plan_step', lambda page, **kw: dict(TRANSITION_PLAN))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None: observer.record())
     sleeps = []
     # A clock-bounded loop needs a clock that advances when its fake sleep runs.
     # Do not patch the process-wide time module: timed-out daemon input tests
@@ -58,7 +58,7 @@ def _run(tmp_path, monkeypatch, **settings):
     def sleep(seconds):
         sleeps.append(seconds)
         advanced[0]+=seconds
-    monkeypatch.setattr(runner,'time',SimpleNamespace(
+    patch_loop(monkeypatch, 'time', SimpleNamespace(
         monotonic=lambda:base_clock()+advanced[0],sleep=sleep,time=base_time.time))
     result = loop.run(steps=1, interval=4, round_limit=1)
     return loop, sleeps, result

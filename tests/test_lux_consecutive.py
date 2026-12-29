@@ -8,6 +8,7 @@ The chooser row under the caption is ``1« [-] N [+] »10`` (the player's screen
 from maalimbus.daily import lux_pages, lux_run
 from maalimbus.screen.vision import Text
 from test_lux_pages import EXP, SIZE
+from patching import patch_loop
 
 ENTER = [1594, 700, 78, 36]   # stage 10's Enter in EXP
 CAPTION = [1560, 367, 186, 26]
@@ -79,14 +80,14 @@ def test_the_walk_sets_three_fights_enters_and_books_the_day_once(monkeypatch, t
     pages = [('LUXCAVATION', exp_with(1, modules=40)), ('LUXCAVATION', exp_with(1, chooser=1, modules=40)),
              ('LUXCAVATION', exp_with(3, chooser=3, modules=40)), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))]
     queue, pressed, extra = list(pages), [], []
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: record(*queue[0]))
 
     def click(device, observer, box, label=None, **kw):
         pressed.append((label, list(box)))
         if len(queue) > 1 and label != 'lux_consecutive_battle_plus':
             queue.pop(0)
         return dict(passed=True, settled=record(*queue[0]))
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
     monkeypatch.setattr(lux_run.time, 'sleep', lambda seconds: None)
 
     class Device:

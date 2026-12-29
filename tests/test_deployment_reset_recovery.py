@@ -10,6 +10,7 @@ import pytest
 from maalimbus.mirror import runner
 from maalimbus.team.deployment_transaction import DeploymentTransaction
 from maalimbus.common.storage import write_json
+from patching import patch_loop
 
 
 ORDER=[3,4,9,1,7,2,12,5,8,10,11,6]
@@ -89,7 +90,7 @@ def test_actual_reset_modal_reaches_its_owner_before_background_party_fallback(t
         settings=dict(interval=0),directory=tmp_path)
     loop.deployment_transaction=transaction(tmp_path);loop.run_id='scope'
     monkeypatch.setattr(loop,'_observe',lambda **kw:record)
-    monkeypatch.setattr(runner,'candidates_of',lambda *a,**kw:('frame-0001.png',[]))
+    patch_loop(monkeypatch, 'candidates_of', lambda *a,**kw:('frame-0001.png',[]))
     domain_plan=party.plan;ownership=[]
     def guarded(*args,**kw):
         result=domain_plan(*args,**kw);ownership.append(kw)
@@ -102,7 +103,7 @@ def test_actual_reset_modal_reaches_its_owner_before_background_party_fallback(t
         x,y,w,h=kw['controls']['deployment_reset.confirm']
         assert 990<x<1200 and 700<y<800 and w>100
         raise ModalOwnerReached()
-    monkeypatch.setattr(runner,'plan_step',planned)
+    patch_loop(monkeypatch, 'plan_step', planned)
     with pytest.raises(ModalOwnerReached):loop.step()
     assert clicks==[] and not loop.deployment_transaction.data['pending'].get('confirm_sent')
     assert ownership[0]['scene']=='DEPLOYMENT_RESET' and ownership[0]['unresolved']

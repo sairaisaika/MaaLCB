@@ -3,6 +3,7 @@ from types import SimpleNamespace
 import pytest
 
 from maalimbus.mirror import runner
+from patching import patch_loop
 
 
 def _loop(**settings):
@@ -21,11 +22,9 @@ def test_the_first_map_branch_normalises_and_the_second_does_not(monkeypatch):
     import numpy as np
     loop = _loop()
     calls = []
-    monkeypatch.setattr(runner, 'latest_frame',
-                        lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'frame-0001'))
-    monkeypatch.setattr(runner, 'party_point', lambda image: (800, 500))
-    monkeypatch.setattr(runner, 'normalise_view',
-                        lambda measure, zoom, drag, **kw: (calls.append('normalise'),
+    patch_loop(monkeypatch, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), 'frame-0001'))
+    patch_loop(monkeypatch, 'party_point', lambda image: (800, 500))
+    patch_loop(monkeypatch, 'normalise_view', lambda measure, zoom, drag, **kw: (calls.append('normalise'),
                                                           {'centred': None, 'zoomed': True,
                                                            'scale_lost_party': False})[1])
     monkeypatch.setattr(loop, 'note', lambda name, **fields: None)
@@ -37,8 +36,7 @@ def test_the_first_map_branch_normalises_and_the_second_does_not(monkeypatch):
 
 def test_observe_only_never_touches_the_view(monkeypatch):
     loop = _loop(observe_only=True)
-    monkeypatch.setattr(runner, 'pinch_out',
-                        lambda *a, **k: (_ for _ in ()).throw(AssertionError('no zoom')))
+    patch_loop(monkeypatch, 'pinch_out', lambda *a, **k: (_ for _ in ()).throw(AssertionError('no zoom')))
     loop._normalise_view_once()
     assert 'view_normalised' not in loop.state
 
@@ -48,14 +46,14 @@ def test_small_capture_normalization_uses_scaled_pinch_before_fresh_observation(
     loop=_loop();calls=[]
     image=np.zeros((720,1280,3),np.uint8)
     record=dict(scene='MAP',size=[1280,720],frame='frame-0001',image_sha256='a'*64)
-    monkeypatch.setattr(runner,'frame_for',lambda *a:(image,'frame-0001'))
-    monkeypatch.setattr(runner,'party_point',lambda *a:(600,320))
+    patch_loop(monkeypatch, 'frame_for', lambda *a:(image,'frame-0001'))
+    patch_loop(monkeypatch, 'party_point', lambda *a:(600,320))
     loop.device.pinch=lambda *args:calls.append(args)
     monkeypatch.setattr(loop,'_observe',lambda **kw:record)
     def normalise(measure,zoom,drag):
         zoom()
         return dict(centred=True,zoomed=True,scale_lost_party=False)
-    monkeypatch.setattr(runner,'normalise_view',normalise)
+    patch_loop(monkeypatch, 'normalise_view', normalise)
     loop._normalise_view_once(record)
     assert calls==[((640,360),213,.55,.9)]
 
@@ -65,8 +63,8 @@ def test_small_capture_normalization_uses_scaled_pinch_before_fresh_observation(
 def test_non_map_icon_cannot_authorize_view_gestures_or_consume_normalization(monkeypatch,scene):
     loop=_loop()
     def unexpected(*args,**kwargs):raise AssertionError('non-map image must not be probed or moved')
-    monkeypatch.setattr(runner,'party_point',unexpected)
-    monkeypatch.setattr(runner,'pinch_out',unexpected)
-    monkeypatch.setattr(runner,'frame_for',unexpected)
+    patch_loop(monkeypatch, 'party_point', unexpected)
+    patch_loop(monkeypatch, 'pinch_out', unexpected)
+    patch_loop(monkeypatch, 'frame_for', unexpected)
     loop._normalise_view_once({'scene':scene,'map_party':[321,385]})
     assert 'view_normalised' not in loop.state

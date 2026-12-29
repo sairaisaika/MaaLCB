@@ -22,6 +22,7 @@ from maalimbus.screen.vision import Text
 from maalimbus.mirror.window import plan_step
 
 from test_shop_skill_modal import modal_rows, tier_rows   # noqa: F401  (fixtures)
+from maalimbus.mirror.whole_source import whole_file
 
 ROOT = Path(__file__).resolve().parents[1]
 COUNTS = 'SKILL1x3 SKILL2x2 SKILL3X1'
@@ -137,6 +138,6 @@ def test_the_option_is_back_in_the_mirror_task_as_a_purchase():
     assert [case['name'] for case in option['cases']] == ['off', 'on']
     text = json.loads((ROOT / 'assets/i18n/zh_cn.json').read_text(encoding='utf-8'))
     assert 'Confirm' in text['mirror_shop_skill_mode_description'] and '核验' not in text['mirror_shop_skill_mode']
-    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
+    source = whole_file(ROOT / 'src/maalimbus/mirror/runner.py')
     assert "plan_controls['shop.skill_confirm']=list(replacement.confirm_box)" in source
     assert "shop_tx.reserve_skill_confirm(" in source

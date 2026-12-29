@@ -14,6 +14,7 @@ from maalimbus.daily import daily_tasks
 from maalimbus.mirror import runner
 from maalimbus.daily.daily_ledger import DailyLedger
 from maalimbus.screen.vision import Text
+from patching import patch_loop
 
 SIZE = (1920, 1080)
 NOW = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
@@ -80,21 +81,21 @@ def play(monkeypatch, tmp_path, task, script, restart=None):
     def page():
         scene, rows, *rest = queue[0]
         return dict(scene=scene, size=list(SIZE), ocr=[dict(text=t, box=list(b), score=s) for t, b, s in rows])
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: page())
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: page())
 
     def click(device, observer, box, label=None, **kw):
         pressed.append((label.replace('daily_', ''), list(box)))
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=page())
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
 
     def swipe(device, observer, parts, label=None, **kw):
         pressed.append((label.replace('daily_', ''), list(parts)))
         if len(queue) > 1:
             queue.pop(0)
         return dict(passed=True, settled=page())
-    monkeypatch.setattr(runner, 'one_shot_swipe', swipe)
+    patch_loop(monkeypatch, 'one_shot_swipe', swipe)
     monkeypatch.setattr(daily_tasks.time, 'sleep', lambda seconds: None)
     monkeypatch.setattr(daily_tasks.Walk, 'image', lambda self: (queue[0][2] if len(queue[0]) > 2 else lit()))
     folder = tmp_path / 'pi-test'
@@ -356,13 +357,13 @@ def test_after_the_restart_the_task_works_through_a_fresh_observer_and_device(mo
     def page():
         scene, rows = queue[0]
         return dict(scene=scene, size=list(SIZE), ocr=[dict(text=t, box=list(b), score=s) for t, b, s in rows])
-    monkeypatch.setattr(runner, 'observe', lambda observer, deadline=None, **kw: used.append(('look', observer)) or page())
+    patch_loop(monkeypatch, 'observe', lambda observer, deadline=None, **kw: used.append(('look', observer)) or page())
 
     def click(device, observer, box, label=None, **kw):
         used.append(('press', observer, device))
         queue.pop(0)
         return dict(passed=True, settled=page())
-    monkeypatch.setattr(runner, 'one_shot_click', click)
+    patch_loop(monkeypatch, 'one_shot_click', click)
     monkeypatch.setattr(daily_tasks.time, 'sleep', lambda seconds: None)
     folder = tmp_path / 'pi-test'
     folder.mkdir()

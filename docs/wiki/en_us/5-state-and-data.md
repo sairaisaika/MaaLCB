@@ -54,7 +54,7 @@ The `page` the driver acts on is not a hand-written enum. It is the `scene` fiel
 | ① full-screen OCR + classification | `agent/recognition.py:140` `LimbusRecognition.observe()` takes full-screen OCR, `agent/recognition.py:168` calls `scene = classify(records, self.locale, size)`; `classify` is defined at `src/maalimbus/screen/vision.py:63` | 45 page constants, falling back to `UNKNOWN` (`src/maalimbus/screen/vision.py:473`) |
 | ② local re-reads and standalone-page probes | `agent/recognition.py:169-201` re-reads the map header, `:202-209` the battle `TURN`, `:210-222` `HARD`; while `UNKNOWN`, standalone controls promote the page to `INITIAL_GIFTS` (`agent/recognition.py:223-224`), `STAR_GRACES` (`:225-226`), `DEPLOYMENT` (`:227-228`) | the corrected `scene` |
 | ③ observation events | `limbus_map_observe` → `agent/recognition.py:1130` `MapObservation` writes `map_observed` (`agent/recognition.py:1146`); battle frames are written by `limbus_battle_observe` (`agent/recognition.py:1184`) | the `scene` field inside the observation record |
-| ④ driver-side renaming | `src/maalimbus/mirror/runner.py:838` `resolve_scene()`: when `scene == 'UNKNOWN'` and the skill-check prompt reads `commence`, it promotes to `EVENT_CHECK` (`src/maalimbus/mirror/runner.py:846`); then `src/maalimbus/mirror/window.py:79` `resolve_overlay()` runs | the final `page` |
+| ④ driver-side renaming | `src/maalimbus/mirror/runner.py` `resolve_scene()`: when `scene == 'UNKNOWN'` and the skill-check prompt reads `commence`, it promotes to `EVENT_CHECK` (`src/maalimbus/mirror/runner.py`); then `src/maalimbus/mirror/window.py:79` `resolve_overlay()` runs | the final `page` |
 
 `resolve_overlay` (`src/maalimbus/mirror/window.py:79`) is the single place where **a later-decided overlay beats an earlier-decided page**: when the tutorial overlay matches, it returns `TUTORIAL` (`src/maalimbus/mirror/window.py:88`) whatever is underneath.
 
@@ -114,7 +114,7 @@ Two further examples of the same "only one safe direction" rule: `WINDOW_RESET` 
 
 - Full page constants: `src/maalimbus/screen/vision.py:65-473` (50 `return`s).
 - Page-decision supplements: `agent/recognition.py:140-228`.
-- Driver-side renaming and overlays: `src/maalimbus/mirror/runner.py:838`, `src/maalimbus/mirror/window.py:79-88`.
+- Driver-side renaming and overlays: `src/maalimbus/mirror/runner.py`, `src/maalimbus/mirror/window.py:79-88`.
 - Inputs and successors per page: `src/maalimbus/mirror/window.py:139-953` (`_plan_step`).
 - Anchor registry: `assets/resource/base/anchors.json`; offline re-check: `tools/probes/verify_anchors.py`.
 </details>
@@ -196,7 +196,7 @@ When the loop breaks and is built again inside one task (since 2026-12-20), it n
 stateDiagram-v2
     [*] --> no_active
     no_active --> preparing : start creates active with a uuid storage.py:177
-    preparing --> entry_pending : entry_intent records the frame before Enter runner.py:2356
+    preparing --> entry_pending : entry_intent records the frame before Enter runner.py
     entry_pending --> entry_pending : entry_warning_intent records the level-warning frame storage.py:213
     entry_pending --> entered : entry_observed accepts only four successor pages storage.py:199
     entered --> entered : record floor_clear must be 1..5 in order storage.py:259
@@ -214,9 +214,9 @@ The four phase values (`active.phase`) and their writers:
 | `phase` | written by | precondition |
 | --- | --- | --- |
 | `preparing` | `RunStore.start()` (`src/maalimbus/common/storage.py:177`) | only when there is no active run |
-| `entry_pending` | `RunStore.entry_intent()` (`src/maalimbus/common/storage.py:186`), called at `src/maalimbus/mirror/runner.py:2469` | requires the sha256 of the frame before Enter |
-| `entry_pending` (warning added) | `RunStore.entry_warning_intent()` (`src/maalimbus/common/storage.py:213`), called at `src/maalimbus/mirror/runner.py:2471` | allowed only once per phase |
-| `entered` | `RunStore.entry_observed()` (`src/maalimbus/common/storage.py:199`), called at `src/maalimbus/mirror/runner.py:1533` | the successor page must be one of `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` |
+| `entry_pending` | `RunStore.entry_intent()` (`src/maalimbus/common/storage.py:186`), called at `src/maalimbus/mirror/runner.py` | requires the sha256 of the frame before Enter |
+| `entry_pending` (warning added) | `RunStore.entry_warning_intent()` (`src/maalimbus/common/storage.py:213`), called at `src/maalimbus/mirror/runner.py` | allowed only once per phase |
+| `entered` | `RunStore.entry_observed()` (`src/maalimbus/common/storage.py:199`), called at `src/maalimbus/mirror/runner.py` | the successor page must be one of `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` |
 
 The three paths that advance (or roll back) the rotation all live in `src/maalimbus/mirror/run_wiring.py`:
 
