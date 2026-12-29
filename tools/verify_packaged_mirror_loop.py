@@ -370,4 +370,7 @@ def main():
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    # A live run is held by the disk, as in the installed app, not by this folder's 3 GB.
+    from maalimbus.common.workspace import live_writes
+    with live_writes():
+        raise SystemExit(main())
