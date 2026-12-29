@@ -1,6 +1,6 @@
 """D302: a node the map has refused is not offered again from the same party.
 
-Measured with `tools/audit_refused_retries.py`: 76 of 139 rejected map clicks (55%) were the
+Measured with `tools/reports/audit_refused_retries.py`: 76 of 139 rejected map clicks (55%) were the
 same target being refused a second time, and the worst runs refused one node four times before
 stopping as `unexpected_successor`.  The verdict is what the run should remember; the box key
 plus the party it was refused from is the smallest key that stays true across a party move.

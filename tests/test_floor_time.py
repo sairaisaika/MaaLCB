@@ -93,7 +93,7 @@ def test_the_retained_run_splits_into_map_battle_shop():
 
 def test_the_tool_reports_and_refuses(tmp_path, capsys):
     import importlib.util
-    path = ROOT / 'tools/audit_floor_time.py'
+    path = ROOT / 'tools/reports/audit_floor_time.py'
     spec = importlib.util.spec_from_file_location('audit_floor_time', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

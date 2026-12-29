@@ -25,7 +25,7 @@
 
 ### 7.1.2 证据目录里到底存了什么
 
-证据目录形态是 `evidence/runtime/<任务名>-<yyyymmdd-hhmmss>/`。`evidence/runtime` 下实测有 **932 个目录**（2026-10-12 快照；本次核对过程中它从 929 一路涨到 932，因此这个数只会往上走）。目录名前缀由产生它的工具决定，实测存在的形态包括 `adb-probe-*`、`battle-step-*`、`window-*`、`pi-*`、`native-deployment-ui-*`；其中 `window-*` 的构造点已核实为 `tools/window_step.py:235-236`：
+证据目录形态是 `evidence/runtime/<任务名>-<yyyymmdd-hhmmss>/`。`evidence/runtime` 下实测有 **932 个目录**（2026-10-12 快照；本次核对过程中它从 929 一路涨到 932，因此这个数只会往上走）。目录名前缀由产生它的工具决定，实测存在的形态包括 `adb-probe-*`、`battle-step-*`、`window-*`、`pi-*`、`native-deployment-ui-*`；其中 `window-*` 的构造点已核实为 `tools/probes/window_step.py:235-236`：
 
 ```python
 directory = ROOT / ('evidence/runtime/window-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
@@ -60,7 +60,7 @@ directory.mkdir(parents=True)
   ```
   即 JSON 里的 `image_sha256` 就是**同目录 PNG 字节的 sha256**。JSON 同时带 `scene`、`size`、`utc` 与 `ocr`（`{text, score, box}` 列表）。
 - `agent/recognition.py:108` —— 默认目录取环境变量 `MAALIMBUS_EVIDENCE`，否则 `evidence/runtime/agent`。
-- `tools/window_step.py:285` 用 `Journal(directory)` 把上面那个时间戳目录交给 journal。
+- `tools/probes/window_step.py:285` 用 `Journal(directory)` 把上面那个时间戳目录交给 journal。
 
 实测帧文件示例：`evidence/runtime/pi-20261012-135557/frame-0084.json` 的键为 `scene, size, utc, image_sha256, ocr, local_ocr, reward_cost, reward_cost_provenance, neural_sinners, overlay_dismissal`，其 `scene` 为 `GIFT_GET`、`image_sha256` 为 `3af49f7b92e497d98db92fe6c8be2a45936a5030043be43f0d68702b4251c95f`。不同链路会往 `extra` 里加自己的字段，哈希与 `scene` 是公共底座。
 
@@ -76,11 +76,11 @@ directory.mkdir(parents=True)
 
 ```mermaid
 flowchart TD
-    A["入口工具构造证据目录<br/>tools/window_step.py:235-236<br/>evidence/runtime/window-YYYYmmdd-HHMMSS"] --> B["Journal.record<br/>agent/recognition.py:82-85<br/>追加 events.jsonl"]
+    A["入口工具构造证据目录<br/>tools/probes/window_step.py:235-236<br/>evidence/runtime/window-YYYYmmdd-HHMMSS"] --> B["Journal.record<br/>agent/recognition.py:82-85<br/>追加 events.jsonl"]
     B --> C["Journal.frame<br/>agent/recognition.py:87-97<br/>frame-NNNN.png + frame-NNNN.json<br/>json.image_sha256 = PNG 字节 sha256"]
     C --> D["证据包<br/>example: evidence/runtime/battle-step-20261006-011243/"]
     D --> E{"谁消费这些证据"}
-    E --> F["校验脚本 tools/verify_*.py<br/>实测 93 个"]
+    E --> F["校验脚本 tools/probes/verify_*.py<br/>一次只问一个问题"]
     E --> G["离线重放测试 tests/<br/>实测 43 个测试文件引用 evidence/runtime"]
     E --> H["docs/acceptance.md<br/>逐条验收流水账"]
     F --> I{"判定规则"}
@@ -105,8 +105,6 @@ flowchart TD
 | `tests/` 里的 `def test_*` 函数 | 1099 | `(Select-String -Path tests\*.py -Pattern 'def test_' -AllMatches).Count` |
 | 引用 `evidence/runtime` 的测试文件 | 43（共 256 处匹配） | `Select-String -Path tests\*.py -Pattern 'evidence/runtime'` |
 | `tools/` 下的文件 | 158（其中 `.py` 153、`.ps1` 4、`.cmd` 1） | `(Get-ChildItem tools -Recurse -File \| Where-Object { $_.FullName -notmatch '__pycache__' }).Count` |
-| `tools/verify_*.py` | 93 | `(Get-ChildItem tools -Filter 'verify_*.py' -File).Count` |
-| `tools/probe_*.py` / `tools/measure_*.py` | 5 / 3 | 同名命令 |
 
 上表是 **2026-10-12 的当日快照**，数字随工作树漂移（`evidence/runtime` 在本次复核期间就涨了；`tests/` 也在持续加用例）。所以这张表只保证「快照 + 可复现命令」：要判断某个数在今天是否还成立，**直接跑下面四条命令**，不要信任本页写死的数字。
 
@@ -161,7 +159,7 @@ flowchart BT
 | 地图节点身份（map-identity blocker） | `pi-20261012-112240` 自行结束于 `reason=unexpected_successor steps=17 clicks_sent=17 passed=false`，454 次观测全部 `route.reason=current_position_not_proven verified_clear=false`，floor2 从未推进 | 运行停在 MAP 阶段，未触及战斗/商店/floor3/通关 | `docs/acceptance.md:3-10` |
 | GET 浮层确认**已**接进 runner | `src/maalimbus/mirror/runner.py:1744` 在商店页调 `ShopTransaction.reserve_overlay_acknowledgement`（`src/maalimbus/shop/shop_transaction.py:347`）；`docs/acceptance.md:12-29` 的 `wired_in_runner=false` 是当时的记录，已被代码推翻 | 原先担心的「真实购买以 `shop_receipt_successor_not_proven` 安全停机」不再是必然，实机 2026-10-12 的购买链条（4.3.1）走的正是这条 | `src/maalimbus/mirror/runner.py:1744`；`src/maalimbus/shop/shop_transaction.py:347` |
 | 实机购买 + 货架 receipt | 「live Purchase」与「货架 receipt」已于 2026-10-12 实机走通（见 4.3.1；`docs/shop-revive.md` 记录复活那一笔 3093→2993）；保留帧 0239 的离线重放仍是另一条独立证据；「GET 确认、GUI 续跑、五层整局」**仍未**证明 | 花钱与回执已有一条实机链路，「一局跑完」仍缺 | `docs/acceptance.md:1573-1581`（原文）；本页 4.3.1 |
-| 战斗 HUD 的第二种版式没有可证的开始控件 | 实测同一场战斗存在两种 HUD：START 可见的那种由 `battle_vision.start_button` 取到转盘；另一种（Win Rate 标题左移到 x≈1484、整簇左移约 290px）既没有 START、转盘也是暗的，`start_box=None`，窗口于是在 8 轮无进展后按设计以 `battle_progress_stalled` 停窗（`src/maalimbus/mirror/runner.py:1675`） | 碰上这种版式的战斗无法自动推进，只能停窗等人 | `src/maalimbus/battle/battle_vision.py:1`；实测 `tools/window_step.py --observe-page` 在同一画面复现 `turn=7 start_box=null` |
+| 战斗 HUD 的第二种版式没有可证的开始控件 | 实测同一场战斗存在两种 HUD：START 可见的那种由 `battle_vision.start_button` 取到转盘；另一种（Win Rate 标题左移到 x≈1484、整簇左移约 290px）既没有 START、转盘也是暗的，`start_box=None`，窗口于是在 8 轮无进展后按设计以 `battle_progress_stalled` 停窗（`src/maalimbus/mirror/runner.py:1675`） | 碰上这种版式的战斗无法自动推进，只能停窗等人 | `src/maalimbus/battle/battle_vision.py:1`；实测 `tools/probes/window_step.py --observe-page` 在同一画面复现 `turn=7 start_box=null` |
 | 十二槽身份教师 | 源码与当前安装包含身份教师及按帧去重日志；完整账户和独立质量仍未验收 | 网格槽位与印刷部署徽章分开，影子预测不是教师真值 | `src/maalimbus/team/pre_battle_identity.py:1`；`src/maalimbus/mirror/runner.py:1` |
 | 神经识别（sinner detector） | 已有真实训练 ONNX 和 Maa 原生影子推理；独立生产质量未通过，quality/production/input flags 为 false | 影子预测不控制输入；独立教师、人工复核和跨局验证仍需完善，参见 3.8 | `src/maalimbus/learning/neural_shadow.py:98`；`docs/acceptance.md:1601-1604` |
 | 日本语识别 | 日语原生标签与更新/设备区块有保留证据，但「不证明日语游戏识别或 GUI 任务执行」 | 日服部署不可验收 | `docs/acceptance.md:104-106` |

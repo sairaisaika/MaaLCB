@@ -756,7 +756,7 @@ RECOVERY_BY_KIND = {
     'attempts_exhausted': 'escalate_ladder',
     'unreadable_text': 'reread_text',
     # `recompute_state` used to hold this kind.  Re-measured on the whole retained
-    # archive with `tools/recovery_outcome.py` (939 runs, 2026-10-23), which now counts
+    # archive with `tools/reports/recovery_outcome.py` (939 runs, 2026-10-23), which now counts
     # "no input ever followed" as no evidence instead of as a change: the page changed
     # after rewiring state in 19 of 40 evidenced spends (48%), and after escalating the
     # ladder in 7 of 14 (50%) -- the earlier "0 of 51" does not reproduce and is
@@ -781,7 +781,7 @@ SHARED_ACTIONS = {'escalate_ladder': ('attempts_exhausted', 'bad_saved_state')}
 # D50.  Every ending names the path that wrote it.
 #
 # A run can end in four ways and, measured on 2026-10-23, one of them was invisible:
-# `tools/audit_runs.py` printed `stopped: 81  died_without_a_stop: 51` over 142 runs and
+# `tools/reports/audit_runs.py` printed `stopped: 81  died_without_a_stop: 51` over 142 runs and
 # the two numbers do not add up, because 10 runs ended on `mirror_loop_error` alone --
 # neither a stop nor a death, so the census dropped them.  A denominator that silently
 # loses runs makes every rate above it wrong.

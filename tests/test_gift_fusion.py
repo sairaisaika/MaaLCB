@@ -14,7 +14,7 @@ DATA = ROOT / 'assets/resource/base' / gift_fusion.FILE
 
 def importer():
     spec = importlib.util.spec_from_file_location('import_wiki_fusion_recipes',
-                                                  ROOT / 'tools/import_wiki_fusion_recipes.py')
+                                                  ROOT / 'tools/data/import_wiki_fusion_recipes.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

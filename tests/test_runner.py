@@ -1,6 +1,6 @@
 """The extracted window loop, driven offline.
 
-`tools/window_step.py` was the only code that played a full Mirror Dungeon run, and
+`tools/probes/window_step.py` was the only code that played a full Mirror Dungeon run, and
 that made the loop untestable: driving it meant a device. The loop now lives in
 `maalimbus.mirror.runner`, and the two things it needs are injected -- the page arrives from
 an observer, the input leaves through a device -- so these cases drive the real loop

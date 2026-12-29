@@ -33,7 +33,7 @@ def _tools(directory=None):
     a controller before this layer existed was 16, and five of them were nested
     inside `main()` with unrelated file names."""
     directory = pathlib.Path(directory or ROOT / 'tools')
-    return sorted(directory.glob('*.py'))
+    return sorted(directory.rglob('*.py'))
 
 
 def _controllers(tree):
@@ -107,7 +107,8 @@ def report(directory=None):
     tools = _tools(directory)
     modules = {path.stem for path in tools}
     rows = [describe(p) for p in tools]
-    taken = {row['tool']: imported_controllers(ast.parse((pathlib.Path(directory or ROOT / 'tools') / row['tool']).read_text(encoding='utf-8')), modules)
+    paths = {path.name: path for path in tools}
+    taken = {row['tool']: imported_controllers(ast.parse(paths[row['tool']].read_text(encoding='utf-8')), modules)
              for row in rows}
     problems = []
     for row in rows:

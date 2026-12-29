@@ -1,8 +1,8 @@
-"""The Mirror Dungeon loop, lifted out of ``tools/window_step.py``.
+"""The Mirror Dungeon loop, lifted out of ``tools/probes/window_step.py``.
 
 This module exists so that two frontends can drive *the same* loop:
 
-* ``tools/window_step.py`` builds a Maa ADB controller itself and walks one live
+* ``tools/probes/window_step.py`` builds a Maa ADB controller itself and walks one live
   window, exactly as before -- its CLI surface, stdout lines, journal events,
   evidence frames and ledger events are unchanged. Its ``main()`` is now thin:
   it parses the flags, builds the controller, and hands the loop to
@@ -439,7 +439,7 @@ class Device(Protocol):
 MAP_ZOOM_OUT = {'centre': (960, 540), 'radius': 320, 'factor': 0.55, 'seconds': 0.9}
 """The calibrated map pinch-out, in the 1920x1080 recognition space.
 
-``tools/map_zoom.py`` proved this gesture on the live game and the runner sends the
+``tools/probes/map_zoom.py`` proved this gesture on the live game and the runner sends the
 same vector; the tool's one-off nonce is not needed here, because the runner is
 already the authorized driver of the run it is pinching for.
 """
@@ -1378,7 +1378,7 @@ class MaaDevice:
         """Pinch the view out with the calibrated two-finger vector.
 
         The runner reaches for this when the map refuses to move: the same gesture
-        ``tools/map_zoom.py`` sent when it was calibrated on the live game.
+        ``tools/probes/map_zoom.py`` sent when it was calibrated on the live game.
         """
         self._touch_door('pinch')
         admit = getattr(self, 'before_input', None)
@@ -1409,7 +1409,7 @@ class MaaDevice:
 class LocalDevice:
     """A :class:`Device` over the ADB controller the CLI already built.
 
-    ``tools/window_step.py`` uses this, so its input goes through the same
+    ``tools/probes/window_step.py`` uses this, so its input goes through the same
     ``post_click``/``post_swipe`` calls it always has. It also answers
     ``foreground()``, which the window's summary reports and a Maa task's
     controller cannot.
@@ -1459,7 +1459,7 @@ class LocalDevice:
         """Pinch the view out with the calibrated two-finger vector.
 
         The runner reaches for this when the map refuses to move: the same gesture
-        ``tools/map_zoom.py`` sent when it was calibrated on the live game.
+        ``tools/probes/map_zoom.py`` sent when it was calibrated on the live game.
         """
         pinch_out(self.controller, self._wait, centre=centre, radius=radius,
                   factor=factor, seconds=seconds)
@@ -1759,7 +1759,7 @@ class MaaObserver:
     ``context`` is anything with the three things a page needs: ``tasker`` (the
     tasker whose pipeline nodes are run), ``run`` (a callable that runs one node by
     name), and ``journal`` (an object with ``record(name, **fields)`` -- the
-    window's journal). ``tools/window_step.py`` passes its own; an agent custom
+    window's journal). ``tools/probes/window_step.py`` passes its own; an agent custom
     action passes the ones its context already has.
     """
 
@@ -2043,7 +2043,7 @@ def overlaps(box, other):
 # unranked keeps its place after them rather than being dropped -- a frame that offers
 # only tiles must still offer something to try.
 # D127: the order is the measured one.  Over the archived corpus
-# (`python tools/audit_map_clicks.py`, 506 verdicts, 102 of them naming a kind) the
+# (`python tools/reports/audit_map_clicks.py`, 506 verdicts, 102 of them naming a kind) the
 # acceptance rate is lit_icon 7/22, bright_lit_icon 2/9, gold_badge_node 2/21,
 # lit_node 3/31, badge_mark 1/9, lit_ring 0/6, lattice_step 0/3 -- so the bright glyph
 # still leads, but a ring or a lattice tile has never once moved the party and may not be
@@ -4159,7 +4159,7 @@ class MirrorRunner:
         # A refusal is a fact the run must keep: the game does not accept that step from
         # where the party stands, and clicking it again spends the page budget to learn the
         # same thing twice -- measured at 76 of 139 rejected clicks (55%) being repeats
-        # (`tools/audit_refused_retries.py`).  It is remembered with the party it was
+        # (`tools/reports/audit_refused_retries.py`).  It is remembered with the party it was
         # refused from, so a party that later moves gets a fresh opinion of that node.
         refused = self.state.setdefault('refused_targets', set())
         party = self.state.get('map_party')
@@ -8924,7 +8924,7 @@ class MirrorRunner:
                 break
             # A heartbeat before each step: the process can die natively inside a step
             # and write nothing, so 22 of 107 retained runs end on their last business
-            # event with no cause (`tools/audit_runs.py`).  This line makes the last
+            # event with no cause (`tools/reports/audit_runs.py`).  This line makes the last
             # thing the run started the thing the log reports.
             # Observe only: what the last click left behind.  Nothing stops on this
             # yet; the field exists so a live run can show whether it ever fires.
@@ -10263,7 +10263,7 @@ class MirrorRunner:
         write the stop themselves, through this one function: the canonical record of
         why a run ended must not depend on which path ended it.  The frame watch did
         this and the progress watch did not, so 16 of 51 silent runs (measured on
-        ``evidence/runtime`` 2026-10-23 with ``tools/audit_runs.py``) ended on a
+        ``evidence/runtime`` 2026-10-23 with ``tools/reports/audit_runs.py``) ended on a
         ``window_no_progress`` and no cause at all.
         """
         in_flight = record.get('in_flight') or {}

@@ -4,7 +4,7 @@ The shop fuses two or more owned E.G.O Gifts into one. There are two kinds:
 
 * a **recipe**: a fixed set of gifts yields one fixed gift that no shop, encounter or
   other fusion gives (``assets/resource/base/gift-fusion-recipes.json``, imported by
-  ``tools/import_wiki_fusion_recipes.py`` with the wiki revision it came from);
+  ``tools/data/import_wiki_fusion_recipes.py`` with the wiki revision it came from);
 * anything else is a **random** fusion: the player names a keyword first, and the
   result is a random non-recipe gift that has that keyword with a chance that grows
   with the number of gifts put in.

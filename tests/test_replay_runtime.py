@@ -6,7 +6,7 @@ gate was green while forty tools were broken, because the layer assigned
 `self.uuid`, which Maa's `Controller` exposes as a read-only property: every
 `ReplayController` raised `AttributeError: property 'uuid' of 'Replay' object has
 no setter` the moment a tool built one (found 2026-10-23 by running
-`tools/verify_city_gifts_replay.py`).
+`tools/probes/verify_city_gifts_replay.py`).
 
 So this file proves the layer at runtime: it opens the Maa library, builds a real
 `ReplayController`, and asserts the promise the static count could not -
@@ -114,7 +114,7 @@ def test_the_layer_never_assigns_the_base_class_read_only_uuid():
 def test_a_tool_that_imports_the_layer_puts_src_on_the_path_first():
     tools = REPO / 'tools'
     offenders = []
-    for path in sorted(tools.glob('*.py')):
+    for path in sorted(tools.rglob('*.py')):
         source = path.read_text(encoding='utf-8')
         if 'from maalimbus.evidence.replay import' not in source and 'import maalimbus.evidence.replay' not in source:
             continue

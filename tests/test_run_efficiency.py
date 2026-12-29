@@ -186,7 +186,7 @@ def test_a_corpus_rate_does_not_mix_heartbeats_with_steps():
 
 
 def _tool():
-    path = REPO / 'tools' / 'audit_efficiency.py'
+    path = REPO / 'tools' / 'reports' / 'audit_efficiency.py'
     spec = importlib.util.spec_from_file_location('audit_efficiency', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -228,7 +228,7 @@ def test_the_archive_and_the_tool_agree():
 
 
 def _census_tool():
-    path = REPO / 'tools' / 'audit_runs.py'
+    path = REPO / 'tools' / 'reports' / 'audit_runs.py'
     spec = importlib.util.spec_from_file_location('audit_runs', path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

@@ -203,7 +203,7 @@ def _tool_module(name):
         sys.path.insert(0, str(REPO / 'tools'))
     if str(REPO / 'src') not in sys.path:
         sys.path.insert(0, str(REPO / 'src'))
-    spec = importlib.util.spec_from_file_location(name, REPO / 'tools' / (name + '.py'))
+    spec = importlib.util.spec_from_file_location(name, next((REPO / 'tools').rglob(name + '.py')))
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

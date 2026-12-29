@@ -20,7 +20,7 @@ from maalimbus.gifts.gift_plan import shop_wanted
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / 'assets/resource/base'
-spec = importlib.util.spec_from_file_location('import_wiki_gift_facts_relation', ROOT / 'tools/import_wiki_gift_facts.py')
+spec = importlib.util.spec_from_file_location('import_wiki_gift_facts_relation', ROOT / 'tools/data/import_wiki_gift_facts.py')
 importer = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(importer)
 

@@ -10,7 +10,7 @@ import zipfile
 import pytest
 
 
-spec=importlib.util.spec_from_file_location('pinned_lalc',Path(__file__).resolve().parents[1]/'tools/pinned_lalc.py')
+spec=importlib.util.spec_from_file_location('pinned_lalc',Path(__file__).resolve().parents[1]/'tools/data/pinned_lalc.py')
 source=importlib.util.module_from_spec(spec);spec.loader.exec_module(source)
 
 

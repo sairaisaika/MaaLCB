@@ -1,6 +1,6 @@
 """Every run ends in exactly one of five ways, and every ending names its writer.
 
-The census in `tools/audit_runs.py` printed `stopped: 81  died_without_a_stop: 51` over
+The census in `tools/reports/audit_runs.py` printed `stopped: 81  died_without_a_stop: 51` over
 142 retained runs on 2026-10-23.  The two numbers do not add up because ten runs ended on
 `mirror_loop_error` alone: neither a stop nor a death, so neither column was counted while
 the denominator still included them.  These tests hold the five buckets apart, and hold
@@ -27,7 +27,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 
 def _tool():
     spec = importlib.util.spec_from_file_location('audit_runs',
-                                                  REPO / 'tools' / 'audit_runs.py')
+                                                  REPO / 'tools' / 'reports' / 'audit_runs.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -158,7 +158,7 @@ def test_the_census_on_the_retained_archive_partitions_it():
 def test_the_two_census_tools_count_the_same_archive_the_same_way():
     """`audit_silent` used its own rule ("no stop event") and said 61 where this said 51."""
     silent = importlib.util.spec_from_file_location(
-        'audit_silent', REPO / 'tools' / 'audit_silent.py')
+        'audit_silent', REPO / 'tools' / 'reports' / 'audit_silent.py')
     module = importlib.util.module_from_spec(silent)
     silent.loader.exec_module(module)
     runs = sorted(p.parent for p in

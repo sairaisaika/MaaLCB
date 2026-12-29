@@ -1,6 +1,6 @@
 """The click order is the measured one, and a kind with no evidence is not spent (D127).
 
-`python tools/audit_map_clicks.py` over the archived corpus: 102 of 506 click verdicts
+`python tools/reports/audit_map_clicks.py` over the archived corpus: 102 of 506 click verdicts
 name a candidate kind, and their acceptance rates are lit_icon 7/22, bright_lit_icon 2/9,
 gold_badge_node 2/21, lit_node 3/31, badge_mark 1/9, lit_ring 0/6, lattice_step 0/3.  A
 ring or a lattice tile has never moved the party; clicking one is clicking the empty floor

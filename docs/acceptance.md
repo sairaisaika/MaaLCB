@@ -487,7 +487,7 @@ remain distinct from a reproducible learning loop and a promoted policy. Recover
 recollect versioned, reviewed, episode-separated data before making those claims.
 
 The coordinate investigation is now proved **through actual installed MaaFramework 5.12.2
-native DLL callbacks**, using `tools/verify_controller_coordinates.py` and an in-memory
+native DLL callbacks**, using `tools/probes/verify_controller_coordinates.py` and an in-memory
 custom controller. At raw 1280×720 / recognition 1920×1080, the old runner scaled twice:
 a click arrived at (427,240) instead of (640,360). After removing manual `wm size` scaling,
 direct/pipeline click/swipe all match exactly. `build/controller-coordinates-native-before.json`
@@ -848,7 +848,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
 - **Tests.** `tests/test_vision.py::test_the_weekly_bonus_question_is_named_before_anything_is_spent`
   additionally pins frame-0009 (the glued line must classify as `RUN_REWARD_BONUS`) and its
   negative now removes both lines of the question, since either one names the page. 428 passed;
-  `tools/verify_anchors.py` reports 45 page(s), 0 broken.
+  `tools/probes/verify_anchors.py` reports 45 page(s), 0 broken.
 - **Not claimed.** The glued reading is pinned on one frame only, and no run has yet been
   driven from this question through `reward_received` to `entry_returned` under the new rule.
 
@@ -875,14 +875,14 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `[1638,831,164,48]` is identical on both frames. Plan, anchor and loop-guard exemption
   already existed (`src/maalimbus/mirror/window.py:262-272`, reason
   `victory_confirm_clears_the_result_and_carries_the_rewards`, listed in
-  `tools/window_step.py:97`), so only the reading changed.
+  `tools/probes/window_step.py:97`), so only the reading changed.
 - **Tests.** `tests/test_vision.py` pins frame-0220 in
   `test_the_result_page_is_read_when_the_badge_letters_are_misread` (the frame carries
   `Victory`, `EX-GLEAR` and `Confirm`, and it classifies as `BATTLE_VICTORY`; without the
   banner's own word the rule must not claim the page), and the older
   `test_the_victory_result_with_confirm_is_its_own_page` now removes **both** `EX-CLEAR` and
   `Confirm` before asserting the page is not claimed. 428 passed;
-  `tools/verify_anchors.py` reports 45 page(s), 0 broken.
+  `tools/probes/verify_anchors.py` reports 45 page(s), 0 broken.
 - **Not claimed.** Only two frames prove the Confirm geometry (frame-0130 and frame-0220);
   the badge's small print has not been sampled at other resolutions or in the Japanese
   locale, and no run has yet been driven from this panel all the way to the next floor
@@ -920,7 +920,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   so seeing the picker while the ledger still calls a run active means that run ended without a
   receipt (the wipe dialog's own `Accept results` row, which the player presses, not the script).
   The run is filed into `abandoned` with the floors it reached and the rotation stays put, which
-  also keeps `settle` able to open the next run at all. `tools/window_step.py` calls it beside
+  also keeps `settle` able to open the next run at all. `tools/probes/window_step.py` calls it beside
   the expired-session path and journals `run_reconciled`; `tests/test_run_wiring.py::
   test_the_team_picker_files_a_run_the_game_no_longer_holds` pins the archive, the rotation and
   the fact that no other page files anything. Full suite 427 passed.
@@ -970,7 +970,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   auto-assignment is pressed: `window-20261007-175552` pressed Win Rate at 22:43:44
   (`[1714,796,46,41]`) and `frame-1010.json` at 22:43:46 carries `START [1580,742,52,24]` with the
   lit disc `(1551,773,121,133)`, which was then submitted. Reproduced by hand on the stalled board
-  with a single handed probe click at 1920 `(1623,816)` (`tools/map_zoom.py --click`): the disc
+  with a single handed probe click at 1920 `(1623,816)` (`tools/probes/map_zoom.py --click`): the disc
   went from the dim 854-pixel blob to the lit 2474-pixel blob (1280 screen) and the START banner
   appeared, while the same screen had been static through 48 seconds of sampling.
 - **Measured.** Of 1651 archived battle frames across
@@ -983,7 +983,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `test_the_lit_dial_is_read_on_a_board_that_draws_no_start_word`
   (`window-20261007-175552/frame-0020.json`, 21:57:13, no START token, box `(1439,772,121,133)`
   entirely left of the captions, and it is what `begin_turn_plan` targets). Full suite 425 passed;
-  `tools/verify_anchors.py` 45 pages, 0 broken.
+  `tools/probes/verify_anchors.py` 45 pages, 0 broken.
 - **Not claimed.** Nothing here shows the dim state is *only* unassigned skills (the reading is
   that its board changes from bare chains to chains with `Clash!`/`REINFORCE` and arrows once the
   assignment lands), nor that one Win Rate press always lights the disc on every board, nor that
@@ -1034,7 +1034,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `::test_the_cyan_path_is_walked_even_when_the_player_is_read_mid_fade` (both pinned to
   frame-0002), `tests/test_vision.py::test_the_result_screen_is_named_when_the_story_box_covers_its_first_letter`
   (pinned to frame-0159), and the caption pin in `tests/test_battle_result_scene.py` follows
-  the widened token. 422 passed; `tools/verify_anchors.py` 45 pages, 0 broken.
+  the widened token. 422 passed; `tools/probes/verify_anchors.py` 45 pages, 0 broken.
 - Not claimed: that every floor's path colour is covered (floor 2's cyan and floors 1/3's
   violet are the two seen), and that the larger `--unknown-rounds` is the right budget for a
   long story rather than a named story page.
@@ -1247,7 +1247,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   classes (abnormality/boss/elite/focused/regular encounter, event, shop, empty) and
   `mirror_path` with nine `00..22` cells over six regions. This is recorded as
   reference vocabulary only; no model or weight is imported.
-- `tools/compare_lalc_map_regions.py` sampled LALC's six path regions on the live
+- `tools/probes/compare_lalc_map_regions.py` sampled LALC's six path regions on the live
   MuMu capture at the 1440x810 authoring scale and at half scale. The six slots fall
   in the dark upper-left quadrant (bright ratios 0.0000-0.0814) while the drawn nodes
   span a wider area, so LALC's coordinates are not this page's node coordinates. The
@@ -1260,16 +1260,16 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
 
 ## 2026-10-06 live MuMu verification of the map identity
 
-- A read-only MuMu probe (`tools/probe_adb.py`, actual address `127.0.0.1:16416`,
+- A read-only MuMu probe (`tools/probes/probe_adb.py`, actual address `127.0.0.1:16416`,
   foreground `com.ProjectMoon.LimbusCompany`, input method `Null`, no input) shows
   the game is still on `Exploring Floor 1 / To be Cleaved`, 7548 Starlight and 600
   Enkephalin, matching the retained `231221/terminal.png` state.
-- `tools/verify_map_live_crosscheck.py` ran the real Maa OCR over that live capture
+- `tools/probes/verify_map_live_crosscheck.py` ran the real Maa OCR over that live capture
   and over the retained frame: both classify as scene `MAP` and both identify floor
   `1` with pack `To be Cleaved`; the header box scales exactly 1.5x between the
   1280x720 and 1920x1080 captures. No controller input in either run
   (`build/map-live-crosscheck-verification.json`).
-- `tools/map_live_observe.py` then executed the real pipeline node against the live
+- `tools/probes/map_live_observe.py` then executed the real pipeline node against the live
   emulator through an `Maa AdbController` with `Null` input: scene `MAP`, floor `1`,
   pack `To be Cleaved`, and route `current_position_not_proven` with `next_node`
   null. `stop_confirmed` true and no click, swipe or key was ever sent
@@ -1277,7 +1277,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
 - The node is now the first legal continuation from the stopped session:
   `MapObserve` (DirectHit, `limbus_map_observe`, `max_hit` 1, `on_error`
   `LimbusUnknown`) in `assets/resource/base/pipeline/mirror.json`, with its action
-  registered in `tools/run_native.py`. `tools/verify_map_observe_replay.py` replays
+  registered in `tools/run_native.py`. `tools/probes/verify_map_observe_replay.py` replays
   that exact node: the map frame succeeds with zero input, the pack page fails
   closed (`build/map-observe-replay-verification.json`).
 - Still unproven and still un-clicked: node identity, current-position proof, floor
@@ -1298,7 +1298,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   never called: `build/map-frame-replay-verification.json`, no device input.
 - Route reading stays an explicit refusal. The retained map frame shows no provable
   unvisited node, so `route_decision` returns `current_position_not_proven` and
-  records no click target; `tools/verify_map_replay.py` deliberately sends no input.
+  records no click target; `tools/probes/verify_map_replay.py` deliberately sends no input.
 - 153 Python tests pass (145 before this change). Node identity, floor-1 routing and
   any live continuation from the stopped session remain unproven and unauthorised.
 
@@ -2220,11 +2220,11 @@ latest focused74passed2.26s. Frozen installation and live GUI execution remain o
 - Acceptance criterion: a sent star-card input is **settled from evidence, never
   replayed**. Two deviceless tools gained an explicit `--apply`, each refusing a clone,
   a changed pending, or a scope that is still active:
-  `tools/verify_mirror_idle_entry.py --apply` retired the ended scope
+  `tools/probes/verify_mirror_idle_entry.py --apply` retired the ended scope
   `bc1fec62c8984a8f9d78ed6c26b0f4b8` from the fresh native `MIRROR_ENTRY` frame
   (`disposition: ended_without_new_outcome_claim`, `completed_runs` still 2, receipts
   still 2, rotation and grace bytes untouched — `build/mirror-idle-entry-native-verification.json`,
-  ledger sha `7b085d5f…`); `tools/verify_grace_balance_recovery.py --apply` then booked
+  ledger sha `7b085d5f…`); `tools/probes/verify_grace_balance_recovery.py --apply` then booked
   the retained before/after pair (95 → 75) onto the real store
   (`selected [2,4]`, `spent 30`, `pending null`, `bef3f24b… → 89ea65c6…`,
   `device_input: 0` — `build/grace-balance-recovery-native-verification.json`). The
@@ -2320,13 +2320,13 @@ counter, the diagnostics panel and the lesson-apply path remain open.
   `expected_owned: false`, `input_sent: false`. `difficulty_gate` reports `difficulty: hard` against `required:
   hard`, so this dungeon is the Hard one the goal asks for, and `run_ledger_event` recorded `kind: floor_clear,
   floor: 2` against `frame-0014.json` -- two of five floors are now in the ledger.
-- The learning loop was measured on the same tree: `python tools/train_shop_value.py` prints `training_ready:
+- The learning loop was measured on the same tree: `python tools/data/train_shop_value.py` prints `training_ready:
   false`, `reviewed_episodes: 0` against `min_episodes: 10`, `exclusion_reasons: {review_not_approved: 3}`, and the
   four next actions it names. Export refuses below 10 reviewed and 10 ledger-verified episodes
   (`src/maalimbus/learning/shop_value_training.py:764-765`, `:779-780`), so `lesson-apply` is a human review gate plus 10
   independent scopes, not missing code; what orders a real purchase today is `src/maalimbus/shop/shop_priority.py` plus
   the gift plan, as the packaged run's five `shop_decision_ranking` events show.
-- The review gate is operable instead of theoretical: `tools/review_shop_purchase.py` (pinned by
+- The review gate is operable instead of theoretical: `tools/data/review_shop_purchase.py` (pinned by
   `tests/test_shop_review_tool.py`, 7 passed) lists every retained sample with its review status, its outcome flags
   and its exclusion reason, records an approved/rejected decision with a note and a 0..1 label, and refuses
   `--eligible` unless `verify_episode_evidence` re-reads the bytes and the run ledger first. Run against the three

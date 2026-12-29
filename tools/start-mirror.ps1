@@ -1,7 +1,7 @@
 <# The one command the desktop shortcut runs: start the live Mirror Dungeon window.
 
 It does the five things a fresh session needs and that a bare
-`python tools/window_step.py` call does not:
+`python tools/probes/window_step.py` call does not:
 
   1. find the Maa native library (the driver needs its directory);
   2. run `adb connect <address>` -- the driver never connects the device
@@ -96,7 +96,7 @@ $TaskStamp = [DateTime]::Now.ToString('yyyyMMdd-HHmmss')
 if (-not $Label) { $Label = "run-$TaskStamp" }
 $TaskLog = Join-Path $TaskRoot "build/mirror-console-$TaskStamp.log"
 $TaskPython = (Get-Command python -ErrorAction Stop).Source
-$TaskScript = Join-Path $TaskRoot 'tools/window_step.py'
+$TaskScript = Join-Path $TaskRoot 'tools/probes/window_step.py'
 $TaskGate = @(
     '--binary', $TaskBinary,
     '--adb', $TaskAdb,

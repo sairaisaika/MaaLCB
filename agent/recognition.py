@@ -1781,7 +1781,7 @@ def ends_the_task(result):
 class MirrorLoopAction(CustomAction):
     """Drive a whole Mirror Dungeon run from inside the task the agent already owns.
 
-    The loop is :mod:`maalimbus.mirror.runner` -- the same one ``tools/window_step.py`` drives
+    The loop is :mod:`maalimbus.mirror.runner` -- the same one ``tools/probes/window_step.py`` drives
     from the command line -- and this action only supplies the Maa instances the PI
     gave the agent: the controller as the device, ``context.run_task`` as the tasker the
     observation nodes run through, and the run directory as the evidence journal. Input

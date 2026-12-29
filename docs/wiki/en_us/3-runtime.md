@@ -236,7 +236,7 @@ def plan_step(page, *, controls=None, start_box=None, auto_assign=None,
 - **The second verdict**: `plan_step`'s own body does exactly one thing — a target that lands on a `FORBIDDEN_CONTROLS` control (`src/maalimbus/mirror/window.py:50-63`) is re-issued as `control_is_forbidden` (`src/maalimbus/mirror/window.py:128-135`). Two whitelisted exceptions: `STAR_CONFIRM`'s `star_confirm.cancel_button` and `GIFT_PICK`'s `gift_pick.refuse_button` (`src/maalimbus/mirror/window.py:129-133`).
 - **Split of work**: `src/maalimbus/mirror/window.py:139 def _plan_step(...)` shares the signature and carries the whole "page -> input" dispatch; `plan_step` is only the forbidden-control verdict plus delegation (`src/maalimbus/mirror/window.py:120-127`).
 - **Caller**: `src/maalimbus/mirror/runner.py:2415-2425`, inside `MirrorRunner.step` (`src/maalimbus/mirror/runner.py:1490`): `plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`.
-- The import sits at `src/maalimbus/mirror/runner.py:67` (the `from maalimbus.mirror.window import ...` line). The module docstring at `src/maalimbus/mirror/runner.py:1-31` also names `tools/window_step.py` as the second frontend; that file was opened this round and its usability checked (419 lines; `tools/window_step.py:62-209` is its `build_parser()`, and `C:\Python313\python.exe tools\window_step.py --help` prints usage normally). Details in 3.5.
+- The import sits at `src/maalimbus/mirror/runner.py:67` (the `from maalimbus.mirror.window import ...` line). The module docstring at `src/maalimbus/mirror/runner.py:1-31` also names `tools/probes/window_step.py` as the second frontend; that file was opened this round and its usability checked (419 lines; `tools/probes/window_step.py:62-209` is its `build_parser()`, and `C:\Python313\python.exe tools\probes\window_step.py --help` prints usage normally). Details in 3.5.
 
 ### 3.2.2 A real data-shape example
 
@@ -521,12 +521,12 @@ This section gives the real commands and where their artifacts land. The scripts
 | Current session description | `build/live-session.json` | `tools/run_native.py:148` |
 | Run evidence directory | `evidence/runtime/` (the agent side names its own `pi-<yyyymmdd-hhmmss>`) | `README.md:64`; `agent/recognition.py:1337-1347` |
 
-**Entry point two: `tools/window_step.py`** (419 lines; a one-shot window tool that builds its own device, evidence directory and ledger):
+**Entry point two: `tools/probes/window_step.py`** (419 lines; a one-shot window tool that builds its own device, evidence directory and ledger):
 
-- Required: `--binary` (`tools/window_step.py:65`), `--address` (`:74`) and `--authorize` (`:75`, the nonce).
-- Common flags: `--steps` default 1 (`:76`), `--rounds` default 3 (`:78`), `--interval` default 4.0 (`:95`), `--loop-guard` default 3 (`:145`), `--claim-tries` default 6 (`:153`), `--observe-page` (`:160`), `--observe-only` (`:164`); the full list is `build_parser()` at `tools/window_step.py:62-209`.
-- Before any input is sent, `build/map-probe-authorization.json` must grant `live_input_authorized` for the nonce passed on the command line (`tools/window_step.py:16-17`).
-- The loop is not in this file: it keeps only the flags, the device, the evidence directory and the printing, while the loop lives in `src/maalimbus/mirror/runner.py` (`tools/window_step.py:19-22`).
+- Required: `--binary` (`tools/probes/window_step.py:65`), `--address` (`:74`) and `--authorize` (`:75`, the nonce).
+- Common flags: `--steps` default 1 (`:76`), `--rounds` default 3 (`:78`), `--interval` default 4.0 (`:95`), `--loop-guard` default 3 (`:145`), `--claim-tries` default 6 (`:153`), `--observe-page` (`:160`), `--observe-only` (`:164`); the full list is `build_parser()` at `tools/probes/window_step.py:62-209`.
+- Before any input is sent, `build/map-probe-authorization.json` must grant `live_input_authorized` for the nonce passed on the command line (`tools/probes/window_step.py:16-17`).
+- The loop is not in this file: it keeps only the flags, the device, the evidence directory and the printing, while the loop lives in `src/maalimbus/mirror/runner.py` (`tools/probes/window_step.py:19-22`).
 
 ## 3.6 Where to look when it stops
 
@@ -553,7 +553,7 @@ Start with the evidence directory of this run, then read the **stop reason strin
 ## Not verified / open items (this chapter)
 
 - The content and line count of `assets/resource/jp/pipeline/locale.json` were not opened.
-- `tools/window_step.py` (the second frontend) has been opened: `--help` runs and its flags plus authorization gate were checked (see 3.5), but **it was never actually driven**, so its usability reaches only as far as command-line parsing, not end-to-end acceptance.
+- `tools/probes/window_step.py` (the second frontend) has been opened: `--help` runs and its flags plus authorization gate were checked (see 3.5), but **it was never actually driven**, so its usability reaches only as far as command-line parsing, not end-to-end acceptance.
 - The full assignment path of `passed` in `MirrorLoopAction`'s return value was not traced line by line (see 3.3.2).
 - Vision modules other than `src/maalimbus/mirror_map/map_vision.py` are listed only from the import list at `agent/recognition.py:20-43`; their bodies were not opened one by one.
 <a id="feature-3-7"></a>
@@ -754,7 +754,7 @@ sequenceDiagram
 
 Conflicting JSON/PNG hashes, explicit dimensions/OCR/local_ocr or an existing FrameRef cannot be repaired from newest files. Read-event utc differs from FrameRef capture time: repeated pixels may reuse the original capture; historical missing time stays None, never the current clock. Named native UNKNOWN still uses existing domain exploration, without turning it into success or stopping every unknown page. Unnamed old replay remains a legacy adapter without verified FrameRef; named old replay may complete only its own JSON. This slice migrates native metadata binding, not the complete immutable Observation, pixel-access/other latest-file callers or general executor.
 
-Source/original-frame checks: `tests/test_observation_frame.py`, `tools/verify_observation_binding_retained.py`. Native/frozen entry reuses `tools/verify_capture_profiles_native.py` and compares callback FrameRef fields against original bytes. Installation/live status follows chapter9 current checkpoint.
+Source/original-frame checks: `tests/test_observation_frame.py`, `tools/probes/verify_observation_binding_retained.py`. Native/frozen entry reuses `tools/probes/verify_capture_profiles_native.py` and compares callback FrameRef fields against original bytes. Installation/live status follows chapter9 current checkpoint.
 
 
 <a id="deployment-counter-provenance"></a>
@@ -778,7 +778,7 @@ flowchart TD
   I --> R["Independent participant-count successor"]
 ```
 
-Actual installed70f71fc reached PRE_BATTLE_TEAM and committed eight selections, then crashed because fallback provider objects had been silently stringified and the consumer called `.get` on them. The retained frame0026 stays unchanged. `tests/test_deployment_provenance.py` checks both sides and isolated resume of8/12 without Clear; `tools/verify_deployment_counter_native.py` replays actual Maa OCR through production observe, Journal, FrameRef and team_state, with normal and injected-missing primary cases. Both read8/12, with0device inputs and unchanged106private/32canonical hashes. Diagnostic learning writes are quarantined. This is source/native replay, not frozen continuation or whole-run acceptance; see chapter9.
+Actual installed70f71fc reached PRE_BATTLE_TEAM and committed eight selections, then crashed because fallback provider objects had been silently stringified and the consumer called `.get` on them. The retained frame0026 stays unchanged. `tests/test_deployment_provenance.py` checks both sides and isolated resume of8/12 without Clear; `tools/probes/verify_deployment_counter_native.py` replays actual Maa OCR through production observe, Journal, FrameRef and team_state, with normal and injected-missing primary cases. Both read8/12, with0device inputs and unchanged106private/32canonical hashes. Diagnostic learning writes are quarantined. This is source/native replay, not frozen continuation or whole-run acceptance; see chapter9.
 
 Repair review after installed passage:8/12→12/12→independent battle HUD→three battle results; later two encounters inherited saved badges and used submit only. The game keeps deployment order across encounters; grid position, identity caption and printed deployment badge remain separate facts. The failure was our producer/consumer type mismatch, not a game refusal. Fixing that shared boundary and adapting the legacy reader preserved evidence and avoided UI-coordinate or confidence changes. The first focused set omitted tool-bootstrap and mutable-cohort diagnostic checks and caused an avoidable second full regression. Those impact checks must be selected before the final full run; passing it does not certify the next UI handoff. Exact run/proof and next map/recovery gap: build/deployment-provenance-live-outcome.json, chapter9.
 

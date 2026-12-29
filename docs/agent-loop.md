@@ -60,7 +60,7 @@ to `400` here (one whole dungeon) where the CLI defaults to the one-shot window 
 
 Unlike the CLI, this action also defaults to the run ledger: `run_store` is
 `config/user-run-ledger.json`, so an app run takes its team from the rotation exactly the
-way `tools/window_step.py --run-store` does. A ledger the rotation refuses -- another
+way `tools/probes/window_step.py --run-store` does. A ledger the rotation refuses -- another
 team list, an impossible rotation -- is journalled as `mirror_loop_store_skipped` and the
 run goes on without one, because losing the books is not a reason to abandon a dungeon.
 

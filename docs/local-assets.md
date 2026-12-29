@@ -64,7 +64,7 @@ git -C sources/upstream/LixAssistantLimbusCompany checkout 431b432e22f0b0da08b95
 ```
 
 ```powershell
-python tools/import_lix_assets.py
+python tools/data/import_lix_assets.py
 ```
 
 每个文件先按清单里的 SHA-256 核对再写入；版本不对或文件被改过会被拒绝并点名。目录文件
@@ -104,7 +104,7 @@ python tools/import_lix_assets.py
 的裁切矩形（星光转换框那两个矩形是 2026-10 的旧版面，现在的框在 x 1080–1115、y 520–559），可以直接裁：
 
 ```powershell
-python tools/import_local_templates.py --frame 你的截图.png --template image/navigation/tutorial-back.png
+python tools/data/import_local_templates.py --frame 你的截图.png --template image/navigation/tutorial-back.png
 ```
 
 另外 9 张（`event` 的 4 张、`map` 的 1 张，以及 `navigation` 里的
@@ -112,7 +112,7 @@ python tools/import_local_templates.py --frame 你的截图.png --template image
 当初没有留下裁切矩形。需要你按清单里的尺寸手工裁好，再交给工具做尺寸检查和重新编码：
 
 ```powershell
-python tools/import_local_templates.py --bitmap 你裁好的图.png --template image/event/odds_high.png
+python tools/data/import_local_templates.py --bitmap 你裁好的图.png --template image/event/odds_high.png
 ```
 
 工具写出的文件是重新编码的，不带原图的元数据。自己裁的图内容必然和参考位图不同，
@@ -125,7 +125,7 @@ python tools/import_local_templates.py --bitmap 你裁好的图.png --template i
 上面的 Lix 参考仓。备好参考仓之后运行：
 
 ```powershell
-python tools/export_team_editor_artwork.py
+python tools/data/export_team_editor_artwork.py
 ```
 
 它会在本机生成被 Git 忽略的 `desktop/mxu/teamArtwork.ts`。没有这个文件时，
@@ -213,7 +213,7 @@ They are unmodified files of
 [LixAssistantLimbusCompany](https://github.com/HSLix/LixAssistantLimbusCompany) at commit
 `431b432e22f0b0da08b95d7c478fa213be20b3e8`. Clone it yourself into the git-ignored
 `sources/upstream/` directory (the three commands above); this project's tools never
-clone for you. `python tools/import_lix_assets.py` checks every file against the
+clone for you. `python tools/data/import_lix_assets.py` checks every file against the
 recorded SHA-256 before writing it, refuses and names a file from another revision, and
 does not rewrite the catalogs. Whether you may use and keep these images is yours to
 judge under that project's licence and the game rights holder's terms.
@@ -261,7 +261,7 @@ You can still cut them yourself; the manual way follows. The manifest records ea
 size; for 10 of them it also records the rectangle on a 1920×1080 screenshot (the two
 rectangles of the conversion box are the layout of 2026-10; today the box is at
 x 1080–1115, y 520–559), so
-`tools/import_local_templates.py --frame SHOT.png --template <manifest path>` cuts them
+`tools/data/import_local_templates.py --frame SHOT.png --template <manifest path>` cuts them
 directly. The other 9 (the four `event` files, the `map` file, and
 `star-convert-unchecked-current`, `team-library-back`, `theme-card-clip` and
 `tutorial_next` under `navigation`) have no recorded rectangle: cut them by hand at the
@@ -275,7 +275,7 @@ their size and counts them as own captures. Only a live run proves a crop is rig
 
 Needed only when you build the MXU desktop client yourself. The team editor shows 12
 sinner portraits and 10 star cards, which also come from the Lix reference project. With
-the reference checkout in place, `python tools/export_team_editor_artwork.py` generates
+the reference checkout in place, `python tools/data/export_team_editor_artwork.py` generates
 the git-ignored `desktop/mxu/teamArtwork.ts` on your machine. Without that file
 `tools/patch_mxu_client.py` stops and says why; it does not substitute blank images.
 

@@ -220,7 +220,7 @@ abnormality/boss/elite/focused/regular encounter, event, shop, empty) and
 `mirror_path` (nine `00..22` cells, six regions used, `connections.txt`). Its
 `get_mirror_path` masks and *graffiti-fills* those six regions before inference, so
 its model reacts to the highlighted option cells, not to the map nodes themselves.
-A read-only comparison (`tools/compare_lalc_map_regions.py`) samples those regions
+A read-only comparison (`tools/probes/compare_lalc_map_regions.py`) samples those regions
 at the 1440x810 authoring scale and their half-scale projection; on the retained
 floor-1 page the six LALC slots sit in the dark upper-left quadrant while the drawn
 nodes occupy a wider area, so LALC's coordinates are not this page's node

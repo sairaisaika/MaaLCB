@@ -57,7 +57,7 @@ def names(records):
 
 def test_the_title_under_a_decorative_heading_is_read():
     # "The Wedge in the Wake of Dawnbreak" came into the catalog from the wiki name list
-    # (tools/import_wiki_theme_names.py) and is read under its "Walpurgis" heading
+    # (tools/data/import_wiki_theme_names.py) and is read under its "Walpurgis" heading
     # despite OCR's "Wetge". The "Line 1" card lost its digit to OCR twice and stays
     # unnamed rather than guessed.
     assert names(FLOOR_FIVE) == ['The Wedge in the Wake of Dawnbreak', 'Line 4 Section#4', None]

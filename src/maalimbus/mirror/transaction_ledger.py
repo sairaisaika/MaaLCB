@@ -76,7 +76,7 @@ def family(method):
 
 
 def _modules():
-    names = sorted(p.stem for p in PACKAGE.glob('*_transaction.py'))
+    names = sorted(p.stem for p in PACKAGE.rglob('*_transaction.py'))
     for extra in EXTRA_MODULES:
         if extra not in names:
             names.append(extra)
@@ -87,8 +87,8 @@ def api():
     """``{module: {method: family}}`` read off the transaction modules themselves."""
     out = {}
     for name in _modules():
-        path = PACKAGE / ('%s.py' % name)
-        if not path.exists():
+        path = next(PACKAGE.rglob('%s.py' % name), None)
+        if path is None:
             continue
         tree = ast.parse(path.read_text(encoding='utf-8'))
         methods = {}

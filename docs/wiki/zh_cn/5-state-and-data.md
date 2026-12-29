@@ -58,7 +58,7 @@ stateDiagram-v2
 
 `resolve_overlay`（`src/maalimbus/mirror/window.py:79`）是唯一一处「**后判定的覆盖层压过先判定的页面**」：命中教学浮层时无论底下是什么页都返回 `TUTORIAL`（`src/maalimbus/mirror/window.py:88`）。
 
-判定依据本身登记在锚点注册表 `assets/resource/base/anchors.json`：45 个页面（`pages`），3 个尚未定案的页面（`pending`：`identity_filter`、`reward_settle`、`run_end_entry_return`），reference 尺寸 1280×720，并由 `tools/verify_anchors.py` 用留档观测离线复检（`anchors.json` 的 `note` 字段原文说明了 roi 与 geometry 锚点的区别）。
+判定依据本身登记在锚点注册表 `assets/resource/base/anchors.json`：45 个页面（`pages`），3 个尚未定案的页面（`pending`：`identity_filter`、`reward_settle`、`run_end_entry_return`），reference 尺寸 1280×720，并由 `tools/probes/verify_anchors.py` 用留档观测离线复检（`anchors.json` 的 `note` 字段原文说明了 roi 与 geometry 锚点的区别）。
 
 两条容易踩的事实：
 
@@ -116,7 +116,7 @@ stateDiagram-v2
 - 页面判定补充：`agent/recognition.py:140-228`。
 - 驱动侧改名与覆盖层：`src/maalimbus/mirror/runner.py:838`、`src/maalimbus/mirror/window.py:79-88`。
 - 每个页面的输入与后继：`src/maalimbus/mirror/window.py:139-953`（`_plan_step`）。
-- 锚点注册表：`assets/resource/base/anchors.json`；离线复检：`tools/verify_anchors.py`。
+- 锚点注册表：`assets/resource/base/anchors.json`；离线复检：`tools/probes/verify_anchors.py`。
 </details>
 
 ## 5.2 事务状态机
@@ -514,7 +514,7 @@ erDiagram
 | `user-shop-*` / `user-exploration-*` | `config/user-shop-<scope>.json` 等 | 一局一个文件，文件名里的 `<scope>` 与 `scope` 字段同值 |
 | `user-update-state` | `config/user-update-state.json` | 更新检查（ETag + `retry_at` 退避） |
 | `interface` | `assets/interface.json` | 1.2 MB 的声明文件；`option` 有 175 个键（其中 80 个是每队两项的 `global_team_N_systems`／`global_team_N_order`，另有 `mirror_queue_N` 这类按队伍展开的项；2026-11-23 之前每队 15 项、共 695 个键、3.5 MB） |
-| `anchors` / `page` | `assets/resource/base/anchors.json` | 45 个页面 + 3 个 pending；离线校验 `tools/verify_anchors.py` |
+| `anchors` / `page` | `assets/resource/base/anchors.json` | 45 个页面 + 3 个 pending；离线校验 `tools/probes/verify_anchors.py` |
 | `mirror` / `sinner-neural` | `assets/resource/base/pipeline/*.json` | `mirror.json` 792 个节点，字段最多的三个是 `recognition` / `action` / `next`（各 792），另有 `custom_action` 74 个、`on_error` 103 个 |
 | `locale-en` | `assets/resource/en/locale.json` | 87 个键；JP 版 24 个键。**`assets/resource/base/locale.json` 不存在**（见下） |
 | `i18n-*` | `assets/i18n/{zh_cn,en_us,ja_jp}.json` | 各 161 个键，是 ProjectInterface 的界面文案 |

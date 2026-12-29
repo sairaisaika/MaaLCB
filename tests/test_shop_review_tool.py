@@ -1,6 +1,6 @@
 """The review gate must be operable, and must not manufacture eligibility.
 
-`tools/review_shop_purchase.py` is the manual writer of `review.json`, and the training
+`tools/data/review_shop_purchase.py` is the manual writer of `review.json`, and the training
 loader re-verifies the retained evidence after it, so these tests pin both halves: a
 decision is recorded exactly as the loader reads it, and `--eligible` is refused unless
 `verify_episode_evidence` re-reads the bytes and the run ledger and verifies them.
@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-_spec = importlib.util.spec_from_file_location('review_shop_purchase', ROOT / 'tools/review_shop_purchase.py')
+_spec = importlib.util.spec_from_file_location('review_shop_purchase', ROOT / 'tools/data/review_shop_purchase.py')
 review_tool = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(review_tool)
 

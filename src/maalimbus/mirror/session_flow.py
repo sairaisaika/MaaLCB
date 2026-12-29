@@ -3,7 +3,7 @@
 Driving the live client by hand — one ``--click-box`` per screen and a screenshot
 read after every one of them — is slow and impossible to repeat. A flow is that
 same walk as data: an ordered list of :class:`Step`, each one a token to wait for
-(or a fixed box), an optional click, and a bound. ``tools/window_step.py --flow``
+(or a fixed box), an optional click, and a bound. ``tools/probes/window_step.py --flow``
 turns a flow into Maa input; every decision a step makes is a pure function here,
 so the tables are unit tested without a device.
 

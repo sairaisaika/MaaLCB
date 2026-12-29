@@ -293,7 +293,7 @@ The `PIPELINE` dict at `src/maalimbus/mirror/runner.py:120-140` is three nodes w
 
 `docs/agent-loop.md:29-33` explains why those two observation nodes have to be published in `assets/resource/base/pipeline/mirror.json`: a packaged app only loads what is under `assets/`, and the isolated `MapObserve`/`BattleObserve` nodes are left untouched. The `MirrorHard` entry chain that document mentions was removed on 2026-11-27 ([cleanup record](9-execution-plan.md#legacy-pipeline-layer-removed)).
 
-`docs/maaframework-conformance.md:110-113` records the current size: `mirror.json` holds 89 nodes, 56 of them reachable from the five task entries; the other 33 are drivable by name from the toolkit (for example `MapObserve`, which `tools/map_live_observe.py` runs directly), so they are reported as a note rather than a failure.
+`docs/maaframework-conformance.md:110-113` records the current size: `mirror.json` holds 89 nodes, 56 of them reachable from the five task entries; the other 33 are drivable by name from the toolkit (for example `MapObserve`, which `tools/probes/map_live_observe.py` runs directly), so they are reported as a note rather than a failure.
 
 ### The conformance guard
 

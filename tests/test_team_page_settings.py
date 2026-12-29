@@ -56,7 +56,7 @@ def test_the_keyword_choices_are_the_games_dictionary_in_the_games_order():
     assert game_vocabulary.SYSTEMS == game_vocabulary.GIFT_KEYWORDS[:7]
     assert len(game_vocabulary.AFFINITIES) == 7 and set(game_vocabulary.TEAM_CHOICES) <= set(KEYWORDS)
     spec = importlib.util.spec_from_file_location('import_wiki_gift_facts_vocabulary',
-                                                  ROOT / 'tools/import_wiki_gift_facts.py')
+                                                  ROOT / 'tools/data/import_wiki_gift_facts.py')
     importer = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(importer)
     assert importer.KEYWORDS == game_vocabulary.GIFT_KEYWORDS and importer.SYSTEMS == game_vocabulary.SYSTEMS

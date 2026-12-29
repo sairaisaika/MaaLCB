@@ -252,7 +252,7 @@ def test_cli_distinguishes_preserved_decisions_from_automatic_updates(tmp_path):
     first=sample_folder(samples,'manual-approved',scope='approved',status='approved',benefit=.2)
     second=sample_folder(samples,'manual-rejected',scope='rejected',status='rejected',benefit=None)
     before={str(p):p.read_bytes() for f in (first,second) for p in f.iterdir()}
-    tool=Path(__file__).resolve().parents[1]/'tools/shop_value_review.py'
+    tool=Path(__file__).resolve().parents[1]/'tools/data/shop_value_review.py'
     run=subprocess.run([sys.executable,str(tool),'--samples',str(samples),'--ledger',str(ledger_for(samples)),
                         '--review-only','--json'],capture_output=True,text=True)
     assert run.returncode==0,run.stderr

@@ -4,7 +4,7 @@ D68 measured the observation node at 1.08-1.44 s per read and D66's gaps put a r
 2.45 s, so roughly a second sat outside the node. The obvious candidate was device
 capture, and it was never priced -- only assumed.
 
-`tools/measure_screencap.py` prices it: on MuMu 12 the binding offers exactly one method
+`tools/probes/measure_screencap.py` prices it: on MuMu 12 the binding offers exactly one method
 (`EmulatorExtras`) and one capture costs a median 0.051 s. So the missing second is not
 the capture, and the read half needs no method preference on this device; what it needed
 was to be measured instead of named.
@@ -75,7 +75,7 @@ def test_the_priced_methods_are_the_ones_maa_names():
 def test_the_tool_prices_every_offered_method_without_sending_input():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        'measure_screencap', ROOT / 'tools' / 'measure_screencap.py')
+        'measure_screencap', ROOT / 'tools' / 'probes' / 'measure_screencap.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
 
@@ -97,7 +97,7 @@ def test_the_tool_prices_every_offered_method_without_sending_input():
 def test_a_survey_of_failures_reports_that_nothing_was_measured():
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        'measure_screencap', ROOT / 'tools' / 'measure_screencap.py')
+        'measure_screencap', ROOT / 'tools' / 'probes' / 'measure_screencap.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module.price = lambda record, bit, *, count, timeout: [None]

@@ -8,7 +8,7 @@
 
 节点类型由六边框内的图案判定。边框亮度、连线和列车位置由导航识别使用，提供当前这一跳的可达证据。两者分别记录，点击之后仍由新页面核对实际发生了什么。节点类别不依赖层数、主题包或颜色。事件流按选项、检定、结果、继续和奖励的可见控件流转。显示的成本和后果影响策略，事件名称不决定走哪套流程。现有都市和庭园文本特例仍在，通用迁移需分别验收退出与副作用。
 
-`tools/audit_map_glyph_shapes.py` 用第 3 层暖色节点框内图案对照独立第 4 层青色地图。不给匹配器色相，已知邻域内商店匹配 0.803、问号 0.949、战斗 0.783。战斗图案在首领邻域也得 0.700，需更多反例。第 4 层原图在现用探测器中有一项候选，抹去颜色后为零。报告 `build/map-glyph-shape-cross-floor.json` 只验证已定位的局部跨层匹配，自动定位和整层通过仍需验收。用于验收的完整保留层和主题必须与校准样本分开，至少包含可达、已走过、遮挡、箭头和相似图标。
+`tools/reports/audit_map_glyph_shapes.py` 用第 3 层暖色节点框内图案对照独立第 4 层青色地图。不给匹配器色相，已知邻域内商店匹配 0.803、问号 0.949、战斗 0.783。战斗图案在首领邻域也得 0.700，需更多反例。第 4 层原图在现用探测器中有一项候选，抹去颜色后为零。报告 `build/map-glyph-shape-cross-floor.json` 只验证已定位的局部跨层匹配，自动定位和整层通过仍需验收。用于验收的完整保留层和主题必须与校准样本分开，至少包含可达、已走过、遮挡、箭头和相似图标。
 
 全地图对照中，商店和问号的最高分都落在对应图案上。战斗参考的最高分 0.795 却落在节点之间的背景和连线上，高于真实战斗邻域的 0.783。节点几何要先筛出候选，框内匹配只给类型。灰色问号仍能识别类型，当下的可达性另行取证。
 
@@ -349,7 +349,7 @@ sequenceDiagram
 
 复用的依据是卡片印刷部署序号与保存顺序一致，不能用网格位置或人数满了代替。明确不同顺序才清空；人数变化与不可用卡片单独证明。复活回执在同局事务重建时保留，不会因新战斗重复花钱。
 
-印刷序号本身也不由单次识别决定：同一张卡的序号在它的徽章带上按三个不同取景各读一次，只有两次读出同一个数字才采信；一次都读不到的那张卡保留 `None`，页面就按“顺序不确定”继续补观测，而不是被误当成“确定冲突”去清空重排。实机证据：`evidence/runtime/packaged-mirror-20261014-063205/frame-0103.json` 第 11 张卡的 '4' 在原取景对里被裁掉，整局停在 `deployment_order_digits_incomplete_after_retries`；补一个留边取景后十二张全部读出，页面按确定冲突清空重排。`evidence/runtime/packaged-mirror-20261012-101555/frame-0027.json` 反过来要求保留原取景，所以两个取景都留。两页都由 `tools/verify_deployment_numbers_native.py` 无控制器复放，取景规则由 `tests/test_deployment_numbers.py` 固定。
+印刷序号本身也不由单次识别决定：同一张卡的序号在它的徽章带上按三个不同取景各读一次，只有两次读出同一个数字才采信；一次都读不到的那张卡保留 `None`，页面就按“顺序不确定”继续补观测，而不是被误当成“确定冲突”去清空重排。实机证据：`evidence/runtime/packaged-mirror-20261014-063205/frame-0103.json` 第 11 张卡的 '4' 在原取景对里被裁掉，整局停在 `deployment_order_digits_incomplete_after_retries`；补一个留边取景后十二张全部读出，页面按确定冲突清空重排。`evidence/runtime/packaged-mirror-20261012-101555/frame-0027.json` 反过来要求保留原取景，所以两个取景都留。两页都由 `tools/probes/verify_deployment_numbers_native.py` 无控制器复放，取景规则由 `tests/test_deployment_numbers.py` 固定。
 
 ```mermaid
 flowchart TD
@@ -442,7 +442,7 @@ sequenceDiagram
 
 **饰品本身的价值**（`src/maalimbus/gifts/gift_facts.py:117` (`GiftFacts.worth`)）来自一张事实表 `assets/resource/base/gift-facts.json`：477 件镜牢饰品的名字、阶级、商店价格、关键词、罪孽属性、可强化次数，以及效果描述里提到了哪几类词条。阶级换成分数（`src/maalimbus/gifts/gift_facts.py:32` (`TIER_VALUE`)）：I 阶 0、II 阶 15、III 阶 40、IV 阶 80、V 阶与 EX 100——最高也远低于一点拼点威力（240），所以更好的饰品可以换来更长的战斗，但换不来输拼点。只有「本队的」和「通用的」两类饰品按阶级计分，其余记 0（分类见下一节）；已经拥有的再来一件记 0；表里查不到的名字也是 0，不猜。屏幕上读出的标题差一两个字母时，唯一接近的那个名字算数（`src/maalimbus/gifts/gift_facts.py:63` (`GiftFacts.of`)）。
 
-**事实表从哪来。** `python tools/import_wiki_gift_facts.py --fetch` 读 Wiki 自己用来生成饰品列表的数据模块（Module:EgoGift/data，本次修订 203751），严格逐行解析（`tools/import_wiki_gift_facts.py:227` (`facts`)）：读不懂的行直接停，而不是跳过。只写事实字段，**不写效果描述原文、不写图片**；Wiki 的许可证与修订号记在文件的 `source` 里。同名的故事关卡版本、旧版（Legacy，含带赛季号的 `(Legacy MD5)` 这类写法）和强化版（+／++）不单独成行。阶级分布：I 59、II 146、III 147、IV 121、V 2、EX 2。第 1 版的表只认不带赛季号的 `(Legacy)`，混进了 61 件已经拿不到的旧版饰品，第 2 版去掉了。
+**事实表从哪来。** `python tools/data/import_wiki_gift_facts.py --fetch` 读 Wiki 自己用来生成饰品列表的数据模块（Module:EgoGift/data，本次修订 203751），严格逐行解析（`tools/data/import_wiki_gift_facts.py:227` (`facts`)）：读不懂的行直接停，而不是跳过。只写事实字段，**不写效果描述原文、不写图片**；Wiki 的许可证与修订号记在文件的 `source` 里。同名的故事关卡版本、旧版（Legacy，含带赛季号的 `(Legacy MD5)` 这类写法）和强化版（+／++）不单独成行。阶级分布：I 59、II 146、III 147、IV 121、V 2、EX 2。第 1 版的表只认不带赛季号的 `(Legacy)`，混进了 61 件已经拿不到的旧版饰品，第 2 版去掉了。
 
 <a id="gift-relation"></a>
 
@@ -464,7 +464,7 @@ sequenceDiagram
 
 无关键词的 126 件里有 5 件提到了某个体系，核对过都是「在通用效果之上的加成」，所以仍算通用，不因为本队没有那个体系而记 0。
 
-**词条全集是封闭的。** 描述里出现的每一个状态名（修订 203751 共用到 136 个）都必须在导入器里有归类（`tools/import_wiki_gift_facts.py:55` (`STATUS_KIND`)、`tools/import_wiki_gift_facts.py:88` (`UNIQUE`)）：要么属于七个体系之一（震颤爆发、振幅转换算震颤；充能屏障算充能；血飨、钉算流血），要么是通用词条之一（威力、攻击等级、伤害、易损、束缚、麻痹、迅捷、保护、治疗、理智、弹药等），要么点名列为「专属机制」（某个人格、派系或某一件饰品自己的状态，69 个）。游戏出了新状态、Wiki 一写进去，导入就停在那个名字上，等人归类，不会悄悄当作「没有效果」。同理，每件饰品至少要被一个词条或体系描述到（`tools/import_wiki_gift_facts.py:121` (`TERMS`)，现在 41 个词条，覆盖 477/477），否则导入也停。
+**词条全集是封闭的。** 描述里出现的每一个状态名（修订 203751 共用到 136 个）都必须在导入器里有归类（`tools/data/import_wiki_gift_facts.py:55` (`STATUS_KIND`)、`tools/data/import_wiki_gift_facts.py:88` (`UNIQUE`)）：要么属于七个体系之一（震颤爆发、振幅转换算震颤；充能屏障算充能；血飨、钉算流血），要么是通用词条之一（威力、攻击等级、伤害、易损、束缚、麻痹、迅捷、保护、治疗、理智、弹药等），要么点名列为「专属机制」（某个人格、派系或某一件饰品自己的状态，69 个）。游戏出了新状态、Wiki 一写进去，导入就停在那个名字上，等人归类，不会悄悄当作「没有效果」。同理，每件饰品至少要被一个词条或体系描述到（`tools/data/import_wiki_gift_facts.py:121` (`TERMS`)，现在 41 个词条，覆盖 477/477），否则导入也停。
 
 **商店怎么用**（`src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`)）。想买的清单 = 目录里属于本队关键词的名字 ＋ 事实表里归在本队关键词下而目录没有的名字（勾了「无关键词」时再加通用饰品）；被归为限定、负面、素材的不会仅凭勾选被买，玩家自己写进允许列表的仍然会买。顺序：玩家手写的优先级 → 允许列表 → 阶级高的在前 → 名字。各关键词清单长度的变化（空允许列表）：充能+震颤 60→91、流血 30→54、沉沦 29→41、破裂 34→41、呼吸 26→37、烧伤 24→31、斩击 17→25、打击 13→21、穿刺 13→18。花掉超额金币的兜底购买也认事实表里的名字。楼层饰品排序同样认事实表：目录不认识、但游戏归在本队关键词下的饰品，照样拿到「体系相符」的 40 分（`src/maalimbus/gifts/floor_gifts.py:437` (`rank`)），每行多记一个 `gift_relation`。
 
@@ -658,7 +658,7 @@ flowchart TD
 
 <a id="feature-4-3-8"></a>
 
-镜牢实时购买与结算只处理本轮游戏事务。学习样本整理移到离线命令 `python tools/review_shop_purchase.py --collect-scope <本局 scope>`，它读取持久化收据和账本。学习模式按一次商店访问只读核验已有刷新样本，手动模式不读取此队列。真实收据仍由商店后继对账。
+镜牢实时购买与结算只处理本轮游戏事务。学习样本整理移到离线命令 `python tools/data/review_shop_purchase.py --collect-scope <本局 scope>`，它读取持久化收据和账本。学习模式按一次商店访问只读核验已有刷新样本，手动模式不读取此队列。真实收据仍由商店后继对账。
 
 商店购买领取浮层的确认分两步。Runner 先用当前原图只读验证确认框，容量维护要求重观测时，购买仍处于 `confirm_intent`，因此新帧能重新生成计划。当前计划获得输入容量后，才持久化 `overlay_intent` 并派发一次确认。回到货架后仍须读取实际扣款和购买后继。若后继不可证，`shop_receipt_blocked` 记录当前帧、商品、价格、事务阶段和预期页面。Team2 第五层 Arrested Hymn 的旧版停机证据是 frame-0258 的确认预留和容量取消，紧接 frame-0259 的同一浮层；没有浮层派发记录。
 
@@ -796,7 +796,7 @@ stateDiagram-v2
 - 关掉开关后不会去点「Fuse Gifts」；面板若已经开着，只会被关掉。
 - 日语资源下三个页面的文字读不到，页面不会被认成合成页，入口按钮也读不到，所以不会进入。
 
-**配方表和「想买清单」。** `assets/resource/base/gift-fusion-recipes.json` 由 `tools/import_wiki_fusion_recipes.py` 从 limbuscompany.wiki.gg 的「List of E.G.O Gifts/Fusion」导入（只有名字和「谁加谁得到谁」，不含图片和效果文字；文件里记着修订号、抓取时间、原文哈希和 Wiki 自己声明的 CC BY-SA 4.0）。现有 62 条：七个体系各 3 条、主题包配方 40 条、高级商店专用 1 条。导入是严格的：分组单元格声明它覆盖几行，没有被覆盖的行、没有唯一结果的行都会让导入失败——第一次手工解析时「按下一个标题分组」把 13 行的组读成了 16 行。
+**配方表和「想买清单」。** `assets/resource/base/gift-fusion-recipes.json` 由 `tools/data/import_wiki_fusion_recipes.py` 从 limbuscompany.wiki.gg 的「List of E.G.O Gifts/Fusion」导入（只有名字和「谁加谁得到谁」，不含图片和效果文字；文件里记着修订号、抓取时间、原文哈希和 Wiki 自己声明的 CC BY-SA 4.0）。现有 62 条：七个体系各 3 条、主题包配方 40 条、高级商店专用 1 条。导入是严格的：分组单元格声明它覆盖几行，没有被覆盖的行、没有唯一结果的行都会让导入失败——第一次手工解析时「按下一个标题分组」把 13 行的组读成了 16 行。
 
 合成本身不需要这张表（游戏自己列出可合的配方），用到它的是买东西：`src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`) 把队伍体系的配方材料加进商店的想买清单。起因是 2026-11-23 的一局：Charge+Tremor 队在第 4 层高级商店带着 1,706 金币离开，货架上的「Material Interference Force Field」（Charge 配方材料，图鉴里没有这个名字）没买。同一处还修了两个读货架的问题：标题折成两行时只读到第一行（`src/maalimbus/shop/shop_vision.py:197` (`_with_second_line`)），以及错一个字、少一个空格的长标题对不上清单（`src/maalimbus/shop/shop_vision.py:330` (`_read_as`)）。
 

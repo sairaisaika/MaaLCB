@@ -1,6 +1,6 @@
 """What is known about a gift besides its name: tier, shop cost, keyword.
 
-The facts come from the wiki's own data table (``tools/import_wiki_gift_facts.py``,
+The facts come from the wiki's own data table (``tools/data/import_wiki_gift_facts.py``,
 ``assets/resource/base/gift-facts.json``). Until 2026-11-25 a floor gift was chosen on
 its Mounting Trial, on whether the team's system matched and on whether it was already
 owned -- never on the gift itself, because the bundled catalogue only carries names,

@@ -291,7 +291,8 @@ def test_pytest_skips_only_the_test_that_needs_the_retired_run(tmp_path):
         ''')
     done = subprocess.run([sys.executable, '-m', 'pytest', str(tests), '-q', '-rs',
                            '-p', 'no:cacheprovider'], cwd=tmp_path, capture_output=True,
-                          text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1'))
+                          text=True, env=dict(os.environ, PYTHONDONTWRITEBYTECODE='1',
+                                         PYTHONPATH=str(pathlib.Path(conftest.__file__).resolve().parents[1] / 'src')))
     assert done.returncode == 0, done.stdout + done.stderr
     assert '2 passed, 1 skipped' in done.stdout
     # A skip that names the run, not a FileNotFoundError.

@@ -5,7 +5,7 @@ every page it meets, so that pages which can only be confirmed by looking at the
 screen are confirmed once, in one batch, and afterwards the script works from
 recorded numbers and anchors only.
 
-The driver (``tools/window_step.py``) reads one fresh page, asks this module for
+The driver (``tools/probes/window_step.py``) reads one fresh page, asks this module for
 the single input it may send next, sends it, and then compares the successor page
 against the expected set. The table lives here so it can be unit tested without a
 device, and so the same reasoning can be lifted into agent pipeline actions later.

@@ -51,7 +51,7 @@ def test_a_short_reading_is_named_not_guessed():
 def test_the_loop_reads_the_order_before_it_deploys():
     tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
     imported = {alias.name for node in ast.walk(tree)
-                if isinstance(node, ast.ImportFrom) and node.module == 'team_order'
+                if isinstance(node, ast.ImportFrom) and node.module == 'team.team_order'
                 for alias in node.names}
     assert imported == {'order_from_badges'}, imported
     called = [node for node in ast.walk(tree)

@@ -186,7 +186,7 @@ def test_the_counter_example_a_tool_that_skips_the_layer_is_reported(tmp_path):
 
 def test_request_uuid_has_exactly_one_implementation_in_the_repository():
     owners = []
-    for path in list((ROOT / 'tools').glob('*.py')) + list((ROOT / 'src' / 'maalimbus').rglob('*.py')):
+    for path in list((ROOT / 'tools').rglob('*.py')) + list((ROOT / 'src' / 'maalimbus').rglob('*.py')):
         tree = ast.parse(path.read_text(encoding='utf-8'))
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):

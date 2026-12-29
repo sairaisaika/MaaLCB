@@ -12,7 +12,7 @@ def patch(source):
     if not (ROOT/'desktop/mxu/teamArtwork.ts').is_file():
         # The team editor's portraits are game artwork: generated locally, never tracked.
         raise FileNotFoundError('desktop/mxu/teamArtwork.ts is not generated. It holds game artwork and is '
-                                'not in the repository: run python tools/export_team_editor_artwork.py with '
+                                'not in the repository: run python tools/data/export_team_editor_artwork.py with '
                                 'your own reference checkout. See docs/local-assets.md')
     p=source/'src/components/SettingsPage.tsx';s=p.read_text(encoding='utf8')
     s=s.replace("  if (/^global_team_\\d+$/.test(optionKey)) return <TeamBuildEditor optionKey={optionKey} />;", "  if (useAppStore.getState().projectInterface?.name==='MaaLimbus' && /^global_team_\\d+$/.test(optionKey)) return <TeamBuildEditor optionKey={optionKey} />;")

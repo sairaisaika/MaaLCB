@@ -1,4 +1,4 @@
-"""Tests for tools/capture_anchors.py (the one-command anchor harvest of plan section 5.3)."""
+"""Tests for tools/probes/capture_anchors.py (the one-command anchor harvest of plan section 5.3)."""
 
 import hashlib
 import json

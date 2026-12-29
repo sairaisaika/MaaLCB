@@ -25,7 +25,7 @@ The other half of the standard is **how the suite result itself is qualified**. 
 
 ### 7.1.2 What an evidence directory actually holds
 
-Evidence lives at `evidence/runtime/<task-name>-<yyyymmdd-hhmmss>/`. `evidence/runtime` currently holds **932 directories** (snapshot of 2026-10-12; it climbed from 929 to 932 during this very review, so the number only goes up). The directory-name prefix is chosen by the tool that produces it; prefixes observed on disk include `adb-probe-*`, `battle-step-*`, `window-*`, `pi-*`, and `native-deployment-ui-*`. The `window-*` construction point is verified at `tools/window_step.py:235-236`:
+Evidence lives at `evidence/runtime/<task-name>-<yyyymmdd-hhmmss>/`. `evidence/runtime` currently holds **932 directories** (snapshot of 2026-10-12; it climbed from 929 to 932 during this very review, so the number only goes up). The directory-name prefix is chosen by the tool that produces it; prefixes observed on disk include `adb-probe-*`, `battle-step-*`, `window-*`, `pi-*`, and `native-deployment-ui-*`. The `window-*` construction point is verified at `tools/probes/window_step.py:235-236`:
 
 ```python
 directory = ROOT / ('evidence/runtime/window-' + datetime.now().strftime('%Y%m%d-%H%M%S'))
@@ -60,7 +60,7 @@ There is one implementation: `class Journal` at `agent/recognition.py:76`.
   ```
   That is, `image_sha256` in the JSON **is the sha256 of the PNG bytes in the same directory**. The JSON also carries `scene`, `size`, `utc`, and `ocr` (a list of `{text, score, box}`).
 - `agent/recognition.py:108` — the default directory comes from the `MAALIMBUS_EVIDENCE` environment variable, otherwise `evidence/runtime/agent`.
-- `tools/window_step.py:285` passes that timestamped directory to the journal via `Journal(directory)`.
+- `tools/probes/window_step.py:285` passes that timestamped directory to the journal via `Journal(directory)`.
 
 A measured frame file: `evidence/runtime/pi-20261012-135557/frame-0084.json` has keys `scene, size, utc, image_sha256, ocr, local_ocr, reward_cost, reward_cost_provenance, neural_sinners, overlay_dismissal`, with `scene` = `GIFT_GET` and `image_sha256` = `3af49f7b92e497d98db92fe6c8be2a45936a5030043be43f0d68702b4251c95f`. Different pipelines add their own fields through `extra`; the hash and `scene` are the common base.
 
@@ -76,11 +76,11 @@ There are **931 `events.jsonl` files** under `evidence/runtime` (recursive count
 
 ```mermaid
 flowchart TD
-    A["Entry tool builds the directory<br/>tools/window_step.py:235-236<br/>evidence/runtime/window-YYYYmmdd-HHMMSS"] --> B["Journal.record<br/>agent/recognition.py:82-85<br/>appends events.jsonl"]
+    A["Entry tool builds the directory<br/>tools/probes/window_step.py:235-236<br/>evidence/runtime/window-YYYYmmdd-HHMMSS"] --> B["Journal.record<br/>agent/recognition.py:82-85<br/>appends events.jsonl"]
     B --> C["Journal.frame<br/>agent/recognition.py:87-97<br/>frame-NNNN.png + frame-NNNN.json<br/>json.image_sha256 = sha256 of the PNG bytes"]
     C --> D["Evidence bundle<br/>example: evidence/runtime/battle-step-20261006-011243/"]
     D --> E{"Who consumes it"}
-    E --> F["Check scripts tools/verify_*.py<br/>93 measured"]
+    E --> F["Check scripts tools/probes/verify_*.py<br/>one question each"]
     E --> G["Offline replay tests under tests/<br/>43 test files reference evidence/runtime"]
     E --> H["docs/acceptance.md<br/>acceptance ledger"]
     F --> I{"Verdict rule"}
@@ -105,8 +105,6 @@ The "never re-send the input" edge has both an implementation and documentation:
 | `def test_*` functions under `tests/` | 1099 | `(Select-String -Path tests\*.py -Pattern 'def test_' -AllMatches).Count` |
 | test files referencing `evidence/runtime` | 43 (256 matches) | `Select-String -Path tests\*.py -Pattern 'evidence/runtime'` |
 | files under `tools/` | 158 (153 `.py`, 4 `.ps1`, 1 `.cmd`) | `(Get-ChildItem tools -Recurse -File \| Where-Object { $_.FullName -notmatch '__pycache__' }).Count` |
-| `tools/verify_*.py` | 93 | `(Get-ChildItem tools -Filter 'verify_*.py' -File).Count` |
-| `tools/probe_*.py` / `tools/measure_*.py` | 5 / 3 | same shape |
 
 The table above is a **snapshot taken on 2026-10-12**, and the numbers drift with the working tree (`evidence/runtime` grew during this very review, and `tests/` keeps gaining cases). So the table only promises "a snapshot plus reproducible commands": to find out whether a number still holds today, **run the four commands below** instead of trusting a hard-coded figure.
 
@@ -161,7 +159,7 @@ This is the chapter's most important output. Every row states the current condit
 | Map node identity (the map-identity blocker) | `pi-20261012-112240` ended by itself with `reason=unexpected_successor steps=17 clicks_sent=17 passed=false`; all 454 observations kept `route.reason=current_position_not_proven verified_clear=false`, and floor 2 never advanced | The run stops at the MAP stage; battle, shop, floor 3 and clear are never reached | `docs/acceptance.md:3-10` |
 | GET-overlay acknowledgement **is** wired into the runner | `src/maalimbus/mirror/runner.py:1744` calls `ShopTransaction.reserve_overlay_acknowledgement` (`src/maalimbus/shop/shop_transaction.py:347`) on the shop page; the `wired_in_runner=false` in `docs/acceptance.md:12-29` is the record from that moment and has been overturned by the code | The earlier worry that a real purchase must stop safely with `shop_receipt_successor_not_proven` no longer holds; the live purchase chain of 2026-10-12 (4.3.1) went through exactly this path | `src/maalimbus/mirror/runner.py:1744`; `src/maalimbus/shop/shop_transaction.py:347` |
 | Live purchase + shelf receipt | The live Purchase and the shelf receipt were driven through on 2026-10-12 (see 4.3.1; `docs/shop-revive.md` records the revive itself, 3093→2993); retained frame 0239's offline replay remains a second, independent proof; the GET acknowledgement, GUI continuation and a whole five-floor run are **still** unproven | There is now one live path for spending and its receipt; "one whole run" is still missing | `docs/acceptance.md:1573-1581` (the original); 4.3.1 on this page |
-| The battle HUD's second layout offers no provable start control | Two HUD layouts appear in the same dungeon: the one with `START` visible gives `battle_vision.start_button` the dial; the other (Win Rate caption shifted left to x≈1484, the whole cluster ≈290px left) shows neither `START` nor a lit dial, so `start_box=None` and the window stops by design with `battle_progress_stalled` after 8 rounds without progress (`src/maalimbus/mirror/runner.py:1675`) | A battle in that layout cannot be advanced automatically; the run stops and waits for a person | `src/maalimbus/battle/battle_vision.py:1`; measured: `tools/window_step.py --observe-page` reproduces `turn=7 start_box=null` on the same screen |
+| The battle HUD's second layout offers no provable start control | Two HUD layouts appear in the same dungeon: the one with `START` visible gives `battle_vision.start_button` the dial; the other (Win Rate caption shifted left to x≈1484, the whole cluster ≈290px left) shows neither `START` nor a lit dial, so `start_box=None` and the window stops by design with `battle_progress_stalled` after 8 rounds without progress (`src/maalimbus/mirror/runner.py:1675`) | A battle in that layout cannot be advanced automatically; the run stops and waits for a person | `src/maalimbus/battle/battle_vision.py:1`; measured: `tools/probes/window_step.py --observe-page` reproduces `turn=7 start_box=null` on the same screen |
 | Twelve-slot identity teacher | Source and current installation contain the teacher and per-frame journal deduplication; complete account coverage and independent quality remain unaccepted | Grid positions and printed order badges are separate; shadow predictions are not teacher truth | `src/maalimbus/team/pre_battle_identity.py:1`; `src/maalimbus/mirror/runner.py:1` |
 | Neural detection (sinner detector) | Real trained ONNX and native Maa shadow inference exist; independent production quality has not passed, quality/production/input flags remain false | Shadow predictions do not control input. Independent teachers, human review and cross-run validation remain open; see 3.8 | `src/maalimbus/learning/neural_shadow.py:98`; `docs/acceptance.md:1601-1604` |
 | Japanese recognition | Japanese native labels and the update/device sections have retained evidence, but this "does not prove Japanese game recognition or GUI task execution" | A Japanese deployment is not acceptable | `docs/acceptance.md:104-106` |

@@ -69,7 +69,7 @@ class ReplayFrames:
         #: may not assign it: an earlier version of this layer did, and every
         #: controller built on it raised `property 'uuid' has no setter` the
         #: moment a tool constructed one (found 2026-10-23 by running
-        #: `tools/verify_city_gifts_replay.py`, not by the static inventory).
+        #: `tools/probes/verify_city_gifts_replay.py`, not by the static inventory).
         self.scenario_uuid = uuid
         self.expects = expects
         self.inputs = []

@@ -1,9 +1,9 @@
 # Native learning in Mirror Dungeon
 
 The implementation roadmap is [neural-learning-plan.md](neural-learning-plan.md).
-`tools/sinner_learning.py` creates hash-bound box proposals, reviewed episode-split
+`tools/data/sinner_learning.py` creates hash-bound box proposals, reviewed episode-split
 YOLO datasets, disabled native detection nodes and read-only completion reports.
-`tools/train_sinner_detector.py` follows the official YOLO11/ONNX recipe, checks
+`tools/data/train_sinner_detector.py` follows the official YOLO11/ONNX recipe, checks
 actual exported images/labels against reviewed evidence and requires a local
 checkpoint. Training libraries are optional offline dependencies, not Agent
 runtime imports. The native observer records optional neural shadow results;

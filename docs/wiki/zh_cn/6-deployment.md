@@ -877,7 +877,7 @@ sequenceDiagram
 
 The pinned Lix checkout consumed234,669,642bytes including Git history. A first complete-tree snapshot preserved958 files/146,623,251 checkout bytes and verified the commit object, Git root tree and every blob;2,084 protected/private/runtime files remained byte-identical. The final **reference subset** retains516 files in12,193,367bytes: all code/config/license text, every dependency of the four importers and two candidate map models for future offline research. Unused supplier OCR/Python binaries, fonts and artwork are omitted from this cache. The full958-entry tree index and original commit object still verify pin431b432; this is explicitly not a complete runnable supplier checkout or a closed redistribution audit. No private/game evidence was moved outside the project.
 
-`tools/pinned_lalc.py` supports the original pinned checkout and this archive. Archive/member hashes, safe paths, uniqueness, expansion limits, pinned commit/tree, explicit Windows newline normalization and each importer's required members are checked before a temporary extraction. Temporary source is removed on return/failure; no permanent external history dump. All four actual importers ran against the subset in an isolated output directory (332 gifts,95 theme names/5 glyphs,4 battle glyphs and22 editor images); generated supplier assets match current resources. One unrelated native theme-glyph source PNG is already absent in the historical corpus; its current resource hash is intact, and this cache work does not restore or certify it.
+`tools/data/pinned_lalc.py` supports the original pinned checkout and this archive. Archive/member hashes, safe paths, uniqueness, expansion limits, pinned commit/tree, explicit Windows newline normalization and each importer's required members are checked before a temporary extraction. Temporary source is removed on return/failure; no permanent external history dump. All four actual importers ran against the subset in an isolated output directory (332 gifts,95 theme names/5 glyphs,4 battle glyphs and22 editor images); generated supplier assets match current resources. One unrelated native theme-glyph source PNG is already absent in the historical corpus; its current resource hash is intact, and this cache work does not restore or certify it.
 
 ```mermaid
 flowchart LR
@@ -1109,7 +1109,7 @@ flowchart LR
   P --> M[Maa唯一负责截图到设备坐标变换]
 ```
 
-`controls_by_id`的历史`verified_on.box`来自1920实测，不能用目录的1280归一化参考值代替。观察器与Runner每次从原始注册表按当前帧尺寸计算，不在已缩放坐标上重复缩放。范围外固定参与人数裁剪已修复；完整Clear Selection／To Battle双控件优先于宽泛DEPLOYMENT判页。`tools/verify_capture_scale_native.py`只用禁止输入的ReplayController，生成物在子进程退出后清理，原始hash和读取结果留在本地报告；不会连接模拟器或写实际预算。
+`controls_by_id`的历史`verified_on.box`来自1920实测，不能用目录的1280归一化参考值代替。观察器与Runner每次从原始注册表按当前帧尺寸计算，不在已缩放坐标上重复缩放。范围外固定参与人数裁剪已修复；完整Clear Selection／To Battle双控件优先于宽泛DEPLOYMENT判页。`tools/probes/verify_capture_scale_native.py`只用禁止输入的ReplayController，生成物在子进程退出后清理，原始hash和读取结果留在本地报告；不会连接模拟器或写实际预算。
 补充实机差异（2026-11-17 20:31 UTC）：dcc7309的153100会话在第一次缩放时由Maa拒绝越界端点，实际输入0，正常停止而非超时。源码已将缩放、恢复拖动与地图进度控件统一按捕获尺寸换算；97项动作／坐标／回放检查通过。实际Maa MultiSwipe在离线触控接收器中两种尺寸均完成182条触控回调且无越界，8类观察与购买对账再次全部通过；这不是设备输入。保留失败帧／意图，不把控制器任务拒绝改写成游戏成功。四份已关闭native文本日志逐字节ZIP读回后移除原副本，回收1,373,493bytes，游戏图／JSON未删。下一步冻结并实机继续。
 
 

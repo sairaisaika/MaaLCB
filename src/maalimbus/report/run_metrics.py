@@ -135,7 +135,7 @@ def turn_latency(rows):
 def ending(rows, directory=None):
     """Which of the five ways this run ended; the five are exhaustive by construction.
 
-    `tools/audit_runs.py` used to classify a run as "stopped" or "died" and nothing else,
+    `tools/reports/audit_runs.py` used to classify a run as "stopped" or "died" and nothing else,
     so the ten retained runs that ended on `mirror_loop_error` alone appeared in neither
     column (81 + 51 = 132 of 142 on 2026-10-23).  A census whose buckets do not partition
     the corpus is not a denominator, it is a sample that looks like one.
@@ -502,8 +502,8 @@ def silent_rate(runs):
 def stopped_in_events(records):
     """Did this run end on a recorded stop?
 
-    One definition, because two existed and disagreed: `tools/audit_runs.py` read the
-    summary report (76 stopped / 33 died of 109) while `tools/audit_silent.py` read the
+    One definition, because two existed and disagreed: `tools/reports/audit_runs.py` read the
+    summary report (76 stopped / 33 died of 109) while `tools/reports/audit_silent.py` read the
     journal (86 / 23 of the same corpus).  The journal is the durable record -- the
     report is written by the same process that may have died -- so the journal decides,
     and the report is only a fallback when no events were written at all.
@@ -754,7 +754,7 @@ def _archives(directories=None):
     if directories is None:
         root = pathlib.Path(__file__).resolve().parents[3] / 'evidence' / 'runtime'
         # The corpus is "directories that wrote a journal", the same definition
-        # `tools/audit_runs.py` uses: a directory with no journal is not a run that
+        # `tools/reports/audit_runs.py` uses: a directory with no journal is not a run that
         # measured zero, it is a run there is nothing to measure.
         directories = sorted(path.parent
                              for path in root.glob('packaged-mirror-*/events.jsonl'))

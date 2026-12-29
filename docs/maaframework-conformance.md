@@ -29,7 +29,7 @@ the same release.
 ## The click coordinate space
 
 **Question.** Our plans, OCR boxes and journals are all in a 1920x1080 space
-(`tools/window_step.py:776` sets `controller.set_screenshot_target_long_side(1920)`,
+(`tools/probes/window_step.py:776` sets `controller.set_screenshot_target_long_side(1920)`,
 and a journal target looks like `[1440,771,121,134]`), while the device answers
 `adb shell wm size` with `Physical size: 720x1280`. Does `post_click(x, y)` want the
 scaled image's coordinates or the raw screenshot's?
@@ -65,7 +65,7 @@ units return `MaaControllerFeature_None` (`AdbShellInput.cpp:27-29`) or
 **Our side therefore:** clicking in the 1920x1080 space our vision produces is the
 documented usage, not a coincidence. Every touch goes through the asynchronous
 `controller.post_click` / `post_swipe` and is awaited —
-`tools/window_step.py:536`, `:853`, `:1164` (`wait_job(controller.post_click(*point), timeout=10, ...)`),
+`tools/probes/window_step.py:536`, `:853`, `:1164` (`wait_job(controller.post_click(*point), timeout=10, ...)`),
 `:886`, `:1156` for swipes, after `controller.post_connection()` at `:775` — which is
 what `2.2-集成接口一览.md` describes (`MaaControllerPostClick` returns an operation id;
 status and wait are separate calls).
@@ -109,7 +109,7 @@ one of the `[JumpBack]` / `[Error]` / `[Stop]` / `[DetectionMissed]` markers), a
 `"target": true` means "the box this node just recognized", which is what the Click nodes
 mean by it. `assets/resource/base/pipeline/mirror.json` holds 89 nodes, 56 of them
 reachable from the five task entries; the other 33 are drivable by name from the toolkit
-(for example `MapObserve`, which `tools/map_live_observe.py` runs directly) and are
+(for example `MapObserve`, which `tools/probes/map_live_observe.py` runs directly) and are
 reported as a note rather than a failure.
 
 ## What the review found and changed

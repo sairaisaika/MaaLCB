@@ -1,6 +1,6 @@
 """A recovery is scored by what happened after it, never by a missing observation.
 
-Measured regression (2026-10-23): `tools/recovery_outcome.py` paired every recovery
+Measured regression (2026-10-23): `tools/reports/recovery_outcome.py` paired every recovery
 with the next page it could find, and when the recovery asked for *no input at all*
 there was no page, so it compared `None` against the page name, counted the recovery
 as a change, and reported `recompute_state` at 39/60 (65%). Twenty of those sixty
@@ -19,7 +19,7 @@ import pytest
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 _spec = importlib.util.spec_from_file_location('recovery_outcome',
-                                               REPO / 'tools' / 'recovery_outcome.py')
+                                               REPO / 'tools' / 'reports' / 'recovery_outcome.py')
 recovery_outcome = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(recovery_outcome)
 

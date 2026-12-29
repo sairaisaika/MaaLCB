@@ -236,7 +236,7 @@ def plan_step(page, *, controls=None, start_box=None, auto_assign=None,
 - **二次判决**：`plan_step` 本体只做一件事——把落在 `FORBIDDEN_CONTROLS`（`src/maalimbus/mirror/window.py:50-63`）里的 target 改判为 `control_is_forbidden`（`src/maalimbus/mirror/window.py:128-135`）。两个例外白名单：`STAR_CONFIRM` 的 `star_confirm.cancel_button` 与 `GIFT_PICK` 的 `gift_pick.refuse_button`（`src/maalimbus/mirror/window.py:129-133`）。
 - **实现分工**：`src/maalimbus/mirror/window.py:139 def _plan_step(...)` 与入口同签名，承载「page → 输入」的全部分派；`plan_step` 只是禁区判决 + 委派（`src/maalimbus/mirror/window.py:120-127`）。
 - **调用方**：`src/maalimbus/mirror/runner.py:2415-2425`，在 `MirrorRunner.step`（`src/maalimbus/mirror/runner.py:1490`）内：`plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`。
-- 导入点在 `src/maalimbus/mirror/runner.py:67`（`from maalimbus.mirror.window import ...` 那一行）。`src/maalimbus/mirror/runner.py:1-31` 的顶部 docstring 另点名 `tools/window_step.py` 是第二个前端；该文件本轮已打开并核实可用（419 行，`tools/window_step.py:62-209` 是它的 `build_parser()`，`C:\Python313\python.exe tools\window_step.py --help` 能正常打印用法），细节见 3.5。
+- 导入点在 `src/maalimbus/mirror/runner.py:67`（`from maalimbus.mirror.window import ...` 那一行）。`src/maalimbus/mirror/runner.py:1-31` 的顶部 docstring 另点名 `tools/probes/window_step.py` 是第二个前端；该文件本轮已打开并核实可用（419 行，`tools/probes/window_step.py:62-209` 是它的 `build_parser()`，`C:\Python313\python.exe tools\probes\window_step.py --help` 能正常打印用法），细节见 3.5。
 
 ### 3.2.2 一个真实的数据形状示例
 
@@ -521,12 +521,12 @@ sequenceDiagram
 | 当前会话描述 | `build/live-session.json` | `tools/run_native.py:148` |
 | 运行证据目录 | `evidence/runtime/`（Agent 侧目录名形如 `pi-<yyyymmdd-hhmmss>`） | `README.md:64`；`agent/recognition.py:1337-1347` |
 
-**入口二：`tools/window_step.py`**（419 行，自带设备、证据目录与账本的一次性窗口工具）：
+**入口二：`tools/probes/window_step.py`**（419 行，自带设备、证据目录与账本的一次性窗口工具）：
 
-- 必填 `--binary`（`tools/window_step.py:65`）、`--address`（`:74`）与 `--authorize`（`:75`，nonce）。
-- 常用开关：`--steps` 默认 1（`:76`）、`--rounds` 默认 3（`:78`）、`--interval` 默认 4.0（`:95`）、`--loop-guard` 默认 3（`:145`）、`--claim-tries` 默认 6（`:153`）、`--observe-page`（`:160`）、`--observe-only`（`:164`）；完整清单在 `tools/window_step.py:62-209` 的 `build_parser()`。
-- 发任何输入之前，必须在 `build/map-probe-authorization.json` 里为命令行传入的 nonce 授权 `live_input_authorized`（`tools/window_step.py:16-17`）。
-- 循环体不在这个文件里：它只做命令行、设备、证据目录与打印，循环在 `src/maalimbus/mirror/runner.py`（`tools/window_step.py:19-22`）。
+- 必填 `--binary`（`tools/probes/window_step.py:65`）、`--address`（`:74`）与 `--authorize`（`:75`，nonce）。
+- 常用开关：`--steps` 默认 1（`:76`）、`--rounds` 默认 3（`:78`）、`--interval` 默认 4.0（`:95`）、`--loop-guard` 默认 3（`:145`）、`--claim-tries` 默认 6（`:153`）、`--observe-page`（`:160`）、`--observe-only`（`:164`）；完整清单在 `tools/probes/window_step.py:62-209` 的 `build_parser()`。
+- 发任何输入之前，必须在 `build/map-probe-authorization.json` 里为命令行传入的 nonce 授权 `live_input_authorized`（`tools/probes/window_step.py:16-17`）。
+- 循环体不在这个文件里：它只做命令行、设备、证据目录与打印，循环在 `src/maalimbus/mirror/runner.py`（`tools/probes/window_step.py:19-22`）。
 
 ## 3.6 出问题先看哪里
 
@@ -553,7 +553,7 @@ sequenceDiagram
 ## 未验收 / 存疑清单（本章）
 
 - `assets/resource/jp/pipeline/locale.json` 的内容与行数未打开。
-- `tools/window_step.py`（第二个前端）已打开：`--help` 能跑、开关与授权门禁都已核对（见 3.5），但**没有实际驱动过一次**，所以「能跑」只到命令行解析这一层，不是端到端验收。
+- `tools/probes/window_step.py`（第二个前端）已打开：`--help` 能跑、开关与授权门禁都已核对（见 3.5），但**没有实际驱动过一次**，所以「能跑」只到命令行解析这一层，不是端到端验收。
 - `MirrorLoopAction` 返回值中 `passed` 的完整赋值路径未逐行验收（见 3.3.2）。
 - `src/maalimbus/mirror_map/map_vision.py` 之外的同目录视觉模块只依据 `agent/recognition.py:20-43` 的 import 列表列出，正文未逐个打开。
 <a id="feature-3-7"></a>
@@ -754,7 +754,7 @@ sequenceDiagram
 
 JSON／PNG哈希、显式尺寸／OCR／local_ocr／既有FrameRef冲突都不能靠“最新文件”修补。读取事件utc与FrameRef捕获时间不同：重复像素可复用原帧；旧捕获时间未知则保留None，不用当前时间伪造。原生具名UNKNOWN仍进入原有领域探索，不改写成成功或直接阻断一切未知页面。旧无名回放仍是legacy适配、没有verified FrameRef；旧具名回放仅可补自身JSON，不借后续页面。当前只迁移原生元数据绑定，通用不可变Observation、像素访问／其他latest文件调用及完整executor仍未完成。
 
-源码与原始帧验证：`tests/test_observation_frame.py`、`tools/verify_observation_binding_retained.py`；原生／成品入口复用`tools/verify_capture_profiles_native.py`，逐项比对实际回调FrameRef与原始字节。安装和实机状态以第9章当前checkpoint为准。
+源码与原始帧验证：`tests/test_observation_frame.py`、`tools/probes/verify_observation_binding_retained.py`；原生／成品入口复用`tools/probes/verify_capture_profiles_native.py`，逐项比对实际回调FrameRef与原始字节。安装和实机状态以第9章当前checkpoint为准。
 
 
 <a id="deployment-counter-provenance"></a>
@@ -778,7 +778,7 @@ flowchart TD
   I --> R["Independent participant-count successor"]
 ```
 
-实际安装70f71fc已到 PRE_BATTLE_TEAM 并提交八次选择，随后因备用 provider 对象被静默字符串化、消费者对字符串调用 `.get` 而崩溃。原 frame0026 字节保留。`tests/test_deployment_provenance.py` 检查生产/消费边界及隔离8/12恢复不清空；`tools/verify_deployment_counter_native.py` 用真实 Maa OCR 经过生产 observe、Journal、FrameRef、team_state，分别验证正常及注入主识别缺失的情况。两组均读到8/12，零设备输入、106私有/32规范配置哈希不变，诊断帧不进入学习队列。这是源码原生回放，不是成品继续运行或整局验收；状态见第9章。
+实际安装70f71fc已到 PRE_BATTLE_TEAM 并提交八次选择，随后因备用 provider 对象被静默字符串化、消费者对字符串调用 `.get` 而崩溃。原 frame0026 字节保留。`tests/test_deployment_provenance.py` 检查生产/消费边界及隔离8/12恢复不清空；`tools/probes/verify_deployment_counter_native.py` 用真实 Maa OCR 经过生产 observe、Journal、FrameRef、team_state，分别验证正常及注入主识别缺失的情况。两组均读到8/12，零设备输入、106私有/32规范配置哈希不变，诊断帧不进入学习队列。这是源码原生回放，不是成品继续运行或整局验收；状态见第9章。
 
 安装版通过后的修复复盘：8/12→12/12→独立战斗HUD→三场战斗结果；后两场沿用保存徽标顺序，仅提交出战。游戏跨战斗保留部署顺序，网格位置、人格标题与印刷部署徽标仍是不同事实。本次失败是生产/消费类型不一致，不是游戏拒绝；共享边界修复加旧材料适配保留证据，没有改UI坐标或置信阈值。首次影响检查漏掉工具导入约定及可变语料诊断，造成可避免的第二轮全量测试；应在最终全量前选齐这类检查，通过测试也不能证明下一个页面交接。运行原件、下一处地图/恢复缺口见build/deployment-provenance-live-outcome.json及第9章。
 

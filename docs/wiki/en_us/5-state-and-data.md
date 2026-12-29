@@ -58,7 +58,7 @@ The `page` the driver acts on is not a hand-written enum. It is the `scene` fiel
 
 `resolve_overlay` (`src/maalimbus/mirror/window.py:79`) is the single place where **a later-decided overlay beats an earlier-decided page**: when the tutorial overlay matches, it returns `TUTORIAL` (`src/maalimbus/mirror/window.py:88`) whatever is underneath.
 
-The evidence behind a decision is itself registered in `assets/resource/base/anchors.json`: 45 pages (`pages`), 3 pages not yet settled (`pending`: `identity_filter`, `reward_settle`, `run_end_entry_return`), a 1280×720 reference size, and offline re-checking of recorded observations by `tools/verify_anchors.py` (the registry's `note` field states the difference between `roi` and `geometry` anchors).
+The evidence behind a decision is itself registered in `assets/resource/base/anchors.json`: 45 pages (`pages`), 3 pages not yet settled (`pending`: `identity_filter`, `reward_settle`, `run_end_entry_return`), a 1280×720 reference size, and offline re-checking of recorded observations by `tools/probes/verify_anchors.py` (the registry's `note` field states the difference between `roi` and `geometry` anchors).
 
 Two facts that are easy to get wrong:
 
@@ -116,7 +116,7 @@ Two further examples of the same "only one safe direction" rule: `WINDOW_RESET` 
 - Page-decision supplements: `agent/recognition.py:140-228`.
 - Driver-side renaming and overlays: `src/maalimbus/mirror/runner.py:838`, `src/maalimbus/mirror/window.py:79-88`.
 - Inputs and successors per page: `src/maalimbus/mirror/window.py:139-953` (`_plan_step`).
-- Anchor registry: `assets/resource/base/anchors.json`; offline re-check: `tools/verify_anchors.py`.
+- Anchor registry: `assets/resource/base/anchors.json`; offline re-check: `tools/probes/verify_anchors.py`.
 </details>
 
 ## 5.2 The transaction state machine
@@ -514,7 +514,7 @@ Entities mapped to files and writers:
 | `user-shop-*` / `user-exploration-*` | `config/user-shop-<scope>.json` etc. | one file per run; `<scope>` in the file name equals the `scope` field |
 | `user-update-state` | `config/user-update-state.json` | update check (ETag + `retry_at` backoff) |
 | `interface` | `assets/interface.json` | the 1.2 MB declaration file; `option` has 175 keys (80 of them the two per team, `global_team_N_systems` and `global_team_N_order`, plus per-team expansions such as `mirror_queue_N`; before 2026-11-23 a team took 15 options, 695 keys and 3.5 MB in all) |
-| `anchors` / `page` | `assets/resource/base/anchors.json` | 45 pages + 3 pending; verified offline by `tools/verify_anchors.py` |
+| `anchors` / `page` | `assets/resource/base/anchors.json` | 45 pages + 3 pending; verified offline by `tools/probes/verify_anchors.py` |
 | `mirror` / `sinner-neural` | `assets/resource/base/pipeline/*.json` | `mirror.json` has 792 nodes; the three most common fields are `recognition` / `action` / `next` (792 each), plus 74 `custom_action` and 103 `on_error` |
 | `locale-en` | `assets/resource/en/locale.json` | 87 keys; the JP file has 24. **`assets/resource/base/locale.json` does not exist** (see below) |
 | `i18n-*` | `assets/i18n/{zh_cn,en_us,ja_jp}.json` | 161 keys each; ProjectInterface UI copy, referenced from `interface.json` as `$key` (the file itself stores the bare `key`) |

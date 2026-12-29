@@ -9,7 +9,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 
 def _tool():
     spec = importlib.util.spec_from_file_location(
-        'probe_party_readers', REPO / 'tools' / 'probe_party_readers.py')
+        'probe_party_readers', REPO / 'tools' / 'probes' / 'probe_party_readers.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

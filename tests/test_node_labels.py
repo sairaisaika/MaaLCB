@@ -5,7 +5,7 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _tool():
-    spec = importlib.util.spec_from_file_location("audit_node_labels", REPO / "tools" / "audit_node_labels.py")
+    spec = importlib.util.spec_from_file_location("audit_node_labels", REPO / "tools" / "reports" / "audit_node_labels.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

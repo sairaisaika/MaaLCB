@@ -115,7 +115,7 @@ def test_the_measure_list_carries_it_next_to_the_other_floors():
 @pytest.mark.needs_local('evidence/runtime/packaged-mirror-*/events.jsonl')
 def test_the_tool_prints_the_pace():
     import subprocess
-    done = subprocess.run([sys.executable, str(ROOT / 'tools' / 'audit_efficiency.py')],
+    done = subprocess.run([sys.executable, str(ROOT / 'tools' / 'reports' / 'audit_efficiency.py')],
                           capture_output=True, text=True, cwd=str(ROOT), timeout=120)
     assert done.returncode == 0, done.stderr[-400:]
     assert 'seconds_per_floor' in done.stdout

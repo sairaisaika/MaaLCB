@@ -656,7 +656,7 @@ def test_the_cli_reports_readiness_and_refuses_to_train_without_episodes(tmp_pat
     catalog_path = tiny_catalog(tmp_path / 'gift-catalog.json')
     samples = tmp_path / 'samples'
     sample_folder(samples, 'pending', status='pending')
-    tool = ROOT / 'tools/train_shop_value.py'
+    tool = ROOT / 'tools/data/train_shop_value.py'
     report_only = subprocess.run([sys.executable, str(tool), '--samples', str(samples),
                                   '--catalog', str(catalog_path), '--out', str(tmp_path / 'out')],
                                  capture_output=True, text=True)
@@ -674,7 +674,7 @@ def test_the_cli_trains_and_labels_its_candidate_when_the_data_is_ready(tmp_path
     catalog_path = tiny_catalog(tmp_path / 'gift-catalog.json')
     samples = tmp_path / 'samples'
     reviewed_episodes(samples, 12, catalogue=catalog_path)
-    tool = ROOT / 'tools/train_shop_value.py'
+    tool = ROOT / 'tools/data/train_shop_value.py'
     run = subprocess.run([sys.executable, str(tool), '--samples', str(samples), '--train',
                           '--catalog', str(catalog_path), '--out', str(tmp_path / 'out'),
                           '--ledger', str(ledger_for(samples)), '--epochs', '20'],

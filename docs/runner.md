@@ -3,7 +3,7 @@
 `src/maalimbus/mirror/runner.py` is the Mirror Dungeon loop itself, with the screen and the
 input taken out of it.
 
-It exists because the loop used to live inside `tools/window_step.py`, which is a
+It exists because the loop used to live inside `tools/probes/window_step.py`, which is a
 command-line tool: it built its own ADB controller, took its own screenshots and sent
 its own clicks. Nothing else could drive the loop, and nothing could test it without a
 device. The loop is now the library, and the two things it needs are injected:
@@ -16,7 +16,7 @@ device. The loop is now the library, and the two things it needs are injected:
 The decisions did not move: the same `maalimbus.mirror.window.plan_step` plans the same single
 input per page, the same loop guard, claim guard, unknown-page budget, map tries and
 defeat tries bound it, and the same journal events, evidence frames and ledger events
-are written. `tools/window_step.py` is now only its command line.
+are written. `tools/probes/window_step.py` is now only its command line.
 
 ## The device
 
@@ -81,7 +81,7 @@ anything left out keeps the CLI's default, so a test only names what it cares ab
 
 ## Who uses it
 
-* `tools/window_step.py` builds `LocalDevice`, hands over its `--steps` budget and
+* `tools/probes/window_step.py` builds `LocalDevice`, hands over its `--steps` budget and
   prints the summary; its flags, stdout lines and evidence are unchanged.
 * An agent custom action builds `MaaDevice(context.tasker.controller)` and
   `MaaObserver(context, directory)`, and gets the same loop inside the Maa task it

@@ -132,7 +132,7 @@ def test_a_comment_is_not_a_duration():
 def test_the_tool_says_so_when_there_is_nothing_to_read(tmp_path, capsys):
     import importlib.util
     spec = importlib.util.spec_from_file_location(
-        'audit_time', REPO / 'tools' / 'audit_time.py')
+        'audit_time', REPO / 'tools' / 'reports' / 'audit_time.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.main(['--root', str(tmp_path)]) == 2

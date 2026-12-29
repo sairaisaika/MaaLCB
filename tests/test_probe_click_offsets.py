@@ -3,7 +3,7 @@ import importlib.util, pathlib
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
 def _tool():
-    spec = importlib.util.spec_from_file_location('probe_click_offsets', REPO / 'tools' / 'probe_click_offsets.py')
+    spec = importlib.util.spec_from_file_location('probe_click_offsets', REPO / 'tools' / 'probes' / 'probe_click_offsets.py')
     module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module); return module
 
 def test_a_diagonal_half_step_is_one_step():

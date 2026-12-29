@@ -91,7 +91,7 @@ def test_an_archive_that_never_named_a_kind_is_not_measured(tmp_path):
 def test_candidates_of_keeps_the_kind_of_the_boxes_it_offers(tmp_path, monkeypatch):
     # 合成帧 + monkeypatch 的 `adjacent_to` 与 D345 之后“框由 node_point 重算”的路径
     # 冲突：`boxes[1]` 在这条 fixture 里没有稳定的几何含义，调用会越界。用真实 1080 帧
-    # 重写（`tools/collect_fixtures.py` 已能把帧攒进 `tests/fixtures/frames/`）。
+    # 重写（`tools/data/collect_fixtures.py` 已能把帧攒进 `tests/fixtures/frames/`）。
     pytest.skip("合成 fixture 与 D345 的框重算冲突，需要用真实帧重写")
     import numpy as np
     monkeypatch.setattr(runner, 'cyan_step_boxes', lambda image, party: [])
@@ -140,7 +140,7 @@ def test_a_verdict_for_a_box_the_offer_never_named_stays_unknown():
 
 def test_the_audit_prints_the_table_and_refuses_an_empty_corpus(tmp_path, capsys):
     spec = importlib.util.spec_from_file_location('audit_map_clicks',
-                                                  REPO / 'tools' / 'audit_map_clicks.py')
+                                                  REPO / 'tools' / 'reports' / 'audit_map_clicks.py')
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     _click(tmp_path, *_states())

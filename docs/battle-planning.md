@@ -26,7 +26,7 @@
 画面变化和几个有利标签不足以允许自动提交困难回合。
 
 ```powershell
-python tools/import_battle_catalog.py
+python tools/data/import_battle_catalog.py
 python tools/verify_battle_plan_replay.py --binary <Maa原生库目录>
 ```
 

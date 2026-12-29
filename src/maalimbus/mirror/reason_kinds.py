@@ -320,7 +320,7 @@ def kind_for(name):
 
 
 # --- corpus names the patterns still missed, and the two calibrations --------------
-# Measured on 124 retained runs (tools/audit_hold_gap.py): 43 of 266 named failures
+# Measured on 124 retained runs (tools/reports/audit_hold_gap.py): 43 of 266 named failures
 # still reached `hold`.  Six names accounted for all of them, and they showed two
 # distinct shapes:
 #   * progress words -- `..._after_wait`, `_stalled`, `_repeated`, `steps_passed`: the

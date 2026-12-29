@@ -1,4 +1,4 @@
-"""Tests for the live-frame mode of tools/verify_anchors.py (plan section 5.2 next step)."""
+"""Tests for the live-frame mode of tools/probes/verify_anchors.py (plan section 5.2 next step)."""
 
 import hashlib
 import json

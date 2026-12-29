@@ -74,5 +74,5 @@ build/
 *.egg-info/
 
 # The MXU team editor artwork is 22 game images encoded into source. It is generated
-# locally by tools/export_team_editor_artwork.py from the reference checkout.
+# locally by tools/data/export_team_editor_artwork.py from the reference checkout.
 /desktop/mxu/teamArtwork.ts

@@ -79,7 +79,7 @@ FramePool/Background 原生截图失败，日志同时保留访问拒绝与零�
 只读检查使用 Null 鼠标与键盘、单控制器锁和有限等待：
 
 ```powershell
-python tools/probe_win32.py --binary <Maa目录> --capture Background
+python tools/probes/probe_win32.py --binary <Maa目录> --capture Background
 ```
 
 完整困难镜牢五层、领奖和换队循环尚未接通，不将本次界面配置或回放写作通关。

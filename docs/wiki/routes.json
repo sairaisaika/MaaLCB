@@ -130,7 +130,7 @@
           "symbol": "fact_drift"
         },
         {
-          "path": "tools/verify_capture_scale_native.py",
+          "path": "tools/probes/verify_capture_scale_native.py",
           "symbol": "main"
         }
       ],
@@ -231,7 +231,7 @@
       ],
       "checks": [
         "python tools/run_tests.py tests/test_input_call_deadline.py tests/test_input_route.py tests/test_native_pinch_route.py",
-        "python tools/verify_controller_coordinates.py"
+        "python tools/probes/verify_controller_coordinates.py"
       ],
       "boundary": "Tasker/Context ownership is selected before dispatch; missing acknowledgement cannot authorize replay. Native in-memory proof has zero game inputs. Generic executor, physical acceptance and whole-run completion remain open."
     },
@@ -807,7 +807,7 @@
           "symbol": "diagnostic_index"
         },
         {
-          "path": "tools/verify_capture_scale_native.py",
+          "path": "tools/probes/verify_capture_scale_native.py",
           "symbol": "main"
         },
         {
@@ -940,7 +940,7 @@
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_evidence_capacity.py tests/test_journal_workspace_limit.py tests/test_input_route.py",
-        "python tools/verify_evidence_capacity_retained.py --out build/evidence-capacity-retained-verification.json"
+        "python tools/probes/verify_evidence_capacity_retained.py --out build/evidence-capacity-retained-verification.json"
       ],
       "boundary": "Installed970b8ed physically reused deployment→BATTLE_HUD turn1/MAX and cold commit/deferred progress; next joint3P+stop+journal peak refused before input. Actual retained986884byte pair demonstrates staged fit, not future size. Plan refresh-purpose one-read credit then independent fresh FrameRef→full two successor input credit/device recheck. Source implemented259related/9skip, native cache/admission share predicate and completed refresh must attempt full input. Real retained replay oldjoint refuses→new two refreshes/full2P simulated click1/device0; current original/private bytes unchanged. Full XML/install/live pending, same producer bounds/3GB/foreign/pending/torn/stale authority. Full4008/701skip is prior source; no whole-run/payout/rotation/latestGUIStart/model-promotion/lost0048 recovery claim. Stable-source full4017pass/701skip/559.98s/pytest ownexit0; XML nine added passes and no existing case status losses. Prior lost0048/two coverage gaps remain explicit. Clean freeze then current sameTeam2 physical battle continuation remain next. Actual cleande63542 Agent installed terminalexit0;549source snapshot/13complete compiled identities/self-test,106private/33canonical/current originals unchanged. Actual installed PYZ recognition and capacity code execute retained-frame staged-credit replay: old joint refuses, two refreshes then full16,699,268bytes, simulated input1/device0. Prior frozen native_TEMP/memory-staging readback retained. Source/frozen7174references/143archived reports match; launcher unchanged, folder2,967,297,809bytes. build/staged-credit-installed-verification.json. Full4017pass/701skip/559.98s/ownexit0, XML9new passes/0old status loss. Next fresh page and normal sameTeam2 continuous physical task. Not GUIStart/whole-run/payout/rotation/model promotion or lost0048 recovery."
     },
@@ -985,7 +985,7 @@
           "symbol": "Journal.before_input"
         },
         {
-          "path": "tools/verify_capture_profiles_native.py",
+          "path": "tools/probes/verify_capture_profiles_native.py",
           "symbol": "main"
         },
         {
@@ -1074,7 +1074,7 @@
       ],
       "sources": [
         {
-          "path": "tools/verify_capture_scale_native.py",
+          "path": "tools/probes/verify_capture_scale_native.py",
           "symbol": "frozen_observe"
         },
         {
@@ -1227,11 +1227,11 @@
       ],
       "sources": [
         {
-          "path": "tools/verify_map_supplier_classifier_native.py",
+          "path": "tools/probes/verify_map_supplier_classifier_native.py",
           "symbol": "adapter"
         },
         {
-          "path": "tools/verify_map_supplier_classifier_native.py",
+          "path": "tools/probes/verify_map_supplier_classifier_native.py",
           "symbol": "main"
         }
       ],
@@ -1241,7 +1241,7 @@
       ],
       "tests": [],
       "checks": [
-        "python tools/verify_map_supplier_classifier_native.py --out build/supplier-map-native-parity.json"
+        "python tools/probes/verify_map_supplier_classifier_native.py --out build/supplier-map-native-parity.json"
       ],
       "boundary": "Pinned external crop classifiers, not detectors. Six real-region comparisons establish ORT adapter logits and Maa top class/score parity only. Path outputs are multi-label sigmoid; native softmax scores are not connection probabilities. No live controller, local training, quality or production steering accepted."
     },
@@ -1408,15 +1408,15 @@
       ],
       "sources": [
         {
-          "path": "tools/pinned_lalc.py",
+          "path": "tools/data/pinned_lalc.py",
           "symbol": "verify_snapshot"
         },
         {
-          "path": "tools/pinned_lalc.py",
+          "path": "tools/data/pinned_lalc.py",
           "symbol": "checkout"
         },
         {
-          "path": "tools/pinned_lalc.py",
+          "path": "tools/data/pinned_lalc.py",
           "symbol": "with_source"
         }
       ],
@@ -1704,7 +1704,7 @@
           "symbol": "classify"
         },
         {
-          "path": "tools/map_live_observe.py",
+          "path": "tools/probes/map_live_observe.py",
           "symbol": "prepare"
         }
       ],
@@ -1769,7 +1769,7 @@
           "symbol": "finish"
         },
         {
-          "path": "tools/review_shop_purchase.py",
+          "path": "tools/data/review_shop_purchase.py",
           "symbol": "decide"
         }
       ],
@@ -1818,7 +1818,7 @@
           "symbol": "diagnostic"
         },
         {
-          "path": "tools/verify_shop_value_participation.py",
+          "path": "tools/probes/verify_shop_value_participation.py",
           "symbol": "verify"
         }
       ],
@@ -2030,7 +2030,7 @@
         "python tools/run_tests.py -q tests/test_train_next_point.py tests/test_train_arrow.py tests/test_map_locomotive_marker.py",
         "python tools/run_tests.py -q tests/test_neutral_glyph_candidates.py tests/test_drive_node_ownership.py",
         "python tools/run_tests.py -q tests/test_white_connected_node.py tests/test_connected_ring_node.py tests/test_map_connected_node.py",
-        "python tools/audit_map_glyph_shapes.py --report build/map-glyph-shape-cross-floor.json"
+        "python tools/reports/audit_map_glyph_shapes.py --report build/map-glyph-shape-cross-floor.json"
       ],
       "boundary": "Unique raw position measurements survive destination-size filtering; ambiguous marks do not name a party. Node size and one-step input bounds remain. Unit/replay checks do not prove live MAP progression. Actual6f763e3 reaches Hard floor1 but small neutral glyphs were filtered while bright paths survived. New repeated compact-neutral glyph proposals reuse lit_icon lane, keep independent MAP/party/step/outcome guards, and log measurement provenance. Source retained1920/1280/panned candidate chains and erased/synthetic negatives pass; full regression, clean freeze and live node entry still required. Current full serial3792passed/699historical skips/459.92s/pytest exit0. Actual same-Context two-dispatch native proof passes; new Agent freeze and live continuation next. New glyph journal fields are not an approved/trained model or a verified review-UI integration. Current92a3f68 live traverses first glyph/event then stops before384px white neighbor. New neutral-ring lane measures independent column pitch and requires train/ring/dark interior/bright corridor/one-step/uniqueness; old colored lane and general fallback are retained.56focused checks pass; new complete regression, clean freeze and live neighbor input/independent successor still required. bright_share and warm_share are distinct measured fractions, not training approval. Current white-neighbor source complete3813pass/699historical skips/499.96s/pytest exit0; new Agent install and actual node successor still required."
     },
@@ -2334,7 +2334,7 @@
           "symbol": "point_override"
         },
         {
-          "path": "tools/verify_controller_coordinates.py",
+          "path": "tools/probes/verify_controller_coordinates.py",
           "symbol": "verify"
         }
       ],
@@ -2348,7 +2348,7 @@
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_maa_coordinate_boundary.py tests/test_input_route.py",
-        "python tools/verify_controller_coordinates.py"
+        "python tools/probes/verify_controller_coordinates.py"
       ],
       "boundary": "Maa 5.12.2 owns screenshot-to-raw conversion. Actual installed-DLL callbacks prove direct/Pipeline click/swipe coordinates with zero device input; this is not a successful live game action. Keep frame coordinates at the Maa boundary, never manually scale by adb wm size."
     },
@@ -2722,7 +2722,7 @@
           "symbol": "counter_reads"
         },
         {
-          "path": "tools/verify_deployment_counter_native.py",
+          "path": "tools/probes/verify_deployment_counter_native.py",
           "symbol": "main"
         }
       ],
@@ -2745,7 +2745,7 @@
       "checks": [
         "python -m pytest -q tests/test_deployment_transaction.py tests/test_team_verification.py",
         "python tools/run_tests.py -q tests/test_deployment_provenance.py tests/test_deployment_transaction.py",
-        "python tools/verify_deployment_counter_native.py --report build/deployment-counter-new-run.json"
+        "python tools/probes/verify_deployment_counter_native.py --report build/deployment-counter-new-run.json"
       ],
       "boundary": "印刷顺序和当前人数需独立证明；身份网格位置不等于部署顺序。队伍检测读的是页面标题（TEAMS # N）与部署徽章，不读每个罪人的关键词：关键词来自用户写的 slot 档案（D90）。 新写入local_ocr必须为可序列化有限JSON字典记录；旧不兼容条目忽略而原字节保留，不能变成availability证据。实际8/12原生OCR回放已通过，成品续跑与整局完成仍待验收。"
     },
@@ -3504,7 +3504,7 @@
       ],
       "checks": [
         "python -m pytest -q tests/test_recovery_ladder.py tests/test_ladder_evidence.py",
-        "python tools/audit_ladder.py"
+        "python tools/reports/audit_ladder.py"
       ],
       "boundary": "Only proven MAP may spend viewport gestures; other pages retain domain control strategies and bounded rereads. Log and dispatch share canonical kind_of. A successful native launch grants one serial-bound absolute180s startup window capped by the original task deadline; rich unknown controls remain eligible for normal exploration. This does not prove a whole run. 2026-11-18: page-only audit uses runtime successor_ok including mixed ANY; dated historical counts/calibration remain separate from the current retained cohort. No input, navigation, financial receipt or learning credit follows from this audit. Resume after3node no-ops is one per-invocation hypothesis. Auxiliary pages do not renew it; independent expected node successor clears attempt/sticky goal. New source only; no physical recovery acceptance yet."
     },
@@ -3761,7 +3761,7 @@
       ],
       "checks": [
         "python -m pytest -q tests/test_plan_reasons.py tests/test_plan_proof.py",
-        "python tools/audit_plan_evidence.py"
+        "python tools/reports/audit_plan_evidence.py"
       ],
       "boundary": "两侧都由 ast 静态派生：窗口层的 _plan/_refuse/STEP_ROWS 行与 runner 里 plan=… 的赋值是写方，plan['reason'] 比较是读方；只对计划这一层设闸，回合结论与设置项交给 pages.kind_of，运行期拼出的词记为未解析。 证据关系另由 plan_reasons.acting_plans/unproven 派生：只数得出\"有证据/无证据\"，判不出\"证据是否永远成立\"。 D56: the archive can only see pages and only from runs older than the change; a state proof can be demanded, never derived from it. D57: the archive can compare an observed page with the successor set a plan declared; it cannot see a frame, so an advance plan's pixel proof stays invisible to it. D58: the archive compares a landing with the pages a plan named; a landing at UNKNOWN is reported apart as a reading question, and a plan proved by a dismissal has nothing to forget. D64: 两个曾对静态读者不可见的词改为在 window 层写字面量，PLANS_THE_INDEX_CANNOT_NAME 清空但仍被门读取；运行时拼出的计划与\"归档有、源码无\"的词依旧是声明并计数的义务。 2026-11-18: page-only audit uses runtime successor_ok including mixed ANY; dated historical counts/calibration remain separate from the current retained cohort. No input, navigation, financial receipt or learning credit follows from this audit."
     },
@@ -3972,7 +3972,7 @@
           "symbol": "unknown_stop_paths"
         },
         {
-          "path": "tools/audit_runs.py",
+          "path": "tools/reports/audit_runs.py",
           "symbol": "census"
         },
         {
@@ -3996,7 +3996,7 @@
           "symbol": "portfolio"
         },
         {
-          "path": "tools/audit_efficiency.py",
+          "path": "tools/reports/audit_efficiency.py",
           "symbol": "main"
         },
         {
@@ -4016,7 +4016,7 @@
           "symbol": "time_portfolio"
         },
         {
-          "path": "tools/audit_time.py",
+          "path": "tools/reports/audit_time.py",
           "symbol": "main"
         },
         {
@@ -4084,7 +4084,7 @@
           "needle": "class RouteLost(RuntimeError):"
         },
         {
-          "path": "tools/probe_route.py",
+          "path": "tools/probes/probe_route.py",
           "symbol": "main"
         },
         {
@@ -4256,7 +4256,7 @@
       ],
       "checks": [
         "python -m pytest -q tests/test_run_endings.py",
-        "python tools/audit_time.py"
+        "python tools/reports/audit_time.py"
       ],
       "boundary": "静态：只给出写方名字，不给原因；历史 91 条结束永远 unrecorded。 D59: an ending may follow a bounded retry of a failed read, so the reason can be the read's own (the_page_read_did_not_come_back_inside_its_window) rather than the loop's generic task failure. D60: a failed read is bounded twice -- consecutively inside one settle loop (unreadable_rounds, default 2) and by steps at the top (read_retries); the two are independent numbers and the step record carries reads_failed. D61: the six phase-6 figures come from run_metrics.efficiency/metrics/portfolio; a figure the journal cannot supply is None with a reason, never 0. D63: 领奖结果由 reward_task 自己写（executed/stopped/skipped），payout_rate 的分母是\"记录了领奖结果的运行\"；142 局旧日志没有这个事件，所以它是 None 且一直是，放宽语料 glob 必须作为单独一次决定。 D66: 秒数按\"到下一行\"的间隔记在前一行账上，它是预算不是 profile；占比的分母是已归属秒数，解释不了的部分单列。 D67: 步进比率的分母是各局声明的步数，心跳条数只作记录说明；分子只取声明过步数的那批局。 D68: 每次读取现在自述时长，于是\"读取组\"可以被拆成节点自己与包装；旧语料没有这个字段，必须读成未测量。 D70: 读取的 `seconds` 现在带三段（整帧 OCR / ROI 重读 / 分类）；缓存命中不报时间，旧语料报\"分段未测量\"，且回放帧不含设备截图。 D72: 动作节点失败即结束会话；此后任何输入都被拒绝。它不解释节点为什么失败。 Stop posting and disconnect calls are bounded; producer death cannot inherit OpenGame success as Mirror result. Watchdog locations exclude locals/source text. Completed storage work may report actual progress without extending original deadline."
     },
@@ -4296,11 +4296,11 @@
           "symbol": "combine"
         },
         {
-          "path": "tools/run_report.py",
+          "path": "tools/reports/run_report.py",
           "symbol": "stored_runs"
         },
         {
-          "path": "tools/run_report.py",
+          "path": "tools/reports/run_report.py",
           "symbol": "main"
         }
       ],
@@ -4312,7 +4312,7 @@
         "tests/test_run_report.py"
       ],
       "checks": [
-        "python tools/run_report.py",
+        "python tools/reports/run_report.py",
         "python tools/run_tests.py -q tests/test_run_report.py"
       ],
       "boundary": "Read-only arithmetic over events.jsonl: gaps between journal rows, attributed to the floor reached and the page of the last step; a gap over 120 s is a person, not the program. Runs are named by directory name only, with no account, device or local path. It measures time and stops; it does not judge whether a run was correct, and a bound the caller set is not counted as a stop."
@@ -4424,7 +4424,7 @@
           "symbol": "finish_task"
         },
         {
-          "path": "tools/run_report.py",
+          "path": "tools/reports/run_report.py",
           "symbol": "history"
         }
       ],
@@ -4436,7 +4436,7 @@
         "tests/test_run_history.py"
       ],
       "checks": [
-        "python tools/run_report.py --history",
+        "python tools/reports/run_report.py --history",
         "python tools/run_tests.py -q tests/test_run_history.py"
       ],
       "boundary": "One row per finished task, appended to user-run-history.jsonl in the data folder: times per floor and page, counts read off the journal, the stop reason and what storage moved. A row names a task by its run folder and a game run by eight characters of its id; no account, device or local path. A floor is the sum over the tasks of one game run. It records and counts; it decides nothing about the game, and a row that cannot be written never changes the task's outcome. Only a run folder inside the installation is recorded."
@@ -4853,7 +4853,7 @@
         "tests/test_transaction_ledger.py"
       ],
       "checks": [
-        "python tools/audit_transactions.py"
+        "python tools/reports/audit_transactions.py"
       ],
       "boundary": "账本证明的是\"引用存在\"，不是\"辅助函数走到它\"；写在 MirrorRunner.step 之外的交易对它不可见；死方法按名跨模块匹配。"
     },
@@ -4972,7 +4972,7 @@
           "symbol": "build"
         },
         {
-          "path": "tools/measure_screencap.py",
+          "path": "tools/probes/measure_screencap.py",
           "symbol": "main"
         },
         {
@@ -4996,7 +4996,7 @@
       ],
       "checks": [
         "python -m pytest -q tests/test_screencap_pricing.py",
-        "python tools/measure_screencap.py --binary build/mxu-probe-271/maafw --count 3"
+        "python tools/probes/measure_screencap.py --binary build/mxu-probe-271/maafw --count 3"
       ],
       "boundary": "D69: 这一路只解释\"一次截图要多久\"与\"绑定被固定成哪一种\"。它不解释识别耗时，也不解释流水线往返；MuMu 12 只提供 EmulatorExtras 一种方法，因此在这台设备上不存在\"选更快的方法\"这个选项。 D71: 空绑定（`\"\"` 或 `None`）在任何输入门前都会被拒绝；这不解释绑定为什么会在运行中变空。"
     },
@@ -5373,51 +5373,51 @@
           "symbol": "verify_export"
         },
         {
-          "path": "tools/autolabel_owned_gallery_research.py",
+          "path": "tools/data/autolabel_owned_gallery_research.py",
           "symbol": "main"
         },
         {
-          "path": "tools/autolabel_sinner_retained.py",
+          "path": "tools/data/autolabel_sinner_retained.py",
           "symbol": "main"
         },
         {
-          "path": "tools/compare_sinner_preprocessing.py",
+          "path": "tools/probes/compare_sinner_preprocessing.py",
           "symbol": "main"
         },
         {
-          "path": "tools/evaluate_sinner_detector_native.py",
+          "path": "tools/data/evaluate_sinner_detector_native.py",
           "symbol": "main"
         },
         {
-          "path": "tools/verify_sinner_card_roi_native.py",
+          "path": "tools/probes/verify_sinner_card_roi_native.py",
           "symbol": "main"
         },
         {
-          "path": "tools/verify_trained_sinner_shadow.py",
+          "path": "tools/probes/verify_trained_sinner_shadow.py",
           "symbol": "main"
         },
         {
-          "path": "tools/map_label_review.py",
+          "path": "tools/data/map_label_review.py",
           "symbol": "main"
         },
         {
-          "path": "tools/export_map_dataset.py",
+          "path": "tools/data/export_map_dataset.py",
           "symbol": "main"
         },
         {
-          "path": "tools/export_map_yolo.py",
+          "path": "tools/data/export_map_yolo.py",
           "symbol": "main"
         },
         {
-          "path": "tools/sanity_gallery_onnx.py",
+          "path": "tools/probes/sanity_gallery_onnx.py",
           "needle": "path=local_file(ROOT,line['frame']);pixels=read_image(path)"
         },
         {
-          "path": "tools/sanity_gallery_perclass.py",
+          "path": "tools/probes/sanity_gallery_perclass.py",
           "needle": "path=local_file(ROOT,line['frame']);pixels=read_image(path)"
         },
         {
-          "path": "tools/collect_sinner_samples.py",
+          "path": "tools/data/collect_sinner_samples.py",
           "needle": "original_bytes(original.with_suffix('.png'))"
         }
       ],
@@ -5580,7 +5580,7 @@
           "needle": "\"MirrorDrive\": {"
         },
         {
-          "path": "tools/verify_drive_menu_native.py",
+          "path": "tools/probes/verify_drive_menu_native.py",
           "symbol": "main"
         },
         {
@@ -5609,7 +5609,7 @@
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_drive_menu_caption_contract.py tests/test_drive_menu_native.py tests/test_vision.py tests/test_pipeline_scenes.py tests/test_drive_node_ownership.py",
-        "python tools/verify_drive_menu_native.py --report build/drive-menu-native-verification.json"
+        "python tools/probes/verify_drive_menu_native.py --report build/drive-menu-native-verification.json"
       ],
       "boundary": "Same-image probe grants reads and HOME veto only. Detector OCR at.9 over the existing classifier/MirrorDrive band preserves native boxes; missing Inferno alone uses exact only_rec crop. Actual updated-client5e2ba53 run reached Drive but not Mirror; fixed-row read failed on event layout. Source/native9case replay and old/new production one-action memory handoffs passed;106private/31canonical/original bytes unchanged,0device input. Mandatory focused36pass/43historical skips. Full serial3772pass/699historical skips/446.18s/ownexit0; clean Agent install and actual continuous task are next. No old proof/pending/budget rewrite, model promotion, payout or rotation claim. Both components retain3GB. Later same-context Drive dispatch exposed native shared max_hit1. Exact Runner one-action override alone resets that entry before Context.run_task; other inputs/graphs and transactions retain state. Native same-context repeated dispatch failed before fix and passed twice after it,0device input; new frozen/live continuation pending. Current full serial3792passed/699historical skips/459.92s/pytest exit0. Actual same-Context two-dispatch native proof passes; new Agent freeze and live continuation next. New glyph journal fields are not an approved/trained model or a verified review-UI integration."
     },
@@ -5718,7 +5718,7 @@
       ],
       "checks": [
         "python tools/run_tests.py -q tests/test_service_notice.py tests/test_unknown_exploration.py tests/test_mirror_startup_reconciliation.py tests/test_native_action.py tests/test_binding_lost.py",
-        "python tools/verify_drive_menu_native.py --report build/service-notice-navigation-check.json"
+        "python tools/probes/verify_drive_menu_native.py --report build/service-notice-navigation-check.json"
       ],
       "boundary": "Current source adds exact client-update foreground before TITLE, no Close/Store/reservation; pending login consumes original180s response window after one ACK rather than immediate duplicate Start.112focused and actual native retained client-update OCR/no input passed; full/new freeze/updated-client live next. Last installed55c4872 two title inputs were acknowledged at correct scaled coordinates; delayed out-of-date client notice appeared after stop. User updated actual package to1.119.1/code494; no login/Mirror progress inferred. Existing bounded maintenance/shared planner/ACK/pending0/cold-byte protection remains. Prior clean55 full3742pass/699historical skips and installed106private/31canonical/3GB proof are historical to this follow-up, not new-source acceptance. Fullrun/payout/rotation/model promotion remain open. Final complete source3756passed/699historical skips/517.35s/ownexit0; current-cohort UNKNOWN wait1of3 chrome only reviewed with hash-bound journals, no historical/threshold/order/input-authority change. New freeze/updated-client continuous task next. Actual clean5e2ba53 Agent install/self-test/549snapshot/PYZ startup+notice and source-frozen6290refs parity passed;106private/31canonical preserved;both components3GB;folder2.156GB. Updated1.119.1 continuous installed task next, whole-run unaccepted."
     },
@@ -5883,11 +5883,11 @@
           "symbol": "GiftCatalog"
         },
         {
-          "path": "tools/import_lix_assets.py",
+          "path": "tools/data/import_lix_assets.py",
           "symbol": "main"
         },
         {
-          "path": "tools/import_local_templates.py",
+          "path": "tools/data/import_local_templates.py",
           "symbol": "main"
         },
         {
@@ -6093,7 +6093,7 @@
           "symbol": "shop_wanted"
         },
         {
-          "path": "tools/import_wiki_fusion_recipes.py",
+          "path": "tools/data/import_wiki_fusion_recipes.py",
           "symbol": "recipes"
         },
         {
@@ -6193,11 +6193,11 @@
           "symbol": "GiftFacts.of"
         },
         {
-          "path": "tools/import_wiki_gift_facts.py",
+          "path": "tools/data/import_wiki_gift_facts.py",
           "symbol": "facts"
         },
         {
-          "path": "tools/import_wiki_gift_facts.py",
+          "path": "tools/data/import_wiki_gift_facts.py",
           "symbol": "entries"
         }
       ],
@@ -6263,11 +6263,11 @@
           "symbol": "shop_wanted"
         },
         {
-          "path": "tools/import_wiki_gift_facts.py",
+          "path": "tools/data/import_wiki_gift_facts.py",
           "symbol": "statuses"
         },
         {
-          "path": "tools/import_wiki_gift_facts.py",
+          "path": "tools/data/import_wiki_gift_facts.py",
           "symbol": "terms"
         },
         {
@@ -6701,7 +6701,7 @@
           "symbol": "refusal_choice"
         },
         {
-          "path": "tools/import_event_outcomes.py",
+          "path": "tools/data/import_event_outcomes.py",
           "symbol": "convert"
         }
       ],

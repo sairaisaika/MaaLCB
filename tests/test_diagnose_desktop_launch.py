@@ -12,7 +12,7 @@ REPO = pathlib.Path(__file__).resolve().parents[1]
 
 def _tool():
     spec = importlib.util.spec_from_file_location(
-        'diagnose_desktop_launch', REPO / 'tools' / 'diagnose_desktop_launch.py')
+        'diagnose_desktop_launch', REPO / 'tools' / 'probes' / 'diagnose_desktop_launch.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -50,7 +50,7 @@ def test_the_exit_code_says_whether_something_blocks(monkeypatch):
 def test_the_tool_runs_against_this_checkout():
     """真实 checkout 上跑一次：结论要么 ok 要么 warn，不允许抛。"""
     done = subprocess.run(
-        ['python', str(REPO / 'tools' / 'diagnose_desktop_launch.py')],
+        ['python', str(REPO / 'tools' / 'probes' / 'diagnose_desktop_launch.py')],
         capture_output=True, text=True, timeout=180)
     assert done.returncode in (0, 1), done.stderr[-400:]
     assert 'exe' in done.stdout and 'webview2' in done.stdout

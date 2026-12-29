@@ -296,7 +296,7 @@ flowchart LR
 
 `docs/agent-loop.md:29-33` 解释了为什么这两个观察节点必须发布在 `assets/resource/base/pipeline/mirror.json`：打包应用只加载 `assets/` 下面的东西，而隔离的 `MapObserve`/`BattleObserve` 节点没有被改动。那份文档里提到的 `MirrorHard` 入口链已于 2026-11-27 删除（[清理记录](9-execution-plan.md#legacy-pipeline-layer-removed)）。
 
-`docs/maaframework-conformance.md:110-113` 记录了当前规模：`mirror.json` 有 89 个节点，其中 56 个可从五个任务入口到达，另外 33 个可由工具按名字驱动（例如 `MapObserve`，`tools/map_live_observe.py` 直接跑），因此报告为提示而不是失败。
+`docs/maaframework-conformance.md:110-113` 记录了当前规模：`mirror.json` 有 89 个节点，其中 56 个可从五个任务入口到达，另外 33 个可由工具按名字驱动（例如 `MapObserve`，`tools/probes/map_live_observe.py` 直接跑），因此报告为提示而不是失败。
 
 ### 一致性守卫
 

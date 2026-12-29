@@ -31,7 +31,7 @@ def test_every_refusal_reason_is_decided():
 
 
 def test_the_tool_reports_full_coverage():
-    finished = subprocess.run([sys.executable, str(ROOT / 'tools' / 'refusal_coverage.py')],
+    finished = subprocess.run([sys.executable, str(ROOT / 'tools' / 'reports' / 'refusal_coverage.py')],
                               capture_output=True, text=True)
     assert finished.returncode == 0, finished.stderr
     assert 'coverage 100.0%' in finished.stdout, finished.stdout

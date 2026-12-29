@@ -33,9 +33,9 @@ def files(label):
     for name in re.findall(r'(\*?[A-Za-z_]\w*)\.py', label):
         for directory in SOURCES:
             if name.startswith('*'):
-                found += sorted(directory.glob('*' + name[1:] + '.py'))
-            elif (directory / (name + '.py')).is_file():
-                found.append(directory / (name + '.py'))
+                found += sorted(directory.rglob('*' + name[1:] + '.py'))
+            else:
+                found += sorted(directory.rglob(name + '.py'))
     return found
 
 
@@ -44,14 +44,15 @@ def imported(path):
     names = set()
     for node in ast.walk(ast.parse(path.read_text(encoding='utf-8'))):
         if isinstance(node, ast.ImportFrom):
-            parts = [p for p in (node.module or '').split('.') if p and p != 'maalimbus']
             if node.level >= 1 or (node.module or '').split('.')[0] == 'maalimbus':
-                names.update([parts[0]] if parts else [alias.name for alias in node.names])
+                # `from ..mirror.runner import x` names a module; `from ..mirror import runner` a package.
+                names.add((node.module or '').split('.')[-1])
+                names.update(alias.name for alias in node.names)
         elif isinstance(node, ast.Import):
             for alias in node.names:
                 parts = alias.name.split('.')
                 if parts[0] == 'maalimbus' and len(parts) > 1:
-                    names.add(parts[1])
+                    names.add(parts[-1])
     return names
 
 
