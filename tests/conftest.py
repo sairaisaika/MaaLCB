@@ -107,7 +107,7 @@ def _own_controller_mutex(request, monkeypatch):
 #
 # Game bitmaps are the other thing a public checkout never has: the artwork is not
 # redistributable, so no recognition template and no game screenshot is tracked (see
-# docs/local-assets.md).  Only a `.png` under these directories can be declared; the
+# docs/setup/local-assets.md).  Only a `.png` under these directories can be declared; the
 # JSON beside them is tracked and must be there.
 import glob as _glob
 

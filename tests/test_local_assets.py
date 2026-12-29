@@ -94,7 +94,7 @@ def test_an_empty_checkout_names_all_seven_groups(checkout):
     lines = local_assets.describe(groups)
     assert len(lines) == 7 and all('missing' in line and 'tools/import_' in line for line in lines)
     assert groups['gifts']['total'] == len(groups['gifts']['missing']) == 332
-    with pytest.raises(local_assets.MissingLocalAssets, match='docs/local-assets.md'):
+    with pytest.raises(local_assets.MissingLocalAssets, match='docs/setup/local-assets.md'):
         local_assets.require(checkout)
     with pytest.raises(local_assets.MissingLocalAssets, match='reward'):
         local_assets.require(checkout, ['reward'])
@@ -133,14 +133,14 @@ def test_bytes_that_are_not_a_png_have_no_size():
 def test_the_gift_and_theme_catalogs_name_the_missing_bitmap(checkout):
     with pytest.raises(local_assets.MissingLocalAssets, match='image/gifts/.*check_local_assets'):
         GiftCatalog(checkout / 'assets/resource/base')
-    with pytest.raises(local_assets.MissingLocalAssets, match='image/themes/.*docs/local-assets.md'):
+    with pytest.raises(local_assets.MissingLocalAssets, match='image/themes/.*docs/setup/local-assets.md'):
         ThemeCatalog(checkout / 'assets/resource/base')
 
 
 def test_the_check_tool_exits_2_and_reports_without_file_content(checkout, capsys):
     assert check_local_assets.main(['--root', str(checkout)]) == 2
     text = capsys.readouterr().out
-    assert text.count('MISSING') == 7 and 'docs/local-assets.md' in text
+    assert text.count('MISSING') == 7 and 'docs/setup/local-assets.md' in text
     assert check_local_assets.main(['--root', str(checkout), '--json']) == 2
     report = json.loads(capsys.readouterr().out)
     assert report['complete'] is False and len(report['groups']['map']['missing']) == 1
@@ -238,7 +238,7 @@ def test_the_input_preflight_stops_before_the_lease_when_assets_are_missing(chec
     assert name == 'preflight_failed' and fields['reason'] == 'local_game_assets_missing'
     # Three of the seven groups: the files fetched from the reference project. The other
     # four are pictures the program cuts from the player's own game, or works without.
-    assert len(fields['groups']) == 3 and fields['guide'] == 'docs/local-assets.md'
+    assert len(fields['groups']) == 3 and fields['guide'] == 'docs/setup/local-assets.md'
     assert sorted(line.split(':')[0] for line in fields['groups']) == ['battle', 'gifts', 'themes']
     assert action.refused == 'local_game_assets_missing'
     from maalimbus.report import stop_sentences

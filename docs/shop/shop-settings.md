@@ -7,7 +7,7 @@ them into one decision.
 It is a **settings** document. Nothing here executes a shop visit, clicks a refresh, or
 spends anything, and nothing here is a learning algorithm. The one shop spend that is not
 bounded by these settings — `Heal Sinner`, which buys a dead key slot back — is its own topic
-in [`docs/shop-revive.md`](shop-revive.md). Reading the shelf, spending and
+in [`docs/shop/shop-revive.md`](shop-revive.md). Reading the shelf, spending and
 learning from hash-bound receipts all stay where they already are. This module answers one
 question:
 

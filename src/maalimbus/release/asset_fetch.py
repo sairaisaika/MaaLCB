@@ -14,7 +14,7 @@ pinned commit, on the player's machine, and is written only when its bytes hash 
 recorded value and its size is the recorded size. A file already in place and correct
 is not requested again. Nothing is uploaded and nothing but those files is requested.
 This project still distributes none of them; whether they may be used and kept is for
-the player to judge by that project's licence and the game's terms (docs/local-assets.md).
+the player to judge by that project's licence and the game's terms (docs/setup/local-assets.md).
 
 The other 19 bitmaps are cut from the player's own screenshots and are not fetched here.
 """

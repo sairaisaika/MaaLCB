@@ -46,7 +46,7 @@ py -3.11 -m venv .venv
 ```
 
 - 第一条应以 `ok — 0 problem(s)` 结束。
-- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有大约五百个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
+- 第二条是全量，约 10 分钟，退出码应为 0。没有本机游戏素材和运行证据时，会有大约五百个测试带着原因逐条跳过，这是预期的：仓库不带任何游戏素材（见 [本地素材](docs/setup/local-assets.md)）。跳过不算通过，只表示这台机器没有条件验证。
 - 第三条在新 checkout 上退出码是 2，并列出缺少的素材组。这是预期结果，说明缺素材时会明确报告。
 
 跑测试一律用 `tools/run_tests.py`，它返回 pytest 自己的退出码；不要把 pytest 接到管道后面再判断成败。
@@ -68,7 +68,7 @@ py -3.11 -m venv .venv
 .venv\Scripts\python -m build --outdir build/python-package
 ```
 
-Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 MXU 与 MaaFramework 归档组装，工具按 [Windows 开发包](docs/windows-package.md)里登记的哈希核对输入，不联网下载；发行包只取已提交的文件，带着游戏素材就拒绝导出。
+Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 MXU 与 MaaFramework 归档组装，工具按 [Windows 开发包](docs/setup/windows-package.md)里登记的哈希核对输入，不联网下载；发行包只取已提交的文件，带着游戏素材就拒绝导出。
 
 ## 二、东西在哪
 
@@ -160,7 +160,7 @@ Then three checks:
 ```
 
 - The first should end with `ok — 0 problem(s)`.
-- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, about five hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
+- The second is the whole suite, about 10 minutes, and should exit with 0. Without local game assets and run evidence, about five hundred tests skip one by one with a stated reason; that is expected, because the repository ships no game assets (see [local assets](docs/setup/local-assets.md)). A skip is not a pass, it only means this machine cannot verify it.
 - The third exits with 2 on a new checkout and lists the missing asset groups. That is the expected result: missing assets are reported explicitly.
 
 Always run tests through `tools/run_tests.py`, which returns pytest's own exit code.
@@ -182,7 +182,7 @@ Build the Python source package and wheel:
 .venv\Scripts\python -m build --outdir build/python-package
 ```
 
-The Windows desktop application is assembled by `tools/build_windows_package.py` from MXU and MaaFramework archives you download yourself; the tool checks its inputs against the hashes recorded in [Windows package](docs/windows-package.md) and downloads nothing. A release package takes committed files only and refuses to export when game assets are present.
+The Windows desktop application is assembled by `tools/build_windows_package.py` from MXU and MaaFramework archives you download yourself; the tool checks its inputs against the hashes recorded in [Windows package](docs/setup/windows-package.md) and downloads nothing. A release package takes committed files only and refuses to export when game assets are present.
 
 ## 2. Where things live
 

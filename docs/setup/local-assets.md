@@ -20,7 +20,7 @@ python tools/check_local_assets.py
 
 退出码 0 表示七组都齐全，2 表示至少一组缺文件或内容不对。输出里另有一行说镜牢现在能不能开始：
 只要 `gifts`、`themes`、`battle` 三组齐了就能，其余四组由程序自己裁。清单在
-[`assets/resource/base/local-assets.json`](../assets/resource/base/local-assets.json)，
+[`assets/resource/base/local-assets.json`](../../assets/resource/base/local-assets.json)，
 每一行记着用途、参考位图的 SHA-256 和像素尺寸。
 
 | 组 | 数量 | 用在哪里 | 怎么提供 |
@@ -174,7 +174,7 @@ Exit status 0 means all seven groups are complete; 2 means at least one group ha
 missing or invalid file. One more line says whether the Mirror Dungeon can start now: it
 can as soon as `gifts`, `themes` and `battle` are complete, the other four groups being
 cut by the program. The manifest is
-[`assets/resource/base/local-assets.json`](../assets/resource/base/local-assets.json):
+[`assets/resource/base/local-assets.json`](../../assets/resource/base/local-assets.json):
 each row records the purpose, the reference bitmap's SHA-256 and its pixel size.
 
 | Group | Files | Used for | How to supply |

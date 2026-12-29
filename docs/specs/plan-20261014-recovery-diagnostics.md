@@ -4,7 +4,7 @@ Status: star balance recovery and decision traces implemented; current-page prod
 test evidence is tracked in acceptance. Local diagnostics now has a backend sampler
 and read-only CLI; GUI integration and process-GPU attribution remain unverified.
 The current staged plan and six engineering views live in
-[wiki chapter9](wiki/en_us/9-execution-plan.md). This document retains the original
+[wiki chapter9](../wiki/en_us/9-execution-plan.md). This document retains the original
 diagnostic interface contract; it is not a replacement for current acceptance.
 
 1. Reproduce the actual `Grace purchase successor balance not proven` frame with

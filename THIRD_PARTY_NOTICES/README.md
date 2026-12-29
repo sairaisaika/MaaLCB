@@ -36,7 +36,7 @@ terms; the root's `or-later` designation does not extend third-party permissions
   in a source archive or in a package built from it. A user copies them from a
   reference checkout they obtain themselves; `assets/resource/base/local-assets.json`
   keeps only the paths, pixel sizes and SHA256 values. See
-  [local game assets](../docs/local-assets.md).
+  [local game assets](../docs/setup/local-assets.md).
 - Game artwork and screenshots: none. Recognition templates cropped from game
   pages and full-frame captures are supplied by each user from their own game
   and are never tracked. Limbus Company and its artwork belong to Project Moon.
@@ -61,7 +61,7 @@ Corresponding license texts are included alongside this notice. No user account
 screenshots or private configuration are part of this distribution.
 This source inventory does not establish that the unfinished Windows package
 meets all distribution requirements. See the
-[README/license reference comparison](../docs/readme-license-reference.md).
+[README/license reference comparison](../docs/setup/readme-license-reference.md).
 # Frozen Python runtime notices
 
 ## Native dependency notices

@@ -12,7 +12,7 @@
 
 - 一句话：**困难镜牢 1–5 层 → 确认领奖 → 切换已保存队伍 → 继续刷取**；之后是预算内的 Enkephalin 兑换/补充、邮件与每日任务（`PROJECT.md:9-10`、`README.md:25`）。
 - 技术定位：MaaFramework Win32 controller + ProjectInterface V2 + MXU + Python Agent（`AGENTS.md:3`），面向 Limbus Company Windows 原生客户端，提供英语与日语资源包（`README.md:8`、`README.md:23`）。
-- 上游版本钉死：`pyproject.toml:10` → `dependencies = ["maafw==5.12.2", "numpy>=2", "opencv-python>=4.10"]`；本机运行包捆绑的是同一个 release v5.12.2（`docs/maaframework-conformance.md:24-27`）。
+- 上游版本钉死：`pyproject.toml:10` → `dependencies = ["maafw==5.12.2", "numpy>=2", "opencv-python>=4.10"]`；本机运行包捆绑的是同一个 release v5.12.2（`docs/specs/maaframework-conformance.md:24-27`）。
 - Pipeline 只有两个文件：`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`。
 
 ### 六个主任务
@@ -113,7 +113,7 @@ flowchart TB
 | --- | --- | --- | --- | --- |
 | 1 | Controller | 控制器 | 设备/窗口截图与输入 | `src/maalimbus/device/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`；`src/maalimbus/device/adb_device.py:26 def discover(serial, adb_path=None)`、`adb_device.py:46 def input_policy(record, allow_fallback=True)` |
 | 2 | Resource | 资源 | 图像/模型/Pipeline/本地化 | 声明在 `assets/interface.json:69-86`（en/jp）；`assets/resource/base/anchors.json:6`；`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`；`assets/i18n/{zh_cn,en_us,ja_jp}.json` |
-| 3 | Tasker | 任务执行器 | 执行 Pipeline 的识别-动作循环 | 上游 MaaFramework 二进制（运行包内 `dist/MaaLimbus/maafw/`）；版本与出处核验见 `docs/maaframework-conformance.md:8-27` |
+| 3 | Tasker | 任务执行器 | 执行 Pipeline 的识别-动作循环 | 上游 MaaFramework 二进制（运行包内 `dist/MaaLimbus/maafw/`）；版本与出处核验见 `docs/specs/maaframework-conformance.md:8-27` |
 | 4 | Agent | 智能体 | 自定义识别/动作与业务逻辑 | `agent/main.py:20 def main()`；`agent/main.py:128-140` 注册自定义识别与动作（`limbus_scene`、`limbus_terminal`、`limbus_map_observe`、`limbus_battle_observe`、`limbus_mirror_loop`、`limbus_main_task`）；实现体在 `src/maalimbus/` |
 | 5 | **Client（本项目扩展，MaaFramework 无此层）** | 客户端 GUI | ProjectInterface V2 客户端界面 | `desktop/mxu/limbus_update.rs`、`desktop/mxu/SoftwareUpdatePanel.tsx`、`desktop/mxu/TeamBuildEditor.tsx`、`desktop/mxu/teamOrder.ts` |
 
@@ -222,8 +222,8 @@ flowchart TD
 ### 上游 vendored 关系
 
 - `sources/upstream/MaaFramework/` 是本仓库内的一份 MaaFramework 源码检出，当前 HEAD = `cc5fef675f42ca899e12bc4932ff37ac1278853c`（本地 `git rev-parse HEAD`，2026-10-12）。许可与来源清单记录的规格/API 阅读锚点正是该 commit（`THIRD_PARTY_NOTICES/README.md:9-16`）。该检出 `git describe --tags` 无 tag 可用，所以**以 commit 为准**，不要引用 tag。
-- 运行包捆绑的是同一个 release v5.12.2：`docs/maaframework-conformance.md:24-27` 记录本机 `build/portable check .../build-info.json` 的 `inputs.maa = MAA-win-x86_64-v5.12.2.zip`，与 `pyproject.toml:10` 的 `maafw==5.12.2` 一致。
-- 本机另有 `build/maafw-v5.12.2/`（读规格时的本地副本）与 `build/maafw-src/`（`docs/maaframework-conformance.md:17-22` 列出的阅读清单）。
+- 运行包捆绑的是同一个 release v5.12.2：`docs/specs/maaframework-conformance.md:24-27` 记录本机 `build/portable check .../build-info.json` 的 `inputs.maa = MAA-win-x86_64-v5.12.2.zip`，与 `pyproject.toml:10` 的 `maafw==5.12.2` 一致。
+- 本机另有 `build/maafw-v5.12.2/`（读规格时的本地副本）与 `build/maafw-src/`（`docs/specs/maaframework-conformance.md:17-22` 列出的阅读清单）。
 
 ### MXU
 

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Game bitmaps this project matches against. None of them is in the repository: the game artwork belongs to its rights holder and redistribution is not established. Each row records the reference bitmap's SHA-256 and pixel size so a local copy can be checked. origin=lix files are copied unmodified from a LixAssistantLimbusCompany checkout the user supplies; origin=own-capture files are cropped from the user's own screenshots. See docs/local-assets.md.",
+ "note": "Game bitmaps this project matches against. None of them is in the repository: the game artwork belongs to its rights holder and redistribution is not established. Each row records the reference bitmap's SHA-256 and pixel size so a local copy can be checked. origin=lix files are copied unmodified from a LixAssistantLimbusCompany checkout the user supplies; origin=own-capture files are cropped from the user's own screenshots. See docs/setup/local-assets.md.",
  "lix": {
   "repository": "https://github.com/HSLix/LixAssistantLimbusCompany",
   "commit": "431b432e22f0b0da08b95d7c478fa213be20b3e8",

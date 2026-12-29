@@ -7664,7 +7664,7 @@
         }
       ],
       "docs": [
-        "docs/hosting.md",
+        "docs/settings/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],
@@ -9745,7 +9745,7 @@
           "path": ".gitignore",
           "needle": "# Workstation-only diagnostic code and generated runs.",
           "line": 58,
-          "sha256": "d851bac71d27c1a436bbf097c371f7532c2a91909f33f9bbda65ceafec3300c8"
+          "sha256": "25c19760d9c8028f589c97045003517ef81e9a71b17a0866f0c4646299a65010"
         },
         {
           "path": "src/maalimbus/release/public_privacy.py",
@@ -9879,9 +9879,9 @@
         }
       ],
       "docs": [
-        "docs/local-assets.md",
+        "docs/setup/local-assets.md",
         "docs/wiki/README.md#file-placement",
-        "docs/windows-package.md"
+        "docs/setup/windows-package.md"
       ],
       "tests": [
         "tests/test_local_assets.py",
@@ -9900,19 +9900,19 @@
           "path": "src/maalimbus/release/local_assets.py",
           "symbol": "inventory",
           "line": 52,
-          "sha256": "e602633b875bd578a709879b2c3ad0fa5104f824a79b41ca61fccd80c5617e95"
+          "sha256": "f28704eed46ccd4f3a92730eeefd0a1a88d50843d4cc6b3784d4451747ebda4b"
         },
         {
           "path": "src/maalimbus/release/asset_fetch.py",
           "symbol": "fetch",
           "line": 66,
-          "sha256": "620482caa19657c2aa68063547d65d175c83340c77732e967f99c79fdb399717"
+          "sha256": "02a3295449b33f884916d7b5e44ad7db1b4114051e61ecb961cf42a3a8ed6b36"
         },
         {
           "path": "src/maalimbus/release/asset_fetch.py",
           "symbol": "address",
           "line": 46,
-          "sha256": "620482caa19657c2aa68063547d65d175c83340c77732e967f99c79fdb399717"
+          "sha256": "02a3295449b33f884916d7b5e44ad7db1b4114051e61ecb961cf42a3a8ed6b36"
         },
         {
           "path": "src/maalimbus/release/own_capture.py",
@@ -9936,7 +9936,7 @@
           "path": "src/maalimbus/release/local_assets.py",
           "symbol": "require",
           "line": 98,
-          "sha256": "e602633b875bd578a709879b2c3ad0fa5104f824a79b41ca61fccd80c5617e95"
+          "sha256": "f28704eed46ccd4f3a92730eeefd0a1a88d50843d4cc6b3784d4451747ebda4b"
         },
         {
           "path": "agent/recognition.py",
@@ -9966,13 +9966,13 @@
           "path": "tests/conftest.py",
           "symbol": "_skip_for_missing_game_bitmap",
           "line": 160,
-          "sha256": "2f648cce5093cbdba1a2ff92353c49c3e2b27c87b204c7c602339c993ce347d3"
+          "sha256": "048fbbd940a2b60af808a837d188efb15ab7690caf6887422e6ddd800862aed7"
         },
         {
           "path": "src/maalimbus/release/local_assets.py",
           "symbol": "packaged_game_assets",
           "line": 114,
-          "sha256": "e602633b875bd578a709879b2c3ad0fa5104f824a79b41ca61fccd80c5617e95"
+          "sha256": "f28704eed46ccd4f3a92730eeefd0a1a88d50843d4cc6b3784d4451747ebda4b"
         },
         {
           "path": "src/maalimbus/release/release_package.py",
@@ -10076,7 +10076,7 @@
         }
       ],
       "docs": [
-        "docs/native-control.md#unattended-start"
+        "docs/setup/native-control.md#unattended-start"
       ],
       "tests": [
         "tests/test_emulator_launch.py",
@@ -11084,7 +11084,7 @@
         }
       ],
       "docs": [
-        "docs/hosting.md",
+        "docs/settings/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],

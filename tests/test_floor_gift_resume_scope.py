@@ -20,7 +20,7 @@ from maalimbus.common.storage import write_json
 FIXTURES = Path(__file__).parent / 'fixtures/floor-gift-ocr-drift'
 ROOT = Path(__file__).resolve().parents[1]
 # The recovery proof reopens the captured frames; they are game screenshots, so a
-# public checkout has only the JSON beside them (docs/local-assets.md).
+# public checkout has only the JSON beside them (docs/setup/local-assets.md).
 FRAMES = pytest.mark.needs_local('tests/fixtures/floor-gift-ocr-drift/before.png',
                                  'tests/fixtures/floor-gift-ocr-drift/after.png')
 

@@ -556,7 +556,7 @@ scroll/end verification and complete account reconciliation remain required.
 
 ## October11 neural learning offline foundation
 
-docs/neural-learning-plan.md defines Maa-native inference and separate offline
+docs/learning/neural-learning-plan.md defines Maa-native inference and separate offline
 training/label review. Twelve disabled native detection nodes, default-off
 shadow observer and read-only dataset/scoring tools implemented.20focused and
 894fullPython68.46s/1Windows permission skip passed. Actual Maa native ONNX
@@ -1529,7 +1529,7 @@ from a task returning success, a manifest loading, or a process staying alive.
 - Original MaaFramework LGPL and Lix AGPL notices remain; the GNU GPL v3 text
   referenced by LGPL has been added. Main-project AGPL was a project choice,
   not a framework requirement; no third-party material was relicensed.
-- `docs/readme-license-reference.md` maps the user's four specified references
+- `docs/setup/readme-license-reference.md` maps the user's four specified references
   to the current application and lists remaining packaging/artwork rights gaps.
   Documentation alignment is not evidence of live completion or release readiness.
 
@@ -1615,7 +1615,7 @@ from a task returning success, a manifest loading, or a process staying alive.
 - Game PID40196 remains HIGH 12288 vs current Python MEDIUM 8192, recorded in
   `build/update-development-preflight.json`. No game input/GUI/UAC was requested;
   no active MaaLimbus Agent/Runner found. Full dungeon acceptance remains pending.
-- See `docs/update-staging.md`. MXU update integration, actual install/rollback,
+- See `docs/setup/update-staging.md`. MXU update integration, actual install/rollback,
   source/asset distribution audit and public Release remain pending.
 
 ## Experimental native battle planning
@@ -1631,7 +1631,7 @@ from a task returning success, a manifest loading, or a process staying alive.
   with source mapping in `build/battle-navigation-regression-refs/provenance.json`.
   The replay helper avoids double resampling these images (`--prepared-frames`);
   raw reference handling is unchanged. UNKNOWN remains zero input.
-- `build/battle-plan-replay-verification.json`, `docs/battle-planning.md` retain
+- `build/battle-plan-replay-verification.json`, `docs/loop/battle-planning.md` retain
   offline scope. Live glyph/ROI/skill coverage, Japanese UI, EGO/survival, turn
   execution and victory/map return are unverified; MirrorHard still stops at entry.
 - Read-only `build/battle-development-preflight.json`: game PID40196 HIGH12288,
@@ -2113,7 +2113,7 @@ tests passed; live teacher publication and subsequent theme continuation remain.
 
 
 2026-10-12 shop value and unavailable deployment continuation: see
-`docs/shop-value-learning.md`. Actual readiness: 1 pending purchase sample,
+`docs/shop/shop-value-learning.md`. Actual readiness: 1 pending purchase sample,
 0 reviewed episodes; no value model or production neural shopping. Native
 retained HP-zero/capacity/card proof passes in
 `build/deployment-unavailable-native-verification.json`; current encounter
@@ -2206,7 +2206,7 @@ latest focused74passed2.26s. Frozen installation and live GUI execution remain o
   profiles rather than the actual queue and a historical-fixture queue mismatch.
   Both corrected; focused reward/grace/log/UI84 and adapter/Runner72 passed.
   Latest whole-suite rerun and actual full pipeline remain required.
-- DSH handoff follows docs/plan-20261014-recovery-diagnostics.md and wiki-first
+- DSH handoff follows docs/specs/plan-20261014-recovery-diagnostics.md and wiki-first
   feature-local diagrams. Resource CPU/RAM/GPU/VRAM UI remains planned, not done.
 
 ## DSH handoff: the sent star card is settled from evidence, and the packaged entry runs the chain
@@ -2260,7 +2260,7 @@ latest focused74passed2.26s. Frozen installation and live GUI execution remain o
   ctypes `GetProcessTimes`/`GetProcessMemoryInfo`/`GetSystemTimes` with
   `PROCESS_QUERY_LIMITED_INFORMATION`, handles closed in `finally`, no elevation) and
   `tools/resource_diagnostics.py` print one snapshot. The
-  `docs/plan-20261014-recovery-diagnostics.md:44-52` contract is implemented verbatim
+  `docs/specs/plan-20261014-recovery-diagnostics.md:44-52` contract is implemented verbatim
   (version/sampled_at/interval_ms; processes[] role/pid/cpu_percent/rss_bytes/status;
   gpu provider/device_name/util_percent/vram_used_bytes/vram_total_bytes/status; plus an
   explicit-provenance `process_gpu` block). Unknown is `null` + a machine-readable

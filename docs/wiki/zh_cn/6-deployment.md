@@ -674,7 +674,7 @@ sequenceDiagram
 
 其中 `build-proof.json` 的 `ui_verified` 为 `false` —— **构建脚本不验证 UI**。这与 `dist/MaaLimbus/build-info.json` 的 `pending` 里 `MXU UI validation` 一致，是同一件未完成事项在两处的记录。
 
-配套：`tools/patch_mxu_client.py` 对 MXU 源码打补丁；`docs/windows-package.md`（83 行）记录固定哈希与构建命令：
+配套：`tools/patch_mxu_client.py` 对 MXU 源码打补丁；`docs/setup/windows-package.md`（83 行）记录固定哈希与构建命令：
 
 ```
 python tools/build_windows_package.py --mxu <MXU归档.zip> --maa <Maa归档.zip> \
@@ -812,7 +812,7 @@ flowchart TD
 1. **没有一次针对真实 Release 的安装被验证过**（`public_release_verified: false`）。
 2. **没有一次真实桌面 UI 的更新流程被验证过**（`ui_verified: false`，`desktop_install_changed: false`，`pending: ["MXU UI restart/version verification"]`）。
 3. 历史 `maalimbus` tag 不符合版本正则；2026-11-16 的 `v0.2.0` 合法但没有上传 Windows ZIP/校验资产，仍不能据此证明公开安装完成。
-4. `docs/deployment.md`（75 行）**不是**部署文档。它讲的是游戏内「出战顺序」Prepare deployment 任务；真正的打包文档是 `docs/windows-package.md`（83 行）。命名容易误导，跨页引用时请以文件名而非直觉为准。
+4. `docs/loop/deployment.md`（75 行）**不是**部署文档。它讲的是游戏内「出战顺序」Prepare deployment 任务；真正的打包文档是 `docs/setup/windows-package.md`（83 行）。命名容易误导，跨页引用时请以文件名而非直觉为准。
 5. `build-info.json` 的 `application_root` 是装配时刻的 staging 路径，包被替换后会陈旧。
 
 
@@ -919,7 +919,7 @@ Reports: `build/resume-20261117-source-reference-subset-verification.json` and `
 | 便携包私有状态位置 | 绑定到源码树 `config/` | 决定这是有意（开发态）还是需要重新绑定 |
 | `dist/` 工作目录膨胀 | 36 backup/5 helper 是历史快照；新容量 launcher 已装，隔离 frozen 恢复通过，项目约 1.88 GB | 验真实完整 candidate；不盲删未结证据，公开下载和 GUI 重启另验 |
 | 发布包与开发包的差异 | 已由源码锚点确认 | 若对外分发，需在发布包上重跑 6.4.3 的两份验证 |
-| `docs/deployment.md` 的命名 | 与本章主题不符 | 考虑改名为 `docs/battle-deployment.md` 以减少跨页误引用 |
+| `docs/loop/deployment.md` 的命名 | 与本章主题不符 | 考虑改名为 `docs/battle-deployment.md` 以减少跨页误引用 |
 
 
 ## 6.6 公开输出隐私边界

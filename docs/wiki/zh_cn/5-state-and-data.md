@@ -524,7 +524,7 @@ erDiagram
 
 ### 5.4.1 用户设置的字段语义
 
-本章只讲**状态文件的结构**，不讲用户可改的设置项语义。设置项分两份文档：总设置与各任务选项在 `docs/task-settings.md`（210 行），镜牢商店策略在 `docs/shop-settings.md`（169 行）。它们与本章的衔接点是：设置先落进 `config/user-mirror-settings.json` 这类用户态文件（见上表），运行期再由 `assets/interface.json` 的 `option` 传给任务。
+本章只讲**状态文件的结构**，不讲用户可改的设置项语义。设置项分两份文档：总设置与各任务选项在 `docs/settings/task-settings.md`（210 行），镜牢商店策略在 `docs/shop/shop-settings.md`（169 行）。它们与本章的衔接点是：设置先落进 `config/user-mirror-settings.json` 这类用户态文件（见上表），运行期再由 `assets/interface.json` 的 `option` 传给任务。
 
 ### 与共享契约的冲突
 

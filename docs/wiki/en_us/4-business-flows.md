@@ -536,7 +536,7 @@ reconciles only matching scope/configuration, retained frame hash/current visibl
 cost and an exact current delta. Missing evidence triggers observation retries,
 never another purchase. Native retained tests pass; the current live recovery and
 full-pipeline acceptance remain open. See the concrete plan in
-[recovery and diagnostics](../../plan-20261014-recovery-diagnostics.md).
+[recovery and diagnostics](../../specs/plan-20261014-recovery-diagnostics.md).
 
 ```mermaid
 stateDiagram-v2

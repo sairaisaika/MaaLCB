@@ -52,7 +52,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 3. 在 MuMu 里打开边狱公司，在连接设置里选好设备和游戏语言。
 4. 勾上想做的任务，点「开始任务」，完事 ✨
 
-想让它每天到点自己上线做日常，或者体力快满时自己去换模块？看这里 👉 [定时托管与体力看守](docs/hosting.md)
+想让它每天到点自己上线做日常，或者体力快满时自己去换模块？看这里 👉 [定时托管与体力看守](docs/settings/hosting.md)
 
 ## ✨ 功能一览
 
@@ -78,7 +78,7 @@ Powered by [MaaFramework](https://github.com/MaaXYZ/MaaFramework) & [MXU](https:
 
 想参与开发或者深入了解项目？先看 👉 [参与开发（CONTRIBUTING）](CONTRIBUTING.md)：十分钟跑起来、东西在哪、哪些地方现在不好改。
 
-按问题找代码用 `tools/wiki_route.py`，更细的内容都在 [工程 Wiki](docs/wiki/README.md)。仓库不带任何游戏素材，缺素材时会怎样见 [本地游戏素材](docs/local-assets.md)。
+按问题找代码用 `tools/wiki_route.py`，更细的内容都在 [工程 Wiki](docs/wiki/README.md)。仓库不带任何游戏素材，缺素材时会怎样见 [本地游戏素材](docs/setup/local-assets.md)。
 
 ## 💖 感谢贡献者
 

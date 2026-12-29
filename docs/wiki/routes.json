@@ -4657,7 +4657,7 @@
         }
       ],
       "docs": [
-        "docs/hosting.md",
+        "docs/settings/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],
@@ -5990,9 +5990,9 @@
         }
       ],
       "docs": [
-        "docs/local-assets.md",
+        "docs/setup/local-assets.md",
         "docs/wiki/README.md#file-placement",
-        "docs/windows-package.md"
+        "docs/setup/windows-package.md"
       ],
       "tests": [
         "tests/test_local_assets.py",
@@ -6101,7 +6101,7 @@
         }
       ],
       "docs": [
-        "docs/native-control.md#unattended-start"
+        "docs/setup/native-control.md#unattended-start"
       ],
       "tests": [
         "tests/test_emulator_launch.py",
@@ -6693,7 +6693,7 @@
         }
       ],
       "docs": [
-        "docs/hosting.md",
+        "docs/settings/hosting.md",
         "docs/wiki/zh_cn/9-execution-plan.md#public-goal",
         "docs/wiki/en_us/9-execution-plan.md#public-goal"
       ],

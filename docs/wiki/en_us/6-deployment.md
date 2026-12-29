@@ -714,7 +714,7 @@ Key behavior:
 Its `build-proof.json` carries `ui_verified: false` — **the build script does not verify the UI**. This is the same
 open item as `MXU UI validation` in the `pending` list of `dist/MaaLimbus/build-info.json`, recorded in two places.
 
-Companions: `tools/patch_mxu_client.py` patches the MXU sources; `docs/windows-package.md` (83 lines) records the
+Companions: `tools/patch_mxu_client.py` patches the MXU sources; `docs/setup/windows-package.md` (83 lines) records the
 pinned hashes and the build command:
 
 ```
@@ -887,8 +887,8 @@ These facts must be stated plainly, or readers will overestimate the maturity of
 2. **No real desktop-UI update flow has ever been verified** (`ui_verified: false`, `desktop_install_changed: false`,
    `pending: ["MXU UI restart/version verification"]`).
 3. Historical `maalimbus` was not semver; current v0.2.0 is valid but has no uploaded Windows ZIP/checksum assets, so public installation is still unproved.
-4. `docs/deployment.md` (75 lines) is **not** a deployment document. It describes the in-game "deployment order"
-   battle-prep task; the real packaging document is `docs/windows-package.md` (83 lines). The naming misleads, so
+4. `docs/loop/deployment.md` (75 lines) is **not** a deployment document. It describes the in-game "deployment order"
+   battle-prep task; the real packaging document is `docs/setup/windows-package.md` (83 lines). The naming misleads, so
    when cross-referencing, go by filename rather than intuition.
 5. The `application_root` in `build-info.json` is the staging path from assembly time and goes stale once the
    package is replaced.
@@ -997,7 +997,7 @@ On 2026-11-29 the user asked for a stable/beta choice like MaaEnd's. MaaEnd's ch
 | Portable-package private state location | Bound to the source tree's `config/` | Decide whether this is intentional (development mode) or needs rebinding |
 | `dist/` working-directory growth | 36 backups/5 helpers is historical; new bounded launcher installed, isolated frozen recovery passed, project about 1.88 GB | Verify a complete production candidate; preserve unresolved evidence; public delivery/GUI restart remain separate |
 | Release-vs-development package differences | Confirmed via source anchors | If distributing externally, re-run both 6.4.3 verifications against the release package |
-| The name `docs/deployment.md` | Mismatched with this chapter's subject | Consider renaming to `docs/battle-deployment.md` to reduce cross-page mis-references |
+| The name `docs/loop/deployment.md` | Mismatched with this chapter's subject | Consider renaming to `docs/battle-deployment.md` to reduce cross-page mis-references |
 
 
 ## 6.6 Public-output privacy boundary

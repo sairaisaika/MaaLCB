@@ -152,7 +152,7 @@ def pending_items(*, verified_dungeon_clear):
     gap.
     """
     pending = ['MXU UI validation', 'live input postcondition',
-               'game assets are not included: each user supplies them locally (docs/local-assets.md)',
+               'game assets are not included: each user supplies them locally (docs/setup/local-assets.md)',
                'complete native dependency source/notices release audit']
     if not verified_dungeon_clear:
         pending.insert(0, 'full five-floor loop')

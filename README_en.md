@@ -52,7 +52,7 @@ Something wrong? [Issues](https://github.com/sairaisaika/MaaLCB/issues) are welc
 3. Open Limbus Company in MuMu and choose the device and game language in the connection settings.
 4. Tick the tasks you want, press "Start", done ✨
 
-Want it to go online by itself every day, or to convert Enkephalin whenever it is nearly full? See 👉 [Scheduled hosting and the stamina watch](docs/hosting.md#english)
+Want it to go online by itself every day, or to convert Enkephalin whenever it is nearly full? See 👉 [Scheduled hosting and the stamina watch](docs/settings/hosting.md#english)
 
 ## ✨ Features
 
@@ -78,7 +78,7 @@ On the way 🚧: the Japanese client, "Skip Battle" for the EXP and Thread stage
 
 Want to contribute or look under the hood? Start here 👉 [Contributing](CONTRIBUTING.md): running it in ten minutes, where things live, and what is hard to change today.
 
-Find code by question with `tools/wiki_route.py`; the details are in the [engineering Wiki](docs/wiki/README.md). The repository ships no game assets; what happens without them is in [local game assets](docs/local-assets.md).
+Find code by question with `tools/wiki_route.py`; the details are in the [engineering Wiki](docs/wiki/README.md). The repository ships no game assets; what happens without them is in [local game assets](docs/setup/local-assets.md).
 
 ## 💖 Contributors
 

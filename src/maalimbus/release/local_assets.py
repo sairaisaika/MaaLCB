@@ -4,7 +4,7 @@ The game's artwork belongs to its rights holder and nothing establishes that it 
 redistributed, so no game bitmap is tracked, packaged or uploaded.  The manifest
 ``assets/resource/base/local-assets.json`` records what each one is for, its reference
 SHA-256 and its pixel size.  A user supplies the files on their own machine (see
-``docs/local-assets.md``); this module only reads what is there and names what is not.
+``docs/setup/local-assets.md``); this module only reads what is there and names what is not.
 
 Nothing here downloads, uploads or fabricates a bitmap.  A missing file is reported as
 missing: the callers stop with the group's name instead of running with a recogniser that
@@ -20,7 +20,7 @@ MANIFEST = 'assets/resource/base/local-assets.json'
 #: without the game bitmaps can run them. Until 2026-12-03 the check before every task
 #: asked for all seven groups, and a fresh installation could not even convert Enkephalin.
 BITMAP_FREE_TASKS = ('stamina', 'claim', 'mail', 'stamina_watch', 'prepare_assets')
-GUIDE = 'docs/local-assets.md'
+GUIDE = 'docs/setup/local-assets.md'
 _PNG = b'\x89PNG\r\n\x1a\n'
 
 

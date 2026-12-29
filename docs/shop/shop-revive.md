@@ -3,7 +3,7 @@
 This document describes the one shop service this project spends on for the run's own sake:
 `Heal Sinner`, the modal it opens, the Sinner it brings back and the receipt that books the
 purchase. It is a **service** document — the shop's shelf, its refresh and its carry cap stay in
-`docs/shop-settings.md`.
+`docs/shop/shop-settings.md`.
 
 Module: `src/maalimbus/shop/shop_revive.py`. Planner: `src/maalimbus/mirror/window.py:557-593`, `:615-626`,
 `:988-1001`. Runner: `src/maalimbus/mirror/runner.py`. Receipt store:
@@ -142,4 +142,4 @@ window-20261012-221631  build/deepseek-revive-live-15.json, 70 steps, 0 failed, 
 
 What is **not** covered yet: a single live window starting at `HEAL_SINNERS` and carrying the revive
 itself through `REVIVE_PICK` and `REVIVE_DONE` — only those legs are live-proven, not that one run.
-The carry-cap spend of `docs/shop-settings.md` was proven live in the run above (2993 -> 2400).
+The carry-cap spend of `docs/shop/shop-settings.md` was proven live in the run above (2993 -> 2400).

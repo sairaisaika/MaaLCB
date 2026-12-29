@@ -12,7 +12,7 @@ This chapter answers four questions: what MaaLimbus is, what each of the six mai
 
 - In one sentence: **five Hard Mirror Dungeon floors → verified rewards → saved-team rotation → repeat**; after that, budgeted Enkephalin conversion/refill, mail and daily missions (`PROJECT.md:9-10`, `README.md:25`).
 - Technical positioning: MaaFramework Win32 controller + ProjectInterface V2 + MXU + Python Agent (`AGENTS.md:3`), targeting the Limbus Company native Windows client, shipping English and Japanese resource packs (`README.md:8`, `README.md:23`).
-- The upstream version is pinned: `pyproject.toml:10` → `dependencies = ["maafw==5.12.2", "numpy>=2", "opencv-python>=4.10"]`; the runtime package on this machine bundles the same release, v5.12.2 (`docs/maaframework-conformance.md:24-27`).
+- The upstream version is pinned: `pyproject.toml:10` → `dependencies = ["maafw==5.12.2", "numpy>=2", "opencv-python>=4.10"]`; the runtime package on this machine bundles the same release, v5.12.2 (`docs/specs/maaframework-conformance.md:24-27`).
 - There are only two Pipeline files: `assets/resource/base/pipeline/mirror.json` and `assets/resource/base/pipeline/sinner-neural.json`.
 
 ### The six main tasks
@@ -113,7 +113,7 @@ Upstream splits the system into Controller / Resource / Tasker / Agent. MaaLimbu
 | --- | --- | --- | --- | --- |
 | 1 | Controller | 控制器 | Device/window capture and input | `src/maalimbus/device/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`; `src/maalimbus/device/adb_device.py:26 def discover(serial, adb_path=None)`, `adb_device.py:46 def input_policy(record, allow_fallback=True)` |
 | 2 | Resource | 资源 | Images/models/Pipeline/localisation | Declared in `assets/interface.json:69-86` (en/jp); `assets/resource/base/anchors.json:6`; `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`; `assets/i18n/{zh_cn,en_us,ja_jp}.json` |
-| 3 | Tasker | 任务执行器 | Runs the Pipeline's recognise-act loop | The upstream MaaFramework binary (in the runtime package, `dist/MaaLimbus/maafw/`); version and provenance verified in `docs/maaframework-conformance.md:8-27` |
+| 3 | Tasker | 任务执行器 | Runs the Pipeline's recognise-act loop | The upstream MaaFramework binary (in the runtime package, `dist/MaaLimbus/maafw/`); version and provenance verified in `docs/specs/maaframework-conformance.md:8-27` |
 | 4 | Agent | 智能体 | Custom recognitions/actions and business logic | `agent/main.py:20 def main()`; `agent/main.py:128-140` registers the custom recognition and actions (`limbus_scene`, `limbus_terminal`, `limbus_map_observe`, `limbus_battle_observe`, `limbus_mirror_loop`, `limbus_main_task`); the implementations live in `src/maalimbus/` |
 | 5 | **Client (a MaaLimbus extension, absent from MaaFramework)** | 客户端 GUI | The ProjectInterface V2 client UI | `desktop/mxu/limbus_update.rs`, `desktop/mxu/SoftwareUpdatePanel.tsx`, `desktop/mxu/TeamBuildEditor.tsx`, `desktop/mxu/teamOrder.ts` |
 
@@ -222,8 +222,8 @@ flowchart TD
 ### The vendored upstream relationship
 
 - `sources/upstream/MaaFramework/` is an in-repo source checkout of MaaFramework; its current HEAD is `cc5fef675f42ca899e12bc4932ff37ac1278853c` (local `git rev-parse HEAD`, 2026-10-12). The provenance manifest records exactly that commit as the documentation/API reading anchor (`THIRD_PARTY_NOTICES/README.md:9-16`). `git describe --tags` yields no tag in that checkout, so **cite the commit, not a tag**.
-- The runtime package bundles the same release, v5.12.2: `docs/maaframework-conformance.md:24-27` records that this machine's `build/portable check .../build-info.json` has `inputs.maa = MAA-win-x86_64-v5.12.2.zip`, matching `maafw==5.12.2` in `pyproject.toml:10`.
-- This machine also has `build/maafw-v5.12.2/` (the local copy used when reading the spec) and `build/maafw-src/` (the reading list in `docs/maaframework-conformance.md:17-22`).
+- The runtime package bundles the same release, v5.12.2: `docs/specs/maaframework-conformance.md:24-27` records that this machine's `build/portable check .../build-info.json` has `inputs.maa = MAA-win-x86_64-v5.12.2.zip`, matching `maafw==5.12.2` in `pyproject.toml:10`.
+- This machine also has `build/maafw-v5.12.2/` (the local copy used when reading the spec) and `build/maafw-src/` (the reading list in `docs/specs/maaframework-conformance.md:17-22`).
 
 ### MXU
 

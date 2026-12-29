@@ -64,7 +64,7 @@ build/
 /.ruff_cache/
 
 # Local game assets: supplied by each user on their own machine, never tracked.
-# The manifest assets/resource/base/local-assets.json lists them; see docs/local-assets.md.
+# The manifest assets/resource/base/local-assets.json lists them; see docs/setup/local-assets.md.
 /assets/resource/base/image/**/*.png
 /tests/fixtures/frames/**/*.png
 /tests/fixtures/floor-gift-ocr-drift/*.png

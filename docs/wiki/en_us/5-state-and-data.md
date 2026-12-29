@@ -524,7 +524,7 @@ Entities mapped to files and writers:
 
 ### 5.4.1 User settings field semantics
 
-This chapter covers **the structure of the state files**, not the semantics of the settings a user can change. Those live in two documents: global settings and each task option in `docs/task-settings.md` (210 lines), and the Mirror Dungeon shop policy in `docs/shop-settings.md` (169 lines). The seam with this chapter is: a setting lands first in a user-state file such as `config/user-mirror-settings.json` (see the table above) and is passed to the task at run time through the `option` entries of `assets/interface.json`.
+This chapter covers **the structure of the state files**, not the semantics of the settings a user can change. Those live in two documents: global settings and each task option in `docs/settings/task-settings.md` (210 lines), and the Mirror Dungeon shop policy in `docs/shop/shop-settings.md` (169 lines). The seam with this chapter is: a setting lands first in a user-state file such as `config/user-mirror-settings.json` (see the table above) and is passed to the task at run time through the `option` entries of `assets/interface.json`.
 
 ### Conflicts with the shared contract
 

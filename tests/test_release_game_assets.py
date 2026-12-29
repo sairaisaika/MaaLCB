@@ -108,7 +108,7 @@ def test_a_frozen_entry_points_at_the_packaged_framework_before_importing_it(ent
 
 def test_the_package_lists_the_absent_game_assets_as_pending():
     pending = package_tool().pending_items(verified_dungeon_clear=True)
-    assert any('game assets are not included' in item and 'docs/local-assets.md' in item for item in pending)
+    assert any('game assets are not included' in item and 'docs/setup/local-assets.md' in item for item in pending)
     assert json.dumps(pending)  # plain strings: the list goes into build-info.json as it is
 
 

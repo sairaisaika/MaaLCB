@@ -1,6 +1,6 @@
 # The loop in the agent
 
-`docs/runner.md` is the loop as a library. This is the seam that lets the *packaged app*
+`docs/loop/runner.md` is the loop as a library. This is the seam that lets the *packaged app*
 drive a whole run: a pipeline node the project interface can point a task at, and the
 custom action behind it.
 
