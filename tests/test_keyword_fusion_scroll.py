@@ -18,8 +18,8 @@ images are drawn, not captured.
 """
 import numpy as np
 
-from maalimbus import fusion_grid
-from maalimbus.fusion_vision import next_input
+from maalimbus.gifts import fusion_grid
+from maalimbus.gifts.fusion_vision import next_input
 
 TEAM = ['Burn', 'Charge', 'Tremor']
 TITLE = [790, 138, 340, 48]
@@ -120,8 +120,8 @@ def test_only_gifts_that_can_still_make_a_higher_tier_are_loaded():
 
 
 def test_the_drag_reaches_the_plan_as_a_swipe_between_its_two_bound_boxes():
-    from maalimbus.fusion_vision import bind
-    from maalimbus.window import CLICK, SWIPE, plan_step
+    from maalimbus.gifts.fusion_vision import bind
+    from maalimbus.mirror.window import CLICK, SWIPE, plan_step
     drag = plan_step('FUSION', controls={'fusion.scroll_from': SCROLL[0], 'fusion.scroll_to': SCROLL[1]})
     assert drag['action'] == SWIPE and drag['target'] == SCROLL[0] and drag['to'] == [1305, 453]
     assert drag['duration_ms'] == 1500 and 'FUSION' in drag['expect']
@@ -173,7 +173,7 @@ def test_a_dark_gift_in_the_ring_counts_as_loaded():
 
 def test_the_description_header_is_known_with_a_zero_for_its_o():
     import re
-    from maalimbus.fusion_vision import TOOLTIP
+    from maalimbus.gifts.fusion_vision import TOOLTIP
     for printed in ('E.G.O GIFT', 'E.G.0 GIFT', 'E.G.OGIFT', 'EGO GIFT'):
         assert re.match(TOOLTIP, printed, re.I), printed
     assert not re.match(TOOLTIP, 'E.G.O Gifts Owned', re.I)
@@ -238,7 +238,7 @@ def test_economic_gifts_fall_under_the_cut_line_on_the_final_floor():
     # Player, 2026-12-10: one score, one cut line. Economic gifts (no badge) weigh most
     # until the last floor, then drop under the line and are spent; an unsure badge
     # scores None and is never spent.
-    from maalimbus import gift_score
+    from maalimbus.gifts import gift_score
     from pathlib import Path
     policy = gift_score.load(Path(__file__).resolve().parents[1] / 'assets/resource/base')
     cells = [loose(2, 'none'), loose(2, 'none'), loose(2, 'none'), loose(2, None)]
@@ -252,5 +252,5 @@ def test_economic_gifts_fall_under_the_cut_line_on_the_final_floor():
 
 def test_the_runner_passes_the_final_floor_to_the_fusion():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert 'final_floor=self._final_floor_shop(state),' in source and 'score_policy=_gift_score_policy(),' in source

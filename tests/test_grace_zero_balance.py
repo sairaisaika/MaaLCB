@@ -7,10 +7,10 @@ cards 2, 4 and 5 had spent the whole 60. No image is read here; the texts are re
 """
 import pytest
 
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.grace_vision import (ZERO_FLOOR, available_starlight, zero_only_corroborated,
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.mirror.grace_vision import (ZERO_FLOOR, available_starlight, zero_only_corroborated,
                                     zero_successor)
-from maalimbus.vision import Text
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 LABEL = Text('Available', (1372, 55, 76, 28), .99)

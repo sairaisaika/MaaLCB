@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import shop_value_training as training  # noqa: E402
+from maalimbus.learning import shop_value_training as training  # noqa: E402
 
 # Where the frozen application loads its candidate from.  Installing is a copy of the two
 # facts the runtime re-verifies on every load (weights.json and modelcard.json), never a
@@ -26,7 +26,7 @@ RUNTIME_ROOT = Path('assets/resource/base/model/shop-value')
 
 
 def install(artefact, root):
-    from maalimbus.workspace import reserve_output
+    from maalimbus.common.workspace import reserve_output
     reserve_output(root,sum(Path(artefact[k]).stat().st_size for k in ('weights','modelcard'))+65536)
     root.mkdir(parents=True, exist_ok=True)
     written = []

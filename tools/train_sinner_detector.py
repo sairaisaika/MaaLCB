@@ -2,9 +2,9 @@
 import argparse,json,sys,platform,importlib.metadata
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.sinner_dataset import verify_export
-from maalimbus.learning_dataset import digest
-from maalimbus.storage import read_json,write_json
+from maalimbus.learning.sinner_dataset import verify_export
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.common.storage import read_json,write_json
 
 
 def main():

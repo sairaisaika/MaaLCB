@@ -6,7 +6,7 @@ page (frame + full OCR + scene + the controls read from that page), and stops th
 moment it meets a page it cannot prove.
 
 Rules:
-  * exactly one input per step, chosen by ``maalimbus.window.plan_step``;
+  * exactly one input per step, chosen by ``maalimbus.mirror.window.plan_step``;
   * the point is sampled inside an inset of the planned box with a bounded delay;
   * the successor page must be one of the expected pages, otherwise the step is
     recorded as ``unexpected_successor`` and the window stops;
@@ -16,7 +16,7 @@ Rules:
 The gate is the same as the other live tools: ``build/map-probe-authorization.json``
 must grant ``live_input_authorized`` for the nonce passed on the command line.
 
-The loop itself is not here: it lives in :mod:`maalimbus.runner`, so that this CLI
+The loop itself is not here: it lives in :mod:`maalimbus.mirror.runner`, so that this CLI
 and a Maa agent custom action drive one implementation of it. This file keeps only
 what is local to the command line -- the flags, the device it builds, the evidence
 directory, the ledger, and the printing.
@@ -39,14 +39,14 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import (build, discover, foreground_any_of, foreground_of,
+from maalimbus.device.adb_device import (build, discover, foreground_any_of, foreground_of,
                                   input_policy, pin_input)
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job
-from maalimbus import session_flow as flows
-from maalimbus.storage import RunStore, read_json
-from maalimbus import runner as loop
-from maalimbus.runner import (AUTHORIZATION, PIPELINE_DIR, MirrorRunner, LocalDevice,
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job
+from maalimbus.mirror import session_flow as flows
+from maalimbus.common.storage import RunStore, read_json
+from maalimbus.mirror import runner as loop
+from maalimbus.mirror.runner import (AUTHORIZATION, PIPELINE_DIR, MirrorRunner, LocalDevice,
                               authorized, observed_page, one_shot_click,
                               one_shot_swipe, prepare)
 from recognition import (BattleObservation, Journal, LimbusRecognition,
@@ -193,7 +193,7 @@ def build_parser():
                              'scroll and the team page both need one)')
     parser.add_argument('--flow', default=None,
                         help='run one or more named session flows, comma-separated and in '
-                             'order (see maalimbus.session_flow): the walk from a cold '
+                             'order (see maalimbus.mirror.session_flow): the walk from a cold '
                              'client to the Mirror Dungeon card is data, so repeating it is '
                              'one command instead of a chain of hand-aimed one-shot clicks. '
                              'The window stops when the flows are done unless --after-flow '
@@ -260,7 +260,7 @@ def main() -> int:
     journal = None
     try:
         Library.open(args.binary, agent_server=False)
-        from maalimbus.native_evidence import configure_host
+        from maalimbus.evidence.native_evidence import configure_host
         result['native_evidence_policy'] = configure_host(prepare())
         device = discover(args.address, args.adb)
         allowed, reason = input_policy(device)
@@ -315,7 +315,7 @@ def main() -> int:
         if args.reward_action:
             if args.observe_only or run_store is None or args.click_box or args.swipe or flow_names:
                 raise ValueError('Reward action cannot be combined with other input modes')
-            from maalimbus.paid_reward_action import prepare as prepare_reward
+            from maalimbus.reward.paid_reward_action import prepare as prepare_reward
             def preflight(record):
                 # The observer persists the full native cost proof in the latest frame JSON.
                 frame=loop.frame_file(directory)
@@ -389,7 +389,7 @@ def main() -> int:
         raise
     finally:
         if journal is not None:
-            from maalimbus.capture_retention import input_free_home_history
+            from maalimbus.evidence.capture_retention import input_free_home_history
             try:
                 history=[json.loads(line) for line in (directory/'events.jsonl').read_text(encoding='utf-8').splitlines()]
                 no_input_home=input_free_home_history(history)
@@ -399,7 +399,7 @@ def main() -> int:
                            input_free_home=no_input_home,reason=result.get('reason'),
                            producer='window_step',pid=os.getpid())
         report = directory / 'result.json'
-        from maalimbus.documents import write_document
+        from maalimbus.evidence.documents import write_document
         write_document(report, result, application_root=ROOT)
         if args.report:
             try:

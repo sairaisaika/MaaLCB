@@ -1,8 +1,8 @@
 import pytest
-from maalimbus.team_vision import (assignment_numbers, card_states, carries_saved_order,
+from maalimbus.team.team_vision import (assignment_numbers, card_states, carries_saved_order,
                                    participants, team_row,team_header)
-from maalimbus.policies import Team
-from maalimbus.vision import Text,classify
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text,classify
 from test_vision import LOCALES
 import json
 from pathlib import Path
@@ -99,13 +99,13 @@ def test_card_state_needs_a_caption_inside_the_card():
 def test_every_card_prints_one_number_and_only_its_own():
     records = []
     for card, box in enumerate(CARDS, start=1):
-        from maalimbus.team_vision import assignment_box
+        from maalimbus.team.team_vision import assignment_box
         x, y, w, h = assignment_box(box)
         records.append(Text(str(card), (x + 4, y + 4, 30, 40), .97))
     numbers = assignment_numbers(records, CARDS, (1920, 1080))
     assert numbers == list(range(1, 13))
     # A number counts only inside its own card's band, never on its neighbour.
-    from maalimbus.team_vision import assignment_box
+    from maalimbus.team.team_vision import assignment_box
     x, y, w, h = assignment_box(CARDS[1])
     assert assignment_numbers([Text('7', (x + 4, y + 4, 30, 40), .97)],
                               CARDS, (1920, 1080)) == [None, 7] + [None] * 10

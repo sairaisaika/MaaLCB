@@ -8,7 +8,7 @@ import pathlib
 import cv2
 import pytest
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 
 def test_no_boxes_is_no_party():

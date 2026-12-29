@@ -2,7 +2,7 @@
 import pathlib
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[1]
-          / 'src' / 'maalimbus' / 'runner.py')
+          / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
 
 
 def test_the_gate_uses_a_measured_segment_or_falls_back_to_the_frame_side():

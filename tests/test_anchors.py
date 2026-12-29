@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import anchors
+from maalimbus.screen import anchors
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT/'assets'/'resource'/'base'/'anchors.json'
@@ -25,7 +25,7 @@ def observation(records, sha='sha-a', size=(1920, 1080)):
 
 @pytest.mark.parametrize('duplicates', [False, True])
 def test_mirror_entry_descriptor_reads_this_capture_and_keeps_historical_geometry_separate(duplicates):
-    from maalimbus.vision import Text, classify
+    from maalimbus.screen.vision import Text, classify
 
     locale = json.loads((ROOT / 'assets/resource/en/locale.json').read_bytes())
     ocr = [dict(text='Exploring:', box=[1354, 216, 108, 34], score=.99),

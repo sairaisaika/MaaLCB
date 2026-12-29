@@ -6,7 +6,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.overlay_vision import (carousel_dots, page_turn_arrows,
+from maalimbus.screen.overlay_vision import (carousel_dots, page_turn_arrows,
                                       triangle_box)  # noqa: E402
 
 GOLD = (60, 200, 240)  # BGR

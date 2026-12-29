@@ -51,23 +51,23 @@ The `page` the driver acts on is not a hand-written enum. It is the `scene` fiel
 
 | Layer | Location | Output |
 | --- | --- | --- |
-| ① full-screen OCR + classification | `agent/recognition.py:140` `LimbusRecognition.observe()` takes full-screen OCR, `agent/recognition.py:168` calls `scene = classify(records, self.locale, size)`; `classify` is defined at `src/maalimbus/vision.py:63` | 45 page constants, falling back to `UNKNOWN` (`src/maalimbus/vision.py:473`) |
+| ① full-screen OCR + classification | `agent/recognition.py:140` `LimbusRecognition.observe()` takes full-screen OCR, `agent/recognition.py:168` calls `scene = classify(records, self.locale, size)`; `classify` is defined at `src/maalimbus/screen/vision.py:63` | 45 page constants, falling back to `UNKNOWN` (`src/maalimbus/screen/vision.py:473`) |
 | ② local re-reads and standalone-page probes | `agent/recognition.py:169-201` re-reads the map header, `:202-209` the battle `TURN`, `:210-222` `HARD`; while `UNKNOWN`, standalone controls promote the page to `INITIAL_GIFTS` (`agent/recognition.py:223-224`), `STAR_GRACES` (`:225-226`), `DEPLOYMENT` (`:227-228`) | the corrected `scene` |
 | ③ observation events | `limbus_map_observe` → `agent/recognition.py:1130` `MapObservation` writes `map_observed` (`agent/recognition.py:1146`); battle frames are written by `limbus_battle_observe` (`agent/recognition.py:1184`) | the `scene` field inside the observation record |
-| ④ driver-side renaming | `src/maalimbus/runner.py:838` `resolve_scene()`: when `scene == 'UNKNOWN'` and the skill-check prompt reads `commence`, it promotes to `EVENT_CHECK` (`src/maalimbus/runner.py:846`); then `src/maalimbus/window.py:79` `resolve_overlay()` runs | the final `page` |
+| ④ driver-side renaming | `src/maalimbus/mirror/runner.py:838` `resolve_scene()`: when `scene == 'UNKNOWN'` and the skill-check prompt reads `commence`, it promotes to `EVENT_CHECK` (`src/maalimbus/mirror/runner.py:846`); then `src/maalimbus/mirror/window.py:79` `resolve_overlay()` runs | the final `page` |
 
-`resolve_overlay` (`src/maalimbus/window.py:79`) is the single place where **a later-decided overlay beats an earlier-decided page**: when the tutorial overlay matches, it returns `TUTORIAL` (`src/maalimbus/window.py:88`) whatever is underneath.
+`resolve_overlay` (`src/maalimbus/mirror/window.py:79`) is the single place where **a later-decided overlay beats an earlier-decided page**: when the tutorial overlay matches, it returns `TUTORIAL` (`src/maalimbus/mirror/window.py:88`) whatever is underneath.
 
 The evidence behind a decision is itself registered in `assets/resource/base/anchors.json`: 45 pages (`pages`), 3 pages not yet settled (`pending`: `identity_filter`, `reward_settle`, `run_end_entry_return`), a 1280×720 reference size, and offline re-checking of recorded observations by `tools/verify_anchors.py` (the registry's `note` field states the difference between `roi` and `geometry` anchors).
 
 Two facts that are easy to get wrong:
 
-- **`BEFORE_ENTRY` is not a recognised page.** `src/maalimbus/window.py:339` puts it in the same branch as `MIRROR_ENTRY` (`if page in ('MIRROR_ENTRY', 'BEFORE_ENTRY')`), and `assets/resource/base/anchors.json` carries a `before_entry` page; but it is not among the 50 `return` constants of `vision.classify`, and `agent/recognition.py` never produces it. It exists purely as a compatibility synonym branch.
-- **The reviewed labels in `learning_dataset.py` are not runtime page names.** `src/maalimbus/learning_dataset.py:7` `LABELS` has only 11 entries (`STAR_GRACES`, `THEME_PACKS`, `MAP`, `PRE_BATTLE_TEAM`, `BATTLE_HUD`, `GIFT_PICK`, `GIFT_GET`, `EVENT_CHOICE`, `SHOP`, `RUN_COMPLETE`, `UNKNOWN`); it is a human label set for a future learned classifier, and the file says so itself: "Explicit reviewed page label required; OCR scene is not ground truth" (`src/maalimbus/learning_dataset.py:29`). It is neither the runtime page set nor a settlement-page list beyond `RUN_COMPLETE`.
+- **`BEFORE_ENTRY` is not a recognised page.** `src/maalimbus/mirror/window.py:339` puts it in the same branch as `MIRROR_ENTRY` (`if page in ('MIRROR_ENTRY', 'BEFORE_ENTRY')`), and `assets/resource/base/anchors.json` carries a `before_entry` page; but it is not among the 50 `return` constants of `vision.classify`, and `agent/recognition.py` never produces it. It exists purely as a compatibility synonym branch.
+- **The reviewed labels in `learning_dataset.py` are not runtime page names.** `src/maalimbus/learning/learning_dataset.py:7` `LABELS` has only 11 entries (`STAR_GRACES`, `THEME_PACKS`, `MAP`, `PRE_BATTLE_TEAM`, `BATTLE_HUD`, `GIFT_PICK`, `GIFT_GET`, `EVENT_CHOICE`, `SHOP`, `RUN_COMPLETE`, `UNKNOWN`); it is a human label set for a future learned classifier, and the file says so itself: "Explicit reviewed page label required; OCR scene is not ground truth" (`src/maalimbus/learning/learning_dataset.py:29`). It is neither the runtime page set nor a settlement-page list beyond `RUN_COMPLETE`.
 
 ### 5.1.2 Run lifecycle state machine
 
-This is a logical state machine composed from the run ledger and payout transaction, not a page-routing inventory. Preparing / EntryPending / Entered map to active.phase; Victory / Rewarded derive from active.victory / active.reward; ClaimPending maps to the payout transaction pending field. Edges name events, guards and state effects, not call dependencies or retry permission. Page recognition remains in 5.1.1; detailed deployment and gift transactions follow below. Sources: RunStore.start / entry_intent / entry_observed / record / abandon in `src/maalimbus/storage.py`, and receipt bookkeeping in `src/maalimbus/reward_task.py`.
+This is a logical state machine composed from the run ledger and payout transaction, not a page-routing inventory. Preparing / EntryPending / Entered map to active.phase; Victory / Rewarded derive from active.victory / active.reward; ClaimPending maps to the payout transaction pending field. Edges name events, guards and state effects, not call dependencies or retry permission. Page recognition remains in 5.1.1; detailed deployment and gift transactions follow below. Sources: RunStore.start / entry_intent / entry_observed / record / abandon in `src/maalimbus/common/storage.py`, and receipt bookkeeping in `src/maalimbus/reward/reward_task.py`.
 
 ```mermaid
 stateDiagram-v2
@@ -89,14 +89,14 @@ stateDiagram-v2
 
 Four things to take from this diagram:
 
-1. **`MAP` is the only hub.** The map page has exactly one proven forward input (`map_node_click_is_the_only_proven_forward_input`, `src/maalimbus/window.py:531`), and every in-floor page is entered and left through it.
+1. **`MAP` is the only hub.** The map page has exactly one proven forward input (`map_node_click_is_the_only_proven_forward_input`, `src/maalimbus/mirror/window.py:531`), and every in-floor page is entered and left through it.
 2. **`[*]` is not the real start state.** The driver is started by an external task on an unknown page, so the first frame is usually `UNKNOWN`, and `HOME`/`DRIVE` are what walk it back to a known position.
-3. **`RUN_REWARD_*` is an input receipt, not proof of payout.** The Confirm inputs on `RUN_REWARD_CONFIRM` and `RUN_REWARD_BONUS` deliberately record no ledger event at all (`src/maalimbus/run_wiring.py:68-73`); actual payout is proven by a separate receipt transaction (see 5.2).
+3. **`RUN_REWARD_*` is an input receipt, not proof of payout.** The Confirm inputs on `RUN_REWARD_CONFIRM` and `RUN_REWARD_BONUS` deliberately record no ledger event at all (`src/maalimbus/mirror/run_wiring.py:68-73`); actual payout is proven by a separate receipt transaction (see 5.2).
 4. **The arrows come in two kinds, and only the second kind is guaranteed by a line number.** Wherever a page's branch holds a `_plan(...)`, that line is the only allowed input and the arrow is exactly its `expect=(...)`; but `MIRROR_ENTRY→ENTRY_CONFIRM`, `ENTRY_CONFIRM→RESUME_DIALOG`, `EVENT_CHOICE→EVENT_CHECK`, `EVENT_CHECK→EVENT_CHECK_RESULT`, `CUTSCENE→MAP` and `BATTLE_HUD→BATTLE_TIP` are **page sequences** seen on the device, and their target is not in that line's `expect` (the plan allows only itself or a more conservative successor, so the extra hop is recorded as `unexpected_successor` and retried once). `BATTLE_RESULT` goes further: `window.py:328` only `_refuse`s on that page and hands the settle to the pipeline's `PostBattleObserve` (`assets/resource/base/pipeline/mirror.json:1420`).
 
 ### 5.1.3 Pages with exactly one safe input
 
-Some pages look like they offer several buttons, but one of them spends irreversible resources or accepts a state the driver never chose; those pages are registered as observe-only. `src/maalimbus/window.py:36` `OBSERVE_ONLY` is that list:
+Some pages look like they offer several buttons, but one of them spends irreversible resources or accepts a state the driver never chose; those pages are registered as observe-only. `src/maalimbus/mirror/window.py:36` `OBSERVE_ONLY` is that list:
 
 | Page | What is disabled | Why |
 | --- | --- | --- |
@@ -104,18 +104,18 @@ Some pages look like they offer several buttons, but one of them spends irrevers
 | `EVENT_DIALOG` | every input | event-dialog options are out of scope this round |
 | `REWARD_SETTLE` | every input | inputs are swallowed while the settlement animation plays |
 | `FLOOR_GIFTS` | every input | the gift page must be driven by a transaction (`gift_pick`, not a whole-page tap) |
-| `BATTLE_RESULT` | every input | inputs are swallowed during the result presentation (`src/maalimbus/window.py:328`) |
+| `BATTLE_RESULT` | every input | inputs are swallowed during the result presentation (`src/maalimbus/mirror/window.py:328`) |
 | `UNKNOWN` | every input | for an unnamed page the only safe input is the `UNKNOWN_DIALOG` close control |
 
-Two further examples of the same "only one safe direction" rule: `WINDOW_RESET` allows only Cancel (`src/maalimbus/window.py:375` — Confirm on the weekly reset notice is never tapped), and `EXPIRED_SESSION` allows only Confirm (`src/maalimbus/window.py:180` — session expiry leaves claiming rewards as the only path).
+Two further examples of the same "only one safe direction" rule: `WINDOW_RESET` allows only Cancel (`src/maalimbus/mirror/window.py:375` — Confirm on the weekly reset notice is never tapped), and `EXPIRED_SESSION` allows only Confirm (`src/maalimbus/mirror/window.py:180` — session expiry leaves claiming rewards as the only path).
 
 <details>
 <summary>5.1 evidence index</summary>
 
-- Full page constants: `src/maalimbus/vision.py:65-473` (50 `return`s).
+- Full page constants: `src/maalimbus/screen/vision.py:65-473` (50 `return`s).
 - Page-decision supplements: `agent/recognition.py:140-228`.
-- Driver-side renaming and overlays: `src/maalimbus/runner.py:838`, `src/maalimbus/window.py:79-88`.
-- Inputs and successors per page: `src/maalimbus/window.py:139-953` (`_plan_step`).
+- Driver-side renaming and overlays: `src/maalimbus/mirror/runner.py:838`, `src/maalimbus/mirror/window.py:79-88`.
+- Inputs and successors per page: `src/maalimbus/mirror/window.py:139-953` (`_plan_step`).
 - Anchor registry: `assets/resource/base/anchors.json`; offline re-check: `tools/verify_anchors.py`.
 </details>
 
@@ -144,18 +144,18 @@ The real fields of the seven files and their actual `pending` values:
 
 | File | real `pending` values | intent / confirmation |
 | --- | --- | --- |
-| `config/user-floor-gift-transaction.json` | `{kind:'pick'}`, `{kind:'commit'}`, `{kind:'refuse_owned'}`, `{kind:'receipt'}` | `src/maalimbus/floor_gift_transaction.py:51`, `:103`, `:113`, `:148` |
-| `config/user-grace-transaction.json` | `{card, cost, before, proof}` | `src/maalimbus/grace_transaction.py:109`, confirm `:113-117` |
-| `config/user-initial-transaction.json` | `{row, title, before, capacity, proof}` | `src/maalimbus/initial_transaction.py:20`, confirm `:22-27` |
-| `config/user-deployment-transaction.json` | `{kind:'card'\|'clear', before, capacity, card}` | `src/maalimbus/deployment_transaction.py:12`, confirm `:58-63`; it also holds `saved_order` / `unavailable` and the revive receipts `revives` (read at `:69`, booked at `:73`) |
-| `config/user-theme-transaction.json` | `{floor, name, proof}` | `src/maalimbus/theme_transaction.py:11`, confirm `:12-17` (adds `map_proof` on confirmation) |
-| `config/user-reward-claim-transaction.json` | the strings `'reserved'` → `'claim'` → `'confirm'` (not a dict) | `src/maalimbus/reward_claim_transaction.py:66`, `:74` |
-| `config/user-shop-<scope>.json` | `{kind:'purchase'\|'refresh', stage:'card_intent'\|'confirm_intent'\|'overlay_intent'\|'refresh_intent', ...}` | `src/maalimbus/shop_transaction.py:286`, `:313`, `:343`, `:383`; a completed purchase is written to `bought` (`:458`) and a refresh receipt to `refresh_receipts` (`:478`), and title matching goes through `_same_title` (`:52`, confusable table `_CONFUSABLE` `:44`) |
+| `config/user-floor-gift-transaction.json` | `{kind:'pick'}`, `{kind:'commit'}`, `{kind:'refuse_owned'}`, `{kind:'receipt'}` | `src/maalimbus/gifts/floor_gift_transaction.py:51`, `:103`, `:113`, `:148` |
+| `config/user-grace-transaction.json` | `{card, cost, before, proof}` | `src/maalimbus/mirror/grace_transaction.py:109`, confirm `:113-117` |
+| `config/user-initial-transaction.json` | `{row, title, before, capacity, proof}` | `src/maalimbus/gifts/initial_transaction.py:20`, confirm `:22-27` |
+| `config/user-deployment-transaction.json` | `{kind:'card'\|'clear', before, capacity, card}` | `src/maalimbus/team/deployment_transaction.py:12`, confirm `:58-63`; it also holds `saved_order` / `unavailable` and the revive receipts `revives` (read at `:69`, booked at `:73`) |
+| `config/user-theme-transaction.json` | `{floor, name, proof}` | `src/maalimbus/mirror/theme_transaction.py:11`, confirm `:12-17` (adds `map_proof` on confirmation) |
+| `config/user-reward-claim-transaction.json` | the strings `'reserved'` → `'claim'` → `'confirm'` (not a dict) | `src/maalimbus/reward/reward_claim_transaction.py:66`, `:74` |
+| `config/user-shop-<scope>.json` | `{kind:'purchase'\|'refresh', stage:'card_intent'\|'confirm_intent'\|'overlay_intent'\|'refresh_intent', ...}` | `src/maalimbus/shop/shop_transaction.py:286`, `:313`, `:343`, `:383`; a completed purchase is written to `bought` (`:458`) and a refresh receipt to `refresh_receipts` (`:478`), and title matching goes through `_same_title` (`:52`, confusable table `_CONFUSABLE` `:44`) |
 
 Three shape differences read off the real data that must not be assumed away:
 
 1. **`pending` is not always an object.** `user-reward-claim-transaction.json` uses strings (`'reserved'` / `'claim'` / `'confirm'`); the other six use dicts. In the current file its value is `null` while `completed=true` and `reward_received=true` (measured values below).
-2. **Confirmation does not always return to `idle`.** In `floor_gift_transaction`, `commit` clears `pending` to `None` on the final successor page and sets `completed=True` (`src/maalimbus/floor_gift_transaction.py:192`), whereas `pick` goes back to `idle` to await the next choice (`:92-95`).
+2. **Confirmation does not always return to `idle`.** In `floor_gift_transaction`, `commit` clears `pending` to `None` on the final successor page and sets `completed=True` (`src/maalimbus/gifts/floor_gift_transaction.py:192`), whereas `pick` goes back to `idle` to await the next choice (`:92-95`).
 3. **`receipt` and "payout" are two different things.** In `config/user-reward-claim-transaction.json`, `module_balance_delta_verified` is currently `false`: the receipt proves "I pressed it and saw the receipt", not "the balance went up". The receipt-audit entry in `docs/design.md:32-41` says the same thing — it "never verifies an unseen balance delta".
 
 <details>
@@ -172,7 +172,7 @@ Three shape differences read off the real data that must not be assumed away:
 
 ### 5.2.1 Session-start reconciliation (records left open by a restart)
 
-Every transaction's in-flight record survives a restart, and each used to be settled only when its own page came back. A game closed half-way through something (a stop that closed it, the app quit, a crash) left the next session with records no page would answer, and each module found that out on its own and stopped: six of the sixteen stops from 2026-11-26 to 11-29. Now `src/maalimbus/session_resume.py` is armed once per runner (`arm`, which reads the last page the previous session of the same run saw) and applies one table (`reconcile`) on the pages before the dungeon and on the first stable page inside it, and not after:
+Every transaction's in-flight record survives a restart, and each used to be settled only when its own page came back. A game closed half-way through something (a stop that closed it, the app quit, a crash) left the next session with records no page would answer, and each module found that out on its own and stopped: six of the sixteen stops from 2026-11-26 to 11-29. Now `src/maalimbus/mirror/session_resume.py` is armed once per runner (`arm`, which reads the last page the previous session of the same run saw) and applies one table (`reconcile`) on the pages before the dungeon and on the first stable page inside it, and not after:
 
 | Record and stage | Could it have spent? | After a restart |
 |---|---|---|
@@ -188,7 +188,7 @@ Floor gifts, the entry record and the reward claim already wait for their own pa
 
 ## 5.3 The rotation ledger state machine
 
-`config/user-run-ledger.json` is the only file that records how many runs have been completed and which team the next run uses; it is implemented by `RunStore` at `src/maalimbus/storage.py:126`. Its central rule: **the rotation advances only after four things have been proven with evidence, in order — all five floors, the final victory, the reward payout, and the return to the entrance.**
+`config/user-run-ledger.json` is the only file that records how many runs have been completed and which team the next run uses; it is implemented by `RunStore` at `src/maalimbus/common/storage.py:126`. Its central rule: **the rotation advances only after four things have been proven with evidence, in order — all five floors, the final victory, the reward payout, and the return to the entrance.**
 
 ```mermaid
 stateDiagram-v2
@@ -211,25 +211,25 @@ The four phase values (`active.phase`) and their writers:
 
 | `phase` | written by | precondition |
 | --- | --- | --- |
-| `preparing` | `RunStore.start()` (`src/maalimbus/storage.py:177`) | only when there is no active run |
-| `entry_pending` | `RunStore.entry_intent()` (`src/maalimbus/storage.py:186`), called at `src/maalimbus/runner.py:2469` | requires the sha256 of the frame before Enter |
-| `entry_pending` (warning added) | `RunStore.entry_warning_intent()` (`src/maalimbus/storage.py:213`), called at `src/maalimbus/runner.py:2471` | allowed only once per phase |
-| `entered` | `RunStore.entry_observed()` (`src/maalimbus/storage.py:199`), called at `src/maalimbus/runner.py:1533` | the successor page must be one of `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` |
+| `preparing` | `RunStore.start()` (`src/maalimbus/common/storage.py:177`) | only when there is no active run |
+| `entry_pending` | `RunStore.entry_intent()` (`src/maalimbus/common/storage.py:186`), called at `src/maalimbus/mirror/runner.py:2469` | requires the sha256 of the frame before Enter |
+| `entry_pending` (warning added) | `RunStore.entry_warning_intent()` (`src/maalimbus/common/storage.py:213`), called at `src/maalimbus/mirror/runner.py:2471` | allowed only once per phase |
+| `entered` | `RunStore.entry_observed()` (`src/maalimbus/common/storage.py:199`), called at `src/maalimbus/mirror/runner.py:1533` | the successor page must be one of `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` |
 
-The three paths that advance (or roll back) the rotation all live in `src/maalimbus/run_wiring.py`:
+The three paths that advance (or roll back) the rotation all live in `src/maalimbus/mirror/run_wiring.py`:
 
-- **normal close**: the `entry_returned` event moves the whole active run into `receipts` (truncated to the last 50), does `completed_runs += 1`, and sets `rotation = (rotation + 1) % len(team_slots)` (`src/maalimbus/storage.py:283-287`).
-- **abandon**: after an expired-session confirmation the active run moves into `abandoned` (also truncated to 50) with an `abandoned_at`, and **the rotation does not move** — the same team comes back next time (`src/maalimbus/run_wiring.py:129-153`).
-- **reconcile**: if the entrance team page is visible while the ledger still believes a run is active, the game has dropped that run. If `victory && reward` already hold, a compensating `entry_returned` is recorded as a receipt rather than an abandon (`src/maalimbus/run_wiring.py:183-197`); otherwise it is abandoned (`:198-205`).
+- **normal close**: the `entry_returned` event moves the whole active run into `receipts` (truncated to the last 50), does `completed_runs += 1`, and sets `rotation = (rotation + 1) % len(team_slots)` (`src/maalimbus/common/storage.py:283-287`).
+- **abandon**: after an expired-session confirmation the active run moves into `abandoned` (also truncated to 50) with an `abandoned_at`, and **the rotation does not move** — the same team comes back next time (`src/maalimbus/mirror/run_wiring.py:129-153`).
+- **reconcile**: if the entrance team page is visible while the ledger still believes a run is active, the game has dropped that run. If `victory && reward` already hold, a compensating `entry_returned` is recorded as a receipt rather than an abandon (`src/maalimbus/mirror/run_wiring.py:183-197`); otherwise it is abandoned (`:198-205`).
 
-**The weekly bonus is only spent on the run that earned it.** Claiming may ask a second time whether to spend the weekly bonus, and there are only three of them, reset weekly and never carried over. So the answer cannot be read from the screen — only derived from the ledger: `run_wiring.earned_its_payout()` (`src/maalimbus/run_wiring.py:208-252`) compares the `settled_at` of the newest receipt with the `abandoned_at` of the newest abandoned run, returning False if either is missing, because "I do not know" is not a reason to spend a scarce resource (`:243-250`).
+**The weekly bonus is only spent on the run that earned it.** Claiming may ask a second time whether to spend the weekly bonus, and there are only three of them, reset weekly and never carried over. So the answer cannot be read from the screen — only derived from the ledger: `run_wiring.earned_its_payout()` (`src/maalimbus/mirror/run_wiring.py:208-252`) compares the `settled_at` of the newest receipt with the `abandoned_at` of the newest abandoned run, returning False if either is missing, because "I do not know" is not a reason to spend a scarce resource (`:243-250`).
 
-Measured `config/user-run-ledger.json`: `team_slots=[5,4,1,6,2,7,3]`, `rotation=5` (slot 7), `completed_runs=2`, `active.team=7`, `active.floors=[1,2,3]`, `active.phase="entered"`, three `floor_clear` entries in `active.events`, `receipts` 2 entries, `abandoned` 7 entries. The `team_slots` order equals the `teams[].slot` order in `config/user-team-profiles.json` (the same `[5,4,1,6,2,7,3]`). That is no accident: `RunStore.__init__` validates an existing ledger against the `ProfileStore` slot order and refuses to start on a mismatch (`src/maalimbus/storage.py:137-142`).
+Measured `config/user-run-ledger.json`: `team_slots=[5,4,1,6,2,7,3]`, `rotation=5` (slot 7), `completed_runs=2`, `active.team=7`, `active.floors=[1,2,3]`, `active.phase="entered"`, three `floor_clear` entries in `active.events`, `receipts` 2 entries, `abandoned` 7 entries. The `team_slots` order equals the `teams[].slot` order in `config/user-team-profiles.json` (the same `[5,4,1,6,2,7,3]`). That is no accident: `RunStore.__init__` validates an existing ledger against the `ProfileStore` slot order and refuses to start on a mismatch (`src/maalimbus/common/storage.py:137-142`).
 
 The rotation changes through three explicit entry points only; editing `rotation` by hand is outside the supported range:
 
-- `seed_run_store()` (`src/maalimbus/storage.py:96`) — writes only when the file does not exist; `overwrite=True` is allowed only while the ledger has recorded nothing;
-- `RunStore.point_at()` (`src/maalimbus/storage.py:151`) — points the rotation at a stored team, refuses while a run is active;
+- `seed_run_store()` (`src/maalimbus/common/storage.py:96`) — writes only when the file does not exist; `overwrite=True` is allowed only while the ledger has recorded nothing;
+- `RunStore.point_at()` (`src/maalimbus/common/storage.py:151`) — points the rotation at a stored team, refuses while a run is active;
 - CLI: `tools/run_ledger.py:46` (seed), `:54` (abandon), `:64` (point_at).
 
 ## 5.4 The data model
@@ -503,14 +503,14 @@ Entities mapped to files and writers:
 
 | Entity | File | Writer |
 | --- | --- | --- |
-| `user-run-ledger` | `config/user-run-ledger.json` | `RunStore` (`src/maalimbus/storage.py:126`) + `run_wiring` (`src/maalimbus/run_wiring.py:81`) |
-| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore` (`src/maalimbus/storage.py`); at most 40 teams, slots unique |
+| `user-run-ledger` | `config/user-run-ledger.json` | `RunStore` (`src/maalimbus/common/storage.py:126`) + `run_wiring` (`src/maalimbus/mirror/run_wiring.py:81`) |
+| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore` (`src/maalimbus/common/storage.py`); at most 40 teams, slots unique |
 | `user-launch` | `config/user-launch.json` | the user / the launcher |
 | `user-mirror-settings` | `config/user-mirror-settings.json` | the user; `module_budget_pending` is the account-side "do not spend" setting |
 | `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | the difficulty-evidence transaction (`hard=true`, account-level) |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | No reader since 2026-11-27. These three progress files were read and written only by the pipeline-only Mirror layer; with that layer removed the program no longer reads them, and it does not delete files a user's directory already holds. The same goes for the `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` fields of `user-mirror-settings.json`: starlight purchases are now set with the team or the task option and read by the loop itself |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | see the 5.2 table |
-| `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward_claim_transaction.py`; the native reward task also writes it directly (`src/maalimbus/reward_task.py:47-48`) |
+| `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward/reward_claim_transaction.py`; the native reward task also writes it directly (`src/maalimbus/reward/reward_task.py:47-48`) |
 | `user-shop-*` / `user-exploration-*` | `config/user-shop-<scope>.json` etc. | one file per run; `<scope>` in the file name equals the `scope` field |
 | `user-update-state` | `config/user-update-state.json` | update check (ETag + `retry_at` backoff) |
 | `interface` | `assets/interface.json` | the 1.2 MB declaration file; `option` has 175 keys (80 of them the two per team, `global_team_N_systems` and `global_team_N_order`, plus per-team expansions such as `mirror_queue_N`; before 2026-11-23 a team took 15 options, 695 keys and 3.5 MB in all) |
@@ -539,7 +539,7 @@ This chapter covers **the structure of the state files**, not the semantics of t
 <details>
 <summary>Files actually opened while writing this chapter</summary>
 
-`AGENTS.md`, `PROJECT.md` (conventions), `docs/design.md`, all 17 JSON files under `config/`, `assets/interface.json`, `assets/resource/base/anchors.json`, `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`, `assets/resource/{en,jp}/locale.json`, `assets/resource/base/gift-plan.json`, `assets/i18n/{zh_cn,en_us,ja_jp}.json`, `src/maalimbus/vision.py`, `src/maalimbus/window.py`, `src/maalimbus/runner.py`, `src/maalimbus/storage.py`, `src/maalimbus/run_wiring.py`, `src/maalimbus/learning_dataset.py`, `src/maalimbus/floor_gift_transaction.py`, `src/maalimbus/grace_transaction.py`, `src/maalimbus/initial_transaction.py`, `src/maalimbus/deployment_transaction.py`, `src/maalimbus/theme_transaction.py`, `src/maalimbus/reward_claim_transaction.py`, `src/maalimbus/shop_transaction.py`, `src/maalimbus/reward_task.py`, `src/maalimbus/shop_outcomes.py`, `agent/recognition.py`, `tools/run_ledger.py`.
+`AGENTS.md`, `PROJECT.md` (conventions), `docs/design.md`, all 17 JSON files under `config/`, `assets/interface.json`, `assets/resource/base/anchors.json`, `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`, `assets/resource/{en,jp}/locale.json`, `assets/resource/base/gift-plan.json`, `assets/i18n/{zh_cn,en_us,ja_jp}.json`, `src/maalimbus/screen/vision.py`, `src/maalimbus/mirror/window.py`, `src/maalimbus/mirror/runner.py`, `src/maalimbus/common/storage.py`, `src/maalimbus/mirror/run_wiring.py`, `src/maalimbus/learning/learning_dataset.py`, `src/maalimbus/gifts/floor_gift_transaction.py`, `src/maalimbus/mirror/grace_transaction.py`, `src/maalimbus/gifts/initial_transaction.py`, `src/maalimbus/team/deployment_transaction.py`, `src/maalimbus/mirror/theme_transaction.py`, `src/maalimbus/reward/reward_claim_transaction.py`, `src/maalimbus/shop/shop_transaction.py`, `src/maalimbus/reward/reward_task.py`, `src/maalimbus/shop/shop_outcomes.py`, `agent/recognition.py`, `tools/run_ledger.py`.
 </details>
 <a id="feature-5-5"></a>
 
@@ -570,7 +570,7 @@ erDiagram
   }
 ```
 
-Source boundaries: `src/maalimbus/unknown_exploration.py:1`; `src/maalimbus/learning_dataset.py:1`; `src/maalimbus/shop_value_training.py:422`; `src/maalimbus/neural_shadow.py:98`.
+Source boundaries: `src/maalimbus/screen/unknown_exploration.py:1`; `src/maalimbus/learning/learning_dataset.py:1`; `src/maalimbus/learning/shop_value_training.py:422`; `src/maalimbus/learning/neural_shadow.py:98`.
 
 <a id="feature-5-6"></a>
 

@@ -1,5 +1,5 @@
 """One restart of the game for a task that cannot start from the page it found."""
-from maalimbus import game_restart
+from maalimbus.device import game_restart
 
 
 class Journal:

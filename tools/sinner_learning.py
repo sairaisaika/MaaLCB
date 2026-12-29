@@ -2,11 +2,11 @@
 import argparse,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import write_json,read_json
-from maalimbus.learning_dataset import local_file,digest
-from maalimbus.sinner_detection import proposals,native_pipeline
-from maalimbus.sinner_dataset import manifest,export
-from maalimbus.mirror_assessment import assess
+from maalimbus.common.storage import write_json,read_json
+from maalimbus.learning.learning_dataset import local_file,digest
+from maalimbus.learning.sinner_detection import proposals,native_pipeline
+from maalimbus.learning.sinner_dataset import manifest,export
+from maalimbus.mirror.mirror_assessment import assess
 
 
 def main():

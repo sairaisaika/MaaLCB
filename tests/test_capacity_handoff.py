@@ -4,7 +4,9 @@ from pathlib import Path
 import pytest
 import numpy as np
 from test_evidence_capacity import captured, Controller
-from maalimbus import evidence_capacity as capacity,workspace,runner
+from maalimbus.evidence import evidence_capacity as capacity
+from maalimbus.common import workspace
+from maalimbus.mirror import runner
 
 
 def prepared(captured,tmp_path):

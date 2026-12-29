@@ -840,7 +840,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   answering it. The weekly bonus stayed at 2/3 throughout.
 - **What the script does now** (`battle_victory` commit `63aa2aa`; this one follows it).
   `assets/resource/en/locale.json` reads `^Spend your '?Weekly Bonuses,? to claim the(?: bonus)?$`,
-  and `src/maalimbus/vision.py`'s `RUN_REWARD_BONUS` rule needs the question line (either
+  and `src/maalimbus/screen/vision.py`'s `RUN_REWARD_BONUS` rule needs the question line (either
   `spend_weekly_bonuses` or `bonus_rewards`) with `Confirm` and `Cancel`, its first ROI widened
   to `(.33,.42,.68,.51)` to hold `[636,486,646,34]`. The rule already sat before `RUN_CLAIM`,
   so only the reading changed. The plan spends a weekly bonus only for a run the ledger holds
@@ -867,13 +867,13 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `UNKNOWN` and was treated as an animation to wait out. That screen does not clear itself:
   its Confirm is the only forward input, exactly like the layout already pinned in
   `evidence/runtime/window-20261007-015542/frame-0130.json`.
-- **What the script does now** (commit `battle_victory` badge rule). `src/maalimbus/vision.py`
+- **What the script does now** (commit `battle_victory` badge rule). `src/maalimbus/screen/vision.py`
   accepts `Victory` in the top-right band together with either the badge's `EX-CLEAR` or the
   `Confirm` in the bottom-right band (`.78,.70,.96,.86`), with the live frame and the misread
   named in the comment. `assets/resource/base/anchors.json` lists frame-0220 as further
   evidence for the `battle_victory` page; its `battle_victory.confirm_button` geometry
   `[1638,831,164,48]` is identical on both frames. Plan, anchor and loop-guard exemption
-  already existed (`src/maalimbus/window.py:262-272`, reason
+  already existed (`src/maalimbus/mirror/window.py:262-272`, reason
   `victory_confirm_clears_the_result_and_carries_the_rewards`, listed in
   `tools/window_step.py:97`), so only the reading changed.
 - **Tests.** `tests/test_vision.py` pins frame-0220 in
@@ -898,7 +898,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `DEFEAT [726,434,470,225]`, `Gebura [332,101,100,28]` and Gebura's three lines
   (`All of your employees are dead. Bur this moment into` `[446,43,482,26]`), and **none** of
   the dialog's rows yet, so it classified as `DEFEAT` and not `BATTLE_DEFEAT`.
-- **Why.** `src/maalimbus/window.py:70` held `WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT')`, and
+- **Why.** `src/maalimbus/mirror/window.py:70` held `WAIT_PAGES = ('UNKNOWN', 'BATTLE_RESULT')`, and
   only `BATTLE_DEFEAT` has a plan (`window.py:267-292`: pick the `Retry Stage` row, then send
   its own `Confirm`, bounded by `--defeat-tries`; once spent it refuses with
   `defeat_retries_exhausted`, because accepting the deaths or leaving the run is the player's
@@ -913,7 +913,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `All participating Sinners have been killed.`, `Remaining Units: 0/12`, and the three rows
   `Return to Stage Select` / `Retry Stage` / `Accept results and return to Stage select` over
   `✓ Confirm`.
-- **The ledger is reconciled too** (commit `1a0374d`). `src/maalimbus/run_wiring.py::reconcile`
+- **The ledger is reconciled too** (commit `1a0374d`). `src/maalimbus/mirror/run_wiring.py::reconcile`
   files a run the game no longer holds: the loadout picker (`DUNGEON_TEAM`) is only drawn for a
   **new** dungeon — a run still in progress answers the entry with the Dungeon Progress dialog
   (`evidence/runtime/window-20261006-025617/frame-0002.json`: `Resume` / `Halt Exploration`) —
@@ -942,7 +942,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   `Damage [1584,863,78,26]`, `Rate [1600,815,46,22]`, `Win [1604,796,40,21]`,
   `MAX [1636,39,62,40]`, `TURN [20,97,42,22]`, `1/10 [88,37,46,32]`, `3 [98,95,16,26]` —
   **no `START`**.
-- **Why.** `src/maalimbus/window.py:804-816` sends the turn when the observation carries a
+- **Why.** `src/maalimbus/mirror/window.py:804-816` sends the turn when the observation carries a
   `start_box`, and otherwise falls back to the Win Rate auto-assign; `start_box` comes from
   `battle_vision.start_button()`, which, when the START word is unreadable, reads the dial by
   colour inside `(0.60,0.66,0.78,0.88)` with `area>=4000`, `side>=60`. Of that window's 1103
@@ -1221,7 +1221,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
   battle (`evidence/runtime/map-probe-20261006-000748/frame-0002.png`). So a click
   on the map opens a node info panel carrying `Clear Rewards`, an `85` reward icon
   and an `Enter` action; the map pans while the panel is open.
-- `src/maalimbus/map_vision.py` gained `node_panel()`/`enter_target()` (identity =
+- `src/maalimbus/mirror_map/map_vision.py` gained `node_panel()`/`enter_target()` (identity =
   exactly one `Clear Rewards` caption plus exactly one `Enter` in their own bands;
   title and numeric costs recorded as context only) and the agent promotes that page
   to scene `NODE_PANEL`. A regression pinned to that actual frame asserts the panel
@@ -1286,7 +1286,7 @@ Actual team2 entry and base cards2,4,5,7 now have four exact debits totaling100,
 
 ## 2026-10-05 offline map identity repair
 
-- `src/maalimbus/map_vision.py` now identifies the Mirror Dungeon map page from the
+- `src/maalimbus/mirror_map/map_vision.py` now identifies the Mirror Dungeon map page from the
   localized floor header plus the theme-pack line beneath it; artwork, currency and
   season icons are never anchors. `agent/recognition.py` promotes only that page to
   scene `MAP`, and `ThemeObservation` records `theme_map_postcondition` with
@@ -2255,7 +2255,7 @@ latest focused74passed2.26s. Frozen installation and live GUI execution remain o
   No code path grants module budget from a completed run: `assets/resource/base/budget.json`
   still ships `module_budget: 0` with status pending.
 - Resource diagnostics (CPU/RAM/GPU/VRAM) shipped as a **deviceless collector plus
-  read-only CLI**, not a panel: `src/maalimbus/resource_diagnostics.py` (stdlib only —
+  read-only CLI**, not a panel: `src/maalimbus/report/resource_diagnostics.py` (stdlib only —
   ctypes `GetProcessTimes`/`GetProcessMemoryInfo`/`GetSystemTimes` with
   `PROCESS_QUERY_LIMITED_INFORMATION`, handles closed in `finally`, no elevation) and
   `tools/resource_diagnostics.py` print one snapshot. The
@@ -2323,8 +2323,8 @@ counter, the diagnostics panel and the lesson-apply path remain open.
 - The learning loop was measured on the same tree: `python tools/train_shop_value.py` prints `training_ready:
   false`, `reviewed_episodes: 0` against `min_episodes: 10`, `exclusion_reasons: {review_not_approved: 3}`, and the
   four next actions it names. Export refuses below 10 reviewed and 10 ledger-verified episodes
-  (`src/maalimbus/shop_value_training.py:764-765`, `:779-780`), so `lesson-apply` is a human review gate plus 10
-  independent scopes, not missing code; what orders a real purchase today is `src/maalimbus/shop_priority.py` plus
+  (`src/maalimbus/learning/shop_value_training.py:764-765`, `:779-780`), so `lesson-apply` is a human review gate plus 10
+  independent scopes, not missing code; what orders a real purchase today is `src/maalimbus/shop/shop_priority.py` plus
   the gift plan, as the packaged run's five `shop_decision_ranking` events show.
 - The review gate is operable instead of theoretical: `tools/review_shop_purchase.py` (pinned by
   `tests/test_shop_review_tool.py`, 7 passed) lists every retained sample with its review status, its outcome flags
@@ -2366,16 +2366,16 @@ counter, the diagnostics panel and the lesson-apply path remain open.
 - The relaunched folded build stopped after 3 inputs on the same refusal (`pi-20261014-082326`, 41 events,
   `mirror_loop_stopped` reason `Shop successor shows an offer the shelf never held`, steps 4 / clicks 3). That run's
   own reservation `frame-0002` read the 144-coin slot as `Crownof Roses` and its returning `frame-0008` printed the
-  catalogue spacing `Crown of Roses`, so the two keys differed by one blank. `src/maalimbus/shop_transaction.py::_fold`
+  catalogue spacing `Crown of Roses`, so the two keys differed by one blank. `src/maalimbus/shop/shop_transaction.py::_fold`
   now drops the blanks beside the confusable class and the `rn` ligature (a title still cannot be shortened), pinned by
   `tests/test_shop_transaction.py::test_a_space_the_reader_dropped_still_names_the_same_slot` and
   `::test_the_space_fold_is_not_a_licence_to_shorten_a_title`. Replaying the stopped store against `frame-0002` and
   `frame-0008` lists no offending offer at all.
 - The launch after that never took a step: `pi-20261014-082856` recorded `mirror_loop_error`
-  `ValueError: Configuration/state exceeds 2 MiB`, raised from `src/maalimbus/shop_transaction.py:172` through
+  `ValueError: Configuration/state exceeds 2 MiB`, raised from `src/maalimbus/shop/shop_transaction.py:172` through
   `storage.py:43`, because `config/user-shop-3122877b....json` had reached 2,464,332 bytes. The cause was the decision
   context: `owned_bought` held the whole purchase records and every record carries its own decision context, so each
-  purchase embedded the previous ones. `src/maalimbus/runner.py` now records their names,
+  purchase embedded the previous ones. `src/maalimbus/mirror/runner.py` now records their names,
   `shop_transaction._context` enforces that shape at the store boundary (names are what
   `shop_value_training._text_list` accepts), and `tools/prune_shop_state.py` rewrote the two live state files
   (2,464,332 -> 46,950 and 375,287 -> 36,674 bytes) touching only that field. Pinned by
@@ -2392,7 +2392,7 @@ counter, the diagnostics panel and the lesson-apply path remain open.
   nothing the gift plan wanted, so the run paid the 15-coin refresh at `[1478,168,86,28]` (currency 1127).
 - Its successor frame `frame-0004` read two of the six slots and the counter still showed the pre-refresh coins, so
   `ShopTransaction.reconcile_refresh` was right to refuse to book an unproven receipt.
-- `src/maalimbus/runner.py` now re-observes such a frame instead of stopping: bounded to three waits per visit, each
+- `src/maalimbus/mirror/runner.py` now re-observes such a frame instead of stopping: bounded to three waits per visit, each
   noted as `shop_refresh_settling` with `input_sent: false`; the pending intent is never claimed by waiting, and the
   fourth unproven frame still stops the window.
 - `tests/test_runner.py::test_a_refresh_successor_read_mid_change_waits_before_it_stops` pins the wait, the bound

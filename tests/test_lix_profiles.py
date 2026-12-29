@@ -1,8 +1,8 @@
 from dataclasses import replace
 import pytest
-from maalimbus.lix_profiles import import_profiles
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore,SINNERS
+from maalimbus.settings.lix_profiles import import_profiles
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore,SINNERS
 
 
 def fixture():

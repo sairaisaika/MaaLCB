@@ -1,8 +1,8 @@
 from pathlib import Path
 from types import SimpleNamespace
 
-from maalimbus.reward_task import execute, action_for
-from maalimbus.storage import write_json,read_json
+from maalimbus.reward.reward_task import execute, action_for
+from maalimbus.common.storage import write_json,read_json
 
 
 class Observer:
@@ -11,7 +11,7 @@ class Observer:
 
 
 def test_unapproved_current_scope_sends_no_input_and_preserves_old_transaction(tmp_path,monkeypatch):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     config=tmp_path/'config';directory=tmp_path/'frames'
     directory.mkdir()
     active=dict(id='current',floors=[1,2,3,4,5],victory=True,reward=False)
@@ -51,7 +51,7 @@ def test_caption_dispatch_is_not_payout():
 
 
 def test_input_failure_retains_attempt_and_does_not_retry(tmp_path,monkeypatch):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     write_json(tmp_path/'user-run-ledger.json',dict(active=dict(id='run',victory=True,floors=[1,2,3,4,5])))
     monkeypatch.setattr(task.runner,'observe',lambda *a:dict(scene='RUN_REWARD_DIALOG'))
     def one_shot(device,*a,**k):device.click(1,1)

@@ -42,8 +42,8 @@ def test_the_start_of_a_task_applies_the_other_teams_when_a_run_is_in_progress()
 
 
 def test_the_running_teams_order_and_systems_change_but_its_starlight_does_not(tmp_path):
-    from maalimbus.global_settings import apply_builds
-    from maalimbus.storage import ProfileStore, write_json
+    from maalimbus.settings.global_settings import apply_builds
+    from maalimbus.common.storage import ProfileStore, write_json
     apply_builds(tmp_path, {'2': dict(keywords=['Charge'], order='3 4 9 1 7 2 12 5 8 10 11 6')})
     write_json(tmp_path / 'user-run-ledger.json', dict(active=dict(id='run', team=2)))
     # The order the user recorded for team 2 (pi-20261128 screenshot): 3 2 12 4 9 6 10 5 11 1 7 8.

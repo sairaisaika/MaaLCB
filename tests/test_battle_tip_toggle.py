@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -37,7 +37,7 @@ def test_another_page_gets_no_such_control(tmp_path):
 
 def test_a_run_that_never_pressed_a_card_closes_it_on_a_skill_slot(tmp_path):
     """D106: with no card in hand the tap goes to the measured skill row, not the board."""
-    from maalimbus.battle_vision import SKILL_ROW_POINT
+    from maalimbus.battle.battle_vision import SKILL_ROW_POINT
     loop = _loop(tmp_path)
     box = loop._battle_tip_control('BATTLE_TIP', loop.state)
     assert box is not None
@@ -74,7 +74,7 @@ def test_the_anchored_board_point_is_not_what_the_loop_uses(tmp_path):
 
 
 def test_the_plan_consumes_the_control(tmp_path):
-    from maalimbus import window
+    from maalimbus.mirror import window
     loop = _loop(tmp_path)
     loop.state['battle_tip_from'] = [740, 948]
     box = loop._battle_tip_control('BATTLE_TIP', loop.state)

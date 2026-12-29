@@ -1,4 +1,4 @@
-from maalimbus.evidence_audit import recovery_kinds, silent_recoveries
+from maalimbus.evidence.evidence_audit import recovery_kinds, silent_recoveries
 
 
 def _event(kind=None, action=None):
@@ -42,7 +42,7 @@ def test_no_recoveries_is_not_a_pass():
 
 
 def test_an_action_that_disagrees_with_its_kind_is_reported():
-    from maalimbus.evidence_audit import inconsistent_decisions
+    from maalimbus.evidence.evidence_audit import inconsistent_decisions
     table = {'no_candidate': 'pan_view', 'refused_by_policy': 'stop'}
     good = _event('no_candidate', 'pan_view')
     bad = _event('no_candidate', 'escalate_ladder')
@@ -55,7 +55,7 @@ def test_an_action_that_disagrees_with_its_kind_is_reported():
 
 
 def test_an_unregistered_kind_must_hold_rather_than_guess():
-    from maalimbus.evidence_audit import inconsistent_decisions
+    from maalimbus.evidence.evidence_audit import inconsistent_decisions
     # `hold` is the documented fallback for a kind the table does not know.
     assert inconsistent_decisions([_event('mystery', 'hold')], {}) == []
     assert inconsistent_decisions([_event('mystery', 'pan_view')], {}) != []
@@ -70,8 +70,8 @@ def test_a_superseded_action_is_judged_by_the_build_that_wrote_it():
     while anything NOT in ``SUPERSEDED_ACTIONS`` must still fail, or the exemption
     would swallow the check it exists to keep honest.
     """
-    from maalimbus import pages
-    from maalimbus.evidence_audit import inconsistent_decisions
+    from maalimbus.screen import pages
+    from maalimbus.evidence.evidence_audit import inconsistent_decisions
     table = {kind: pages.recovery_for(kind) for kind in pages.REFUSAL_KINDS}
     assert table['bad_saved_state'] == 'escalate_ladder'
     old = [_event('bad_saved_state', 'reset_state'),
@@ -89,19 +89,19 @@ def test_a_superseded_action_is_judged_by_the_build_that_wrote_it():
 
 def test_a_silent_event_is_not_counted_as_a_wrong_decision():
     # Missing evidence is reported by recovery_kinds, not duplicated here.
-    from maalimbus.evidence_audit import inconsistent_decisions
+    from maalimbus.evidence.evidence_audit import inconsistent_decisions
     assert inconsistent_decisions([_event()], {'no_candidate': 'pan_view'}) == []
 
 
 def test_frozen_build_reports_unknown_rather_than_a_match():
-    from maalimbus.evidence_audit import frozen_build
+    from maalimbus.evidence.evidence_audit import frozen_build
     report = frozen_build('/nonexistent-root')
     assert report['commit'] == 'unknown'
     assert report['dirty'] is None
 
 
 def test_the_give_up_event_is_counted_too():
-    from maalimbus.evidence_audit import recovery_kinds
+    from maalimbus.evidence.evidence_audit import recovery_kinds
 
     events = [
         {'event': 'window_recovery', 'refused_kind': 'no_candidate', 'recovery_action': 'pan_view'},
@@ -114,7 +114,7 @@ def test_the_give_up_event_is_counted_too():
 
 
 def test_a_parent_directory_expands_into_every_run(tmp_path):
-    from maalimbus.evidence_audit import evidence_directories
+    from maalimbus.evidence.evidence_audit import evidence_directories
 
     (tmp_path / 'packaged-mirror-a').mkdir()
     (tmp_path / 'packaged-mirror-b').mkdir()
@@ -125,7 +125,7 @@ def test_a_parent_directory_expands_into_every_run(tmp_path):
 
 
 def test_a_run_directory_is_not_expanded_again(tmp_path):
-    from maalimbus.evidence_audit import evidence_directories
+    from maalimbus.evidence.evidence_audit import evidence_directories
 
     run = tmp_path / 'packaged-mirror-a'
     run.mkdir()
@@ -140,7 +140,7 @@ def test_a_corpus_without_the_recorded_field_is_untested_not_failed():
     audit reported 196 silent recoveries and called the decision table dead, when the
     truth was that none of that evidence came from a build that records anything.
     """
-    from maalimbus import evidence_audit
+    from maalimbus.evidence import evidence_audit
     old = [{'event': 'window_recovery', 'reason': 'something'}]
     report = evidence_audit.recovery_kinds(old)
     assert report['named'] == 0

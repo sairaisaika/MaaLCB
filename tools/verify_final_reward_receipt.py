@@ -4,9 +4,9 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json,RunStore
-from maalimbus.policies import Team
-from maalimbus.vision import Text,find
+from maalimbus.common.storage import read_json,write_json,RunStore
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text,find
 
 
 def load_frame(path):

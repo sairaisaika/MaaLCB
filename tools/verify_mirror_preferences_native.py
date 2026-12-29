@@ -7,12 +7,12 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 from maa.library import Library
 from maa.resource import Resource
-from maalimbus.jobs import wait_job
-from maalimbus.mirror_preferences import collect,apply
-from maalimbus.storage import ProfileStore,write_json,SINNERS
-from maalimbus.policies import Team
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.theme_vision import ThemeCatalog
+from maalimbus.common.jobs import wait_job
+from maalimbus.settings.mirror_preferences import collect,apply
+from maalimbus.common.storage import ProfileStore,write_json,SINNERS
+from maalimbus.common.policies import Team
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.mirror.theme_vision import ThemeCatalog
 
 
 def main():

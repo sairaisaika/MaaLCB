@@ -31,7 +31,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import public_privacy  # noqa: E402
+from maalimbus.release import public_privacy  # noqa: E402
 
 PRIVATE_PREFIXES = ('config/', 'evidence/', 'logs/', 'runs/', 'build/', 'dist/', 'sources/',
                     '.codex/', '.research/', '.scratch/', '.venv/', 'tests/local/', 'tools/local/')

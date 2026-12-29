@@ -59,8 +59,8 @@ flowchart LR
 | Resource | this project | controller/task/option declarations, anchors, pipeline nodes, localization | `assets/interface.json:2` (`interface_version: 2`), `assets/resource/base/anchors.json`, `assets/resource/base/pipeline/mirror.json`, `assets/i18n/` | declarations only, no decision logic |
 | Tasker | upstream MaaFramework `v5.12.2` | screenshots, recognition, graph scheduling, input conversion, timeouts | `maafw/` (`pyproject.toml` pins `maafw==5.12.2`, see `docs/maaframework-conformance.md:11`) | no business judgement; the coordinate conversion lives in `ControllerAgent::preproc_touch_point` (`docs/maaframework-conformance.md:37-48`) |
 | Agent | this project | custom recognition and custom actions; turns a page into structured evidence | `agent/main.py:48-69`, `agent/recognition.py:103`, `agent/recognition.py:1478` | never builds a second controller |
-| Business (`src/maalimbus/`) | this project | page→action planning, ledger, transactions, offline learning | `src/maalimbus/runner.py:1` (95 modules) | planners/transactions are pure; runner adapters and neural_shadow still call Maa, so this directory is not entirely pure business |
-| Controller | MaaFramework + this project's choice | the single real device ownership | `src/maalimbus/windows_controller.py:9`, `src/maalimbus/adb_device.py:1` | only one controller at a time (`src/maalimbus/controller_lease.py:1`) |
+| Business (`src/maalimbus/`) | this project | page→action planning, ledger, transactions, offline learning | `src/maalimbus/mirror/runner.py:1` (95 modules) | planners/transactions are pure; runner adapters and neural_shadow still call Maa, so this directory is not entirely pure business |
+| Controller | MaaFramework + this project's choice | the single real device ownership | `src/maalimbus/device/windows_controller.py:9`, `src/maalimbus/device/adb_device.py:1` | only one controller at a time (`src/maalimbus/common/controller_lease.py:1`) |
 
 ### The end-to-end chain
 
@@ -70,7 +70,7 @@ flowchart LR
 4. The action calls into business logic and Maa adapters under `src/maalimbus/`. `MirrorLoopAction` (`agent/recognition.py:1478`) *is* the whole loop: it wraps the PI's controller as `runner.MaaDevice`, wraps `AgentTasker` as `runner.MaaObserver`, and hands both to `runner.MirrorRunner` (`agent/recognition.py:1509-1522`).
 5. Every input the business layer sends goes back through `MaaDevice`'s `post_click` / `post_swipe` onto the PI's own controller. No second device channel is created (`docs/agent-loop.md:105-107`).
 
-> The load-bearing constraint: **there is exactly one input exit**. The `Device` Protocol at `src/maalimbus/runner.py:557` and the `Observer` Protocol at `:550` are the only two seams between the business layer and a device. That is also why the loop is offline-testable — `FrameObserver` (`:566`) replays archived frames and `FakeDevice` (`:386`) records what was sent, so `tests/test_runner.py` drives the real loop over real archived evidence with no device attached.
+> The load-bearing constraint: **there is exactly one input exit**. The `Device` Protocol at `src/maalimbus/mirror/runner.py:557` and the `Observer` Protocol at `:550` are the only two seams between the business layer and a device. That is also why the loop is offline-testable — `FrameObserver` (`:566`) replays archived frames and `FakeDevice` (`:386`) records what was sent, so `tests/test_runner.py` drives the real loop over real archived evidence with no device attached.
 
 ### Three external dependencies and their licences
 
@@ -172,7 +172,7 @@ flowchart TD
 
 The figure draws representative modules only: `runner.py` currently imports 65 modules of this package directly and the figure shows a representative part of them. `budget.py` and `mirror_learning_policy.py`, which no module imported, were deleted on 2026-12-04. Every edge is checked against the source's import statements by `tests/test_wiki_figure_imports.py` (the check of 2026-11-23 found five edges that no longer held and corrected them).
 
-Every edge above is grounded in: `src/maalimbus/runner.py:46-72` (the module-level import block), `src/maalimbus/map_vision.py:16-17`, `src/maalimbus/storage.py:12`, `agent/recognition.py:20-43`, `src/maalimbus/runner.py:1862` (a function-local import of `shop_revive`) and `src/maalimbus/shop_revive.py:20` (it depends only on the `shop_vision` reading helpers).
+Every edge above is grounded in: `src/maalimbus/mirror/runner.py:46-72` (the module-level import block), `src/maalimbus/mirror_map/map_vision.py:16-17`, `src/maalimbus/common/storage.py:12`, `agent/recognition.py:20-43`, `src/maalimbus/mirror/runner.py:1862` (a function-local import of `shop_revive`) and `src/maalimbus/shop/shop_revive.py:20` (it depends only on the `shop_vision` reading helpers).
 
 ### Ten clusters and their size
 
@@ -193,11 +193,11 @@ Every edge above is grounded in: `src/maalimbus/runner.py:46-72` (the module-lev
 
 | Kind | Definition | What decides | Representative modules |
 | --- | --- | --- | --- |
-| Text + normalized position | `src/maalimbus/vision.py:19` `find(records, pattern, roi, size, threshold=.65)` | OCR text hitting a given ROI | `map_vision.py`, `reward_vision.py`, `event_vision.py` |
-| Template match | `src/maalimbus/anchors.py:132` `check_template(...)` | a pinned bitmap plus a threshold | `gift_vision.py`, `battle_counter_native.py` |
-| Geometry | `src/maalimbus/anchors.py:159` `check_geometry(...)` | normalized ROIs and their size relations | `theme_vision.py`, `star_vision.py` |
+| Text + normalized position | `src/maalimbus/screen/vision.py:19` `find(records, pattern, roi, size, threshold=.65)` | OCR text hitting a given ROI | `map_vision.py`, `reward_vision.py`, `event_vision.py` |
+| Template match | `src/maalimbus/screen/anchors.py:132` `check_template(...)` | a pinned bitmap plus a threshold | `gift_vision.py`, `battle_counter_native.py` |
+| Geometry | `src/maalimbus/screen/anchors.py:159` `check_geometry(...)` | normalized ROIs and their size relations | `theme_vision.py`, `star_vision.py` |
 
-The anchor registry lives in `assets/resource/base/anchors.json` (`src/maalimbus/runner.py:226` points `REGISTRY` at it); `anchors.validate()` (`src/maalimbus/anchors.py:31`) checks its shape at load time and `anchors.evaluate()` (`:192`) evaluates anchor by anchor at run time.
+The anchor registry lives in `assets/resource/base/anchors.json` (`src/maalimbus/mirror/runner.py:226` points `REGISTRY` at it); `anchors.validate()` (`src/maalimbus/screen/anchors.py:31`) checks its shape at load time and `anchors.evaluate()` (`:192`) evaluates anchor by anchor at run time.
 
 ---
 
@@ -210,16 +210,16 @@ Table 2-2 is the overview with each decision's compressed reason; the full deriv
 | # | Decision | Reason (one line) | Anchor |
 | --- | --- | --- | --- |
 | D1 | Maa owns screenshots/input and bounded Pipeline scheduling; all judgement is pure Python | keeps decisions offline-reproducible and unit-testable | `PROJECT.md:1338`, `docs/runner.md:3-14` |
-| D2 | The loop is a library; page and input are injected | the loop was locked inside a CLI — untestable and unreusable by the app | `docs/runner.md:5-14`, `src/maalimbus/runner.py:1-31` |
-| D3 | At most one input per page; refuse when no control is proven | a stray click throws away a run that is already half done | `src/maalimbus/window.py:13-19`, `window.py:106` |
-| D4 | There is a blacklist of controls that must never be clicked | some controls are useful page identity but clicking them loses the run | `src/maalimbus/window.py:50-63`, `window.py:128-135` |
-| D5 | Persist the intent before input (reserve-before-input) | a crash/restart must not replay or enlarge a budget | `src/maalimbus/storage.py:126`, `run_wiring.py:81` |
-| D6 | The ledger accepts only what a page actually proves | an out-of-order or unproven event is refused by the ledger | `src/maalimbus/run_wiring.py:41-79` |
-| D7 | Settling never treats an *input* as a *receipt* | a click is not a payout | `src/maalimbus/run_wiring.py:68-73`, `docs/design.md:358-371` |
-| D8 | Private-state paths are independent of cwd and PyInstaller extraction | the packaged app still finds the same configuration | `src/maalimbus/runtime_paths.py:8-20` |
-| D9 | Only one controller at a time, via a cross-process OS lock | two input sources would tread on each other | `src/maalimbus/controller_lease.py:1`, `PROJECT.md:1344` |
+| D2 | The loop is a library; page and input are injected | the loop was locked inside a CLI — untestable and unreusable by the app | `docs/runner.md:5-14`, `src/maalimbus/mirror/runner.py:1-31` |
+| D3 | At most one input per page; refuse when no control is proven | a stray click throws away a run that is already half done | `src/maalimbus/mirror/window.py:13-19`, `window.py:106` |
+| D4 | There is a blacklist of controls that must never be clicked | some controls are useful page identity but clicking them loses the run | `src/maalimbus/mirror/window.py:50-63`, `window.py:128-135` |
+| D5 | Persist the intent before input (reserve-before-input) | a crash/restart must not replay or enlarge a budget | `src/maalimbus/common/storage.py:126`, `run_wiring.py:81` |
+| D6 | The ledger accepts only what a page actually proves | an out-of-order or unproven event is refused by the ledger | `src/maalimbus/mirror/run_wiring.py:41-79` |
+| D7 | Settling never treats an *input* as a *receipt* | a click is not a payout | `src/maalimbus/mirror/run_wiring.py:68-73`, `docs/design.md:358-371` |
+| D8 | Private-state paths are independent of cwd and PyInstaller extraction | the packaged app still finds the same configuration | `src/maalimbus/common/runtime_paths.py:8-20` |
+| D9 | Only one controller at a time, via a cross-process OS lock | two input sources would tread on each other | `src/maalimbus/common/controller_lease.py:1`, `PROJECT.md:1344` |
 | D10 | Observation nodes run through `Context.run_task` inside a callback | the framework has one task worker, so `post_task` self-deadlocks | `docs/agent-loop.md:93-103` |
-| D11 | The PI Win32 profile is the only controller truth | stops the CLI and the app from using different input methods | `src/maalimbus/windows_controller.py:1` |
+| D11 | The PI Win32 profile is the only controller truth | stops the CLI and the app from using different input methods | `src/maalimbus/device/windows_controller.py:1` |
 | D12 | Dungeon artwork, season numbers, currency amounts and full backgrounds are not anchors | they change per season and cannot prove a page identity | `PROJECT.md:1341`, `docs/design.md:219-222` |
 
 ---
@@ -267,21 +267,21 @@ flowchart LR
 
 | Data | Written where | Written by | Anchor |
 | --- | --- | --- | --- |
-| Per-page PNG + JSON record | `<run_dir>/frame-NNNN.png` / `.json` | `store_frame()` | `src/maalimbus/runner.py:498` |
+| Per-page PNG + JSON record | `<run_dir>/frame-NNNN.png` / `.json` | `store_frame()` | `src/maalimbus/mirror/runner.py:498` |
 | Run journal (machine-readable) | `<run_dir>/events.jsonl` | `Journal.record` / `MirrorRunner.note()` | `agent/recognition.py:76`, `runner.py:1375` |
 | Run summary | `<run_dir>/agent-result.json` | `MirrorLoopAction.run` on the way out | `agent/recognition.py:1547-1548` |
-| Human-readable log | a text report for the same run | `event_log.report()` | `src/maalimbus/event_log.py:131` |
-| Completion events (ordered, evidence-backed) | the run ledger | `RunStore.record()` | `src/maalimbus/storage.py:126` |
-| Team rotation | the run ledger | `RunLedger.complete()` | `src/maalimbus/policies.py:140-148` |
-| Teams and preferences | 17 files under `config/` incl. `user-team-profiles.json` | `ProfileStore` | `src/maalimbus/storage.py:69` |
-| Anchors and templates | `assets/resource/base/anchors.json` | maintained in the repo; read-only at run time | `src/maalimbus/runner.py:226` |
-| Map probe authorization | `build/map-probe-authorization.json` | read-only check by `runner.authorized(nonce)` | `src/maalimbus/runner.py:226`, `:238` |
+| Human-readable log | a text report for the same run | `event_log.report()` | `src/maalimbus/report/event_log.py:131` |
+| Completion events (ordered, evidence-backed) | the run ledger | `RunStore.record()` | `src/maalimbus/common/storage.py:126` |
+| Team rotation | the run ledger | `RunLedger.complete()` | `src/maalimbus/common/policies.py:140-148` |
+| Teams and preferences | 17 files under `config/` incl. `user-team-profiles.json` | `ProfileStore` | `src/maalimbus/common/storage.py:69` |
+| Anchors and templates | `assets/resource/base/anchors.json` | maintained in the repo; read-only at run time | `src/maalimbus/mirror/runner.py:226` |
+| Map probe authorization | `build/map-probe-authorization.json` | read-only check by `runner.authorized(nonce)` | `src/maalimbus/mirror/runner.py:226`, `:238` |
 
 The `run_dir` resolution priority is written down in `docs/agent-loop.md:68-69`: `custom_action_param["directory"]` → the `MAALIMBUS_RUN_DIR` environment variable → `evidence/runtime/pi-<YYYYmmdd-HHMMSS>` under the application root; a relative path is resolved against the application root.
 
 ### Observation nodes and the pipeline nodes they pair with
 
-The `PIPELINE` dict at `src/maalimbus/runner.py:120-140` is three nodes written on demand at run time, sharing their names with nodes **already published** in `assets/resource/base/pipeline/mirror.json`:
+The `PIPELINE` dict at `src/maalimbus/mirror/runner.py:120-140` is three nodes written on demand at run time, sharing their names with nodes **already published** in `assets/resource/base/pipeline/mirror.json`:
 
 | Node | Recognition | Action | Definition |
 | --- | --- | --- | --- |

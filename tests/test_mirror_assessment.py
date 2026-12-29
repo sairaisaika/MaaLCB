@@ -9,8 +9,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from maalimbus.storage import read_json,write_json
-from maalimbus.mirror_assessment import assess
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.mirror.mirror_assessment import assess
 ROOT=Path(__file__).resolve().parents[1]
 
 

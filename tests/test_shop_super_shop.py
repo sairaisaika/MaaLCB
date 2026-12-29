@@ -14,8 +14,8 @@ import pathlib
 
 import pytest
 
-from maalimbus import vision
-from maalimbus.vision import Text
+from maalimbus.screen import vision
+from maalimbus.screen.vision import Text
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)

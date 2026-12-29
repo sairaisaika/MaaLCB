@@ -1,6 +1,6 @@
 """Cold native launch waits on one clock; text refusals never move other pages."""
 import pytest
-from maalimbus import runner
+from maalimbus.mirror import runner
 from test_recovery_budget import _loop
 
 
@@ -40,7 +40,7 @@ def test_cold_wait_preserves_pending_and_uses_original_absolute_deadline(tmp_pat
 
 def test_named_archived_image_cannot_borrow_newer_pixels(tmp_path,monkeypatch):
     from test_native_image_archive import batch
-    from maalimbus import native_image_archive
+    from maalimbus.evidence import native_image_archive
     from test_observation_frame import capture
     path,entry,body=batch(tmp_path,monkeypatch)
     native_image_archive.compact(tmp_path)
@@ -55,7 +55,7 @@ def test_named_archived_image_cannot_borrow_newer_pixels(tmp_path,monkeypatch):
 def test_title_uses_normal_native_input_door_and_never_reconciles_dungeon_pending(tmp_path,monkeypatch):
     import json
     from pathlib import Path
-    from maalimbus.vision import Text,classify
+    from maalimbus.screen.vision import Text,classify
     path=Path(__file__).resolve().parents[1]/'evidence/runtime/window-20261117-043656/frame-0006.json'
     raw=json.loads(path.read_bytes())
     assert classify([Text(r['text'],tuple(r['box']),r['score']) for r in raw['ocr']],{},raw['size'])=='TITLE'

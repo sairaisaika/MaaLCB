@@ -5,7 +5,7 @@ import tempfile
 
 import pytest
 
-from maalimbus.native_agent import native_temp,tcp_compatibility
+from maalimbus.device.native_agent import native_temp,tcp_compatibility
 
 
 @pytest.fixture

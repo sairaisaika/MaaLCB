@@ -12,7 +12,8 @@ import pathlib
 import cv2
 import pytest
 
-from maalimbus import map_vision, runner
+from maalimbus.mirror_map import map_vision
+from maalimbus.mirror import runner
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 BOSS_FRAME = REPO / "evidence/runtime/packaged-mirror-20261025-040555/frame-0004.png"

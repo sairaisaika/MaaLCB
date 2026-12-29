@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.map_vision import locomotive_marker
+from maalimbus.mirror_map.map_vision import locomotive_marker
 
 
 def scene():
@@ -68,7 +68,7 @@ def test_retained_green_map_currency_badge_is_not_a_second_locomotive(relative,e
     if not path.exists():pytest.skip('Native floor3 map retained privately')
     image=cv2.imread(str(path));point=locomotive_marker(image)
     assert point is not None and abs(point[0]-expected[0])<=4 and abs(point[1]-expected[1])<=4
-    from maalimbus.map_vision import party_point
+    from maalimbus.mirror_map.map_vision import party_point
     assert party_point(image)==point
     # Removing only the independently visible flame cannot preserve this
     # positive result using the currency badge on the next node.

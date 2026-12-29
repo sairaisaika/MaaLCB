@@ -17,7 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import device_tasks, emulator_launch, emulator_registry
+from maalimbus.device import device_tasks, emulator_launch, emulator_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 11, 26, 22, 0, tzinfo=timezone.utc)
@@ -227,7 +227,7 @@ def test_a_device_task_on_the_wrong_controller_is_a_named_refusal(tmp_path):
 def test_the_interface_pipeline_and_translations_carry_the_three_tasks():
     interface = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
     nodes = json.loads((ROOT / 'assets/resource/base/pipeline/mirror.json').read_text(encoding='utf-8'))
-    from maalimbus.task_preferences import TASKS
+    from maalimbus.settings.task_preferences import TASKS
     for task in device_tasks.TASKS:
         entry = next(row for row in interface['task'] if row['name'] == task)
         assert entry['controller'] == ['mumu-adb'] and entry['default_check'] is False

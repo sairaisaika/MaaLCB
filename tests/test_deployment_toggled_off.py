@@ -9,7 +9,7 @@ remains pending". The readings below are those of ``frame-0003``/``frame-0008``.
 """
 import pytest
 
-from maalimbus.deployment_transaction import DeploymentTransaction
+from maalimbus.team.deployment_transaction import DeploymentTransaction
 
 ORDER = [3, 4, 9, 1, 7, 2, 12, 5, 8, 10, 11, 6]
 STATES = ['selected', 'selected', None, 'selected', 'selected', 'backup',

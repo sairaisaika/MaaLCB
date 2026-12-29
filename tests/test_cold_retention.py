@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import cold_retention as cold,native_image_archive as archive,capture_retention as retention
-from maalimbus.native_evidence import frame_reference
+from maalimbus.evidence import cold_retention as cold, native_image_archive as archive, capture_retention as retention
+from maalimbus.evidence.native_evidence import frame_reference
 from test_map_diagnostic_retention import chain,save
 
 

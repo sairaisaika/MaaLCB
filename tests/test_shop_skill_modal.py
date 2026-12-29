@@ -5,12 +5,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from maalimbus.shop_native import repair_replacement_evidence
-from maalimbus.shop_skill_policy import propose_replacement
-from maalimbus.shop_skill_vision import identity_skill_search, is_skill_service, named_skill_services, read_replacement_modal
-from maalimbus.shop_transaction import ShopTransaction, _frame
-from maalimbus.vision import Text
-from maalimbus.pre_battle_identity import deployment_roles, submitted_identities, submitted_identity
+from maalimbus.shop.shop_native import repair_replacement_evidence
+from maalimbus.shop.shop_skill_policy import propose_replacement
+from maalimbus.shop.shop_skill_vision import identity_skill_search, is_skill_service, named_skill_services, read_replacement_modal
+from maalimbus.shop.shop_transaction import ShopTransaction, _frame
+from maalimbus.screen.vision import Text
+from maalimbus.team.pre_battle_identity import deployment_roles, submitted_identities, submitted_identity
 
 
 @pytest.mark.parametrize(('heading', 'label', 'sinner'), [
@@ -33,7 +33,7 @@ def test_skill_service_uses_measured_owner_spelling_without_a_shelf_price(headin
     ('packaged-mirror-20261120-033906', 'frame-0219', 'Ryoshu'),
 ])
 def test_original_shelf_png_enables_named_service_read(run, frame, sinner):
-    from maalimbus.native_evidence import frame_reference
+    from maalimbus.evidence.native_evidence import frame_reference
 
     path = Path(__file__).resolve().parents[1] / 'evidence/runtime' / run / f'{frame}.json'
     if not path.exists() or not path.with_suffix('.png').exists():
@@ -49,8 +49,8 @@ def test_original_shelf_png_enables_named_service_read(run, frame, sinner):
 ])
 def test_generic_skill_search_reads_its_own_starlight_glyph_from_retained_shelf(run, frame):
     import cv2
-    from maalimbus.native_evidence import frame_reference
-    from maalimbus.runner import shop_state
+    from maalimbus.evidence.native_evidence import frame_reference
+    from maalimbus.mirror.runner import shop_state
 
     path = Path(__file__).resolve().parents[1] / 'evidence/runtime' / run / f'{frame}.json'
     if not path.exists() or not path.with_suffix('.png').exists():
@@ -235,7 +235,7 @@ def test_shop_identity_requires_current_scope_settled_submission_and_original_by
     import hashlib
     import json
     import cv2
-    from maalimbus.native_evidence import frame_reference
+    from maalimbus.evidence.native_evidence import frame_reference
 
     def retained_frame(index, scene, ocr):
         frame = tmp_path / f'frame-{index:04}.json'
@@ -263,7 +263,7 @@ def test_shop_identity_requires_current_scope_settled_submission_and_original_by
 @pytest.fixture
 def reserved_skill(tmp_path, modal_rows):
     import hashlib
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
 
     def capture(index, rows, scene='UNKNOWN_DIALOG', utc=None):
         path = tmp_path / f'frame-{index:04}.json'
@@ -301,10 +301,10 @@ def test_proven_skill_receipt_books_once_and_stays_out_of_gift_receipts(reserved
 
 
 def test_named_skill_opener_is_one_per_visit_and_cannot_confirm_as_a_gift(reserved_skill, monkeypatch):
-    from maalimbus import pre_battle_identity
-    from maalimbus.shop_skill_policy import choose_skill_service
-    from maalimbus.shop_skill_vision import named_skill_services
-    from maalimbus.window import plan_step
+    from maalimbus.team import pre_battle_identity
+    from maalimbus.shop.shop_skill_policy import choose_skill_service
+    from maalimbus.shop.shop_skill_vision import named_skill_services
+    from maalimbus.mirror.window import plan_step
 
     _, capture, _, modal_rows = reserved_skill
     rows = [Text('Super Shop', (193, 111, 123, 30), .99), Text('100', (567, 120, 53, 23), .99),

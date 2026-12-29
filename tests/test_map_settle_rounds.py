@@ -1,7 +1,7 @@
 """A map click polls twice, because the third read measured nothing (D122 note)."""
 import pytest
 
-from maalimbus import window
+from maalimbus.mirror import window
 
 
 def _controls():

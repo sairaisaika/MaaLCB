@@ -7,7 +7,7 @@ own decision context, so each purchase embedded the previous ones: ``config/user
 not start at all -- ``MaaLimbus`` raised ``Configuration/state exceeds 2 MiB`` while
 reading its own shop store (live ``pi-20261014-082856``, 0 steps, ``mirror_loop_error``).
 
-``src/maalimbus/runner.py`` now stores the names.  This tool rewrites the state a previous
+``src/maalimbus/mirror/runner.py`` now stores the names.  This tool rewrites the state a previous
 version left behind: it replaces ``owned_bought`` with the names it held and touches
 nothing else.  It is idempotent, refuses a shape it does not recognise, and reports the
 size it removed.
@@ -27,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.storage import read_json, write_json  # noqa: E402
+from maalimbus.common.storage import read_json, write_json  # noqa: E402
 
 
 def _names(value):

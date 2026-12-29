@@ -9,11 +9,11 @@ import cv2
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.floor_gifts import observe, single_free_selection_edges
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.reward_vision import button_mean
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe, single_free_selection_edges
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.reward.reward_vision import button_mean
+from maalimbus.screen.vision import Text
 
 
 def main():

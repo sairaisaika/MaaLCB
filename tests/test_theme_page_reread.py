@@ -10,10 +10,10 @@ from types import SimpleNamespace
 
 import numpy as np
 
-import maalimbus.runner as runner
-import maalimbus.theme_vision as theme_vision
-from maalimbus.storage import ProfileStore
-from maalimbus.policies import Team
+import maalimbus.mirror.runner as runner
+import maalimbus.mirror.theme_vision as theme_vision
+from maalimbus.common.storage import ProfileStore
+from maalimbus.common.policies import Team
 
 
 class _Journal:
@@ -51,7 +51,7 @@ def _rows(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
     monkeypatch.setattr(runner, 'latest_frame', lambda directory: (np.zeros((1080, 1920, 3), np.uint8), None))
     # The pack bitmaps are local game assets, absent from a public checkout.
-    import maalimbus.battle_vision  # noqa: F401  (it subclasses the real catalog first)
+    import maalimbus.battle.battle_vision  # noqa: F401  (it subclasses the real catalog first)
     monkeypatch.setattr(theme_vision, 'ThemeCatalog', _Catalog)
     monkeypatch.setattr(theme_vision, 'theme_page', lambda *a, **k: 'hard')
     monkeypatch.setattr(theme_vision, 'pack_candidates', lambda *a, **k: [])

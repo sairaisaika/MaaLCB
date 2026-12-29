@@ -1,7 +1,7 @@
 from copy import deepcopy
 import pytest
-from maalimbus.reward_task_budget import apply
-from maalimbus.storage import read_json,write_json
+from maalimbus.reward.reward_task_budget import apply
+from maalimbus.common.storage import read_json,write_json
 
 
 def setup(config):

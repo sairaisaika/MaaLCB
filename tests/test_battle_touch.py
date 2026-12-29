@@ -11,11 +11,11 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import battle_vision
-from maalimbus.battle_vision import (auto_assign_buttons, auto_assign_plan, battle_hud,
+from maalimbus.battle import battle_vision
+from maalimbus.battle.battle_vision import (auto_assign_buttons, auto_assign_plan, battle_hud,
                                      begin_turn_plan, dial_control, start_button)
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 ROOT = Path(__file__).resolve().parents[1]
 

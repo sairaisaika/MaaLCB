@@ -17,15 +17,15 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import grace_vision, mirror_starlight, star_vision
-from maalimbus.global_settings import apply_builds, collect_builds
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.mirror_starlight import STOCK_ALL, apply, collect, from_nodes, notation, plan, resolve
-from maalimbus.mirror_task_options import collect as collect_task_options
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.mirror import grace_vision, mirror_starlight, star_vision
+from maalimbus.settings.global_settings import apply_builds, collect_builds
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.mirror.mirror_starlight import STOCK_ALL, apply, collect, from_nodes, notation, plan, resolve
+from maalimbus.settings.mirror_task_options import collect as collect_task_options
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 ROOT = Path(__file__).resolve().parents[1]
 PI = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
@@ -230,7 +230,7 @@ def test_a_level_press_buys_nothing_and_a_purchase_past_the_allowance_needs_the_
 
 
 def test_the_loop_sets_the_level_before_it_selects_and_counts_the_stock():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     for needle in ("costs[index - 1] = cost_at(index, levels.get(index, 0))",
                    "total_budget = min(settings.grace_budget, spent + max(0, available) + stock_room)",
                    "stock_room = max(0, min(int(settings.grace_stock), owned[0]) - owned[1])",
@@ -253,7 +253,7 @@ def shop(cost):
 
 
 def test_only_free_refreshes_presses_a_refresh_that_prints_zero_and_no_other():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     wanted = ['A Gift That Is Not On The Shelf']
     assert shop_state(shop('40'), wanted)['refresh']['cost'] == 40
     assert shop_state(shop('40'), wanted, free_refresh_only=True)['refresh'] is None

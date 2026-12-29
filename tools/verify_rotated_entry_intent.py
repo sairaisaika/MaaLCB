@@ -6,9 +6,9 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import write_json
-from maalimbus.team_vision import selected_saved_team
-from maalimbus.vision import Text
+from maalimbus.common.storage import write_json
+from maalimbus.team.team_vision import selected_saved_team
+from maalimbus.screen.vision import Text
 
 
 def retained(path):

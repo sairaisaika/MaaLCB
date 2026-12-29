@@ -2,8 +2,8 @@
 
 Words and boxes from live pi-20261203-211049 frames 0339 and 0341 (no images).
 """
-from maalimbus.fusion_vision import page
-from maalimbus.vision import Text
+from maalimbus.gifts.fusion_vision import page
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 COMMON = [('Wishmaking', (464, 740, 150, 32)), ('X Close', (672, 853, 132, 46)), ('Recipes', (962, 228, 84, 22)),

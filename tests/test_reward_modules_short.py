@@ -12,10 +12,10 @@ import copy
 
 import pytest
 
-import maalimbus.reward_task as task
-from maalimbus.paid_reward_action import prepare
-from maalimbus.reward_claim_transaction import RewardClaimTransaction
-from maalimbus.storage import read_json, write_json
+import maalimbus.reward.reward_task as task
+from maalimbus.reward.paid_reward_action import prepare
+from maalimbus.reward.reward_claim_transaction import RewardClaimTransaction
+from maalimbus.common.storage import read_json, write_json
 
 NOTICE = dict(scene='UNKNOWN_DIALOG', size=[1920, 1080], ocr=[
     dict(text="You don't have enough Enkephalin Modules.", box=[662, 486, 590, 34], score=1.0),

@@ -5,7 +5,7 @@ same floor produced was used (D266).  None: nothing to anchor on, and the run re
 rather than guesses.  The three words are derived from the record `candidates_of` writes,
 so a measurement can never be taken on an anchor whose provenance is unknown.
 """
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_a_frame_that_read_the_party_says_read():

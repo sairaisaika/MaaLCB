@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from maalimbus.daily_ledger import DailyLedger, checked, server_day, server_week, wanted
+from maalimbus.daily.daily_ledger import DailyLedger, checked, server_day, server_week, wanted
 
 KST = timezone(timedelta(hours=9))
 SCHEDULE = dict(experience=2, thread=1, mirror_runs=3, mirror_weekdays=(1, 5), rewards=True, stamina=False)

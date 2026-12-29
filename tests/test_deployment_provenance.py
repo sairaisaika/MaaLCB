@@ -4,11 +4,11 @@ from pathlib import Path
 import numpy as np,pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
 import recognition
-from maalimbus.runner import team_state
-from maalimbus.vision import Text
-from maalimbus.native_evidence import observation_frame
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.storage import write_json
+from maalimbus.mirror.runner import team_state
+from maalimbus.screen.vision import Text
+from maalimbus.evidence.native_evidence import observation_frame
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.common.storage import write_json
 
 ROOT=Path(__file__).resolve().parents[1]
 RUN=ROOT/'evidence'/'runtime'/'packaged-mirror-20261119-051846'

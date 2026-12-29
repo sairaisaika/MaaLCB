@@ -12,11 +12,11 @@ from maa.tasker import Tasker
 from maa.controller import CustomController
 from maa.pipeline import JRecognitionType,JNeuralNetworkDetect
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.jobs import wait_job
-from maalimbus.storage import write_json
-from maalimbus.sinner_detection import LABELS
+from maalimbus.common.jobs import wait_job
+from maalimbus.common.storage import write_json
+from maalimbus.learning.sinner_detection import LABELS
 
-from maalimbus.replay import ReplayController
+from maalimbus.evidence.replay import ReplayController
 
 class Offline(ReplayController):
     def __init__(self):

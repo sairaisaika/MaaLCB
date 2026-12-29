@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import shop_value_training as training
+from maalimbus.learning import shop_value_training as training
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL_CATALOG = ROOT / 'assets/resource/base/gift-catalog.json'
@@ -282,7 +282,7 @@ def test_pairwise_accuracy_ignores_ties():
 
 
 def test_the_module_carries_no_pickle_and_writes_only_json():
-    source = (ROOT / 'src/maalimbus/shop_value_training.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/learning/shop_value_training.py').read_text(encoding='utf-8')
     assert 'import pickle' not in source
     assert 'pickle.dump' not in source and 'pickle.load' not in source
     assert training.PRODUCTION_ENABLED is False

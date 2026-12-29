@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import crash_codes
+from maalimbus.device import crash_codes
 
 LOG = Path(__file__).resolve().parent.parent / 'build' / 'selfrun-mirror.jsonl'
 

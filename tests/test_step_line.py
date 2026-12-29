@@ -9,7 +9,7 @@ import pathlib
 import cv2
 import pytest
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 FRAME = REPO / 'evidence' / 'runtime' / 'packaged-mirror-20261025-160619' / 'frame-0005.png'

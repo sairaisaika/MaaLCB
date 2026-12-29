@@ -11,8 +11,8 @@ import urllib.error
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from maalimbus import stamina_watch as watch
-from maalimbus.adb_preflight import PACKAGE
+from maalimbus.daily import stamina_watch as watch
+from maalimbus.device.adb_preflight import PACKAGE
 
 NOW = datetime(2026, 12, 3, 4, 0, tzinfo=timezone.utc)
 GAME = 'mCurrentFocus=Window{1 u0 %s/%s.LimbusCompanyActivity}' % (PACKAGE, PACKAGE)

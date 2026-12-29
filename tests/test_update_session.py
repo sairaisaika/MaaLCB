@@ -7,11 +7,11 @@ import zipfile
 
 import pytest
 
-from maalimbus import update_session as module
-from maalimbus.storage import write_json
-from maalimbus.update_session import UpdateSession, snapshot
-from maalimbus.update_stage import StageError
-from maalimbus.workspace import size
+from maalimbus.release import update_session as module
+from maalimbus.common.storage import write_json
+from maalimbus.release.update_session import UpdateSession, snapshot
+from maalimbus.release.update_stage import StageError
+from maalimbus.common.workspace import size
 
 
 class Lease:

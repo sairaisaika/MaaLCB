@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import workspace
+from maalimbus.common import workspace
 
 
 def tree(root):

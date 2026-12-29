@@ -7,11 +7,11 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.learning_dataset import digest
-from maalimbus.semantic_labels import persist_frame_proposals
-from maalimbus.review_storage import compaction_plan,compact
-from maalimbus.storage import read_json,write_json
-from maalimbus.workspace import protected_evidence
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.learning.semantic_labels import persist_frame_proposals
+from maalimbus.evidence.review_storage import compaction_plan,compact
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.common.workspace import protected_evidence
 
 
 def sample(root,*,legacy=True):
@@ -41,7 +41,7 @@ def test_new_queue_stores_references_pins_originals_and_is_idempotent(tmp_path):
 
 def test_reference_only_queue_never_opens_originals_during_compaction(tmp_path, monkeypatch):
     queue, _, _, _ = sample(tmp_path, legacy=False)
-    from maalimbus import review_storage
+    from maalimbus.evidence import review_storage
 
     def unexpected_read(*args):
         pytest.fail('Only entries with legacy copies should resolve canonical originals')
@@ -102,7 +102,7 @@ def test_existing_legacy_copy_conflict_is_not_silently_replaced(tmp_path):
 
 
 def transition_sample(root):
-    from maalimbus.unknown_exploration import Exploration
+    from maalimbus.screen.unknown_exploration import Exploration
     from test_unknown_exploration import frame
     run=root/'evidence/runtime/navigation';run.mkdir(parents=True)
     before,record=frame(run,'frame-0001');after,_=frame(run,'frame-0002','MAP',20)

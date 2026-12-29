@@ -9,8 +9,8 @@ are that frame's (frame-0546) tray titles as the reader printed them.
 from pathlib import Path
 from types import SimpleNamespace
 
-from maalimbus import gift_facts, initial_gifts
-from maalimbus.keyword_order import priority
+from maalimbus.gifts import gift_facts, initial_gifts
+from maalimbus.gifts.keyword_order import priority
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS = gift_facts.load(ROOT / 'assets/resource/base')

@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import anchor
+from maalimbus.screen import anchor
 
-WINDOW = Path(__file__).resolve().parents[1] / 'src' / 'maalimbus' / 'window.py'
+WINDOW = Path(__file__).resolve().parents[1] / 'src' / 'maalimbus' / 'mirror' / 'window.py'
 
 _REFUSE = re.compile(
     r"_refuse\(\s*[A-Za-z_][\w\.\[\]'\"()]*\s*,\s*(?:reason\s*=\s*)?'([a-z0-9_]+)'\s*\)")
@@ -81,7 +81,7 @@ def test_the_guard_catches_an_undeclared_refusal():
     ('SHOP', 'control_is_forbidden'),
 ])
 def test_the_window_plan_carries_the_kind(page, reason):
-    from maalimbus import window
+    from maalimbus.mirror import window
     plan = window._refuse(page, reason)
     assert plan['action'] == window.RECORD
     assert plan['reason'] == reason

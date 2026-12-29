@@ -6,9 +6,10 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus import native_image_archive as archive,workspace
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.documents import write_document
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.common import workspace
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.evidence.documents import write_document
 
 
 def main():
@@ -35,15 +36,15 @@ def main():
     try:
         before=workspace.size(ROOT);rows=[]
         if args.enable_vault or args.offload:
-            from maalimbus.native_cold_vault import enable,offload
+            from maalimbus.evidence.native_cold_vault import enable,offload
             if args.enable_vault:enable(ROOT,budget=args.vault_budget)
             elif archive.vault_policy(ROOT) is None:raise ValueError('Local image vault is not enabled')
             row=offload(ROOT,target_free=args.target_free,max_containers=64)
             rows.append(row)
             print(json.dumps(row),flush=True)
         elif args.prepare_live is not None:
-            from maalimbus import capture_retention
-            from maalimbus.native_cold_vault import offload_framework_logs
+            from maalimbus.evidence import capture_retention
+            from maalimbus.evidence.native_cold_vault import offload_framework_logs
             root,runtimes=capture_retention.roots(ROOT)
             directory=args.prepare_live.resolve(strict=True)
             if directory.parent not in runtimes or not directory.is_dir():

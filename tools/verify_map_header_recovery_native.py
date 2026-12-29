@@ -11,11 +11,11 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.pipeline import JRecognitionType,JOCR
-from maalimbus.replay import blank_replay as Offline
-from maalimbus.jobs import wait_job
-from maalimbus.theme_vision import ThemeCatalog
-from maalimbus.vision import Text,find
-from maalimbus.map_vision import HEADER_PATTERN
+from maalimbus.evidence.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.mirror.theme_vision import ThemeCatalog
+from maalimbus.screen.vision import Text,find
+from maalimbus.mirror_map.map_vision import HEADER_PATTERN
 
 
 def main():

@@ -12,12 +12,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import session_resume
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.initial_transaction import InitialTransaction
-from maalimbus.storage import write_json
-from maalimbus.theme_transaction import ThemeTransaction
+from maalimbus.mirror import session_resume
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.gifts.initial_transaction import InitialTransaction
+from maalimbus.common.storage import write_json
+from maalimbus.mirror.theme_transaction import ThemeTransaction
 
 from test_shop_skill_question import CHOOSER, QUESTION, confirmed  # noqa: F401  (fixture)
 
@@ -138,7 +138,7 @@ def test_a_previous_session_that_ended_in_a_battle_owes_it_on_the_first_map(tmp_
 
 def test_the_runner_arms_once_and_the_map_offers_the_owed_node():
     from pathlib import Path
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert source.count('arm_session_resume(self)') == 1 and "_session_resume_armed" in source
     assert "after='the_previous_session_ended_in_a_battle'" in source
     assert 'not resume_hold' in source

@@ -7,7 +7,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import map_vision  # noqa: E402
+from maalimbus.mirror_map import map_vision  # noqa: E402
 
 FRAME = ROOT / 'evidence/runtime/packaged-mirror-20261025-083025/frame-0001.png'
 needs_frame = pytest.mark.skipif(not FRAME.exists(), reason='retained live frame is not present')

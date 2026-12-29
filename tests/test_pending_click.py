@@ -5,7 +5,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 
-from maalimbus.runner import pending_target
+from maalimbus.mirror.runner import pending_target
 
 
 def test_a_pending_click_is_reused_once_and_then_given_up():

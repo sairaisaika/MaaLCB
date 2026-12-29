@@ -11,8 +11,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from maalimbus.floor_gifts import observe
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)
@@ -44,6 +44,6 @@ def test_without_refuse_or_with_a_box_outside_the_band_it_still_refuses():
 
 
 def test_the_runner_rereads_the_gift_page_before_refusing_it():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert "if str(error) in GIFT_PAGE_REREADABLE:" in source
     assert "'single_free_gift_identity_or_controls_missing'" in source

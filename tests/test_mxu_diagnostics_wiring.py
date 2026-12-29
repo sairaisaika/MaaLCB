@@ -14,7 +14,7 @@ import zipfile
 
 import pytest
 
-from maalimbus.runtime_paths import ROOT
+from maalimbus.common.runtime_paths import ROOT
 
 UPSTREAM_SHA = 'b350877c03598922b14d1804923e331361acf64534494945274b80b5d28cec35'
 INVOKE = 'limbus_resource_diagnostics'

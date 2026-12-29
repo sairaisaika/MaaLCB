@@ -2,8 +2,8 @@
 import json
 from pathlib import Path
 import cv2,pytest
-from maalimbus.battle_vision import start_button
-from maalimbus.vision import Text
+from maalimbus.battle.battle_vision import start_button
+from maalimbus.screen.vision import Text
 ROOT=Path(__file__).resolve().parents[1]
 RUN=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261012-180805'
 
@@ -32,7 +32,7 @@ def test_unassigned_dim_dial_stays_unavailable():
 def test_a_readable_turn_still_gets_the_ring_as_a_last_look():
     """D151: captions locate the dial, they do not decide it exists."""
     import inspect
-    import maalimbus.battle_vision as vision
+    import maalimbus.battle.battle_vision as vision
     source = inspect.getsource(vision.start_button)
     tail = source.split("if hud.get('turn') is None:")[-1]
     assert 'submit_dial(image)' in tail, 'the ring is never tried on a turn-readable board'

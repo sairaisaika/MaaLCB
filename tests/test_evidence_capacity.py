@@ -9,7 +9,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
 import recognition
-from maalimbus import evidence_capacity as capacity, runner, workspace
+from maalimbus.evidence import evidence_capacity as capacity
+from maalimbus.mirror import runner
+from maalimbus.common import workspace
 
 
 @pytest.fixture
@@ -312,8 +314,8 @@ def test_linked_pool_path_is_never_followed(captured, tmp_path, monkeypatch):
 
 def test_native_plan_admission_refuses_before_confirming_existing_deployment_intent(tmp_path, monkeypatch):
     """Exercise the actual step and actual retained modal, not a source-text order."""
-    from maalimbus.deployment_transaction import DeploymentTransaction
-    from maalimbus.storage import write_json
+    from maalimbus.team.deployment_transaction import DeploymentTransaction
+    from maalimbus.common.storage import write_json
     source = Path(__file__).resolve().parents[1] / 'evidence/runtime/packaged-mirror-20261116-234249/frame-0004.json'
     original = json.loads(source.read_text(encoding='utf-8'))
     assert original['scene'] == 'DEPLOYMENT_RESET'

@@ -1,4 +1,4 @@
-from maalimbus.pages import RECOVERY_BY_KIND, REFUSAL_KINDS, STOP_KINDS, kind_of, recovery_for
+from maalimbus.screen.pages import RECOVERY_BY_KIND, REFUSAL_KINDS, STOP_KINDS, kind_of, recovery_for
 
 
 def test_a_runner_stop_reason_has_a_kind():
@@ -12,7 +12,7 @@ def test_every_stop_kind_is_a_known_kind():
 
 
 def test_a_stop_reason_never_shadows_a_refusal_name():
-    from maalimbus.pages import REFUSALS
+    from maalimbus.screen.pages import REFUSALS
     assert not (set(STOP_KINDS) & set(REFUSALS))
 
 
@@ -47,8 +47,8 @@ def test_the_unmapped_reason_vocabulary_only_shrinks():
     import sys
     sys.path.insert(0, str(__import__('pathlib').Path(__file__).resolve().parents[1] / 'tools'))
     from audit_vocabulary import literals
-    from maalimbus.pages import REFUSALS, STOP_KINDS
-    from maalimbus.reason_provenance import roles
+    from maalimbus.screen.pages import REFUSALS, STOP_KINDS
+    from maalimbus.mirror.reason_provenance import roles
 
     known = set(REFUSALS) | set(STOP_KINDS)
     decided, _conflicted = roles()
@@ -64,8 +64,8 @@ def test_every_failure_name_has_a_role_and_the_residue_shrinks():
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
     from audit_vocabulary import literals
-    from maalimbus.pages import REFUSALS, STOP_KINDS
-    from maalimbus.reason_kinds import kind_for, role_of
+    from maalimbus.screen.pages import REFUSALS, STOP_KINDS
+    from maalimbus.mirror.reason_kinds import kind_for, role_of
 
     known = set(REFUSALS) | set(STOP_KINDS)
     names = literals()

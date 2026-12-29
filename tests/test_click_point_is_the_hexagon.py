@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-from maalimbus import map_vision as mv
+from maalimbus.mirror_map import map_vision as mv
 
 FRAME = pathlib.Path('evidence/runtime/packaged-mirror-20261031-135856/frame-0001.png')
 

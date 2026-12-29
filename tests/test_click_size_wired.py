@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from types import SimpleNamespace
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_the_size_record_is_named_by_the_debug_note(tmp_path,monkeypatch):

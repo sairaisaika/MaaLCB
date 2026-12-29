@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from maalimbus import capture_retention as retention,native_image_archive as archive
-from maalimbus.native_evidence import frame_reference
+from maalimbus.evidence import capture_retention as retention, native_image_archive as archive
+from maalimbus.evidence.native_evidence import frame_reference
 from test_completed_battle_retention import finished_then_failed
 from test_ordinary_battle_retention import fight
 from test_observation_frame import capture

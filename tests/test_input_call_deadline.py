@@ -5,7 +5,8 @@ import time
 
 import pytest
 
-from maalimbus import jobs, runner
+from maalimbus.common import jobs
+from maalimbus.mirror import runner
 
 
 def test_an_answered_call_returns_its_value():
@@ -40,7 +41,7 @@ def test_a_call_that_never_answers_is_abandoned_at_the_deadline(request):
 
 
 def test_an_abandoned_call_cannot_keep_the_process_alive():
-    from maalimbus import jobs as module
+    from maalimbus.common import jobs as module
 
     worker = None
     box = module.call_with_a_deadline(lambda: time.sleep(0.5), timeout=0.05)

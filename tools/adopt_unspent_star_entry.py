@@ -11,10 +11,10 @@ import uuid
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.grace_vision import available_starlight, observed_board
-from maalimbus.vision import Text
-from maalimbus.storage import read_json, write_json
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.mirror.grace_vision import available_starlight, observed_board
+from maalimbus.screen.vision import Text
+from maalimbus.common.storage import read_json, write_json
 
 
 def main():

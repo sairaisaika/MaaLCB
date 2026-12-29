@@ -16,10 +16,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.shop_skill_vision import (GIFT_GET_CONFIRM_BOX, GIFT_GET_TITLE,
+from maalimbus.shop.shop_skill_vision import (GIFT_GET_CONFIRM_BOX, GIFT_GET_TITLE,
                                          GIFT_GET_TITLE_BOX, frame_overlay, read_overlay)
-from maalimbus.shop_transaction import ShopTransaction
-from maalimbus.storage import write_json
+from maalimbus.shop.shop_transaction import ShopTransaction
+from maalimbus.common.storage import write_json
 
 
 def json_safe(value):

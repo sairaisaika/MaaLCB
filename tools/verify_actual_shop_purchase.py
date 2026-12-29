@@ -2,9 +2,9 @@
 import json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.shop_transaction import ShopTransaction,_verify,_coins,_shelf,_notice
-from maalimbus.shop_vision import matching_purchase_question
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.shop.shop_transaction import ShopTransaction,_verify,_coins,_shelf,_notice
+from maalimbus.shop.shop_vision import matching_purchase_question
 tx=ShopTransaction(ROOT/'config/user-shop-f855ac82c2b1429aae9c747a122213b8.json')
 receipt=[r for r in tx.data['bought'] if r['name']=="Devil's Share"]
 assert len(receipt)==1;receipt=receipt[0]

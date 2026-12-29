@@ -4,7 +4,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'agent')]
-from maalimbus.runtime_paths import ROOT
+from maalimbus.common.runtime_paths import ROOT
 if getattr(sys, 'frozen', False):
     # maa.agent imports and opens its native library immediately.
     os.environ['MAAFW_BINARY_PATH'] = str(ROOT / 'maafw')
@@ -19,33 +19,33 @@ from recognition import MirrorLoopAction, MainTaskAction
 def main():
     import json
     if sys.argv[1:]==['--lease-self-test']:
-        from maalimbus.controller_lease import ControllerLease
+        from maalimbus.common.controller_lease import ControllerLease
         lease=ControllerLease(ROOT/'build/controller.lock')
         try:print(json.dumps(dict(passed=True,backend=lease.backend,controller_created=False)))
         finally:lease.close()
         return
     if sys.argv[1:] == ['--evidence-storage-check']:
-        from maalimbus.capture_retention import storage_diagnostic
+        from maalimbus.evidence.capture_retention import storage_diagnostic
         print(json.dumps(storage_diagnostic(ROOT)))
         return
     if sys.argv[1:2] == ['--pretask']:
         # ProjectInterface pretask: MXU runs this before it connects a controller.
         if sys.argv[2:3] != ['launch_emulator'] or len(sys.argv) > 4:
             raise SystemExit('Expected --pretask launch_emulator [options JSON]')
-        from maalimbus import emulator_launch, emulator_registry
-        from maalimbus.runtime_paths import data_directory
+        from maalimbus.device import emulator_launch, emulator_registry
+        from maalimbus.common.runtime_paths import data_directory
         raise SystemExit(emulator_launch.main(
             sys.argv[3:], remembered=lambda: emulator_registry.remembered(data_directory(ROOT))))
     if sys.argv[1:] == ['--fetch-lix-assets']:
         # Fetch the Lix-origin bitmaps onto this machine, verified one by one (asset_fetch.py).
-        from maalimbus import asset_fetch, local_assets
+        from maalimbus.release import asset_fetch, local_assets
         summary=asset_fetch.fetch(ROOT)
         for line in asset_fetch.say(summary,local_assets.inventory(ROOT)):
             print(line)
         raise SystemExit(0 if summary['complete'] else 2)
     if sys.argv[1:] == ['--local-assets-check']:
         # Which game bitmaps this installation has. Reads files; exit status 2 when incomplete.
-        from maalimbus import local_assets, own_capture
+        from maalimbus.release import local_assets, own_capture
         groups=local_assets.inventory(ROOT)
         absent=local_assets.incomplete(groups)
         print(json.dumps(dict(complete=not absent,guide=local_assets.GUIDE,
@@ -63,12 +63,12 @@ def main():
             raise RuntimeError('Frozen image PNG roundtrip failed')
         if cv2.resize(probe,(8,8)).shape!=(8,8,3):
             raise RuntimeError('Frozen image resize failed')
-        from maalimbus.capture_geometry import analysis_image,frame_coordinates
+        from maalimbus.device.capture_geometry import analysis_image,frame_coordinates
         if (frame_coordinates((960,540),(1280,720))!=(640,360)
                 or analysis_image(np.zeros((720,1280,3),dtype=np.uint8)).shape!=(1080,1920,3)):
             raise RuntimeError('Frozen capture calibration contract failed')
-        from maalimbus.capture_profiles import BattleCaptureObserver
-        from maalimbus.battle_vision import dial_control
+        from maalimbus.device.capture_profiles import BattleCaptureObserver
+        from maalimbus.battle.battle_vision import dial_control
         battle=np.zeros((720,1280,3),dtype=np.uint8)
         cv2.circle(battle,(926,545),40,(40,120,235),-1)
         if BattleCaptureObserver.successor_size!=(1920,1080) or dial_control(battle) is None:
@@ -76,7 +76,7 @@ def main():
         Library.open(ROOT / 'maafw', agent_server=True)
         # A package without the touch helpers clicks through `adb shell input tap`, which the
         # game ignores: v0.3.0 was published like that (GitHub issue 1) and passed this test.
-        from maalimbus import input_helpers
+        from maalimbus.device import input_helpers
         helpers=input_helpers.report(ROOT)
         if input_helpers.warning(helpers):raise RuntimeError(input_helpers.warning(helpers))
         for locale in ('en', 'jp'):
@@ -84,17 +84,17 @@ def main():
         # Game bitmaps are supplied locally and never packaged. A catalog is loaded only when
         # its bitmaps are installed; otherwise the result states the absence by group, so a
         # package without game assets can be checked without pretending the assets work.
-        from maalimbus import local_assets
+        from maalimbus.release import local_assets
         absent=local_assets.incomplete(local_assets.inventory(ROOT))
         if 'gifts' not in absent:
-            from maalimbus.gift_vision import GiftCatalog
+            from maalimbus.gifts.gift_vision import GiftCatalog
             GiftCatalog(ROOT / 'assets/resource/base')
         if 'themes' not in absent:
-            from maalimbus.theme_vision import ThemeCatalog
+            from maalimbus.mirror.theme_vision import ThemeCatalog
             ThemeCatalog(ROOT / 'assets/resource/base')
-        from maalimbus import runner
-        from maalimbus.shop_value_shadow import diagnostic
-        from maalimbus.runtime_paths import data_directory
+        from maalimbus.mirror import runner
+        from maalimbus.learning.shop_value_shadow import diagnostic
+        from maalimbus.common.runtime_paths import data_directory
         if runner.ROOT != ROOT or not runner.REGISTRY.is_file():
             raise RuntimeError('Runner resolved the wrong installed resource directory')
         print(json.dumps({'passed': True, 'application_root': str(ROOT),
@@ -111,8 +111,8 @@ def main():
         return
     if len(sys.argv)==3 and sys.argv[1]=='--native-frame-readback':
         import json
-        from maalimbus.capture_retention import roots
-        from maalimbus.native_evidence import frame_reference
+        from maalimbus.evidence.capture_retention import roots
+        from maalimbus.evidence.native_evidence import frame_reference
         project,runtimes=roots(ROOT);path=Path(sys.argv[2]).resolve()
         if not any(path.is_relative_to(base) for base in runtimes):
             raise ValueError('Native frame readback requires a local canonical runtime record')
@@ -123,7 +123,7 @@ def main():
     capture_probe=len(sys.argv)==3 and sys.argv[1]=='--capture-profile-probe'
     if len(sys.argv) != 2 and not capture_probe:
         raise SystemExit('Expected Maa Agent socket identifier or --self-test')
-    from maalimbus.native_agent import native_temp
+    from maalimbus.device.native_agent import native_temp
     with native_temp(ROOT):
         run_agent(capture_probe=capture_probe)
 
@@ -148,7 +148,7 @@ def run_agent(*,capture_probe=False):
     # `WindowBattleObserve`, which the loop posts for every read, use the same two.
     AgentServer.register_custom_action('limbus_map_observe',MapObservation(recognition))
     AgentServer.register_custom_action('limbus_battle_observe',BattleObservation(recognition))
-    # `MirrorLoop` is the whole dungeon: it drives `maalimbus.runner` inside this task,
+    # `MirrorLoop` is the whole dungeon: it drives `maalimbus.mirror.runner` inside this task,
     # so the packaged app runs the same loop the command line runs.
     AgentServer.register_custom_action('limbus_mirror_loop',MirrorLoopAction(recognition))
     AgentServer.register_custom_action('limbus_main_task',MainTaskAction(recognition))

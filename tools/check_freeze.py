@@ -71,7 +71,7 @@ def verdict(head_sha=_UNSET, frozen_sha=_UNSET):
         snapshot=info.get('source_snapshot')
         if snapshot is not None:
             sys.path.insert(0,str(ROOT/'src'))
-            from maalimbus.build_fingerprint import source_snapshot
+            from maalimbus.common.build_fingerprint import source_snapshot
             if source_snapshot(ROOT)!=snapshot:
                 return {'state':'stale','head':head_sha,'frozen':frozen_sha,
                         'reason':'working tree inputs differ from the frozen source snapshot'}

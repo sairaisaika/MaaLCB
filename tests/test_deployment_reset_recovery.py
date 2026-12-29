@@ -7,9 +7,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.storage import write_json
+from maalimbus.mirror import runner
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.common.storage import write_json
 
 
 ORDER=[3,4,9,1,7,2,12,5,8,10,11,6]
@@ -78,7 +78,7 @@ def test_other_pending_states_and_changed_evidence_never_gain_retry_permission(t
 
 
 def test_actual_reset_modal_reaches_its_owner_before_background_party_fallback(tmp_path,monkeypatch):
-    import maalimbus.party_vision as party
+    import maalimbus.battle.party_vision as party
     root=Path(__file__).resolve().parents[1]
     path=root/'evidence/runtime/packaged-mirror-20261116-234249/frame-0004.json'
     assert path.is_file(), 'actual regression frame must remain retained'
@@ -111,8 +111,8 @@ def test_actual_reset_modal_reaches_its_owner_before_background_party_fallback(t
 @pytest.mark.parametrize('scene',['DEPLOYMENT_RESET','SHOP_PURCHASE','UNKNOWN_DIALOG',
     'PRE_BATTLE_TEAM','BATTLE_HUD','UNKNOWN'])
 def test_fallback_reader_cannot_spend_background_counter_or_pending_input(scene):
-    from maalimbus import party_vision
-    from maalimbus.vision import Text
+    from maalimbus.battle import party_vision
+    from maalimbus.screen.vision import Text
     reads=[Text('Total Participants',(1620,770,170,20),.99),
            Text('12/12',(1800,770,65,20),.99)]
     assert party_vision.plan(reads,(1920,1080)) is not None

@@ -6,9 +6,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.gift_vision import GiftCatalog,floor_candidates,recommend
-from maalimbus.policies import Team
-from maalimbus.vision import Text,classify
+from maalimbus.gifts.gift_vision import GiftCatalog,floor_candidates,recommend
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text,classify
 
 ROOT = Path(__file__).resolve().parents[1]
 

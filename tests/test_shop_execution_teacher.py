@@ -4,9 +4,9 @@ import json
 
 import pytest
 
-from maalimbus.shop_transaction import _frame, purchase_execution_witness
-from maalimbus.shop_outcomes import sync
-from maalimbus.shop_value_training import _purchase_rule
+from maalimbus.shop.shop_transaction import _frame, purchase_execution_witness
+from maalimbus.shop.shop_outcomes import sync
+from maalimbus.learning.shop_value_training import _purchase_rule
 
 
 def test_real_reader_badge_closes_purchase_and_both_teachers_despite_other_slot_ocr(tmp_path):

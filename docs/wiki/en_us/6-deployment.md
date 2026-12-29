@@ -417,7 +417,7 @@ Things that do **not** exist in the measured package — do not assume them on t
 
 - `runner/MaaLimbusRunner.exe` — **release packages only**. The release assembly freezes `tools/run_native.py`
   (`tools/build_windows_package.py:149`); the local development assembly does not (grepping `MaaLimbusRunner` hits
-  only `tools/build_windows_package.py`, `tools/make_local_app.py`, and `src/maalimbus/update_install.py:70`). The
+  only `tools/build_windows_package.py`, `tools/make_local_app.py`, and `src/maalimbus/release/update_install.py:70`). The
   current `dist/MaaLimbus/` has no `runner/`.
 - `sources/` — the release assembly writes it; the local development assembly writes it only with `--mxu-proof`
   (`tools/make_local_app.py:163-166`). `Test-Path dist/MaaLimbus/sources` is `False` for the current package.
@@ -494,7 +494,7 @@ The release assembly additionally writes `sources/` (`tools/build_windows_packag
 | `.maalimbus-launcher-<32hex>` | 5 | `tools/launch_app.py:37` (the launcher copies its own frozen directory next to the app before running) |
 | `.maalimbus-startup/` | 1, containing `launcher.lock` | `tools/launch_app.py:60-61` (`work = app.parent/'.maalimbus-startup'`; `ControllerLease(work/'launcher.lock')`) |
 | `private-state-before-binding-<hex>` | 1 | `tools/bind_local_state.py:32` |
-| `.maalimbus-update-<32hex>` | **0** | the install journal directory from `src/maalimbus/update_install.py`; cleaned up after a normal completion |
+| `.maalimbus-update-<32hex>` | **0** | the install journal directory from `src/maalimbus/release/update_install.py`; cleaned up after a normal completion |
 
 Operational implication: `dist/` grows monotonically with every assembly and every launch. These directories are
 rebuildable caches, **except** that `MaaLimbus.backup-*` is the only rollback evidence — do not delete them right
@@ -538,13 +538,13 @@ The four controllers and where they land:
 
 | `controller` name | `interface.json` anchor | Control method | Code path |
 | --- | --- | --- | --- |
-| `windows-window` | `:16` | Win32; window class regex `^UnityWndClass$`, window title regex `^LimbusCompany$`; screencap `Background`, mouse `SendMessageWithCursorPos`, keyboard `PostMessage` | `src/maalimbus/windows_controller.py:9-22` (`controller_profile()` filters `type == 'Win32'`; `native_methods()` maps `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`) |
+| `windows-window` | `:16` | Win32; window class regex `^UnityWndClass$`, window title regex `^LimbusCompany$`; screencap `Background`, mouse `SendMessageWithCursorPos`, keyboard `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22` (`controller_profile()` filters `type == 'Win32'`; `native_methods()` maps `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`) |
 | `windows-background` | `:31` | Win32; mouse `SendMessageWithWindowPos` | same |
 | `windows` | `:46` | Win32; screencap `ScreenDC`, mouse/keyboard `Seize` (exclusive foreground) | same |
-| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/adb_device.py`: `discover()` goes through `Toolkit.find_adb_devices` (`:28`); `build()` constructs an `AdbController` (`:97-103`) |
+| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/device/adb_device.py`: `discover()` goes through `Toolkit.find_adb_devices` (`:28`); `build()` constructs an `AdbController` (`:97-103`) |
 
 The `mumu-adb` input method carries a **trap that was verified on real hardware**:
-`src/maalimbus/adb_device.py:21` defines `INPUT_NAMES` (`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` /
+`src/maalimbus/device/adb_device.py:21` defines `INPUT_NAMES` (`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` /
 `8 EmulatorExtras`), `:22-23` defines `SCREENCAP_NAMES` (`64 EmulatorExtras`, etc.), and `:5-6` records the input
 priority `EmulatorExtras > Maatouch > MinitouchAndAdbKey > AdbShell`. When screencap acceleration is not requested,
 `input_policy()` (`:46-63`) falls back to `adb shell input tap` — and **the game ignores that path**. In the
@@ -753,12 +753,12 @@ flowchart LR
 | UI entry | `desktop/mxu/SoftwareUpdatePanel.tsx`: `invoke('limbus_project_update_check')`; option `optionKey="software_auto_update"` (`globalScope`); the panel notes that with auto-update enabled, a check "will not replace the software immediately" |
 | Tauri command | `desktop/mxu/limbus_update.rs`: `#[tauri::command] pub async fn limbus_project_update_check() -> Result<serde_json::Value, String>`, resolves `current_exe`'s parent as the app, runs `app/launcher/MaaLimbusLauncher.exe --app <app> --check-only` with `creation_flags 0x08000000` (CREATE_NO_WINDOW), then reads back `config/user-update-check-result.json` |
 | Launcher | `tools/launch_app.py`: `:37` self-copies to `.maalimbus-launcher-<hex>`; `:60-61` `work = app.parent/'.maalimbus-startup'` + `ControllerLease(work/'launcher.lock')`; `:67` `startup_update(app, work, install=installer)`; `:72` `Popen(app/'MaaLimbus.exe')` |
-| Update decision | `src/maalimbus/startup_update.py`: `:28` `check_project_update()` writes `config/user-update-check-result.json`; `:32-44` `update_enabled()` reads `globalOptionValues.software_auto_update` from `config/mxu-MaaLimbus.json` (default `True`); `:47-82` `startup_update()`, with the version regex `v?\d+\.\d+\.\d+` at `:60` and `build/startup-update-result.json` written at `:81` |
-| Remote query | `src/maalimbus/releases.py`: GitHub `releases/latest`, 2 MiB cap, ETag `If-None-Match`, `User-Agent: MaaLimbus/0.1.0` |
-| Staging | `src/maalimbus/update_stage.py` (204 lines) |
-| Install | `src/maalimbus/update_install.py` (176 lines) |
-| Path resolution | `src/maalimbus/runtime_paths.py`: `:8-16` `application_root()` (frozen: `exe.parents[1]`); `:23-40` `data_directory()` reads `config/user-data-root.json` (rejects symlinks / junctions / chained paths); `:43-51` `ledger_path()` |
-| Controller and launcher exclusion | `src/maalimbus/controller_lease.py`: Windows gameplay now uses a session named mutex; the legacy controller.lock path is diagnostic identity only; other named file locks still use msvcrt |
+| Update decision | `src/maalimbus/release/startup_update.py`: `:28` `check_project_update()` writes `config/user-update-check-result.json`; `:32-44` `update_enabled()` reads `globalOptionValues.software_auto_update` from `config/mxu-MaaLimbus.json` (default `True`); `:47-82` `startup_update()`, with the version regex `v?\d+\.\d+\.\d+` at `:60` and `build/startup-update-result.json` written at `:81` |
+| Remote query | `src/maalimbus/release/releases.py`: GitHub `releases/latest`, 2 MiB cap, ETag `If-None-Match`, `User-Agent: MaaLimbus/0.1.0` |
+| Staging | `src/maalimbus/release/update_stage.py` (204 lines) |
+| Install | `src/maalimbus/release/update_install.py` (176 lines) |
+| Path resolution | `src/maalimbus/common/runtime_paths.py`: `:8-16` `application_root()` (frozen: `exe.parents[1]`); `:23-40` `data_directory()` reads `config/user-data-root.json` (rejects symlinks / junctions / chained paths); `:43-51` `ledger_path()` |
+| Controller and launcher exclusion | `src/maalimbus/common/controller_lease.py`: Windows gameplay now uses a session named mutex; the legacy controller.lock path is diagnostic identity only; other named file locks still use msvcrt |
 | CLI entries | `tools/check_update.py` (`:18` `--check`; `:26` `--stage` → `stage_release(...)` into `build/updates`), `tools/install_update.py` (`:17` `install_staged(args.stage, args.install, ROOT/'build/controller.lock')`) |
 
 ### 6.4.2 State Transitions
@@ -947,7 +947,7 @@ sequenceDiagram
   Note over C,A: Public delivery and actual GUI restart need separate evidence / 公开分发与真实 GUI 重启另验
 ```
 
-Source boundaries: `src/maalimbus/startup_update.py:1`; `src/maalimbus/update_stage.py:1`; `src/maalimbus/update_install.py:1`.
+Source boundaries: `src/maalimbus/release/startup_update.py:1`; `src/maalimbus/release/update_stage.py:1`; `src/maalimbus/release/update_install.py:1`.
 
 ### 6.4.6 Bounded public reference source cache
 
@@ -975,7 +975,7 @@ Reports: `build/resume-20261117-source-reference-subset-verification.json` and `
 
 On 2026-11-29 the user asked for a stable/beta choice like MaaEnd's. MaaEnd's choice is MXU's built-in "update channel": MirrorChyan decides the version and GitHub only serves the file. MaaLCB has no MirrorChyan resource and its version is below 1.0, so MXU shows no update section; the user chose this project's own updater.
 
-- **Tags** (`src/maalimbus/versions.py`): `vX.Y.Z` is stable; `vX.Y.Z-beta.N` and `vX.Y.Z-rc.N` are beta, published as GitHub pre-releases. Order is semantic-version order, `v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`, so beta users move to the stable release when it ships. `alpha`, `ci` and tags like `v0.1` are never installed. A release whose tag and pre-release flag disagree is taken by neither channel.
+- **Tags** (`src/maalimbus/common/versions.py`): `vX.Y.Z` is stable; `vX.Y.Z-beta.N` and `vX.Y.Z-rc.N` are beta, published as GitHub pre-releases. Order is semantic-version order, `v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`, so beta users move to the stable release when it ships. `alpha`, `ci` and tags like `v0.1` are never installed. A release whose tag and pre-release flag disagree is taken by neither channel.
 - **Settings**: the global "Software update" section has `software_auto_update` (On / Off (check only), default On) and `software_update_channel` (Stable / Beta, default Stable), read from `globalOptionValues` in `config/mxu-MaaLimbus.json` (`startup_update.update_enabled` / `update_channel`). The 2026-11-23 audit removed the switch because the updater ran only from a launcher nobody starts; this section makes it run, so the switch is back.
 - **Check**: `releases.ReleaseClient(channel=)`. Stable reads `/releases/latest`; beta reads `/releases?per_page=30` and picks the newest release the channel may take (`versions.best`). Each channel has its own cache (`config/user-update-state.json`, `user-update-state-beta.json`). `update_stage.select_assets(..., channel)` checks the channel again.
 - **When it checks**: the installed Agent checks once per task list (`software_update.once_per_list`, at the start of `MainTaskAction.run`, on its own thread so the task is not delayed; source runs and tests never go online). The result goes to `build/software-update-check.json`, and a new version adds one line to the task log.
@@ -1018,7 +1018,7 @@ flowchart TD
   G --> I["Candidate validation, not full rights audit / 候选验证，不是完整权利审计"]
 ```
 
-Source boundaries: `tools/build_windows_package.py:1`; `src/maalimbus/public_privacy.py:1`; `tools/native_dependency_notices.py:1`.
+Source boundaries: `tools/build_windows_package.py:1`; `src/maalimbus/release/public_privacy.py:1`; `tools/native_dependency_notices.py:1`.
 
 The public source ZIP scans and copies the same committed Git snapshot. Ignored or untracked files under a public directory are excluded. The guard checks common Windows configuration and script formats, including UTF-16 with a byte-order mark, colon- and hyphen-separated MAC addresses, and literal GitHub and OpenAI project token formats. Review other credential formats and GitHub metadata separately.
 

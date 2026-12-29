@@ -7,7 +7,7 @@ custom action behind it.
 Before this, a whole run only existed as a command line: MXU/PI could load the pipeline
 and ask the agent for a page, a team or a proof, but nothing in `assets/` ran the loop.
 Now `MirrorLoop` is a node like any other task entry, and the same
-`maalimbus.runner.MirrorRunner` runs inside the Maa task the agent already owns -- no
+`maalimbus.mirror.runner.MirrorRunner` runs inside the Maa task the agent already owns -- no
 second controller, no local ADB, no separate process.
 
 ## The contract
@@ -100,7 +100,7 @@ which is this run. `Context.run_task` is the framework's own way to run a pipeli
 from inside a callback: it runs the sub-task synchronously on the calling thread. The
 action therefore hands `MaaObserver` an `AgentTasker` proxy, which is both the context
 (`.tasker` is itself) and the tasker (`post_task` -> `Context.run_task`). Nothing about
-`maalimbus.runner` changes: it still only knows the two-method device and the observer.
+`maalimbus.mirror.runner` changes: it still only knows the two-method device and the observer.
 
 Input never leaves any other way. The action builds
 `MaaDevice(context.tasker.controller)`, so every click and swipe is a

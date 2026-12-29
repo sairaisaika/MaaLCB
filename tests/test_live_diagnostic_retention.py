@@ -135,7 +135,7 @@ def test_what_state_pins_is_read_once_per_wait_not_once_per_frame(tmp_path, monk
     # The read costs 0.45 s on the live installation (2026-12-01) and a battle
     # animation releases a frame at nearly every poll.
     from agent import recognition
-    from maalimbus import workspace
+    from maalimbus.common import workspace
     monkeypatch.setattr(recognition, 'ROOT', tmp_path)
     journal = Journal(tmp_path / 'evidence/runtime/current')
     reads = []

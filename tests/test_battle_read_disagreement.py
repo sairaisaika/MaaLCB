@@ -9,7 +9,7 @@ unreadable one. Every later branch then saw UNKNOWN.
 import json
 import pathlib
 
-from maalimbus.runner import MaaObserver
+from maalimbus.mirror.runner import MaaObserver
 
 
 class _Journal:

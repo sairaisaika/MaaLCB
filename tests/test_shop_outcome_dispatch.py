@@ -4,10 +4,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import shop_outcomes
-from maalimbus.storage import read_json,write_json,RunStore,ProfileStore,seed_run_store
-from maalimbus.policies import Team
-from maalimbus.runner import record_ledger_event
+from maalimbus.shop import shop_outcomes
+from maalimbus.common.storage import read_json,write_json,RunStore,ProfileStore,seed_run_store
+from maalimbus.common.policies import Team
+from maalimbus.mirror.runner import record_ledger_event
 
 
 def setup(tmp_path):
@@ -94,7 +94,7 @@ def test_absent_transaction_is_zero_write_and_foreign_transaction_is_preserved(t
 
 @pytest.mark.parametrize('interrupted_labels',[False,True])
 def test_payout_archival_triggers_labels_and_a_completed_resume_never_rotates_again(tmp_path,monkeypatch,interrupted_labels):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     from test_shop_value_training import _write_frame
     config,folder,store=setup(tmp_path)
     home=tmp_path/'home.json'
@@ -131,7 +131,7 @@ def test_payout_archival_triggers_labels_and_a_completed_resume_never_rotates_ag
 
 @pytest.mark.parametrize('observe_only',[False,True])
 def test_mirror_resume_leaves_review_collection_to_offline_maintenance(tmp_path,monkeypatch,observe_only):
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
     config,folder,store=setup(tmp_path)
     runner=MirrorRunner.__new__(MirrorRunner)
     runner.store=store;runner.run_id='scope';runner.journal=None

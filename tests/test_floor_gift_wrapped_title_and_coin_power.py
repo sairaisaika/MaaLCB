@@ -8,8 +8,8 @@ before pressing Select. On the same page "Carpenter's Nail" is a +1 trial of
 never offered, and the second pick went to a +2 against the player's rule (+1 first).
 The rows are that frame's OCR at .85 and above, below the top bar.
 """
-from maalimbus import floor_gifts
-from maalimbus.vision import Text
+from maalimbus.gifts import floor_gifts
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 ROWS = [

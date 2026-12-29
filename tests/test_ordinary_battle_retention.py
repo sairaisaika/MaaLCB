@@ -3,8 +3,9 @@ from pathlib import Path
 import json
 import pytest
 
-from maalimbus import capture_retention as c, workspace
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention as c
+from maalimbus.common import workspace
+from maalimbus.common.storage import write_json
 
 
 def fight(root, reason='start_button_submits_the_assigned_turn'):

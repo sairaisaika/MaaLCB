@@ -10,8 +10,8 @@ import pytest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
 import recognition
-from maalimbus import workspace
-from maalimbus.evidence_capacity import EvidenceCapacityUnavailable
+from maalimbus.common import workspace
+from maalimbus.evidence.evidence_capacity import EvidenceCapacityUnavailable
 
 
 def test_compressed_capture_is_lossless_and_hashes_actual_bytes(tmp_path,monkeypatch):
@@ -68,7 +68,7 @@ def test_live_capture_uses_actual_disk_availability(tmp_path, monkeypatch):
 
 
 def test_direct_input_requires_fresh_planning_after_storage_maintenance(tmp_path,monkeypatch):
-    from maalimbus.evidence_capacity import EvidenceCapacity,EvidenceCapacityUnavailable
+    from maalimbus.evidence.evidence_capacity import EvidenceCapacity,EvidenceCapacityUnavailable
     monkeypatch.setattr(recognition,'ROOT',tmp_path)
     journal=recognition.Journal(tmp_path/'evidence/runtime/current')
     monkeypatch.setattr(EvidenceCapacity,'admit',lambda *a,**k:dict(storage_maintenance=True,input_sent=False))

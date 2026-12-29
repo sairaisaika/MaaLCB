@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.initial_transaction import InitialTransaction
+from maalimbus.gifts.initial_transaction import InitialTransaction
 
 def test_restart_never_repeats_pending_or_selected_gift(tmp_path):
     p=tmp_path/'initial.json';t=InitialTransaction(p)
@@ -17,7 +17,7 @@ def test_restart_never_repeats_pending_or_selected_gift(tmp_path):
 
 def test_a_changed_keyword_is_a_preference_not_a_promise(tmp_path):
     """A resumed scope may name a wider team ("charge" -> "charge+tremor"); that is not a stop."""
-    from maalimbus.initial_transaction import InitialTransaction
+    from maalimbus.gifts.initial_transaction import InitialTransaction
     path = tmp_path / 'tx.json'
     first = InitialTransaction(path)
     first.prepare('scope', 'charge', [0], 'proof-1')
@@ -28,7 +28,7 @@ def test_a_changed_keyword_is_a_preference_not_a_promise(tmp_path):
 
 
 def test_a_pending_gift_still_refuses_a_changed_keyword(tmp_path):
-    from maalimbus.initial_transaction import InitialTransaction
+    from maalimbus.gifts.initial_transaction import InitialTransaction
     path = tmp_path / 'tx.json'
     first = InitialTransaction(path)
     data = first.prepare('scope', 'charge', [0], 'proof-1')

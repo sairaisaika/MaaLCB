@@ -12,7 +12,8 @@ the board; a frame whose only reading is the HUD still answers None.
 """
 import types
 
-from maalimbus import map_vision, runner
+from maalimbus.mirror_map import map_vision
+from maalimbus.mirror import runner
 
 
 def _image(width=1920, height=1080):

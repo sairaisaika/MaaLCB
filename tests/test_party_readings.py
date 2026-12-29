@@ -2,7 +2,7 @@
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 import numpy as np
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 
 def test_every_reader_answers_so_a_null_party_can_be_explained(monkeypatch):

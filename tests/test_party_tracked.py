@@ -1,7 +1,7 @@
 """连续性读数：给出上一帧位置时，选离它最近、且在限内的那个读数。"""
 from __future__ import annotations
 
-import maalimbus.map_vision as vision
+import maalimbus.mirror_map.map_vision as vision
 
 
 def _stub(monkeypatch, **points):
@@ -38,7 +38,7 @@ def test_a_reader_that_raises_is_skipped(monkeypatch):
 
 def test_the_flame_outranks_continuity(monkeypatch):
     """D434: the flame is the party's own mark, so it wins over "nearest to last frame"."""
-    import maalimbus.map_vision as mv
+    import maalimbus.mirror_map.map_vision as mv
 
     monkeypatch.setattr(mv, 'party_point', lambda image: (1055, 190))
     monkeypatch.setattr(mv, '_bgr_party_point', lambda image: None)
@@ -50,7 +50,7 @@ def test_the_flame_outranks_continuity(monkeypatch):
 
 
 def test_continuity_still_decides_when_no_flame_is_read(monkeypatch):
-    import maalimbus.map_vision as mv
+    import maalimbus.mirror_map.map_vision as mv
 
     monkeypatch.setattr(mv, 'party_point', lambda image: (1055, 190))
     monkeypatch.setattr(mv, '_bgr_party_point', lambda image: None)

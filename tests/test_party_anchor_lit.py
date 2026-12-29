@@ -14,7 +14,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-from maalimbus import runner  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 
 def _clicks(with_lit=True):

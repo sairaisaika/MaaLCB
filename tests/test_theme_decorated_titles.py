@@ -13,9 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
-from maalimbus.policies import Team
-from maalimbus.theme_vision import ThemeCatalog, _named_cards, recommend_pack
-from maalimbus.vision import Text
+from maalimbus.common.policies import Team
+from maalimbus.mirror.theme_vision import ThemeCatalog, _named_cards, recommend_pack
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = [(526, 276, 255, 495), (832, 283, 255, 495), (1148, 284, 255, 495)]

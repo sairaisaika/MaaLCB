@@ -16,7 +16,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.replay import ReplayController
+from maalimbus.evidence.replay import ReplayController
 
 
 def verify(runtime: Path) -> dict:
@@ -25,7 +25,7 @@ def verify(runtime: Path) -> dict:
     from maa.resource import Resource
     from maa.tasker import Tasker
     from maa.toolkit import Toolkit
-    from maalimbus.runner import MaaDevice
+    from maalimbus.mirror.runner import MaaDevice
 
     Library.open(runtime)
 
@@ -70,7 +70,7 @@ def verify(runtime: Path) -> dict:
             'framework_version': importlib.metadata.version('maafw'),
             'framework_sha256': hashlib.sha256((runtime / 'MaaFramework.dll').read_bytes()).hexdigest(),
             'implementation_sha256': {name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
-                for name in ('src/maalimbus/runner.py','tools/verify_controller_coordinates.py')},
+                for name in ('src/maalimbus/mirror/runner.py','tools/verify_controller_coordinates.py')},
             'native_controller': 'in_memory_callbacks', 'device_inputs': 0,
             'raw_size': [1280, 720], 'recognition_size': [image.shape[1], image.shape[0]],
             'routes': ['direct_click', 'direct_swipe', 'pipeline_click', 'pipeline_swipe'],

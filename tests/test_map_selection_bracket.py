@@ -9,7 +9,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 
-import maalimbus.runner as runner  # noqa: E402
+import maalimbus.mirror.runner as runner  # noqa: E402
 
 ORIGIN = (525, 425, 190, 190)  # party at (620, 520)
 RIGHT = (715, 425, 190, 190)   # one real node pitch to the right

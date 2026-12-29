@@ -26,7 +26,7 @@ import pytest
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
 
-from maalimbus.replay import (  # noqa: E402
+from maalimbus.evidence.replay import (  # noqa: E402
     OFFLINE_UUID,
     ReplayController,
     ReplayFrames,
@@ -100,7 +100,7 @@ def test_a_scenario_that_names_its_input_gets_that_one_recorded(library):
 
 
 def test_the_layer_never_assigns_the_base_class_read_only_uuid():
-    source = (REPO / 'src' / 'maalimbus' / 'replay.py').read_text(encoding='utf-8')
+    source = (REPO / 'src' / 'maalimbus' / 'evidence' / 'replay.py').read_text(encoding='utf-8')
     tree = ast.parse(source)
     assigned = [target.attr for node in ast.walk(tree)
                 if isinstance(node, ast.Assign)
@@ -116,11 +116,11 @@ def test_a_tool_that_imports_the_layer_puts_src_on_the_path_first():
     offenders = []
     for path in sorted(tools.glob('*.py')):
         source = path.read_text(encoding='utf-8')
-        if 'from maalimbus.replay import' not in source and 'import maalimbus.replay' not in source:
+        if 'from maalimbus.evidence.replay import' not in source and 'import maalimbus.evidence.replay' not in source:
             continue
         lines = source.splitlines()
         layer_line = next(i for i, line in enumerate(lines)
-                          if 'maalimbus.replay' in line and (line.lstrip().startswith('from') or line.lstrip().startswith('import')))
+                          if 'maalimbus.evidence.replay' in line and (line.lstrip().startswith('from') or line.lstrip().startswith('import')))
         bootstrapped = any("path.insert(0, str" in line and 'src' in line for line in lines[:layer_line])
         if not bootstrapped:
             offenders.append(path.name)
@@ -139,7 +139,7 @@ def test_the_empty_frame_factory_is_the_layer_too():
     Three tools defined their own controller just to show one 640x640 black frame;
     that is a factory, not a controller, so it lives in the layer now (D54).
     """
-    from maalimbus.replay import blank_replay
+    from maalimbus.evidence.replay import blank_replay
 
     controller = blank_replay()
     frame = controller.screencap()

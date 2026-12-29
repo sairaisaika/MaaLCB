@@ -2,11 +2,11 @@
 import json,hashlib
 from pathlib import Path
 import cv2,numpy as np,pytest
-from maalimbus.neural_shadow import detection_metrics,verified_model,verified_card_rois
-from maalimbus.semantic_labels import persist_frame_proposals
-from maalimbus.sinner_detection import LABELS
-from maalimbus.storage import write_json
-from maalimbus.learning_dataset import digest
+from maalimbus.learning.neural_shadow import detection_metrics,verified_model,verified_card_rois
+from maalimbus.learning.semantic_labels import persist_frame_proposals
+from maalimbus.learning.sinner_detection import LABELS
+from maalimbus.common.storage import write_json
+from maalimbus.learning.learning_dataset import digest
 
 
 def evaluation_data():
@@ -59,7 +59,7 @@ def test_research_fit_metrics_never_claim_heldout_quality():
 
 def test_native_square_export_rechecks_actual_transform_bytes(tmp_path):
     from test_sinner_learning import ready
-    from maalimbus.sinner_dataset import export,verify_export
+    from maalimbus.learning.sinner_dataset import export,verify_export
     data=ready(tmp_path);out=tmp_path/'resized'
     export(tmp_path,data,out,native_resize=True)
     assert verify_export(tmp_path,out)==data

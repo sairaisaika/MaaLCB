@@ -28,19 +28,21 @@ def overlay(source=SOURCE, target=TARGET):
     """复制模块文件，返回写入的文件名列表。"""
     target.mkdir(parents=True, exist_ok=True)
     written = []
-    for path in sorted(source.glob('*.py')):
-        shutil.copy2(path, target / path.name)
-        written.append(path.name)
+    for path in sorted(source.rglob('*.py')):
+        name = path.relative_to(source)
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target / name)
+        written.append(name.as_posix())
     return written
 
 
 def covered(source=SOURCE, target=TARGET):
     """哪些文件在覆盖区里还是旧内容。"""
     stale = []
-    for path in sorted(source.glob('*.py')):
-        other = target / path.name
+    for path in sorted(source.rglob('*.py')):
+        other = target / path.relative_to(source)
         if not other.is_file() or other.read_bytes() != path.read_bytes():
-            stale.append(path.name)
+            stale.append(path.relative_to(source).as_posix())
     return stale
 
 

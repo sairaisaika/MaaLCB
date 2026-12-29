@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.public_privacy import findings,require_public,public_file
+from maalimbus.release.public_privacy import findings,require_public,public_file
 
 def test_export_refuses_user_path_without_echoing_identifier(tmp_path):
     p=tmp_path/'sample.md';p.write_text('path '+'C:/Users/'+'private-example/session',encoding='utf-8')

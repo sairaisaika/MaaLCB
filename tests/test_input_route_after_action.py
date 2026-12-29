@@ -17,7 +17,7 @@ import types
 
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 class _Job:

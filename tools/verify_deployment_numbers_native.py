@@ -18,13 +18,13 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.pipeline import JRecognitionType,JOCR
-from maalimbus.replay import blank_replay as Offline
-from maalimbus.jobs import wait_job
-from maalimbus.deployment_numbers_native import read_assignments
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.team_vision import assignment_numbers,carries_saved_order
-from maalimbus.runner import REGISTRY,controls_by_id
-from maalimbus.vision import Text
+from maalimbus.evidence.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.team.deployment_numbers_native import read_assignments
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.team.team_vision import assignment_numbers,carries_saved_order
+from maalimbus.mirror.runner import REGISTRY,controls_by_id
+from maalimbus.screen.vision import Text
 
 
 def main():

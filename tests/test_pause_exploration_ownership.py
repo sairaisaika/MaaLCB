@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.vision import Text, pause_exploration_confirm
-from maalimbus.window import plan_step
+from maalimbus.screen.vision import Text, pause_exploration_confirm
+from maalimbus.mirror.window import plan_step
 
 FRAME = Path(__file__).resolve().parents[1] / 'evidence/runtime/packaged-mirror-20261118-080819/frame-0024.json'
 

@@ -15,11 +15,11 @@ from types import SimpleNamespace
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.shop_value_shadow import rank_preview,diagnostic
-from maalimbus.shop_value_training import readiness_report,load_catalog
-from maalimbus.storage import read_json,write_json
-from maalimbus.update_install import private_hashes,closed_app
-from maalimbus.workspace import reserve_output,size
+from maalimbus.learning.shop_value_shadow import rank_preview,diagnostic
+from maalimbus.learning.shop_value_training import readiness_report,load_catalog
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.release.update_install import private_hashes,closed_app
+from maalimbus.common.workspace import reserve_output,size
 
 
 def verify(*,installed=False):

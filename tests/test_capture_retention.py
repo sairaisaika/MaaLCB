@@ -4,9 +4,10 @@ import json
 
 import pytest
 
-from maalimbus import capture_retention as retention,workspace
-from maalimbus.learning_dataset import digest
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.common.storage import write_json
 
 
 def run(root,name='current',*,closed=False):

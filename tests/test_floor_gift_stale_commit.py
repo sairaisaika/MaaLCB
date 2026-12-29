@@ -1,7 +1,7 @@
 """一个判不了的 commit 不能永久挡住后面每一次运行（D293）。"""
 import pathlib, json, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
-from maalimbus import floor_gift_transaction as tx
+from maalimbus.gifts import floor_gift_transaction as tx
 
 
 def _ledger(tmp_path, *, scope='old-run', kind='commit', pending=True):

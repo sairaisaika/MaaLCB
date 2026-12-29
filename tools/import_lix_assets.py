@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(ROOT / 'tools'))
 
-from maalimbus import local_assets  # noqa: E402
+from maalimbus.release import local_assets  # noqa: E402
 import pinned_lalc  # noqa: E402
 
 

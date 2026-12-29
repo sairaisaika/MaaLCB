@@ -25,11 +25,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.shop_skill_vision import (DEFAULT_THRESHOLD, FRAME_FIELDS,  # noqa: E402
+from maalimbus.shop.shop_skill_vision import (DEFAULT_THRESHOLD, FRAME_FIELDS,  # noqa: E402
                                          SUBPAGE_PROTOCOL, SUBPAGE_VERSION,
                                          load_identity_skills, read_frame,
                                          read_shelf, read_subpage, subpage_dict)
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 IDENTITY_CATALOG = ROOT / 'assets/resource/base/identity-catalog.json'
 

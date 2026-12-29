@@ -5,8 +5,8 @@ Select list (seen in every frame from 2026-12-10 on). The player asked on 2026-1
 a setting of 1-10 fights per entry; the fights themselves need no input.
 The chooser row under the caption is ``1« [-] N [+] »10`` (the player's screenshot).
 """
-from maalimbus import lux_pages, lux_run
-from maalimbus.vision import Text
+from maalimbus.daily import lux_pages, lux_run
+from maalimbus.screen.vision import Text
 from test_lux_pages import EXP, SIZE
 
 ENTER = [1594, 700, 78, 36]   # stage 10's Enter in EXP
@@ -74,8 +74,8 @@ def test_a_count_the_game_kept_does_not_stop_a_stage_one_fight_can_pay_for():
 
 def test_the_walk_sets_three_fights_enters_and_books_the_day_once(monkeypatch, tmp_path):
     from test_lux_run import BUILD, NOW, TEAM_PAGE, Journal, record, rows
-    from maalimbus import runner
-    from maalimbus.daily_ledger import DailyLedger
+    from maalimbus.mirror import runner
+    from maalimbus.daily.daily_ledger import DailyLedger
     pages = [('LUXCAVATION', exp_with(1, modules=40)), ('LUXCAVATION', exp_with(1, chooser=1, modules=40)),
              ('LUXCAVATION', exp_with(3, chooser=3, modules=40)), ('PRE_BATTLE_TEAM', rows(TEAM_PAGE))]
     queue, pressed, extra = list(pages), [], []

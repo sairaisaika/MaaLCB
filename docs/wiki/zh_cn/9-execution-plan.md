@@ -184,7 +184,7 @@ flowchart LR
 
 - **判定口径。** 一个节点算在用，当且仅当：界面任务进入它；界面选项用 `pipeline_override` 覆写它；`src/`、`agent/` 的代码按名字投递或读取它；或者一个在用的节点经 `next` / `on_error` 走得到它；或者一个保留下来的开发工具从基础资源里按名字投递它。
 - **删除的节点（`mirror.json` 592 → 501，共 91 个）。** `MirrorHard` 入口链 49 个（难度、藏品搜索、初始藏品、星光、队伍确认、等级警告、入场确认以及 `LimbusSafety` / `LimbusExpired` / `LimbusDefeat` 三个终止节点）；四个早期独立任务 37 个（`TeamLibrary*`、`ThemePack*`、`Deployment*` 含 `DeploymentOrder1..12`、`BattlePlan*`）；通向循环的纯管线设置链 5 个（`TeamKeywordSet`、`TeamKeywordExtra`、`TeamBuildSave`、`TeamBuildDone`、`GlobalSettingsApply`）。
-- **`MirrorDrive` 保留，边删掉。** 循环按名字投递它来点镜牢卡片，但从 2026-11-19 起投递时就把 `next` / `on_error` 覆写成空表（`src/maalimbus/runner.py` 的 `run_node`），卡片之后的那串节点从那天起产品就走不到了。现在节点本身的两个表也是空的。
+- **`MirrorDrive` 保留，边删掉。** 循环按名字投递它来点镜牢卡片，但从 2026-11-19 起投递时就把 `next` / `on_error` 覆写成空表（`src/maalimbus/mirror/runner.py` 的 `run_node`），卡片之后的那串节点从那天起产品就走不到了。现在节点本身的两个表也是空的。
 - **Agent。** `agent/recognition.py` 里 `analyze` 的 `initial_mode`、`star_mode`、`theme_mode`、`deployment_mode`、`team_mode`、`gift_mode` 和 `battle_mode=plan_once` 分支，以及 `StarProof`、`InitialGiftProof`、`InitialReceiptProof`、`DifficultyProof`、`TeamAction`、`ThemeObservation`、`DeploymentProof`、`BattlePlanObservation` 八个动作类删除（2517 → 1819 行）；`agent/main.py` 的动作注册从 15 个减到 5 个。
 - **工具。** 删除 21 个只回放这些节点的验证工具（`tools/verify_*`：native、packaged、star、star_entry、difficulty_proof、hard_toggle、initial_gift、initial_receipt、owned_receipt、search_refuse、home、team、theme、packaged_theme、real_theme_drag、deployment、mxu_deployment、packaged_deployment、battle_plan、packaged_battle、gift）和 `tools/prepare_resources.py`（它写出的每个文件现在都是手工维护的）。原来借 `verify_theme_replay` 转手导入几个通用名字的 25 个工具改为各自直接导入。
 - **留下的，以及为什么。** `tools/run_native.py` 没有删：发布包把它冻结成 `runner/MaaLimbusRunner.exe`，更新器也要求这个文件存在；它的默认入口从 `MirrorHard` 改成 `MirrorTask`。`MapObserve`、`BattleObserve`、`PostBattleObserve`、`BattleAutoAssign`、`BattleStartTurn`、`LimbusUnknown` 六个节点留着，因为 `tools/battle_step.py`、`tools/battle_auto_assign.py`、`tools/verify_mirror_idle_entry.py` 仍按名字投递它们。`resolve_choices` 从被删的 `verify_mxu_deployment_replay.py` 搬到 `tools/mxu_choices.py`，`tests/test_mxu_choices.py` 还在用它核对界面选项。`src/maalimbus/` 里的读图函数（星光、初始藏品、出战、主题包等）没有动，循环和它们自己的测试还在用。
@@ -321,9 +321,9 @@ flowchart LR
 
 **饰品归属对所有队伍生效，商店按阶级买（2026-11-27）。** 用户问「除了充能/震颤，别的队的饰品买得了吗，有没有识别角标」。答案是没有识别角标，归属只靠名字查内置目录，而目录比 Wiki 的表少 145 件，十个关键词都有缺。现在事实表升到第 2 版：去掉误收的 61 件旧赛季饰品（538→477），描述里用到的 136 个状态名全部归类且表是封闭的（新状态会让导入停下），每件饰品落在七类归属之一；商店的想买清单补上目录缺的本队饰品，同优先级内阶级高的先买；楼层饰品排序也认这张表。规则、清单长度变化和边界见 [4.3.4c](4-business-flows.md#gift-relation)。**没验证的**：只有测试；词条不记条件和数值，仍不参与记分；角标识别没做；别的队没有实机记录。
 
-**设置界面四处改动：步数上限、关键词词典、编队里的星光、读取编队顺序（2026-11-27）。** 用户对着安装版提的。（1）「本次运行步数上限」这个选项去掉了：玩家数的是局数，循环步数对玩家没有意义；而且它的默认值是 400 步，不到一局（一局约 600–800 步），没指定局数时会把一局拦腰截断。步数现在只是程序内部的保险（至少 4000，指定了局数时每局 1500），停下来靠的是局数、停滞监视和各页面自己的有界重试。（2）关键词选项改成游戏自己的词典和顺序（`src/maalimbus/game_vocabulary.py`）：商店「关键词刷新」对话框的十个关键词——七个体系在前、三种伤害类型在后；人格筛选面板给出的是描述人格的那一套（技能攻击类型、技能罪孽属性、七个体系关键词、稀有度、同期等级）。两处在体系和伤害类型上相交。原来按字母排、还多一个「Vestige」（残骸是素材，不是关键词），现在去掉；「无关键词」保留在最后，它是本程序的开关，不是游戏的词。（3）星光增益放进了总设置的每支队伍里（和藏品体系、出战顺序并列）：勾选十张卡里的哪些、每轮最多花多少。镜牢任务里只剩「星光规则来源」，默认改为「跟随当前编队」；没设过方案的队伍沿用已保存的旧规则（`mirror_starlight.resolve` 返回 None），不会因此停下。任务里原先那套「编队星光方案 → 编辑并保存 → 选队伍」的嵌套入口删掉了。（4）新任务「读取编队顺序」（当天后来改成了逐队录入，见下一段）（`src/maalimbus/team_order_task.py`）：玩家在游戏里打开能看到十二张卡和出战编号的编队界面，运行任务，程序读一帧、不点击，读出 TEAMS #几和十二个编号，保存为该队伍的出战顺序并写进日志。编号不全或有重复时不保存并说明缺什么。镜牢里的战前编队页不显示 TEAMS #几（在 `pi-20261126-233844` 的八帧上回放：十二个编号都读到了，队伍号没有），这时按账本里正在进行的那一局所用的队伍保存；既没有队伍号也没有进行中的局，就不保存。读法与镜牢开局时「跟随游戏」用的是同一个（`runner.team_state`）。**没验证的**：新任务只有测试和上面那次对已有截图的回放，没有作为任务在安装版里跑过；卡片位置用的是战前编队页量出来的坐标，镜牢外的编队页（左侧有 TEAMS 列表的那一页）是否同一布局、队伍号能否读出，没有核对过；队伍里的星光选项没有在 MXU 界面上看过实际显示；十张星光卡仍然只有编号、没有名字。
+**设置界面四处改动：步数上限、关键词词典、编队里的星光、读取编队顺序（2026-11-27）。** 用户对着安装版提的。（1）「本次运行步数上限」这个选项去掉了：玩家数的是局数，循环步数对玩家没有意义；而且它的默认值是 400 步，不到一局（一局约 600–800 步），没指定局数时会把一局拦腰截断。步数现在只是程序内部的保险（至少 4000，指定了局数时每局 1500），停下来靠的是局数、停滞监视和各页面自己的有界重试。（2）关键词选项改成游戏自己的词典和顺序（`src/maalimbus/gifts/game_vocabulary.py`）：商店「关键词刷新」对话框的十个关键词——七个体系在前、三种伤害类型在后；人格筛选面板给出的是描述人格的那一套（技能攻击类型、技能罪孽属性、七个体系关键词、稀有度、同期等级）。两处在体系和伤害类型上相交。原来按字母排、还多一个「Vestige」（残骸是素材，不是关键词），现在去掉；「无关键词」保留在最后，它是本程序的开关，不是游戏的词。（3）星光增益放进了总设置的每支队伍里（和藏品体系、出战顺序并列）：勾选十张卡里的哪些、每轮最多花多少。镜牢任务里只剩「星光规则来源」，默认改为「跟随当前编队」；没设过方案的队伍沿用已保存的旧规则（`mirror_starlight.resolve` 返回 None），不会因此停下。任务里原先那套「编队星光方案 → 编辑并保存 → 选队伍」的嵌套入口删掉了。（4）新任务「读取编队顺序」（当天后来改成了逐队录入，见下一段）（`src/maalimbus/team/team_order_task.py`）：玩家在游戏里打开能看到十二张卡和出战编号的编队界面，运行任务，程序读一帧、不点击，读出 TEAMS #几和十二个编号，保存为该队伍的出战顺序并写进日志。编号不全或有重复时不保存并说明缺什么。镜牢里的战前编队页不显示 TEAMS #几（在 `pi-20261126-233844` 的八帧上回放：十二个编号都读到了，队伍号没有），这时按账本里正在进行的那一局所用的队伍保存；既没有队伍号也没有进行中的局，就不保存。读法与镜牢开局时「跟随游戏」用的是同一个（`runner.team_state`）。**没验证的**：新任务只有测试和上面那次对已有截图的回放，没有作为任务在安装版里跑过；卡片位置用的是战前编队页量出来的坐标，镜牢外的编队页（左侧有 TEAMS 列表的那一页）是否同一布局、队伍号能否读出，没有核对过；队伍里的星光选项没有在 MXU 界面上看过实际显示；十张星光卡仍然只有编号、没有名字。
 
-**读取编队顺序定型：任务读，直接写进设置（同日，第四版）。** 这件事一天里改了四次，前三次都是我没问清楚用户会去哪里找它就做了。第一版读一帧、直接写进队伍档案；第二版在「出战顺序」下拉里加了一项，要等下一局走到编队页才读；第三版把读数存成一份「录入记录」，设置里选「使用录入记录」，任务里再加查看和删除。用户对第三版的回答是：这东西应该就在设置里，在那里看、在那里改；用不着的删掉。中间我说过「设置里不能直接跑任务」而没有查证。查证的结论有两条：官方 MXU 2.7.1 的选项类型只有下拉、勾选、输入、开关、热键，没有按钮，所以读取这个动作确实只能放在任务里；但它自带一个只在本机回环地址上的服务，`GET` 与 `PUT /api/config` 可以取回和更新配置，更新后程序自己保存并通知所有窗口重新加载（读自它的 `web_server.rs`）——所以任务读到的东西可以写进设置。现在的做法：任务「一键读取队伍排序」（`src/maalimbus/team_order_task.py`）带一个选项「读几支队伍」，从 TEAMS #1 起按列表从上到下逐个点选队伍行（不在屏幕上的行先拖动列表，用镜牢自己找队伍的搜索 `team_navigation.browse`），页眉显示的正是这支队伍、且编号完整时，把顺序写进总设置里这支队伍的「出战顺序」：选项变成「手动写出完整顺序」，输入框里是读到的名字（`src/maalimbus/mxu_settings.py`，`write_orders`）。之后它就是一条普通的手写顺序：设置里看得到、能改、能换成别的选项，下一次镜牢任务照常应用。只改调用方点名的那几个选项值，配置里其余内容原样送回。没选满的队伍（页面计数器是 5/12 这种）只写游戏编了号的那几位，其余由设置自己按罪人编号顺序接在后面（`team_order_task.completed`）。读不全、或点了行页面没跟着切的队伍跳过并写明原因。读完把游戏里选中的队伍切回开始时那一支。Web 服务没开或没应答时不丢结果：日志里给出每支队伍的那一行，让用户自己粘贴。镜牢里的编队页没有列表也不显示队伍号，只读正在进行的那一局的队伍。「使用录入记录」、记录的来源与次数、任务里的查看和删除都已删除；`team_order_record` 恢复成原来的样子，只是「这一帧读到了什么」的证据。**实机**：逐队点选、读数、没选满的队伍、把记录显示出来，这几步在前几版里用安装版跑通过（`pi-20261127-032808`、`034919`、`041513`）。**写进设置的实机结果（`pi-20261127-043607`，重建后的安装版）**：读 3 支，任务正常结束，结果里 `settings.written` 是 [1, 2, 3]；随后从 MXU 的接口取回配置，三支队伍的「出战顺序」都是「手动写出完整顺序」，输入框里是读到的名字（队伍 2 只有游戏编了号的五位）；在网页界面的设置页里打开「镜牢队伍 1」也看到了这一行。配置更新发生在任务运行期间，任务没有受影响。**没验证的**：桌面窗口（不是网页界面）里的设置页有没有同步刷新，我没有看；下一次镜牢任务按这条手写顺序出战还没有跑过；列表需要拖动（第 8 支以后）和读完切回原队伍只有模拟测试。
+**读取编队顺序定型：任务读，直接写进设置（同日，第四版）。** 这件事一天里改了四次，前三次都是我没问清楚用户会去哪里找它就做了。第一版读一帧、直接写进队伍档案；第二版在「出战顺序」下拉里加了一项，要等下一局走到编队页才读；第三版把读数存成一份「录入记录」，设置里选「使用录入记录」，任务里再加查看和删除。用户对第三版的回答是：这东西应该就在设置里，在那里看、在那里改；用不着的删掉。中间我说过「设置里不能直接跑任务」而没有查证。查证的结论有两条：官方 MXU 2.7.1 的选项类型只有下拉、勾选、输入、开关、热键，没有按钮，所以读取这个动作确实只能放在任务里；但它自带一个只在本机回环地址上的服务，`GET` 与 `PUT /api/config` 可以取回和更新配置，更新后程序自己保存并通知所有窗口重新加载（读自它的 `web_server.rs`）——所以任务读到的东西可以写进设置。现在的做法：任务「一键读取队伍排序」（`src/maalimbus/team/team_order_task.py`）带一个选项「读几支队伍」，从 TEAMS #1 起按列表从上到下逐个点选队伍行（不在屏幕上的行先拖动列表，用镜牢自己找队伍的搜索 `team_navigation.browse`），页眉显示的正是这支队伍、且编号完整时，把顺序写进总设置里这支队伍的「出战顺序」：选项变成「手动写出完整顺序」，输入框里是读到的名字（`src/maalimbus/settings/mxu_settings.py`，`write_orders`）。之后它就是一条普通的手写顺序：设置里看得到、能改、能换成别的选项，下一次镜牢任务照常应用。只改调用方点名的那几个选项值，配置里其余内容原样送回。没选满的队伍（页面计数器是 5/12 这种）只写游戏编了号的那几位，其余由设置自己按罪人编号顺序接在后面（`team_order_task.completed`）。读不全、或点了行页面没跟着切的队伍跳过并写明原因。读完把游戏里选中的队伍切回开始时那一支。Web 服务没开或没应答时不丢结果：日志里给出每支队伍的那一行，让用户自己粘贴。镜牢里的编队页没有列表也不显示队伍号，只读正在进行的那一局的队伍。「使用录入记录」、记录的来源与次数、任务里的查看和删除都已删除；`team_order_record` 恢复成原来的样子，只是「这一帧读到了什么」的证据。**实机**：逐队点选、读数、没选满的队伍、把记录显示出来，这几步在前几版里用安装版跑通过（`pi-20261127-032808`、`034919`、`041513`）。**写进设置的实机结果（`pi-20261127-043607`，重建后的安装版）**：读 3 支，任务正常结束，结果里 `settings.written` 是 [1, 2, 3]；随后从 MXU 的接口取回配置，三支队伍的「出战顺序」都是「手动写出完整顺序」，输入框里是读到的名字（队伍 2 只有游戏编了号的五位）；在网页界面的设置页里打开「镜牢队伍 1」也看到了这一行。配置更新发生在任务运行期间，任务没有受影响。**没验证的**：桌面窗口（不是网页界面）里的设置页有没有同步刷新，我没有看；下一次镜牢任务按这条手写顺序出战还没有跑过；列表需要拖动（第 8 支以后）和读完切回原队伍只有模拟测试。
 
 **星光增益支持两档强化，方案改在队伍或任务里选；商店可以只用免费刷新（2026-11-27，用户把游戏停在星光页让我点了一遍）。** 用户指出三件事：星光增益有两档强化，不强化很弱；游戏不记选择，所以「沿用已保存规则」这种来源没有意义；设置里选方案的点击次数不能比游戏里多。在页面上实测的规则、方案的形状、设置里的点击数和运行时的买法见 [4.3.4d](4-business-flows.md#grace-levels)。同一天加了商店选项「只用免费刷新」：只在刷新按钮上的价格读成 0 时才刷新（`runner.shop_state` 的 `free_refresh_only`），商店交易也接受 0 元的刷新。用户给的视频（Mirror Dungeon 敌方苦难加成怎么选）讲的是楼层饰品上的敌方增益：攻击等级每 3 点折 1 点拼点、最终威力和基础威力比拼点威力贵、可以点「拒绝饰品」一个不拿，和 4.3.4b 的权重表是同一套，没有改动权重。**从星光卡的文字反过来看，程序没覆盖到的机制**（卡上写了、程序没有对应处理的）：关键词刷新（6 号卡送免费次数，程序从不用关键词刷新）；主题包刷新和多一个可选主题包（1、3 号卡，程序不刷新主题包）；出售饰品（2 号卡提高售价，9 号卡给「只能合成或出售」的饰品，程序从不出售）；遭遇战奖励卡的选择（4 号卡让选星光时多给金币，程序对奖励卡没有按内容选）；开局自选饰品（10 号卡，程序很可能不认识那个页面）；超级商店的服务（6 号卡提高出现率，程序只把它当普通商店买饰品）；战斗里用 E.G.O、选目标、看速度（8 号卡加速度和拼点，程序每回合只点胜率配卡）。这些和 11 月 24 日那次复盘列的任务是同一批，这次没有做。**没验证的**：整条星光购买流程没有在实机上跑过（见 4.3.4d 末尾）；「只用免费刷新」只有测试，我不知道游戏把免费刷新显示成 0 还是别的样子——以前记录过一次商店实扣 0 金币而按钮上仍印着价格，如果免费刷新都是那样显示，这个选项就一次也不会刷新。
 
@@ -531,11 +531,11 @@ Final complete regression against the actual archived corpus:3failed/3536passed/
 
 | 事项 | 已核对事实 | 尚不能声称 |
 | --- | --- | --- |
-| 星光余额 | 原失败帧75在 only_rec 模式低于.85；两框检测后识别与隔离恢复已有证据，见 `src/maalimbus/grace_balance_native.py:1`、`src/maalimbus/grace_transaction.py:120` | 每种界面变体都可靠，或历史购买都已到账 |
+| 星光余额 | 原失败帧75在 only_rec 模式低于.85；两框检测后识别与隔离恢复已有证据，见 `src/maalimbus/mirror/grace_balance_native.py:1`、`src/maalimbus/mirror/grace_transaction.py:120` | 每种界面变体都可靠，或历史购买都已到账 |
 | 原生导航 | `agent/recognition.py:1410` 的 AgentTasker 通过 Context 执行子节点；源码252c0d2修复了 Device 未携带适配器的问题 | 源码修复即等于所有安装实例已经更新 |
 | DSH新进展 | `build/grace-stop-page-star-graces.json` 记录成品入口3输入到星光页；运行报告明确 dungeon_complete=false。随后私有事务已有四卡选中记录，必须与该局原生帧逐笔对账 | 三次输入等于镜牢跑完；只读事务记录等于完整实机验收 |
-| 设置与评分 | 定制MXU已构建安装；GitHub按钮已实际显示；评分输出在 `src/maalimbus/decision_log.py:1` | 头像/星光配置保存重开均已验收，或影子分数决定了购买 |
-| 模型与占用 | `src/maalimbus/neural_shadow.py:1`、`src/maalimbus/shop_value_shadow.py:1` 区分识别、影子预测和控制策略；`src/maalimbus/resource_diagnostics.py:1` 已有采样器原型及只读CLI，GUI仍待实现验收 | 有模型文件就已经用于策略；整卡占用就是脚本占用；后端采样等于面板完成 |
+| 设置与评分 | 定制MXU已构建安装；GitHub按钮已实际显示；评分输出在 `src/maalimbus/report/decision_log.py:1` | 头像/星光配置保存重开均已验收，或影子分数决定了购买 |
+| 模型与占用 | `src/maalimbus/learning/neural_shadow.py:1`、`src/maalimbus/learning/shop_value_shadow.py:1` 区分识别、影子预测和控制策略；`src/maalimbus/report/resource_diagnostics.py:1` 已有采样器原型及只读CLI，GUI仍待实现验收 | 有模型文件就已经用于策略；整卡占用就是脚本占用；后端采样等于面板完成 |
 
 同一时刻只有一个设备控制器。DSH可以并行做纯离线数据/文档/监控实现；实机输入必须串行。Codex更新本章与接口，DSH更新实际验收记录；不覆盖对方未提交修改。每次开始先重读 git、安装清单、当前运行状态与最新截图，不把上述快照当当前游戏画面。
 
@@ -644,7 +644,7 @@ sequenceDiagram
 
 运行次数是玩家设定的完整局数，必须与“单次运行步数上限”和时间上限分离。“沿用保存值”只读取保存配置，不能从部署人数、队伍数量或循环步数推导局数。重复N局需要逐scope消费预算；预算不够时保留已clear待领奖状态，不能冒用历史6模块授权。
 
-**已落地（2026-10-14）**：玩家可保存的完整局数是 `Settings.run_count`（`src/maalimbus/runner.py:158`）与 PI 选项 `mirror_run_count`（`assets/interface.json:22254`），由管线节点 `MirrorRunCount`（`assets/resource/base/pipeline/mirror.json:2659`）承载并在 `src/maalimbus/mirror_task_options.py:9` 读取。达标判定只认账本增量：`MirrorRunner._run_count_reached`（`src/maalimbus/runner.py:1393`）用 `RunLedger.completed_runs` 减去本次启动基线，而该计数只在 `entry_returned` 后 +1（`src/maalimbus/storage.py:287`），账本对缺少五层、胜利或已领奖的返回一律拒绝。达到玩家N局时窗口以 `run_count_reached` 停止（`src/maalimbus/runner.py:2807`），步骤记录与 `summary()` 带上 `verified_runs={target,completed}`（`src/maalimbus/runner.py:3196`），日志打印 `verified runs: x of y this launch (z in the ledger)`（`src/maalimbus/event_log.py:149`）。**尚未实测**：本窗口还没打完一局（实测时仍在楼层1），该停止路径目前只有单测覆盖。
+**已落地（2026-10-14）**：玩家可保存的完整局数是 `Settings.run_count`（`src/maalimbus/mirror/runner.py:158`）与 PI 选项 `mirror_run_count`（`assets/interface.json:22254`），由管线节点 `MirrorRunCount`（`assets/resource/base/pipeline/mirror.json:2659`）承载并在 `src/maalimbus/settings/mirror_task_options.py:9` 读取。达标判定只认账本增量：`MirrorRunner._run_count_reached`（`src/maalimbus/mirror/runner.py:1393`）用 `RunLedger.completed_runs` 减去本次启动基线，而该计数只在 `entry_returned` 后 +1（`src/maalimbus/common/storage.py:287`），账本对缺少五层、胜利或已领奖的返回一律拒绝。达到玩家N局时窗口以 `run_count_reached` 停止（`src/maalimbus/mirror/runner.py:2807`），步骤记录与 `summary()` 带上 `verified_runs={target,completed}`（`src/maalimbus/mirror/runner.py:3196`），日志打印 `verified runs: x of y this launch (z in the ledger)`（`src/maalimbus/report/event_log.py:149`）。**尚未实测**：本窗口还没打完一局（实测时仍在楼层1），该停止路径目前只有单测覆盖。
 
 ```mermaid
 stateDiagram-v2
@@ -715,21 +715,21 @@ CustomAction已经占用框架worker，不能在里面改回 `context.tasker.pos
 
 **已落地（2026-10-14）**：用 `8ca1ac1` 重装的版本（其父提交 `d574a26` 是节点面板身份修复）以真实GUI启动（`dist/MaaLimbus/MaaLimbus.exe`，进程34940），并在本地07:22用真实指针输入按下它自己的开始按钮。该局 `dist/MaaLimbus/evidence/runtime/pi-20261014-072228` 的首帧场景是 `NODE_PANEL`——正是打包CLI局在 `d574a26` 之前无法识别而停窗的状态——随后走通 `CUTSCENE -> EVENT_CHOICE -> EVENT_RESULT -> GIFT_GET -> PRE_BATTLE_TEAM -> BATTLE_HUD -> MAP -> NODE_PANEL -> GIFT_GET`，因此上面这条链路现在是实机观察到的，而不再只是接线。仍未由此证明：完整五层一周目，以及保存局数的停止路径。
 
-**实机走到并被修（2026-10-14）**：同一局继续跑到254帧/71次输入——`BATTLE_HUD` 20（胜率分配与开始）、`MAP` 8次节点点击、`SHOP` 7含4次 `SHOP_PURCHASE`、`GIFT_GET` 6、`NODE_PANEL` 5（全部走 `panel_enter_is_the_only_forward_input`，即身份修复在实机被使用）、`GIFT_PICK` 4、`REWARD_CARD` 2——随后停在 `floor_gift_commit_receipt_not_proven`：它按下的 `Select 2/2` 得到的是印着 `Dark Vestige` 的提示窗，这个名字既不在选礼页的四个候选里，也不在本局点击勾选的两张卡里（`frame-0252`），而原来的收据规则要求提示窗必须报出被选名字。现在规则把两件事分开：提示窗页面加上它自己的名牌即可证明这次按键，收据同时保留两个名字——它回应的那张卡与设备实际印出的名字（`src/maalimbus/floor_gift_transaction.py` 的 `FloorGiftTransaction.notice_matches_a_pick` 与 `receipt_intent(..., on_notice_page=True)`，`src/maalimbus/runner.py` 的门控与带标记的说明，`tests/test_gift_receipt_settling.py` 用保留帧 `evidence/runtime/gui-20261014-072228/frame-0254.json` 固定）。选不出处的名字在非提示窗页面仍然拒收，因为中段读数是宽松读取。随后重跑的实机局（`pi-20261014-080122`，本地08:01）又遇到同一页面形态，但这次印出的名字与勾选一致：该局自己的 `floor_gift_ranking` 选中 `Today's Expression`（`selection_source: single_free_select_button`），`Select` 后提示窗出现，交易记下了收据的标题与后继帧（`config/user-floor-gift-transaction.json` 的 `receipts[0]`：`frame-0059.json` -> `frame-0060.json`），链路越过了上次停车的位置。只有“提示窗名字与任何勾选都对不上”的那条分支仍仅有单元测试。
+**实机走到并被修（2026-10-14）**：同一局继续跑到254帧/71次输入——`BATTLE_HUD` 20（胜率分配与开始）、`MAP` 8次节点点击、`SHOP` 7含4次 `SHOP_PURCHASE`、`GIFT_GET` 6、`NODE_PANEL` 5（全部走 `panel_enter_is_the_only_forward_input`，即身份修复在实机被使用）、`GIFT_PICK` 4、`REWARD_CARD` 2——随后停在 `floor_gift_commit_receipt_not_proven`：它按下的 `Select 2/2` 得到的是印着 `Dark Vestige` 的提示窗，这个名字既不在选礼页的四个候选里，也不在本局点击勾选的两张卡里（`frame-0252`），而原来的收据规则要求提示窗必须报出被选名字。现在规则把两件事分开：提示窗页面加上它自己的名牌即可证明这次按键，收据同时保留两个名字——它回应的那张卡与设备实际印出的名字（`src/maalimbus/gifts/floor_gift_transaction.py` 的 `FloorGiftTransaction.notice_matches_a_pick` 与 `receipt_intent(..., on_notice_page=True)`，`src/maalimbus/mirror/runner.py` 的门控与带标记的说明，`tests/test_gift_receipt_settling.py` 用保留帧 `evidence/runtime/gui-20261014-072228/frame-0254.json` 固定）。选不出处的名字在非提示窗页面仍然拒收，因为中段读数是宽松读取。随后重跑的实机局（`pi-20261014-080122`，本地08:01）又遇到同一页面形态，但这次印出的名字与勾选一致：该局自己的 `floor_gift_ranking` 选中 `Today's Expression`（`selection_source: single_free_select_button`），`Select` 后提示窗出现，交易记下了收据的标题与后继帧（`config/user-floor-gift-transaction.json` 的 `receipts[0]`：`frame-0059.json` -> `frame-0060.json`），链路越过了上次停车的位置。只有“提示窗名字与任何勾选都对不上”的那条分支仍仅有单元测试。
 
 **货架与状态（2026-10-14）**：装好折叠后的下一次启动只走了3次输入，就停在同一条拒绝上，差别只有一个空格——这一局自己的预定帧 `frame-0002` 把144币货位读成 `Crownof Roses`，回来的 `frame-0008` 印的是 `Crown of Roses`，于是 `_fold` 现在在易混字形与 `rn` 连字之外再折掉空格（仍不能缩短标题：字母与数字仍须逐个对上）。它下面还压着一个会让本阶段彻底结束的状态缺陷：再下一次启动在第一次输入之前就抛 `Configuration/state exceeds 2 MiB`，因为决策上下文把 `owned_bought` 记成了整条购买记录，而每条记录又带着自己的上下文，`config/user-shop-<scope>.json` 因此涨到2,464,332字节。现在 runner 只记名字，`shop_transaction._context` 在存储边界强制这一形状，`tools/prune_shop_state.py` 把线上文件改写回46,950字节且不动其他字段。两者都有单测（含修剪工具），被修正的货架也已用真实帧回放（不再列出任何“未持有”的报价）；真正要在实机证明的，是重装后的下一次运行。
 
-**同一处读取差距，落在货架上（2026-10-14）**：同一局复测继续走到第3层，在结算刚买下的 `Rusted Cutting Knife`（244枚，1530 → 1286）时以 `Shop successor shows an offer the shelf never held` 停下（68步 / 67次输入，`passed: false`）。存档保留了 `pending.stage: overlay_intent`，返回后的货架仍是同样的六个槽位、被买下的卡带自己的 `Purchased` 徽标——但本次造访自己的预订帧把160枚那个槽位读成 `Thomy Path`，返回货架读成 `Thorny Path`（图鉴名，`assets/resource/base/gift-catalog.json` 的 `gifts[280]`），于是严格的标题比较把货架一直持有的卡当成“从未持有”的报盘。商店的折叠现在把印刷体连字 `rn` 一并折成 `m`（`src/maalimbus/shop_transaction.py`），由 `tests/test_shop_transaction.py::test_a_condensed_ligature_reads_as_the_same_slot` 及其反例钉住；用返回帧重放停止的存档即可结算（`reconcile_purchase: True`、`bought[-1] = Rusted Cutting Knife`、`pending` 清空）。要再次尝试五层通关，安装版必须带上这处折叠。
+**同一处读取差距，落在货架上（2026-10-14）**：同一局复测继续走到第3层，在结算刚买下的 `Rusted Cutting Knife`（244枚，1530 → 1286）时以 `Shop successor shows an offer the shelf never held` 停下（68步 / 67次输入，`passed: false`）。存档保留了 `pending.stage: overlay_intent`，返回后的货架仍是同样的六个槽位、被买下的卡带自己的 `Purchased` 徽标——但本次造访自己的预订帧把160枚那个槽位读成 `Thomy Path`，返回货架读成 `Thorny Path`（图鉴名，`assets/resource/base/gift-catalog.json` 的 `gifts[280]`），于是严格的标题比较把货架一直持有的卡当成“从未持有”的报盘。商店的折叠现在把印刷体连字 `rn` 一并折成 `m`（`src/maalimbus/shop/shop_transaction.py`），由 `tests/test_shop_transaction.py::test_a_condensed_ligature_reads_as_the_same_slot` 及其反例钉住；用返回帧重放停止的存档即可结算（`reconcile_purchase: True`、`bought[-1] = Rusted Cutting Knife`、`pending` 清空）。要再次尝试五层通关，安装版必须带上这处折叠。
 
-**等货架重画完再判（2026-10-14）**：重装后的应用再次由自己的按钮启动（`pi-20261014-193945`，本地19:39），只走了1次输入就停下——货架上没有计划想要的藏品，于是它付了15币刷新（`[1478,168,86,28]`，金币1127），而后继帧 `frame-0004` 只读到六个槽位中的两个、计数仍是刷新前的数，既证不出差额也证不出完整的变更货架。交易规则拒收这样一帧是对的（`ShopTransaction.reconcile_refresh`，`src/maalimbus/shop_transaction.py`），所以 runner 改为等待而不是停车：同一次造访里最多三帧未证成的后继帧会记为 `shop_refresh_settling` 并重新观察，意图在等待期间始终未被认领，第四帧仍然停车（`src/maalimbus/runner.py`，由 `tests/test_runner.py::test_a_refresh_successor_read_mid_change_waits_before_it_stops` 钉住）。实机证明要等下一次在同一商店启动。
+**等货架重画完再判（2026-10-14）**：重装后的应用再次由自己的按钮启动（`pi-20261014-193945`，本地19:39），只走了1次输入就停下——货架上没有计划想要的藏品，于是它付了15币刷新（`[1478,168,86,28]`，金币1127），而后继帧 `frame-0004` 只读到六个槽位中的两个、计数仍是刷新前的数，既证不出差额也证不出完整的变更货架。交易规则拒收这样一帧是对的（`ShopTransaction.reconcile_refresh`，`src/maalimbus/shop/shop_transaction.py`），所以 runner 改为等待而不是停车：同一次造访里最多三帧未证成的后继帧会记为 `shop_refresh_settling` 并重新观察，意图在等待期间始终未被认领，第四帧仍然停车（`src/maalimbus/mirror/runner.py`，由 `tests/test_runner.py::test_a_refresh_successor_read_mid_change_waits_before_it_stops` 钉住）。实机证明要等下一次在同一商店启动。
 
 ### 9.3.2 新版镜牢界面的适配计划（2026-10-15）
 
 <a id="feature-9-3-2"></a>
 
-游戏在 2026-10 整体换掉了镜牢界面：入口改名 `Mirror of Sisyphus`（`DUNGEON 08`），右侧改为 `Exploring / Weekly Bonuses / Parallel Superposition Mode / INFINITY MIRROR`，星光页与买星确认框全部重绘。识别层不比对美术，只读 OCR 文本与归一化框（`src/maalimbus/vision.py:19` 的 `find`、`src/maalimbus/vision.py:63` 的 `classify`），所以这次改版只在**文本形态**和**绘制细节**上打穿它；适配按“先只读、后真输入、只修实机证明坏了的那一处”推进。
+游戏在 2026-10 整体换掉了镜牢界面：入口改名 `Mirror of Sisyphus`（`DUNGEON 08`），右侧改为 `Exploring / Weekly Bonuses / Parallel Superposition Mode / INFINITY MIRROR`，星光页与买星确认框全部重绘。识别层不比对美术，只读 OCR 文本与归一化框（`src/maalimbus/screen/vision.py:19` 的 `find`、`src/maalimbus/screen/vision.py:63` 的 `classify`），所以这次改版只在**文本形态**和**绘制细节**上打穿它；适配按“先只读、后真输入、只修实机证明坏了的那一处”推进。
 
-只读证法：`python tools/verify_packaged_mirror_loop.py --app dist/MaaLimbus --address 127.0.0.1:16416 --adb "<MuMu>/adb.exe" --observe-only --stop-page MIRROR_ENTRY` 以 `input_enabled=False` 构造控制器（`tools/verify_packaged_mirror_loop.py:117`），不点任何东西；要放真输入则加 `--authorize <nonce>`，门控在 `src/maalimbus/runner.py` 的 `AUTHORIZATION` 与 `authorized(nonce)`。
+只读证法：`python tools/verify_packaged_mirror_loop.py --app dist/MaaLimbus --address 127.0.0.1:16416 --adb "<MuMu>/adb.exe" --observe-only --stop-page MIRROR_ENTRY` 以 `input_enabled=False` 构造控制器（`tools/verify_packaged_mirror_loop.py:117`），不点任何东西；要放真输入则加 `--authorize <nonce>`，门控在 `src/maalimbus/mirror/runner.py` 的 `AUTHORIZATION` 与 `authorized(nonce)`。
 
 | 页面 | 改版打穿的方式 | 实机证据 | 状态 |
 | --- | --- | --- | --- |
@@ -739,9 +739,9 @@ CustomAction已经占用框架worker，不能在里面改回 `context.tasker.pos
 | INITIAL_GIFTS / GIFT_GET / GIFT_SEARCH / GIFT_SEARCH_FORGO / THEME_PACKS / MAP / NODE_PANEL / CUTSCENE / EVENT_CHOICE / EVENT_RESULT_READY / EVENT_CHECK / EVENT_CHECK_RESULT | 未受影响 | 同上 `frame-0012..0036` 的 `map_observed.scene` 序列 | 已实机连续走通 |
 | 过渡帧 `UNKNOWN` | 页面切换中的中间帧无身份 | 同上，出现 2 帧后自行重读继续 | 允许等待，不输入 |
 
-`45adac7` 的修法是把“逐字对齐”放宽为**有界容错**（`src/maalimbus/vision.py` 的 `close_to` / `find_read`，编辑距离上限 2，且仍要求一段文本只命中一个候选），同时让星光页先按已证几何判、失败再按实测边界（±24px、密度下限 0.04）定位卡框，读不到十张带框卡片就返回失败而不是猜。`c6df293` 的修法是把勾选状态改成**两道独立证据**：保留模板与框内亮笔画（勾选 0.17、空白 0.00），两者不一致时仍返回未知并拒绝（`src/maalimbus/grace_vision.py:206` 的 `conversion_state`）。
+`45adac7` 的修法是把“逐字对齐”放宽为**有界容错**（`src/maalimbus/screen/vision.py` 的 `close_to` / `find_read`，编辑距离上限 2，且仍要求一段文本只命中一个候选），同时让星光页先按已证几何判、失败再按实测边界（±24px、密度下限 0.04）定位卡框，读不到十张带框卡片就返回失败而不是猜。`c6df293` 的修法是把勾选状态改成**两道独立证据**：保留模板与框内亮笔画（勾选 0.17、空白 0.00），两者不一致时仍返回未知并拒绝（`src/maalimbus/mirror/grace_vision.py:206` 的 `conversion_state`）。
 
-仍待实机证明的部分（本计划未完成项）：完整五层一周目与到账页；按保存局数停止的路径（本次钉的是 `mirror_run_count=3`、`mirror_run_bounds=2000`、单队第 2 队）尚无实机证据；GUI Start 自己按下后走满五层。另外，本机没有 Rust 工具链，`desktop/mxu` 的叠加层改动让 `tools/make_local_app.py` 以 `Modified MXU artifact is stale` 拒绝重装（`src/maalimbus/mxu_distribution.py:10`），因此这一阶段的验证走 `build/refreeze_agent.py` 重冻 agent（保留 agent 备份与自检），MXU 面板本身仍属未验收。
+仍待实机证明的部分（本计划未完成项）：完整五层一周目与到账页；按保存局数停止的路径（本次钉的是 `mirror_run_count=3`、`mirror_run_bounds=2000`、单队第 2 队）尚无实机证据；GUI Start 自己按下后走满五层。另外，本机没有 Rust 工具链，`desktop/mxu` 的叠加层改动让 `tools/make_local_app.py` 以 `Modified MXU artifact is stale` 拒绝重装（`src/maalimbus/release/mxu_distribution.py:10`），因此这一阶段的验证走 `build/refreeze_agent.py` 重冻 agent（保留 agent 备份与自检），MXU 面板本身仍属未验收。
 
 本节的回写纪律：改版适配只按实机帧重标锚点，不按猜测定坐标；每一处修改都必须再用真实脚本启动一次验证，才可写入“已实机走通”。
 
@@ -761,9 +761,9 @@ flowchart TD
 
 <a id="feature-9-3-3"></a>
 
-实机根因（本节写作时的现场）：GUI Start 在 09:55 真的按下了开始，但镜牢入口停在“启动前核对旧局与队伍设置”后以 `mirror_settings_rejected` 结束，`dist/MaaLimbus/evidence/runtime/pi-20261015-095517` 里 0 帧 0 点击。日志两条错误分别是观察节点没读出页面（`the observation node recorded no page for this frame`，`src/maalimbus/runner.py:648`、`:659`）和本机参与者 OCR 无证据（`Maa local participant OCR returned no evidence`，`agent/recognition.py:284`）。
+实机根因（本节写作时的现场）：GUI Start 在 09:55 真的按下了开始，但镜牢入口停在“启动前核对旧局与队伍设置”后以 `mirror_settings_rejected` 结束，`dist/MaaLimbus/evidence/runtime/pi-20261015-095517` 里 0 帧 0 点击。日志两条错误分别是观察节点没读出页面（`the observation node recorded no page for this frame`，`src/maalimbus/mirror/runner.py:648`、`:659`）和本机参与者 OCR 无证据（`Maa local participant OCR returned no evidence`，`agent/recognition.py:284`）。
 
-为什么现场是这个状态：只读与放行两类验证脚本（`evidence/runtime/packaged-mirror-20261015-070250`、`-071416`、`-071912`）已经进入一个真实的 Hard 周目，并把游戏留在 `PRE_BATTLE_TEAM`；账本里那条 `active`（id `616264a2…`，team 1，phase `entered`）仍在 app 自己的数据根 `<源码目录>\config`（`dist/MaaLimbus/config/user-data-root.json` 指过去）。**进行中的周目不是空闲入口**：`reconcile_idle_entry`（`src/maalimbus/run_wiring.py:255`）只允许在刚拍到的帧明确证明是空闲 `MIRROR_ENTRY` 或 `DUNGEON_TEAM` 选人页时退休旧局；当时观察连一帧都没产出，于是整条入口被拒。
+为什么现场是这个状态：只读与放行两类验证脚本（`evidence/runtime/packaged-mirror-20261015-070250`、`-071416`、`-071912`）已经进入一个真实的 Hard 周目，并把游戏留在 `PRE_BATTLE_TEAM`；账本里那条 `active`（id `616264a2…`，team 1，phase `entered`）仍在 app 自己的数据根 `<源码目录>\config`（`dist/MaaLimbus/config/user-data-root.json` 指过去）。**进行中的周目不是空闲入口**：`reconcile_idle_entry`（`src/maalimbus/mirror/run_wiring.py:255`）只允许在刚拍到的帧明确证明是空闲 `MIRROR_ENTRY` 或 `DUNGEON_TEAM` 选人页时退休旧局；当时观察连一帧都没产出，于是整条入口被拒。
 
 本节计划：入口预检必须把两种情况分开——「账本有局，且这帧证明游戏已不持有它」照旧退休；「账本有局，但这帧读不出任何页面身份」保留该局，并把读页交给循环自己去做，绝不在读不出的帧上输入。容忍分支只记 `mirror_entry_preparation`（`retired=False` 与观察错误原文），随后与没有旧局时一样继续走 `GlobalSettingsAction.apply` 与 `MirrorLoopAction`；读不出页的帧仍然按未知页面处理，不点、只等。
 
@@ -796,9 +796,9 @@ flowchart TD
 
 实机根因（13:01–13:08 现场）：入口观察在 `PRE_BATTLE_TEAM` 页上以 `Maa local participant OCR returned no evidence` 抛出，异常发生在**观察节点内部**（`agent/recognition.py` 的 `PRE_BATTLE_TEAM` 分支），所以 9.3.3 那层“入口容忍”根本没有机会生效：Maa 任务先一步失败，app 显示「任务失败: 自动镜牢」（`dist/MaaLimbus/evidence/runtime/pi-20261015-130827`，0 帧）。
 
-测量：新版选人页把计数器画成 `2/12`，在实机帧里被整帧 OCR 读成 `2/12`、框 `[1610,745,250,80]`、分数 `0.997`（`evidence/runtime/packaged-mirror-20261015-131001/frame-0001.json`）。`team_vision.participants`（`src/maalimbus/team_vision.py:46-62`，模式 `:9`，ROI `:10` = `(0.86,0.66,0.97,0.78)`）在该帧上离线复算得到 `(2,12)`；曾经失效的是旧裁切 `(1680,738,180,92)` 切掉了分子，新裁切 `(1610,745,250,80)` 两侧留了余量。
+测量：新版选人页把计数器画成 `2/12`，在实机帧里被整帧 OCR 读成 `2/12`、框 `[1610,745,250,80]`、分数 `0.997`（`evidence/runtime/packaged-mirror-20261015-131001/frame-0001.json`）。`team_vision.participants`（`src/maalimbus/team/team_vision.py:46-62`，模式 `:9`，ROI `:10` = `(0.86,0.66,0.97,0.78)`）在该帧上离线复算得到 `(2,12)`；曾经失效的是旧裁切 `(1680,738,180,92)` 切掉了分子，新裁切 `(1610,745,250,80)` 两侧留了余量。
 
-本节计划：计数器读到与否都不是“页面是否成立”的条件——计数未落定的那一帧仍然是帧，不是页面。节点只记录缺读并放行，由循环自己的有界重读（`src/maalimbus/runner.py:1696-1702`）决定是继续还是诚实停止；节点不再因为缺读而让整个启动失败。
+本节计划：计数器读到与否都不是“页面是否成立”的条件——计数未落定的那一帧仍然是帧，不是页面。节点只记录缺读并放行，由循环自己的有界重读（`src/maalimbus/mirror/runner.py:1696-1702`）决定是继续还是诚实停止；节点不再因为缺读而让整个启动失败。
 
 | 现场 | 期望行为 | 证据要求 |
 | --- | --- | --- |
@@ -826,11 +826,11 @@ flowchart TD
 
 <a id="feature-9-3-5"></a>
 
-现场：17:31 那次 GUI 启动一路打到第三个商店，在购买确认框上停住，理由是 `the_shop_asked_about_a_purchase_and_its_confirm_was_not_read`（`src/maalimbus/window.py:614`），停在 `SHOP_PURCHASE` 两帧（`dist/MaaLimbus/evidence/runtime/pi-20261015-173132/frame-0250/0251.png`）。
+现场：17:31 那次 GUI 启动一路打到第三个商店，在购买确认框上停住，理由是 `the_shop_asked_about_a_purchase_and_its_confirm_was_not_read`（`src/maalimbus/mirror/window.py:614`），停在 `SHOP_PURCHASE` 两帧（`dist/MaaLimbus/evidence/runtime/pi-20261015-173132/frame-0250/0251.png`）。
 
 根因（已离线复现）：新版确认框标题是 `Purchase E.G.O Gifts`、按钮是 `Purchase`，`native_purchase_dialog` 三个锚点都读到了；但货币转变徽章 `1102 ▶ 895` 被识别成一个粘连 token `'1102895'`，于是 `purchase_balances` 找不到「前一个数字」而返回 None，`matching_purchase_question`（它是花钱的授权入口）随之返回 None，页面只能拒绝。
 
-修法：`src/maalimbus/shop_vision.py` 的 `purchase_balances` 先按老版式读分开的两个数字；读不到时，用旁边的 after 数字去**切开粘连 token**（`^\d{1,4}` + 那个 after 数字 + `$`），切不出来就返回 None。真正的授权仍然要求 `before - after == price` 且 `before == 意向里记的 coins`，所以切错也买不成。
+修法：`src/maalimbus/shop/shop_vision.py` 的 `purchase_balances` 先按老版式读分开的两个数字；读不到时，用旁边的 after 数字去**切开粘连 token**（`^\d{1,4}` + 那个 after 数字 + `$`），切不出来就返回 None。真正的授权仍然要求 `before - after == price` 且 `before == 意向里记的 coins`，所以切错也买不成。
 
 ```mermaid
 flowchart TD
@@ -857,9 +857,9 @@ flowchart TD
 
 用户口径（m01434）：别再用步数上限当目标，**按完成镜牢算**；步数当安全网就行。藏品搜索要**开放**，让它自己学购买策略；但金币不能攒太多、也不能一点不留。
 
-已经有效的部分：停止条件是循环自己的完成局计数（`src/maalimbus/runner.py:2846` `_run_count_reached`，目标写在 `runner.py:3237` 的 `verified_runs`），不是步数；步数窗口来自 `MirrorRunBounds`（`src/maalimbus/mirror_task_options.py:27-30`，1..2000）。因此入口在**点名了次数**时把窗口抬成至少 4000（`agent/recognition.py` 的 `loop.run(steps=...)` 调用处），让五层镜牢不会被一个“你想跑三次”的数字中途截断。金币平衡规则本来就在：`CARRY_CAP_COINS = 1500`（`src/maalimbus/shop_settings.py`）与保留默认 500（同文件 `:74`）——留一部分、把溢出的花掉，正是“不能攒太多、不能一点不留”。
+已经有效的部分：停止条件是循环自己的完成局计数（`src/maalimbus/mirror/runner.py:2846` `_run_count_reached`，目标写在 `runner.py:3237` 的 `verified_runs`），不是步数；步数窗口来自 `MirrorRunBounds`（`src/maalimbus/settings/mirror_task_options.py:27-30`，1..2000）。因此入口在**点名了次数**时把窗口抬成至少 4000（`agent/recognition.py` 的 `loop.run(steps=...)` 调用处），让五层镜牢不会被一个“你想跑三次”的数字中途截断。金币平衡规则本来就在：`CARRY_CAP_COINS = 1500`（`src/maalimbus/shop/shop_settings.py`）与保留默认 500（同文件 `:74`）——留一部分、把溢出的花掉，正是“不能攒太多、不能一点不留”。
 
-尚未实现的部分（不得写成已实现）：藏品搜索页现在只有两条路——`refuse` 或“用 Select 离场、不花星光”（`src/maalimbus/window.py:763-785`），而任务设置只接受 `saved`/`refuse`（`src/maalimbus/mirror_task_options.py:22-26`）。要真正“开放”，必须新增：按评分从池子里挑不超过三件、付出星光、支出用带回执的持久事务证明，并且没有回执就不算买过。
+尚未实现的部分（不得写成已实现）：藏品搜索页现在只有两条路——`refuse` 或“用 Select 离场、不花星光”（`src/maalimbus/mirror/window.py:763-785`），而任务设置只接受 `saved`/`refuse`（`src/maalimbus/settings/mirror_task_options.py:22-26`）。要真正“开放”，必须新增：按评分从池子里挑不超过三件、付出星光、支出用带回执的持久事务证明，并且没有回执就不算买过。
 
 ```mermaid
 flowchart TD
@@ -889,7 +889,7 @@ flowchart TD
 
 两次实机停止都发生在奖励页，都不是“游戏变了”而是我们自己的判据错了。
 
-**一、`floor_gift_identity_unknown`。** `dist/MaaLimbus/evidence/runtime/pi-20261015-180214` 跑了 345 帧后停在奖励页。页面确实印着标题，但镜像目录 `assets/resource/base/gift-catalog.json` 把这条藏品的名字写成了 `Arrested Hymm`，客户端印的是 `Arrested Hymn`（`build/learning-review` 的留存语料里 20 次全是 Hymn）。两者归一化后只差一个字母，而 12 字符时 `difflib` 比率只有 0.9167，低于 `src/maalimbus/gift_vision.py` `text_identity` 的 0.93 门槛，于是返回 None、整局停止。处置有两层：目录条目名改成 `Arrested Hymn`（**不改** `icons[].path` 与 `sha256`，图标哈希校验因此不受影响），并在 `text_identity` 加一条兜底——只有“唯一一个、长度 ≥ 8、编辑距离 ≤ 1”的目录名才算命中，短名或两名并列仍然拒绝，所以模糊歧义的原有防线没有放松。
+**一、`floor_gift_identity_unknown`。** `dist/MaaLimbus/evidence/runtime/pi-20261015-180214` 跑了 345 帧后停在奖励页。页面确实印着标题，但镜像目录 `assets/resource/base/gift-catalog.json` 把这条藏品的名字写成了 `Arrested Hymm`，客户端印的是 `Arrested Hymn`（`build/learning-review` 的留存语料里 20 次全是 Hymn）。两者归一化后只差一个字母，而 12 字符时 `difflib` 比率只有 0.9167，低于 `src/maalimbus/gifts/gift_vision.py` `text_identity` 的 0.93 门槛，于是返回 None、整局停止。处置有两层：目录条目名改成 `Arrested Hymn`（**不改** `icons[].path` 与 `sha256`，图标哈希校验因此不受影响），并在 `text_identity` 加一条兜底——只有“唯一一个、长度 ≥ 8、编辑距离 ≤ 1”的目录名才算命中，短名或两名并列仍然拒绝，所以模糊歧义的原有防线没有放松。
 
 **二、`three_free_gift_trial_or_cost_present`。** `pi-20261015-172214` 在三选一奖励页停了，因为否决条件把 `Defense Level`、`Max HP`、`Cost` 等词当成“这是试炼/付费页”。新版把**每张卡片自己的效果文本**印在卡片里，`Defense Level Down until` `[844,534,244,25]` 就是第一张卡的效果句，页面上按钮却明明是 `Refuse Gift` 与 `Select`。否决改为判“带价的说法”：出现 `Modules`/`Purchase`/`Shop`/`Lunacy`/`Mounting`/`Trials` 这类名词，或 `Enemy Level`/`Defense Level`/`Damage Taken`/`Max HP`/`Cost` 后紧跟数字时才否决；纯效果措辞不再误伤。
 
@@ -920,7 +920,7 @@ flowchart TD
 
 用户口径：一天之内连着四次停在不同页面，用户要求先停下来总结规律，而不是再逐个打补丁——「不要遇到问题改一个遇到问题改一个」，并明确「只要在这种界面失败了一律尝试缩小地图」（m02370、m02456–m02457）。四次停止（购买确认框的货币徽章、被拉近到只剩一格的地图、还没淡入的技能检定条、迟迟没等到计划里那件商品的商店）确实共享同一个形状：**都是"这个视图现在读不出东西"，而视图是可以被手势移动的**。所以处置不是再加四条特判，而是两条通解。
 
-**通解一：任何一步没落地，先花一档视角手势，而不是直接结束整局。** `RECOVERY_LADDER`（`src/maalimbus/runner.py:301-306`）四档依次是 `pinch_out`（缩小地图）、`drag_down`、`drag_up`、`wait`。缩小地图这一档直接复用实机标定过的双指手势：`pinch_out`（`runner.py:315`）配 `MAP_ZOOM_OUT = {'centre': (960, 540), 'radius': 320, 'factor': 0.55, 'seconds': 0.9}`（`runner.py:290`，与 `tools/map_zoom.py` 标定值一致），两指从 ±320 走拢到 ±176，共 12 步；控制器不支持双指时抛 `NotImplementedError`，**不会退化成在地图上乱点**。`_recover`（`runner.py:3321`）以 `页面|停止原因` 作为签名，同一个停止一次只花一档（`state['recovery_rung']`），花完整个梯子才允许整局结束，事件分别是 `window_recovery` 与 `window_recovery_exhausted`，另计 `artifacts['recoveries']`。关键安全性质写在注释里也写在测试里：**四档全部只移动视角、不按任何游戏控件**，所以在布局还没学过的页面上也可以放心试。想关掉这套行为就把 `recovery_tries` 设为 0。
+**通解一：任何一步没落地，先花一档视角手势，而不是直接结束整局。** `RECOVERY_LADDER`（`src/maalimbus/mirror/runner.py:301-306`）四档依次是 `pinch_out`（缩小地图）、`drag_down`、`drag_up`、`wait`。缩小地图这一档直接复用实机标定过的双指手势：`pinch_out`（`runner.py:315`）配 `MAP_ZOOM_OUT = {'centre': (960, 540), 'radius': 320, 'factor': 0.55, 'seconds': 0.9}`（`runner.py:290`，与 `tools/map_zoom.py` 标定值一致），两指从 ±320 走拢到 ±176，共 12 步；控制器不支持双指时抛 `NotImplementedError`，**不会退化成在地图上乱点**。`_recover`（`runner.py:3321`）以 `页面|停止原因` 作为签名，同一个停止一次只花一档（`state['recovery_rung']`），花完整个梯子才允许整局结束，事件分别是 `window_recovery` 与 `window_recovery_exhausted`，另计 `artifacts['recoveries']`。关键安全性质写在注释里也写在测试里：**四档全部只移动视角、不按任何游戏控件**，所以在布局还没学过的页面上也可以放心试。想关掉这套行为就把 `recovery_tries` 设为 0。
 
 **地图上先花掉第一档，再去试下一个候选节点。** 地图上一次点击之后页面完全没动，说明计划瞄的那个节点根本不在屏幕上：实机 `pi-20261015-200848` 在 90 秒里点了五个候选节点，`Exploring Floor 3` 一直没变，看起来就像卡死，用户于是手动停掉了它。所以 `_map_zoom_once`（`runner.py:3304`）在第一次"点了没动"时就直接花掉缩小地图这一档，并按第 0 档记账（写 `state['recovery_for']` 且 `recovery_rung = 1`），使梯子不会把同一档花两遍；只有**再下一次**仍然没动才退回换候选节点（`window_map_retry`）。事件是带 `gesture=pinch_out`、`before_another_candidate=true` 的 `window_recovery`；一旦真的落地成功，`map_zoom_for` 与其它恢复状态一起清零。
 
@@ -962,9 +962,9 @@ flowchart TD
 
 用户口径（m08238）：「你能不能做事情结构化一点，框架化一点，这种东西明明有容错更高的上游实现方法」，并直接问「不会所有没有录入的藏品都会给我停了吧」。两处停止共享同一个上游事实：**页面上本来就有安全出口或安全默认值，是判据把它们当成了不可继续。**
 
-**买确认框：它自己的 Cancel 就是答案。** 实机 `dist/MaaLimbus/evidence/runtime/pi-20261015-202635` 停在新版购买框（`Purchase E.G.O Gifts` + `Purchase` / `✗ Cancel`），原因是 `the_shop_asked_about_a_purchase_and_its_confirm_was_not_read`。判据链 `matching_purchase_question`（`src/maalimbus/shop_vision.py:354`）要求礼物名、`before - after == price`、`balances[0] == coins` 三者严格相等；同一局商店刚读到 `1808`，对话框徽章读成 `1809`，一个 token 的漂移就否掉了这次购买。新的 `purchase_dialog_answer`（`shop_vision.py:408`）把这个模态当成有安全出口的问答：只有名字相邻（`close_to(..., 1)`）**且**正好花掉预留价格才回 `('purchase', box)`，其余一律回 `('cancel', box)`，货币容差 `COIN_DRIFT = 2`。`window.py:610` 在 `shop['cancel']` 存在时点它自己的 Cancel、下一帧重读货架，不再结束整局；只有 Cancel 也读不到时才保留原来的拒绝。
+**买确认框：它自己的 Cancel 就是答案。** 实机 `dist/MaaLimbus/evidence/runtime/pi-20261015-202635` 停在新版购买框（`Purchase E.G.O Gifts` + `Purchase` / `✗ Cancel`），原因是 `the_shop_asked_about_a_purchase_and_its_confirm_was_not_read`。判据链 `matching_purchase_question`（`src/maalimbus/shop/shop_vision.py:354`）要求礼物名、`before - after == price`、`balances[0] == coins` 三者严格相等；同一局商店刚读到 `1808`，对话框徽章读成 `1809`，一个 token 的漂移就否掉了这次购买。新的 `purchase_dialog_answer`（`shop_vision.py:408`）把这个模态当成有安全出口的问答：只有名字相邻（`close_to(..., 1)`）**且**正好花掉预留价格才回 `('purchase', box)`，其余一律回 `('cancel', box)`，货币容差 `COIN_DRIFT = 2`。`window.py:610` 在 `shop['cancel']` 存在时点它自己的 Cancel、下一帧重读货架，不再结束整局；只有 Cancel 也读不到时才保留原来的拒绝。
 
-**目录外的藏品：用页面自己印的名字当身份。** `floor_gifts.observe`（`src/maalimbus/floor_gifts.py`）以前在 `catalog.text_identity` 返回 `None` 时抛 `floor_gift_identity_unknown`，于是任何没进 `assets/resource/base/gift-catalog.json` 的藏品都会结束整局。现在 `identity_of` 在查不到目录条目时退回**页面自己印的标题**当身份：不发明字符串，藏品照样进排名与回执，只是关键字为空（`keywords_of`），而 `rank` 本来就把"没有关键字"当作没有队伍收益，学习也按它看到的这个名字记样本。
+**目录外的藏品：用页面自己印的名字当身份。** `floor_gifts.observe`（`src/maalimbus/gifts/floor_gifts.py`）以前在 `catalog.text_identity` 返回 `None` 时抛 `floor_gift_identity_unknown`，于是任何没进 `assets/resource/base/gift-catalog.json` 的藏品都会结束整局。现在 `identity_of` 在查不到目录条目时退回**页面自己印的标题**当身份：不发明字符串，藏品照样进排名与回执，只是关键字为空（`keywords_of`），而 `rank` 本来就把"没有关键字"当作没有队伍收益，学习也按它看到的这个名字记样本。
 
 | 现场 | 期望行为 | 证据要求 |
 | --- | --- | --- |
@@ -986,14 +986,14 @@ flowchart TD
   D --> E[退役这条预留, 货架下一帧重读]
 ```
 
-用户口径（m08238）：「这怎么也会失败的？？？」，要的是**更上游的容错**。9.3.9 修的是"读不出来"，这一条修的是另一半：**读数被当成了授权**。实机 `dist/MaaLimbus/evidence/runtime/pi-20261015-212438` 在 21:24:38 启动、2 秒后停，理由是 `mirror_loop_failed; Full matching purchase title/price/question not proven`（`src/maalimbus/shop_transaction.py:384`）：上一局留下的 159 币预留，遇上一个自己徽章写着 390 的对话框，场景读到的按钮照样进了计划，交易层拒绝授权，整局就结束了。
+用户口径（m08238）：「这怎么也会失败的？？？」，要的是**更上游的容错**。9.3.9 修的是"读不出来"，这一条修的是另一半：**读数被当成了授权**。实机 `dist/MaaLimbus/evidence/runtime/pi-20261015-212438` 在 21:24:38 启动、2 秒后停，理由是 `mirror_loop_failed; Full matching purchase title/price/question not proven`（`src/maalimbus/shop/shop_transaction.py:384`）：上一局留下的 159 币预留，遇上一个自己徽章写着 390 的对话框，场景读到的按钮照样进了计划，交易层拒绝授权，整局就结束了。
 
 三处结构性改动：
 
-- **场景读数不再冒充授权。** `shop_state`（`src/maalimbus/runner.py:1111`）在 `SHOP_PURCHASE` 页面上不再交出 `confirm`：对话框的 `Purchase` 只当场景锚点，读到的结果（`readable`）只用来写 trace 理由。购买页唯一的授权来自 `_observe` 的 `SHOP_PURCHASE` 分支（`runner.py:2074`），它按预留意向的名字、价格与金币算出 `purchase_dialog_answer`；账目对不上就退成 `shop['cancel']`。
+- **场景读数不再冒充授权。** `shop_state`（`src/maalimbus/mirror/runner.py:1111`）在 `SHOP_PURCHASE` 页面上不再交出 `confirm`：对话框的 `Purchase` 只当场景锚点，读到的结果（`readable`）只用来写 trace 理由。购买页唯一的授权来自 `_observe` 的 `SHOP_PURCHASE` 分支（`runner.py:2074`），它按预留意向的名字、价格与金币算出 `purchase_dialog_answer`；账目对不上就退成 `shop['cancel']`。
 - **没有预留的问答也有出口。** 页面上压根没有本局预留时（操作者自己点的购买框，或上一局死在框上），`native_purchase_dialog` 读到的 `Cancel` 就是唯一输入（理由 `a_purchase_question_this_run_never_reserved`）。
 - **预留必须跟着 Cancel 一起退役。** `ShopTransaction.retire_pending`（`shop_transaction.py:390`）在点 Cancel 前清掉 `pending`，并把原因记进本次访问（`visits[...]['retired']`）。不清掉的话，货架下一帧会因为"已有预留"拒绝任何新购买，整局就卡在同一个对话框上。
-- **换行的礼物名按词读，不按行的先后读。** 购买框把自己的礼物名折成两三行叠着印，识别器按框落点排序，读出来的顺序不是印刷顺序：实机 `pi-20261015-213416/frame-0001.json` 把 `Clear Mirror, Calm Water` 读成了 `Mirror, Calm`、`Clear`、`Water` 三个框，于是名字核对永远不成立，每一帧都拿对话框自己的 Cancel 作答，货架下一帧又挑同一个礼物 —— 21:34 那一局就这样在同一张卡上打了 5 次，最后停在 `the observation node recorded no page for this frame`。`names_match`（`src/maalimbus/shop_vision.py`）改成**词的多重集合**比较：行的先后不参与证明，客户端的单字滑落仍然宽容。同一条实机的 390 币预留，第一帧就被确认。
+- **换行的礼物名按词读，不按行的先后读。** 购买框把自己的礼物名折成两三行叠着印，识别器按框落点排序，读出来的顺序不是印刷顺序：实机 `pi-20261015-213416/frame-0001.json` 把 `Clear Mirror, Calm Water` 读成了 `Mirror, Calm`、`Clear`、`Water` 三个框，于是名字核对永远不成立，每一帧都拿对话框自己的 Cancel 作答，货架下一帧又挑同一个礼物 —— 21:34 那一局就这样在同一张卡上打了 5 次，最后停在 `the observation node recorded no page for this frame`。`names_match`（`src/maalimbus/shop/shop_vision.py`）改成**词的多重集合**比较：行的先后不参与证明，客户端的单字滑落仍然宽容。同一条实机的 390 币预留，第一帧就被确认。
 
 | 现场 | 期望行为 | 证据要求 |
 | --- | --- | --- |
@@ -1039,7 +1039,7 @@ flowchart TD
 
 **续（2026-10-16）：账本的 `abandoned` 也是账本；而标签只有一个值时，门控拒绝得对。** 上一段把缺口记成"缺的是能跑完的实机局数"。核对之后它分成两件不同的事。
 
-1. **当时被核样本不可能有两局，这是结构问题。** `_scope_evidence`（`src/maalimbus/shop_value_training.py:389`）只在 `active` 与 `receipts` 里找这一局的证据绑定，而 `run_wiring.expire()` 把到期或重开的旧局归入 `abandoned`——`f855ac82c2b1429aae9c747a122213b8` 就在那里（备注：画出选人页时镜牢里没有进行中的局）。它自己的 4 条 `floor_clear` 正是给那次商店购买打标签的后续观测，却因为不在前两个列表里被判 `delayed_outcome_scope_not_in_run_ledger` 排除。只读前两个列表意味着一次购买只在**自己那一局还是 active 的时候**才能被标注：语料永远只有一局，留出比较永远没有对可比，`ranked` 于是不是"还没到"，而是结构上到不了。`_ledger_runs()`（`:374`）现在把 `active`/`receipts`/`abandoned` 一起读，重复登记仍按 `run_ledger_scope_ambiguous` 拒绝；实机语料从 1 局 6 行变成 2 局 7 行、留出 6 行。
+1. **当时被核样本不可能有两局，这是结构问题。** `_scope_evidence`（`src/maalimbus/learning/shop_value_training.py:389`）只在 `active` 与 `receipts` 里找这一局的证据绑定，而 `run_wiring.expire()` 把到期或重开的旧局归入 `abandoned`——`f855ac82c2b1429aae9c747a122213b8` 就在那里（备注：画出选人页时镜牢里没有进行中的局）。它自己的 4 条 `floor_clear` 正是给那次商店购买打标签的后续观测，却因为不在前两个列表里被判 `delayed_outcome_scope_not_in_run_ledger` 排除。只读前两个列表意味着一次购买只在**自己那一局还是 active 的时候**才能被标注：语料永远只有一局，留出比较永远没有对可比，`ranked` 于是不是"还没到"，而是结构上到不了。`_ledger_runs()`（`:374`）现在把 `active`/`receipts`/`abandoned` 一起读，重复登记仍按 `run_ledger_scope_ambiguous` 拒绝；实机语料从 1 局 6 行变成 2 局 7 行、留出 6 行。
 
 2. **两局之后标签仍然只有一个值，而这一次门控拒绝得对。** `label_from_outcomes` 取的是**这一局**在购买之后观测到的最大收益，所以一次运行里每一行拿到的基本是同一个数：这局后来到过哪一层，就是这局所有购买的标签。实机 7 行的 `label_values` 是 `[0.6]`，`len(targets) > 1` 这道门因此照旧把它写成 shadow。这不是缺陷：只有单一取值的语料没有任何"谁更好"的对比可学，强行晋级只会得到一个把常数写在脸上的排序器。训练报告与 modelcard 现在直接写出 `label_values` 与原因（`candidate_shadow_blocked_because_every_row_in_the_corpus_carries_the_same_outcome_value_0.6`），不再只留一个 `shadow` 结论。
 
@@ -1106,7 +1106,7 @@ erDiagram
 
 **可复现性缺口（2026-11-16）**：训练 ONNX 与部分权重仍在，不能笼统说所有权重丢失。根目录 `yolo11n.pt` 的 SHA256 `0ebbc80d…` 匹配初始化权重；`runs/detect/build/sinner-training-real-20261012-v2/train/weights/` 的 `best.pt`、`last.pt` 属于旧 **40 epoch**，不匹配当前 **120 epoch** model card 的 checkpoint `683b02a4…`。当前 **130 样本 manifest/annotation/120 epoch checkpoint 证据链仍未恢复**。原生 NN research 与 shop shadow 不等于闭环可复现或正式 policy。保留尚存模型/权重、模型卡与 review 引用；恢复原始材料或重采按 episode 隔离的数据后，重做原生留出评估与影子比较，不把旧训练报告写成当前已复现。
 
-下图中“晋级后的推理/策略”是**设计目标**，不能读成当前生产已启用。已有基础分别在 `src/maalimbus/unknown_exploration.py:1`、`src/maalimbus/semantic_labels.py:1`、`src/maalimbus/learning_dataset.py:1`、`src/maalimbus/neural_shadow.py:1`、`src/maalimbus/shop_learning.py:1`、`src/maalimbus/shop_value_shadow.py:1`。MaaFramework提供识别/控制/Pipeline；训练、标签复核和策略晋级是本项目扩展，不称作Maa自带训练器。
+下图中“晋级后的推理/策略”是**设计目标**，不能读成当前生产已启用。已有基础分别在 `src/maalimbus/screen/unknown_exploration.py:1`、`src/maalimbus/learning/semantic_labels.py:1`、`src/maalimbus/learning/learning_dataset.py:1`、`src/maalimbus/learning/neural_shadow.py:1`、`src/maalimbus/learning/shop_learning.py:1`、`src/maalimbus/learning/shop_value_shadow.py:1`。MaaFramework提供识别/控制/Pipeline；训练、标签复核和策略晋级是本项目扩展，不称作Maa自带训练器。
 
 已核对 pinned [MaaFramework v5.12.2 Pipeline 协议](https://github.com/MaaXYZ/MaaFramework/blob/v5.12.2/docs/en_us/3.1-PipelineProtocol.md)：NeuralNetworkDetect 在这一层加载检测模型并返回识别结果；本项目仍需独立实现训练与购买策略评估。购买 MLP 评分属于自定义策略扩展，不是 Maa 自带训练器或原生图像检测器。原先只凭 `ranked` 标记改变顺序的缺口已按下节修复并安装；留存候选仍未获得正式排序资格。
 
@@ -1438,7 +1438,7 @@ flowchart LR
 ## 9.3.14 连续被拒的地图不再点节点，而是先恢复探索
 
 `map_refused_streak` 到达 3 时，runner 把地图页的进度控件放进 `plan_controls['map.progress_button']`
-（`MAP_PROGRESS_CONTROL`，`src/maalimbus/runner.py`），`window.plan_map` 见到它就先返回
+（`MAP_PROGRESS_CONTROL`，`src/maalimbus/mirror/runner.py`），`window.plan_map` 见到它就先返回
 `the_exploration_must_be_resumed_before_a_node_click` 的计划，而不再点候选节点。未触发时行为不变。
 
 依据是 9.3.13 记下的对照实验：恢复前九次点击只产生 300–2000 px 动画，恢复后第一次点击即弹出节点面板

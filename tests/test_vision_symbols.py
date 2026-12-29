@@ -8,13 +8,13 @@ ran.  A static check is cheaper than a live run to discover that.
 import ast
 import pathlib
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _map_vision_names():
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8'))
+    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
     names = set()
     for node in ast.walk(tree):
         if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)

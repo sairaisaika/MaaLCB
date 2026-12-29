@@ -9,7 +9,7 @@ import json
 import time
 from pathlib import Path
 
-from maalimbus.runner import FakeDevice, MirrorRunner, stall_watchdog
+from maalimbus.mirror.runner import FakeDevice, MirrorRunner, stall_watchdog
 
 
 def test_the_watch_ends_a_loop_that_stopped_producing_frames():
@@ -176,7 +176,7 @@ def test_the_frame_watch_names_the_finished_read_too(tmp_path):
 def test_a_watch_is_never_longer_than_the_run_it_protects():
     """A watchdog may not outlive its run: 450 s budget, 1058 s run, 905 s block
     (`packaged-mirror-20261023-124006`, gap `window_intent -> window_no_progress`)."""
-    from maalimbus.jobs import bounded_limit
+    from maalimbus.common.jobs import bounded_limit
     # A fixed clock: on a fast machine `now + 100 - monotonic()` can come back as
     # 100.00000000000006 when the clock has not moved (CI run of 0b546e7).
     clock = lambda: 1000.0
@@ -188,7 +188,7 @@ def test_a_watch_is_never_longer_than_the_run_it_protects():
 
 def test_a_screen_that_answers_a_reread_is_not_pronounced_frozen():
     """The probe is the only honest source for `probe_changed`; an alive page waits."""
-    from maalimbus.runner import stall_watchdog
+    from maalimbus.mirror.runner import stall_watchdog
     seen = []
     exits = []
     # The newest frame is a quarter of an hour old on the real clock. The stamps used
@@ -211,7 +211,7 @@ def test_a_screen_that_answers_a_reread_is_not_pronounced_frozen():
 
 
 def test_the_third_wait_still_ends_the_process():
-    from maalimbus.runner import stall_watchdog
+    from maalimbus.mirror.runner import stall_watchdog
     exits = []
     stall_watchdog(lambda: 0.0, limit=1.0,
                    on_stall=lambda probe_changed=None: {'stillness_action': 'keep_waiting'},

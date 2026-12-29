@@ -5,8 +5,8 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.releases import ReleaseClient
-from maalimbus.update_stage import stage_release, StageError
+from maalimbus.release.releases import ReleaseClient
+from maalimbus.release.update_stage import stage_release, StageError
 
 
 def main():

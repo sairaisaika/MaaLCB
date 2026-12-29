@@ -1,7 +1,7 @@
 """The pause panel states the run's real progress; these pin that reading."""
-from maalimbus.dungeon_progress import (dungeon_progress, exploration_summary,
+from maalimbus.mirror.dungeon_progress import (dungeon_progress, exploration_summary,
                                         steps_left)
-from maalimbus.vision import Text
+from maalimbus.screen.vision import Text
 
 import json
 from pathlib import Path
@@ -124,7 +124,7 @@ def test_the_end_of_run_summary_states_where_the_run_really_got():
 
 
 def classify_of(records, locale=None, size=None):
-    from maalimbus.vision import classify
+    from maalimbus.screen.vision import classify
     return classify(records, locale or LOCALE, size or SIZE)
 
 
@@ -144,7 +144,7 @@ def test_a_lost_run_never_reaches_its_claim_buttons():
     the end of the run, and its own button only opens the modal in which the
     rewards are given up.
     """
-    from maalimbus.window import plan_step
+    from maalimbus.mirror.window import plan_step
 
     page = classify_of(summary())
     assert page == 'EXPLORATION_COMPLETE'

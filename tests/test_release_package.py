@@ -4,8 +4,8 @@ import zipfile
 
 import pytest
 
-from maalimbus.release_package import export_assets
-from maalimbus.update_stage import StageError, select_assets, stage_release
+from maalimbus.release.release_package import export_assets
+from maalimbus.release.update_stage import StageError, select_assets, stage_release
 
 
 def candidate(root, *, dirty=False, private_source=False):

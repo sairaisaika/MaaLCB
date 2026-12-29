@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import releases, software_update, startup_update, versions
-from maalimbus.update_stage import StageError, select_assets
+from maalimbus.release import releases, software_update, startup_update
+from maalimbus.common import versions
+from maalimbus.release.update_stage import StageError, select_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -4,9 +4,9 @@ import os
 
 import pytest
 
-from maalimbus import capture_retention as retention
-from maalimbus import native_image_archive as archive
-from maalimbus.native_evidence import frame_reference
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.evidence.native_evidence import frame_reference
 from test_observation_frame import capture
 
 
@@ -117,7 +117,8 @@ def test_identity_hit_checks_actual_container_even_with_no_payload_cached(tmp_pa
 
 
 def test_retention_shares_reader_without_changing_plan_eligibility(tmp_path,monkeypatch):
-    from maalimbus import deployment_evidence,hud_evidence,viewport_evidence
+    from maalimbus.team import deployment_evidence
+    from maalimbus.evidence import hud_evidence, viewport_evidence
     paths,_,_=two_originals(tmp_path,monkeypatch)
     directory=tmp_path/'evidence/runtime/current';directory.mkdir()
     monkeypatch.setattr(retention,'_reference_keep',lambda root,**kw:set())

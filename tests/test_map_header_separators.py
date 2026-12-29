@@ -7,8 +7,8 @@ frame-0055, both at .97. Neither parsed, the page stayed unnamed, and the run en
 """
 import pytest
 
-from maalimbus.map_vision import map_header
-from maalimbus.vision import Text
+from maalimbus.mirror_map.map_vision import map_header
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 

@@ -5,8 +5,10 @@ the title screen's account line is left out).
 """
 from datetime import datetime, timezone
 
-from maalimbus import daily_tasks, lux_run, runner, startup_wait
-from maalimbus.vision import Text
+from maalimbus.daily import daily_tasks, lux_run
+from maalimbus.mirror import runner
+from maalimbus.device import startup_wait
+from maalimbus.screen.vision import Text
 from test_daily_tasks import BAR, Journal, SIZE
 
 NOW = datetime(2026, 12, 1, 16, 0, tzinfo=timezone.utc)

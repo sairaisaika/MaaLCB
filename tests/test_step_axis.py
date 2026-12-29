@@ -1,7 +1,7 @@
 """箭头画的方向：只有它指的这一侧才算“下一步”。"""
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
-from maalimbus.runner import _on_axis
+from maalimbus.mirror.runner import _on_axis
 
 
 def _box(cx, cy, side=190):

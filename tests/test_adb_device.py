@@ -4,7 +4,7 @@ Offline contracts only; no test here contacts an emulator.
 """
 import pytest
 
-from maalimbus.adb_device import (INPUT_EMULATOR_EXTRAS, build, discover, input_policy,
+from maalimbus.device.adb_device import (INPUT_EMULATOR_EXTRAS, build, discover, input_policy,
                                   names, pin_input, INPUT_NAMES, SCREENCAP_NAMES)
 
 DISCOVERED_MUMU = {

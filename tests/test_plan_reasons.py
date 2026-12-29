@@ -1,7 +1,7 @@
 """The gate for the plan-reason vocabulary: who writes a word, who reads it.
 
 ``plan['reason']`` is prose a human reads, but inside the loop it is a key: 42 sites in
-``src/maalimbus/runner.py`` ask which word a plan carries to decide what proof the sent
+``src/maalimbus/mirror/runner.py`` ask which word a plan carries to decide what proof the sent
 input owes.  Three ways that can go wrong, each with a counter-example below:
 
 1. a hook names a word no writer produces -- a proof that can never run;
@@ -19,8 +19,8 @@ import ast
 
 import pytest
 
-from maalimbus import pages
-from maalimbus import plan_reasons as reasons
+from maalimbus.screen import pages
+from maalimbus.mirror import plan_reasons as reasons
 
 
 def test_no_hook_names_a_word_nobody_writes():
@@ -116,7 +116,7 @@ def test_every_planned_reason_is_a_known_kind():
 
 
 def test_a_hand_built_plan_does_not_take_the_prose_fallback():
-    from maalimbus.reason_kinds import kind_for
+    from maalimbus.mirror.reason_kinds import kind_for
 
     word = 'confirm_proven_owned_gift_refusal'
     # What the prose model says on its own: the word contains "refusal".

@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 import cv2
 import pytest
-from maalimbus.runner import controls_by_id,REGISTRY
-from maalimbus.theme_vision import selection_header,selection_floor
-from maalimbus.vision import Text
+from maalimbus.mirror.runner import controls_by_id,REGISTRY
+from maalimbus.mirror.theme_vision import selection_header,selection_floor
+from maalimbus.screen.vision import Text
 
 
 def test_verified_boxes_use_the_measured_frame_not_the_catalog_reference():
@@ -37,8 +37,8 @@ def test_header_is_only_permission_for_a_narrow_read_not_page_identity():
 @pytest.mark.parametrize('size',[(1280,720),(1920,1080)])
 def test_native_pinch_endpoints_and_recovery_vectors_stay_in_capture(size,tmp_path):
     from types import SimpleNamespace
-    from maalimbus.native_gestures import map_pinch,pinch_node
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.device.native_gestures import map_pinch,pinch_node
+    from maalimbus.mirror.runner import MirrorRunner
     centre,radius=map_pinch(size)
     node=pinch_node(centre,radius,.55,.9)
     for swipe in node['swipes']:
@@ -63,8 +63,8 @@ FRAME=Path(__file__).resolve().parents[1]/'evidence/runtime/packaged-mirror-2026
 
 @pytest.mark.skipif(not FRAME.is_file(),reason='Privately retained native map')
 def test_small_capture_keeps_next_room_in_its_own_coordinate_system():
-    from maalimbus.map_node_geometry import connected_ring_node
-    from maalimbus.runner import node_badge_template
+    from maalimbus.mirror_map.map_node_geometry import connected_ring_node
+    from maalimbus.mirror.runner import node_badge_template
     image=cv2.resize(cv2.imread(str(FRAME)),(1280,720),interpolation=cv2.INTER_AREA)
     found=connected_ring_node(image,template=node_badge_template())
     assert found and abs(found['point'][0]-748)<8 and abs(found['point'][1]-323)<8
@@ -77,8 +77,8 @@ def test_small_capture_keeps_next_room_in_its_own_coordinate_system():
 @pytest.mark.skipif(not FRAME.is_file(),reason='Privately retained native map')
 def test_visible_connected_native_room_does_not_spend_a_viewport_gesture(tmp_path,monkeypatch):
     from types import SimpleNamespace
-    from maalimbus import runner
-    from maalimbus.storage import write_json
+    from maalimbus.mirror import runner
+    from maalimbus.common.storage import write_json
     source=FRAME.with_suffix('.json');record=json.loads(source.read_text(encoding='utf8'))
     image=cv2.imread(str(FRAME));record['frame']='frame-0001'
     write_json(tmp_path/'frame-0001.json',record)

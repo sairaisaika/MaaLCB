@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from maalimbus import run_metrics
+from maalimbus.report import run_metrics
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 LIVE = ROOT / 'evidence/runtime/packaged-mirror-20261024-124531'
@@ -65,7 +65,7 @@ def test_an_unclassified_page_lands_in_other():
 
 
 def test_the_groups_cover_every_registered_page_once():
-    from maalimbus import pages
+    from maalimbus.screen import pages
     seen = {}
     for group, names in run_metrics.FLOOR_TIME_GROUPS:
         for name in names:

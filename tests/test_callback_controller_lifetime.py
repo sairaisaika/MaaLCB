@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'agent'))
 from recognition import Journal, LimbusRecognition, MirrorLoopAction
 import recognition
-from maalimbus import runner
+from maalimbus.mirror import runner
 from test_agent_loop import FakeContext, FakeController, read_result
 
 
@@ -107,7 +107,7 @@ def test_foreground_validator_outlives_context_without_reborrowing_its_controlle
     monkeypatch.setattr(recognition.input_helpers,'report',lambda root:{})
     monkeypatch.setattr(recognition.input_helpers,'warning',lambda helpers:None)
     # This test is about the controller lifetime; the local-asset gate has its own tests.
-    from maalimbus import local_assets
+    from maalimbus.release import local_assets
     monkeypatch.setattr(local_assets,'inventory',lambda root:{})
     def foreground(identity):
         checks.append(dict(identity))

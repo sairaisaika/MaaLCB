@@ -12,8 +12,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import capture_retention as retention, workspace
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
+from maalimbus.common.storage import write_json
 from test_capture_retention import run
 
 
@@ -21,7 +22,7 @@ from test_capture_retention import run
 def _developer_mode_on(monkeypatch):
     """These tests describe the developer-mode tidy; the default (off) is tested in
     test_developer_mode.py."""
-    from maalimbus import capture_retention as _retention
+    from maalimbus.evidence import capture_retention as _retention
     monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 

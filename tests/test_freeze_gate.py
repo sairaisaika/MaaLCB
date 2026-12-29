@@ -30,7 +30,7 @@ def test_a_test_only_commit_does_not_invalidate_the_artifact(tmp_path, monkeypat
     import check_freeze
     import json
     import subprocess
-    from maalimbus.build_fingerprint import source_snapshot
+    from maalimbus.common.build_fingerprint import source_snapshot
     subprocess.run(['git','init','-q',str(tmp_path)],check=True)
     (tmp_path/'src').mkdir()
     module=tmp_path/'src/core.py';module.write_text('value=1')

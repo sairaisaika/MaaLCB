@@ -1,5 +1,5 @@
 """The same kind must reach the same action whatever page it came from."""
-from maalimbus.pages import kind_of, ladder_for, recovery_for
+from maalimbus.screen.pages import kind_of, ladder_for, recovery_for
 
 # One sample per family, deliberately written on different pages of the game loop.
 SAMPLES = {

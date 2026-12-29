@@ -9,11 +9,11 @@ These cases need no retained frame and must keep running.
 """
 from types import SimpleNamespace
 
-from maalimbus.reward_task import execute
-from maalimbus.storage import write_json
+from maalimbus.reward.reward_task import execute
+from maalimbus.common.storage import write_json
 
 def _returning_fixture(tmp_path,monkeypatch,transaction,scenes):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     config=tmp_path/'config';directory=tmp_path/'frames';directory.mkdir()
     write_json(config/'user-run-ledger.json',dict(active=dict(id='run',floors=[1,2,3,4,5],
                                                                victory=True,reward=False)))
@@ -56,7 +56,7 @@ def test_the_main_menu_still_sliding_in_is_read_again_until_it_is_home(tmp_path,
 
 
 def test_a_page_that_stays_unreadable_still_stops_and_nothing_is_pressed(tmp_path,monkeypatch):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     acknowledged=dict(scope='run',confirm_sent=True,receipt_ack_sent=True,completed=False)
     result,clicks,finished,_=_returning_fixture(
         tmp_path,monkeypatch,acknowledged,['UNKNOWN']*(task.RETURN_UNREADABLE_READS+1))
@@ -84,7 +84,7 @@ def test_a_loader_before_this_runs_receipt_is_not_a_wait(tmp_path,monkeypatch):
 
 def test_a_loader_that_never_ends_stops_at_the_deadline(tmp_path,monkeypatch):
     import itertools
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     acknowledged=dict(scope='run',confirm_sent=True,receipt_ack_sent=True,completed=False)
     clock=itertools.count(0,40)
     monkeypatch.setattr(task.time,'monotonic',lambda:next(clock))

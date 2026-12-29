@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.storage import RunStore, read_json, seed_run_store
+from maalimbus.common.storage import RunStore, read_json, seed_run_store
 
 ORDER = (5, 4, 1, 6, 2, 7, 3)
 

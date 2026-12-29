@@ -11,13 +11,13 @@ from dataclasses import replace
 
 import pytest
 
-from maalimbus import pre_battle_identity
-from maalimbus.shop_skill_policy import propose_replacement
-from maalimbus.shop_skill_vision import read_replacement_modal, read_replacement_question
-from maalimbus.shop_transaction import ShopTransaction, _frame
-from maalimbus.storage import write_json
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.team import pre_battle_identity
+from maalimbus.shop.shop_skill_policy import propose_replacement
+from maalimbus.shop.shop_skill_vision import read_replacement_modal, read_replacement_question
+from maalimbus.shop.shop_transaction import ShopTransaction, _frame
+from maalimbus.common.storage import write_json
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 SIZE = (1920, 1080)
 CHOOSER = [["257", [110, 996, 38, 24], 0.999], ["220", [226, 998, 34, 22], 1.0], ["45", [272, 994, 30, 28], 1.0], ["Pay a moderate price.", [280, 281, 298, 34], 1.0], ["28645", [336, 994, 84, 30], 0.999], ["Replace Gregor's Skill", [364, 182, 440, 42], 0.998], ["\u00d71", [382, 446, 40, 36], 0.958], ["\u00d71", [382, 667, 40, 31], 0.973], ["Flash of Sunup", [388, 397, 200, 33], 0.995], ["Sunset Blade", [390, 617, 176, 34], 0.999], ["28245", [450, 994, 84, 30], 0.999], ["SKILL 2", [542, 577, 106, 42], 0.985], ["SKI", [556, 367, 32, 26], 0.992], ["265", [566, 994, 50, 30], 0.999], ["31645", [682, 990, 84, 36], 0.998], ["Cancel", [724, 792, 116, 41], 1.0], ["Pay a large sum.", [778, 275, 274, 46], 0.975], ["x1", [874, 452, 34, 26], 0.908], ["Sunset Blade", [880, 401, 176, 27], 1.0], ["Dawnsplitter", [880, 611, 176, 38], 0.971], ["Skills Owned", [912, 158, 122, 32], 0.956], ["SKILL1x3 SKILL2x2 SKILL3X1", [914, 188, 342, 44], 0.964], ["269", [1028, 994, 48, 30], 1.0], ["SKILL 2", [1032, 357, 104, 44], 0.999], ["SKILL 3", [1032, 577, 106, 42], 0.987], ["45", [1078, 996, 30, 26], 1.0], ["\u7c73", [1096, 305, 34, 36], 0.241], ["75", [1144, 303, 38, 38], 1.0], ["Confirm", [1158, 796, 124, 33], 1.0], ["Pay a tremendous price.", [1256, 279, 298, 38], 0.982], ["258", [1262, 996, 38, 24], 0.998], ["\u00d71", [1360, 448, 40, 32], 0.789], ["\u00d71", [1362, 669, 34, 25], 0.852], ["Flash of Sunup", [1368, 397, 198, 33], 0.998], ["Dawnsplitter", [1368, 617, 172, 28], 1.0], ["45", [1426, 994, 28, 28], 1.0], ["2734", [1504, 174, 108, 66], 1.0], ["SKILL 3", [1520, 577, 106, 42], 0.988], ["SKILL 1", [1524, 361, 96, 38], 0.955], ["120", [1582, 303, 90, 38], 0.998], ["Leave", [1622, 943, 150, 55], 1.0], ["leyword", [1700, 164, 78, 20], 0.955], ["45", [642, 302, 50, 44], 1.0], ["SKILL 1", [542, 358, 108, 40], 0.96]]

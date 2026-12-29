@@ -2,7 +2,7 @@
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
 
 
 def test_the_second_reading_happens_before_the_candidates_are_asked_for():

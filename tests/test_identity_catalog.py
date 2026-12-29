@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.identity_catalog import (archetypes, by_id, collect_buff_keywords,
+from maalimbus.team.identity_catalog import (archetypes, by_id, collect_buff_keywords,
                                          keyword_for_buff, merge, with_keyword)
 
 

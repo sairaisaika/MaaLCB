@@ -6,7 +6,8 @@ from pathlib import Path
 import cv2
 import pytest
 
-from maalimbus import map_dispatch, map_node_geometry, runner
+from maalimbus.mirror_map import map_dispatch, map_node_geometry
+from maalimbus.mirror import runner
 
 ROOT = Path(__file__).resolve().parents[1]
 CAPTURES = ROOT / 'evidence/runtime/packaged-mirror-20261117-010749'

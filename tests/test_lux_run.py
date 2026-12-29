@@ -7,8 +7,9 @@ The pages below are the OCR of that day's screenshots (tests/test_lux_pages.py).
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from maalimbus import lux_run, runner
-from maalimbus.daily_ledger import DailyLedger
+from maalimbus.daily import lux_run
+from maalimbus.mirror import runner
+from maalimbus.daily.daily_ledger import DailyLedger
 from test_lux_pages import EXP, LEVELS, SIZE, THREAD
 
 NOW = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
@@ -31,7 +32,7 @@ def record(scene, texts):
 
 
 def rows(triples):
-    from maalimbus.vision import Text
+    from maalimbus.screen.vision import Text
     return [Text(*row) for row in triples]
 
 
@@ -143,7 +144,7 @@ def test_a_team_list_left_scrolled_away_is_dragged_back_to_the_saved_team(monkey
 
 
 def test_too_few_modules_stops_before_enter_is_pressed(monkeypatch, tmp_path):
-    from maalimbus.vision import Text
+    from maalimbus.screen.vision import Text
     poor = [t for t in EXP if t.text != '23'] + [Text('2', (450, 946, 34, 28), 1.0)]
     result, pressed, _ = walk(monkeypatch, tmp_path, [('LUXCAVATION', poor)])
     assert not result['passed'] and result['reason'] == 'not_enough_enkephalin_modules_for_the_stage'

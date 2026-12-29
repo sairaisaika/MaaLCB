@@ -7,9 +7,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.native_evidence import frame_reference,observation_frame
-from maalimbus.runtime_contracts import FrameRef
-from maalimbus import runner
+from maalimbus.evidence.native_evidence import frame_reference,observation_frame
+from maalimbus.common.runtime_contracts import FrameRef
+from maalimbus.mirror import runner
 
 
 def capture(directory,name='frame-0001',*,scene='UNKNOWN',utc='2026-11-18T00:00:00+00:00'):

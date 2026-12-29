@@ -5,7 +5,7 @@ Live case: `evidence/runtime/packaged-mirror-20261023-160749` -- MaaFW answered
 controller object, so every lower layer believed input was possible.
 """
 
-from maalimbus.jobs import EMPTY_CONTROLLER_REASON, controller_ready
+from maalimbus.common.jobs import EMPTY_CONTROLLER_REASON, controller_ready
 
 
 class Fake:
@@ -42,7 +42,7 @@ def test_dispatch_refuses_an_empty_id_before_sending():
     """The request is never made, so the framework cannot answer `controller not found`."""
     import pytest
 
-    from maalimbus import jobs
+    from maalimbus.common import jobs
 
     sent = []
 

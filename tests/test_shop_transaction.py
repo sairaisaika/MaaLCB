@@ -9,10 +9,10 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.shop_transaction import ShopTransaction
-from maalimbus.shop_vision import matching_purchase_question
-from maalimbus.storage import write_json
-from maalimbus.vision import Text
+from maalimbus.shop.shop_transaction import ShopTransaction
+from maalimbus.shop.shop_vision import matching_purchase_question
+from maalimbus.common.storage import write_json
+from maalimbus.screen.vision import Text
 
 
 def row(text, box, score=.99):

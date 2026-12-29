@@ -1,6 +1,6 @@
 """A native death must be a named end, not an absent one."""
 
-from maalimbus import crash_codes
+from maalimbus.device import crash_codes
 
 
 def test_a_fail_fast_is_named_as_a_crash_inside_a_click():

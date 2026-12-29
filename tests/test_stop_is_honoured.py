@@ -12,7 +12,8 @@ import threading
 import time
 from pathlib import Path
 
-from maalimbus import capture_retention as retention, workspace
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
 from test_capture_settle import project
 import pytest
 
@@ -21,7 +22,7 @@ import pytest
 def _developer_mode_on(monkeypatch):
     """These tests describe the developer-mode tidy; the default (off) is tested in
     test_developer_mode.py."""
-    from maalimbus import capture_retention as _retention
+    from maalimbus.evidence import capture_retention as _retention
     monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 

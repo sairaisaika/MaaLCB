@@ -27,8 +27,8 @@ from pathlib import Path
 
 import pytest
 
-import maalimbus.runner as runner
-from maalimbus.runner import FakeDevice, MirrorRunner
+import maalimbus.mirror.runner as runner
+from maalimbus.mirror.runner import FakeDevice, MirrorRunner
 
 PAGE = 'DRIVE'
 PLAN = {'page': PAGE, 'action': 'click', 'target': [880, 520, 160, 48], 'node': None,

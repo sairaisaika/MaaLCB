@@ -89,7 +89,7 @@ def _observer_calls(source):
 
 def _inventory(finder):
     inventory = {}
-    for path in sorted(SOURCE.glob("*.py")):
+    for path in sorted(SOURCE.rglob("*.py")):
         names = finder(path.read_text(encoding="utf-8"))
         if names:
             inventory[path.name] = names
@@ -206,7 +206,7 @@ def _new_style(self):
 def test_the_replay_observer_still_reads_frames(tmp_path):
     """The door may not break the offline half: a replayed frame is still a page."""
 
-    from maalimbus.runner import FrameObserver, observe
+    from maalimbus.mirror.runner import FrameObserver, observe
 
     frame = {"scene": "MAP", "size": [1920, 1080], "ocr": []}
     reader = FrameObserver(tmp_path, frames=[frame])

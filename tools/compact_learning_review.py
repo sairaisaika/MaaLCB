@@ -6,9 +6,9 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.review_storage import compaction_plan,compact
-from maalimbus.storage import write_json,read_json
-from maalimbus.workspace import size
+from maalimbus.evidence.review_storage import compaction_plan,compact
+from maalimbus.common.storage import write_json,read_json
+from maalimbus.common.workspace import size
 
 
 def main():

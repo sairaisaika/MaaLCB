@@ -10,7 +10,7 @@ import re
 
 import pytest
 
-from maalimbus.session_flow import (ACTIVITY, FLOWS, MAX_REPEAT, PACKAGE, Step, center,
+from maalimbus.mirror.session_flow import (ACTIVITY, FLOWS, MAX_REPEAT, PACKAGE, Step, center,
                                     flow, forbidden, names, token_of, validate)
 
 ROOT = Path(__file__).resolve().parents[1]

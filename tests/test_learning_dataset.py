@@ -1,7 +1,7 @@
 import hashlib
 import json
 import pytest
-from maalimbus.learning_dataset import manifest
+from maalimbus.learning.learning_dataset import manifest
 
 
 def sample(root,name='frame',episode='real-run',label='MAP'):

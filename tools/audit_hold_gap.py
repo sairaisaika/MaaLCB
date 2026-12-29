@@ -16,8 +16,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'src'))
 
-from maalimbus.pages import REFUSALS, STOP_KINDS, recovery_for  # noqa: E402
-from maalimbus.reason_kinds import kind_for  # noqa: E402
+from maalimbus.screen.pages import REFUSALS, STOP_KINDS, recovery_for  # noqa: E402
+from maalimbus.mirror.reason_kinds import kind_for  # noqa: E402
 
 NAMED = ('window_recovery', 'mirror_loop_stopped')
 

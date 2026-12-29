@@ -5,12 +5,12 @@ _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / 'src'))
 import json,time,cv2
 from maa.custom_action import CustomAction
 from maa.pipeline import JOCR,JRecognitionType
-from maalimbus.replay import ReplayController as Replay
+from maalimbus.evidence.replay import ReplayController as Replay
 ROOT=_pathlib.Path(__file__).resolve().parents[1]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maalimbus.jobs import wait_job,wait_task
+from maalimbus.common.jobs import wait_job,wait_task
 
 
 class Probe(CustomAction):

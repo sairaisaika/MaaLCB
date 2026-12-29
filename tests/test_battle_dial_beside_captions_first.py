@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import battle_vision as bv
-from maalimbus.vision import Text
+from maalimbus.battle import battle_vision as bv
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)

@@ -2,19 +2,19 @@ import json
 from pathlib import Path
 import cv2
 import pytest
-from maalimbus.floor_gifts import observe,rank
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.policies import Team
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe,rank
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 
 
 def test_installed_floor_four_free_gift_successor_at_native_capture_width():
     import numpy as np
-    from maalimbus.native_evidence import frame_reference
-    from maalimbus.native_image_archive import read_png
+    from maalimbus.evidence.native_evidence import frame_reference
+    from maalimbus.evidence.native_image_archive import read_png
 
     path = ROOT / 'evidence/runtime/packaged-mirror-20261120-022456/frame-0010.json'
     if not path.is_file():

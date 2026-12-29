@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import ProfileStore,read_json,write_json
-from maalimbus.lix_profiles import import_profiles
+from maalimbus.common.storage import ProfileStore,read_json,write_json
+from maalimbus.settings.lix_profiles import import_profiles
 
 
 def main():

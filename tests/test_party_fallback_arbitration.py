@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
-from maalimbus import map_vision as mv
+from maalimbus.mirror_map import map_vision as mv
 
 
 def test_only_the_flame_speaks():

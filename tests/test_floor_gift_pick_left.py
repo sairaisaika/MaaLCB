@@ -15,7 +15,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from maalimbus.floor_gift_transaction import FloorGiftTransaction  # noqa: E402
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction  # noqa: E402
 
 
 def _ledger(tmp_path):

@@ -4,8 +4,8 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.battle_vision import BattleCatalog,planning_anchors,preview_labels
-from maalimbus.vision import Text
+from maalimbus.battle.battle_vision import BattleCatalog,planning_anchors,preview_labels
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 

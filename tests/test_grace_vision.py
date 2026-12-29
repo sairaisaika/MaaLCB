@@ -5,10 +5,10 @@ from pathlib import Path
 import cv2
 import pytest
 
-from maalimbus.grace_vision import (COSTS, agreeing_number, available_starlight, card_index,
+from maalimbus.mirror.grace_vision import (COSTS, agreeing_number, available_starlight, card_index,
                                     conversion_state, cost_of, observed_board, plan_purchases,
                                     plus_points, read_cost)
-from maalimbus.vision import Text
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -166,7 +166,7 @@ def test_the_redesigned_page_is_located_not_assumed():
     picture = REDESIGN / 'frame-0010.png'
     if not payload.exists() or not picture.exists():
         pytest.skip('the 2026-10 live frame is not retained in this checkout')
-    from maalimbus import star_vision
+    from maalimbus.mirror import star_vision
 
     frame = json.loads(payload.read_text(encoding='utf-8'))
     records = [Text(r['text'], tuple(r['box']), r['score']) for r in frame['ocr']]

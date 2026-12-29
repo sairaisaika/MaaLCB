@@ -7,8 +7,8 @@ below the description block that ended at .56, and the page was refused as price
 """
 from types import SimpleNamespace
 
-from maalimbus.floor_gifts import single_free_page_is_priced
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import single_free_page_is_priced
+from maalimbus.screen.vision import Text
 
 ROWS = [('White Gossypium', [850, 266, 214, 33]), ('Turn Start: If there are', [844, 450, 194, 26]),
         ('(8 + StaggerLV x 4)Bleed', [844, 536, 250, 25]), ('x4)/2 Offense Level Down', [840, 591, 254, 28]),

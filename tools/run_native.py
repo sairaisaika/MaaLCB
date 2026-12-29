@@ -9,7 +9,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'agent')]
-from maalimbus.runtime_paths import ROOT
+from maalimbus.common.runtime_paths import ROOT
 if getattr(sys, 'frozen', False):
     # maa opens its native library at import. The package keeps it in maafw/ beside the
     # runner, not inside the frozen bundle; without this the packaged runner cannot start.
@@ -17,8 +17,8 @@ if getattr(sys, 'frozen', False):
 
 from maa.controller import Win32Controller, AdbController
 from maa.define import MaaAdbInputMethodEnum, MaaAdbScreencapMethodEnum
-from maalimbus.adb_preflight import foreground, controller_foreground
-from maalimbus.adb_device import build, discover, input_policy
+from maalimbus.device.adb_preflight import foreground, controller_foreground
+from maalimbus.device.adb_device import build, discover, input_policy
 from maa.define import MaaWin32ScreencapMethodEnum, MaaWin32InputMethodEnum
 from maa.library import Library
 from maa.resource import Resource
@@ -26,10 +26,10 @@ from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 from recognition import Journal, LimbusRecognition, LimbusTerminal, MapObservation, BattleObservation
 from recognition import MirrorLoopAction, MainTaskAction
-from maalimbus.windows_preflight import check_window, InputPermissionError, process_identity
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job, wait_task
-from maalimbus.windows_controller import DEFAULT_CONTROLLER, controller_profile, native_methods
+from maalimbus.device.windows_preflight import check_window, InputPermissionError, process_identity
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job, wait_task
+from maalimbus.device.windows_controller import DEFAULT_CONTROLLER, controller_profile, native_methods
 
 
 def main():

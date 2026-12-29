@@ -9,8 +9,8 @@ configuration stays on your machine.
 
 | 文件 / File | 内容 / Contents | 读取它的代码 / Loaded by |
 | --- | --- | --- |
-| `user-team-profiles.json` | 保存队伍：游戏内队伍槽位、出战顺序、流派关键词 / saved teams: in-game team slot, deployment order, keyword systems | `ProfileStore` in `src/maalimbus/storage.py` |
-| `user-task-settings.json` | 镜牢难度、单队或轮换，以及经验本、纺锤本默认队伍 / Mirror difficulty, single team or rotation, luxcavation default teams | `TaskPreferences` in `src/maalimbus/task_preferences.py` |
+| `user-team-profiles.json` | 保存队伍：游戏内队伍槽位、出战顺序、流派关键词 / saved teams: in-game team slot, deployment order, keyword systems | `ProfileStore` in `src/maalimbus/common/storage.py` |
+| `user-task-settings.json` | 镜牢难度、单队或轮换，以及经验本、纺锤本默认队伍 / Mirror difficulty, single team or rotation, luxcavation default teams | `TaskPreferences` in `src/maalimbus/settings/task_preferences.py` |
 
 桌面应用里这些设置由 MXU 的界面写入，一般不需要手改。要从示例起步，把两份文件复制到
 `config/` 再按自己的队伍修改；`slot` 必须是你游戏里真实存在的保存队伍槽位（1–40）。

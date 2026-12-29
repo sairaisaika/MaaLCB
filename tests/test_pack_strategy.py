@@ -7,8 +7,8 @@ offers, scored for team 2 written as 烧充震 (Burn > Charge > Tremor).
 from pathlib import Path
 from types import SimpleNamespace
 
-from maalimbus import pack_strategy
-from maalimbus.theme_vision import PackCandidate, recommend_pack
+from maalimbus.mirror import pack_strategy
+from maalimbus.mirror.theme_vision import PackCandidate, recommend_pack
 
 ROOT = Path(__file__).resolve().parents[1]
 FACTS = pack_strategy.load(ROOT / 'assets/resource/base')
@@ -66,7 +66,7 @@ def test_unrecorded_packs_count_only_with_interstellar_travel_and_three_times():
 
 
 def test_the_theme_record_counts_unrecorded_packs(tmp_path):
-    from maalimbus.theme_transaction import ThemeTransaction
+    from maalimbus.mirror.theme_transaction import ThemeTransaction
     tx = ThemeTransaction(tmp_path / 'theme.json')
     tx.intent('run', 1, 'The Forgotten', 'f1', unrecorded=True)
     assert tx.unrecorded_taken('run') == 0           # not proven on the map yet
@@ -75,8 +75,8 @@ def test_the_theme_record_counts_unrecorded_packs(tmp_path):
 
 
 def test_a_printed_lv_bonus_is_read_off_the_card_it_sits_on():
-    from maalimbus.pack_levels import assign
-    from maalimbus.vision import Text
+    from maalimbus.mirror.pack_levels import assign
+    from maalimbus.screen.vision import Text
     cards = [PackCandidate('Lake World', (674, 283, 255, 495)), PackCandidate('The Outcast', (1306, 284, 255, 495), new=True)]
     levels = assign(cards, [Text('+3', (1520, 750, 30, 26), .9), Text('LV', (1000, 300, 20, 20), .9)])
     assert levels == {'The Outcast': 3}

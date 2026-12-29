@@ -77,9 +77,9 @@ Windows 桌面应用由 `tools/build_windows_package.py` 用你自己下载的 M
 | 环节 | 位置 | 说明 |
 | --- | --- | --- |
 | 看：截图与文字识别 | `agent/recognition.py`（`observe`、`analyze`） | 把一帧变成一条记录：文字、框、页面 |
-| 看：这是哪个页面 | `src/maalimbus/vision.py`（`classify`）、`src/maalimbus/pages.py` | `pages.py` 是页面登记表：每个页面归谁、能做什么、允许的后继 |
-| 想：这一步该点什么 | `src/maalimbus/window.py`（`plan_step`、`STEP_ROWS`） | 纯函数，不碰设备；简单页面只是 `STEP_ROWS` 里的一行 |
-| 做：循环与事务 | `src/maalimbus/runner.py`（`MirrorRunner.step`） | 发出点击、核对后继、记账；商店、出战、领奖各有一个「先记意图再点」的事务模块 |
+| 看：这是哪个页面 | `src/maalimbus/screen/vision.py`（`classify`）、`src/maalimbus/screen/pages.py` | `pages.py` 是页面登记表：每个页面归谁、能做什么、允许的后继 |
+| 想：这一步该点什么 | `src/maalimbus/mirror/window.py`（`plan_step`、`STEP_ROWS`） | 纯函数，不碰设备；简单页面只是 `STEP_ROWS` 里的一行 |
+| 做：循环与事务 | `src/maalimbus/mirror/runner.py`（`MirrorRunner.step`） | 发出点击、核对后继、记账；商店、出战、领奖各有一个「先记意图再点」的事务模块 |
 | 设置怎么到程序里 | `assets/interface.json` 的选项 → `assets/resource/base/pipeline/mirror.json` 里同名节点的 `attach` → Agent 用 `context.get_node_data` 读 | 新增一个设置要同时改这两个文件和三种语言的 `assets/i18n/*.json` |
 
 常见问题的入口：
@@ -191,9 +191,9 @@ There are two processes: the GUI is an unmodified MXU reading `assets/interface.
 | Stage | Where | Notes |
 | --- | --- | --- |
 | Observe: capture and OCR | `agent/recognition.py` (`observe`, `analyze`) | Turns a frame into a record: texts, boxes, page |
-| Observe: which page is this | `src/maalimbus/vision.py` (`classify`), `src/maalimbus/pages.py` | `pages.py` is the page registry: owner, allowed actions, expected successors |
-| Plan: what to click | `src/maalimbus/window.py` (`plan_step`, `STEP_ROWS`) | Pure functions, no device; a simple page is one row of `STEP_ROWS` |
-| Act: the loop and its transactions | `src/maalimbus/runner.py` (`MirrorRunner.step`) | Sends input, checks the successor, books results; shop, deployment and payout each have a "record the intent, then click" transaction module |
+| Observe: which page is this | `src/maalimbus/screen/vision.py` (`classify`), `src/maalimbus/screen/pages.py` | `pages.py` is the page registry: owner, allowed actions, expected successors |
+| Plan: what to click | `src/maalimbus/mirror/window.py` (`plan_step`, `STEP_ROWS`) | Pure functions, no device; a simple page is one row of `STEP_ROWS` |
+| Act: the loop and its transactions | `src/maalimbus/mirror/runner.py` (`MirrorRunner.step`) | Sends input, checks the successor, books results; shop, deployment and payout each have a "record the intent, then click" transaction module |
 | How a setting reaches the program | an option in `assets/interface.json` → the `attach` of the node of the same name in `assets/resource/base/pipeline/mirror.json` → read by the Agent with `context.get_node_data` | A new setting changes both files and the three `assets/i18n/*.json` |
 
 Entry points for common questions:

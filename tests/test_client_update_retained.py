@@ -1,9 +1,9 @@
 """Native caption evidence stays separate from mandatory synthetic guards."""
 import json
 from pathlib import Path
-from maalimbus import service_notice
-from maalimbus.native_evidence import bound_frame
-from maalimbus.vision import Text,classify
+from maalimbus.screen import service_notice
+from maalimbus.evidence.native_evidence import bound_frame
+from maalimbus.screen.vision import Text,classify
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'evidence/runtime/client-update-20261119-023500/frame-0001.json'

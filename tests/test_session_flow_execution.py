@@ -2,8 +2,8 @@
 from types import SimpleNamespace
 import time
 import pytest
-from maalimbus import runner
-from maalimbus.session_flow import flow
+from maalimbus.mirror import runner
+from maalimbus.mirror.session_flow import flow
 
 
 def test_actual_flow_dispatch_has_no_undefined_runner_owner_and_touches_once(tmp_path,monkeypatch):

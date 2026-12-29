@@ -7,8 +7,8 @@ import tarfile
 
 import pytest
 
-from maalimbus import native_image_archive as archive
-from maalimbus.native_evidence import frame_reference
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.evidence.native_evidence import frame_reference
 from test_observation_frame import capture
 
 
@@ -56,7 +56,7 @@ def test_published_index_survives_retirement_interruption_and_resumes(tmp_path,m
 
 
 def test_new_reference_after_compression_keeps_raw(tmp_path,monkeypatch):
-    from maalimbus import capture_retention
+    from maalimbus.evidence import capture_retention
     path,entry,original=batch(tmp_path,monkeypatch)
     monkeypatch.setattr(capture_retention,'_reference_keep',lambda root:{path})
     assert archive.compact(tmp_path)['retired_bytes']==0
@@ -118,7 +118,8 @@ def test_closed_first_tail_bytes_can_archive_but_recent_and_strong_pins_stay_raw
 
 @pytest.mark.parametrize('restriction', [None, 'unclosed', 'active', 'installed_review', 'vault_full', 'not_enabled'])
 def test_optional_vault_only_moves_verified_closed_historical_originals(tmp_path, monkeypatch, restriction):
-    from maalimbus import native_cold_vault, workspace
+    from maalimbus.evidence import native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     path, entry, original = batch(root, monkeypatch)
@@ -160,7 +161,8 @@ def test_optional_vault_only_moves_verified_closed_historical_originals(tmp_path
 def test_preflight_archives_only_closed_nonactive_native_logs(tmp_path,monkeypatch):
     from datetime import datetime,timezone
     import os
-    from maalimbus import native_cold_vault,workspace
+    from maalimbus.evidence import native_cold_vault
+    from maalimbus.common import workspace
 
     root=tmp_path/'project'
     def log(name,scope,closed=True):
@@ -198,7 +200,8 @@ def test_preflight_archives_only_closed_nonactive_native_logs(tmp_path,monkeypat
 
 @pytest.mark.parametrize('raw_state', ['identical', 'different', 'changes_during_transfer'])
 def test_vault_move_preserves_a_retained_raw_copy(tmp_path, monkeypatch, raw_state):
-    from maalimbus import native_cold_vault, workspace
+    from maalimbus.evidence import native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     path, entry, original = batch(root, monkeypatch)
@@ -234,7 +237,8 @@ def test_vault_move_preserves_a_retained_raw_copy(tmp_path, monkeypatch, raw_sta
 
 
 def test_vault_budget_changes_only_when_explicit_and_never_below_existing_usage(tmp_path):
-    from maalimbus import native_cold_vault, workspace
+    from maalimbus.evidence import native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     root.mkdir()
@@ -260,7 +264,8 @@ def test_vault_budget_changes_only_when_explicit_and_never_below_existing_usage(
 
 
 def test_runtime_pressure_uses_opt_in_vault_and_invalidates_the_unsent_plan(tmp_path, monkeypatch):
-    from maalimbus import capture_retention, native_cold_vault, workspace
+    from maalimbus.evidence import capture_retention, native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     path, _, original = batch(root, monkeypatch)
@@ -277,7 +282,8 @@ def test_runtime_pressure_uses_opt_in_vault_and_invalidates_the_unsent_plan(tmp_
 
 
 def test_unwritable_vault_uses_existing_local_retention_without_moving_originals(tmp_path, monkeypatch):
-    from maalimbus import capture_retention, native_cold_vault, workspace
+    from maalimbus.evidence import capture_retention, native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     path, entry, original = batch(root, monkeypatch)
@@ -310,7 +316,8 @@ def test_unwritable_vault_uses_existing_local_retention_without_moving_originals
 
 
 def test_failed_vault_commit_returns_the_verified_blob_to_its_original_location(tmp_path, monkeypatch):
-    from maalimbus import native_cold_vault, workspace
+    from maalimbus.evidence import native_cold_vault
+    from maalimbus.common import workspace
 
     root = tmp_path / 'project'
     path, entry, original = batch(root, monkeypatch)

@@ -6,7 +6,7 @@ import types
 
 import pytest
 
-import maalimbus.window as window
+import maalimbus.mirror.window as window
 
 
 def _record(caption, box=(1664, 57, 92, 30)):
@@ -16,12 +16,12 @@ def _record(caption, box=(1664, 57, 92, 30)):
 def test_a_closed_selector_on_max_needs_no_press():
     # live pi-20261201-203325: every battle began on a closed "MAX" and the press the
     # loop sent only opened the selector.
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     assert battle_vision.speed_control(_record('MAX'), (1920, 1080)) == dict(state='max', box=None)
 
 
 def test_a_closed_selector_on_a_lower_speed_is_opened_and_its_max_is_pressed():
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     lower = battle_vision.speed_control(_record('MID'), (1920, 1080))
     assert lower['state'] == 'lower' and list(lower['box']) == [1664, 57, 92, 30]
     opened = (_record('MIN', (1500, 57, 70, 30)) + _record('MID', (1578, 57, 70, 30))
@@ -30,12 +30,12 @@ def test_a_closed_selector_on_a_lower_speed_is_opened_and_its_max_is_pressed():
 
 
 def test_a_board_without_the_caption_offers_no_speed_control():
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     assert battle_vision.speed_control(_record('TURN'), (1920, 1080)) is None
 
 
 def test_a_caption_outside_its_band_is_not_the_speed_control():
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     assert battle_vision.speed_control(_record('MAX', (200, 700, 92, 30)), (1920, 1080)) is None
 
 

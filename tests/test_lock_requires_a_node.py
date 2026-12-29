@@ -1,7 +1,7 @@
 """记住的格心必须本帧还有节点撑着（D412）。"""
 from __future__ import annotations
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 
 def _boxes(*centres, side=190):

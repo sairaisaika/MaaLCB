@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 import pytest
-from maalimbus.event_vision import (choice_options, garden_refusal_choice,
+from maalimbus.mirror.event_vision import (choice_options, garden_refusal_choice,
                                     refusal_choice)
 
 

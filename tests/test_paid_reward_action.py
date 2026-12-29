@@ -1,7 +1,7 @@
 import copy
 import pytest
-from maalimbus.paid_reward_action import prepare
-from maalimbus.storage import write_json,read_json
+from maalimbus.reward.paid_reward_action import prepare
+from maalimbus.common.storage import write_json,read_json
 
 
 def fixture(tmp_path):

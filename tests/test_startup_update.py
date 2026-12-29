@@ -2,18 +2,18 @@ import json
 import os
 from types import SimpleNamespace
 import pytest
-from maalimbus.startup_update import startup_update, update_enabled
-from maalimbus.storage import write_json
-from maalimbus.update_stage import StageError
-from maalimbus.controller_lease import lease_path
-from maalimbus.update_install import closed_app
+from maalimbus.release.startup_update import startup_update, update_enabled
+from maalimbus.common.storage import write_json
+from maalimbus.release.update_stage import StageError
+from maalimbus.common.controller_lease import lease_path
+from maalimbus.release.update_install import closed_app
 
 
 @pytest.mark.parametrize('status,tag,expected', [('available','v0.2.0','update_available'),
     ('cached','v0.1.0','current'),('available','maalimbus','unsupported_release_tag'),
     ('rate_limited','v0.2.0','rate_limited'),('network_error','', 'network_error')])
 def test_settings_check_never_downloads_installs_or_starts_game(tmp_path,status,tag,expected):
-    from maalimbus.startup_update import check_project_update
+    from maalimbus.release.startup_update import check_project_update
     app=app_fixture(tmp_path)
     result=check_project_update(app,client_factory=client(status,tag))
     assert result['status']==expected and result['current_version']=='v0.1.0'
@@ -29,7 +29,7 @@ def app_fixture(tmp_path):
 
 
 def test_manual_check_serializes_iso_retry_time_for_native_ui(tmp_path):
-    from maalimbus.startup_update import check_project_update
+    from maalimbus.release.startup_update import check_project_update
     class Client:
         def __init__(self,path):pass
         def check(self):return dict(status='rate_limited',requested=False,retry_at='2026-10-09T05:21:18+00:00')
@@ -165,7 +165,7 @@ def test_external_launcher_ignores_only_its_own_outside_process(tmp_path,monkeyp
          'ExecutablePath':str(tmp_path/'helper/MaaLimbusLauncher.exe'),
          'CommandLine':'helper --app '+str(app/'MaaLimbus.exe')}
     def records(items):
-        monkeypatch.setattr('maalimbus.update_install.subprocess.run',
+        monkeypatch.setattr('maalimbus.release.update_install.subprocess.run',
             lambda *a,**kw:SimpleNamespace(returncode=0,stdout=json.dumps(items)))
     records([own])
     closed_app(app,external_launcher_pid=os.getpid())
@@ -184,7 +184,7 @@ def test_a_process_that_only_mentions_the_path_is_not_the_application(tmp_path,m
     # that started the freeze blocked it with no app process alive.
     app=app_fixture(tmp_path)
     def records(items):
-        monkeypatch.setattr('maalimbus.update_install.subprocess.run',
+        monkeypatch.setattr('maalimbus.release.update_install.subprocess.run',
             lambda *a,**kw:SimpleNamespace(returncode=0,stdout=json.dumps(items)))
     records([{'ProcessId':99998,'Name':'DeepSeek Harness.exe',
               'ExecutablePath':r'C:\Program Files\Harness\Harness.exe',

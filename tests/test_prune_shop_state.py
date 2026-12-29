@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / 'tools'))
 sys.path.insert(0, str(ROOT / 'src'))
 
 import prune_shop_state as tool  # noqa: E402
-from maalimbus.storage import read_json  # noqa: E402
+from maalimbus.common.storage import read_json  # noqa: E402
 
 
 def a_store():

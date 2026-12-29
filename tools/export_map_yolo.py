@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.learning_dataset import original_bytes,read_image
+from maalimbus.learning.learning_dataset import original_bytes,read_image
 NAMES = ['node']
 
 

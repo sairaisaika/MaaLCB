@@ -6,7 +6,7 @@ that same swipe grabs a card. So those pages get the settle wait and nothing els
 """
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 BATTLE = ('BATTLE_HUD', 'BATTLE_PLANNING', 'BATTLE_TIP', 'BATTLE_RESULT',

@@ -7,7 +7,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import runner  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 FRAME_DIR = ROOT / 'evidence/runtime/packaged-mirror-20261025-083447'
 
@@ -29,7 +29,7 @@ def test_a_missing_frame_is_reported_instead_of_raised():
 
 def test_the_probe_result_is_written_where_it_is_used():
     """D287 replaced "write the probe" with "use the probe", so the event moved too."""
-    source = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     assert "note('map_party_from_probe'" in source
     assert "note('map_party_unread'" in source
     assert source.index('probe = party_probe(directory, record)')         < source.index('frame, candidates = candidates_of(directory, record')

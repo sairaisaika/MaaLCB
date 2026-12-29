@@ -4,8 +4,8 @@ import tempfile
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.paid_reward_action import prepare
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.reward.paid_reward_action import prepare
 
 
 def main():

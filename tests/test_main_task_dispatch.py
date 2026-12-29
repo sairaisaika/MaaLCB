@@ -7,16 +7,16 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'agent'))
 import recognition
-from maalimbus.storage import ProfileStore,read_json
-from maalimbus.policies import Team
-from maalimbus.task_preferences import TaskPreferences
+from maalimbus.common.storage import ProfileStore,read_json
+from maalimbus.common.policies import Team
+from maalimbus.settings.task_preferences import TaskPreferences
 
 
 @pytest.fixture(autouse=True)
 def isolate_fake_dispatch_controller_lease(tmp_path,monkeypatch):
     # These fake-controller unit tests must not compete with a real live runner.
     # Production lock identity/exclusion is covered in test_controller_lease.py.
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases,'lease_path',lambda path:tmp_path/'unit-dispatch.lock')
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
 
@@ -50,7 +50,7 @@ def test_lux_default_edits_preserve_active_mirror_scope(tmp_path):
 
 @pytest.mark.parametrize('task',['stamina','claim','mail'])
 def test_the_small_dailies_are_dispatched_to_their_own_walk(tmp_path,monkeypatch,task):
-    from maalimbus import daily_tasks
+    from maalimbus.daily import daily_tasks
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
     device=object();seen=[]
     monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:device)
@@ -76,7 +76,7 @@ def test_lux_dispatch_without_a_saved_team_stops_before_observation_or_device(tm
     # (active_mirror_run_blocks_lux_navigation). The game allows both, the stage is
     # fought with its own deployment record, and a daily that waits for a Mirror run to
     # end is a daily that is not done; the run ledger is still never written here.
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
     monkeypatch.setattr(recognition.runner,'observe',lambda *a:pytest.fail('Blocked task observed game'))
@@ -136,7 +136,7 @@ def test_windows_open_task_requires_actual_existing_game_and_does_not_launch(tmp
 
 
 def test_reward_entry_dispatches_bounded_executor_and_preserves_failure(tmp_path,monkeypatch):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
     device=object();seen=[]
     monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:device)
@@ -194,7 +194,7 @@ def test_manual_next_start_can_recheck_identity_after_expected_refusal(tmp_path,
 def test_lux_takes_the_teams_settings_before_reading_its_saved_team(tmp_path,monkeypatch,task):
     """Live 2026-12-11 00:10: the EXP stage ran before the Mirror task and deployed team 2's
     old order, though the settings already held the new one (written at 00:05)."""
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
     monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:pytest.fail('no device in this test'))
@@ -223,7 +223,7 @@ def test_lux_takes_the_teams_settings_before_reading_its_saved_team(tmp_path,mon
 @pytest.mark.parametrize('task',['claim','mail','stamina'])
 def test_every_game_task_takes_the_teams_settings_once_at_its_entry(tmp_path,monkeypatch,task):
     """One entry copies the settings for every game task, not each task on its own."""
-    from maalimbus import daily_tasks
+    from maalimbus.daily import daily_tasks
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *args:True)
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path)
     monkeypatch.setattr(recognition.runner,'local_device',lambda *a,**k:object())

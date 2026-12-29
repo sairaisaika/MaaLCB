@@ -14,8 +14,8 @@ settle read of the *same* board, with the same offer, is the game's refusal.
 import ast
 import pathlib
 
-import maalimbus.runner as runner
-from maalimbus.runner import MirrorRunner
+import maalimbus.mirror.runner as runner
+from maalimbus.mirror.runner import MirrorRunner
 
 SOURCE = pathlib.Path(runner.__file__).read_text(encoding='utf-8')
 REPLACED = 'a_new_target_replaced_this_one_before_the_page_settled'

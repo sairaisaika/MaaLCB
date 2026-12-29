@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.deployment import CENTERS,counts,deployment_page,observe_deployment,next_sinner,target_box
-from maalimbus.policies import Team
-from maalimbus.storage import SINNERS
-from maalimbus.vision import Text,classify
+from maalimbus.team.deployment import CENTERS,counts,deployment_page,observe_deployment,next_sinner,target_box
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import SINNERS
+from maalimbus.screen.vision import Text,classify
 
 ROOT=Path(__file__).resolve().parents[1]
 

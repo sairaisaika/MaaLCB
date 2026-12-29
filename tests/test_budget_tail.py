@@ -2,8 +2,8 @@
 import time
 from types import SimpleNamespace
 
-import maalimbus.pages as pages
-import maalimbus.runner as runner
+import maalimbus.screen.pages as pages
+import maalimbus.mirror.runner as runner
 
 
 def test_the_loop_ends_itself_when_the_tail_cannot_pay_for_a_step():

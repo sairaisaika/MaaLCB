@@ -1,7 +1,7 @@
 """Native caption geometry from the aborted-entry offer; no account identifiers."""
 import json
 from pathlib import Path
-from maalimbus.vision import Text,classify
+from maalimbus.screen.vision import Text,classify
 
 LOCALE=json.loads((Path(__file__).resolve().parents[1]/'assets/resource/en/locale.json').read_text(encoding='utf8'))
 

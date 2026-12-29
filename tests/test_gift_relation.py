@@ -14,9 +14,9 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from maalimbus.floor_gifts import Offer, Trial, rank
-from maalimbus.gift_facts import PAYS, RELATIONS, TIER_VALUE, GiftFacts, load
-from maalimbus.gift_plan import shop_wanted
+from maalimbus.gifts.floor_gifts import Offer, Trial, rank
+from maalimbus.gifts.gift_facts import PAYS, RELATIONS, TIER_VALUE, GiftFacts, load
+from maalimbus.gifts.gift_plan import shop_wanted
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / 'assets/resource/base'

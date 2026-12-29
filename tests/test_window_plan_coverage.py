@@ -1,7 +1,7 @@
 """Every page the driver can meet must have its own plan, not a generic refusal.
 
 The driver learns a page from the recognition layer and then asks
-`maalimbus.window.plan_step` what single input that page allows. If a proven
+`maalimbus.mirror.window.plan_step` what single input that page allows. If a proven
 page silently falls through to the same refusal an invented page gets, the
 driver would stop on a page it can actually act on -- exactly the "planned but
 never routed" gap that was found by hand in round 22. This case makes that gap
@@ -11,7 +11,7 @@ fail the suite instead of the device.
 import json
 from pathlib import Path
 
-from maalimbus.window import plan_step
+from maalimbus.mirror.window import plan_step
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / 'assets' / 'resource' / 'base' / 'anchors.json'

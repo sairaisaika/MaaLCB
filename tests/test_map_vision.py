@@ -4,13 +4,13 @@ import cv2
 
 from pathlib import Path
 
-from maalimbus.map_vision import (BADGE_TO_CENTRE, HEADER_PATTERN, LATTICE_PITCH, MapHeader,
+from maalimbus.mirror_map.map_vision import (BADGE_TO_CENTRE, HEADER_PATTERN, LATTICE_PITCH, MapHeader,
                                   ORNAMENT_LIFT, advance_candidates, enter_target, floor_label,
                                   highlighted_nodes, lattice_neighbours, lit_nodes, map_clicks,
                                   map_header, map_page, node_markers, node_panel,
                                   pre_battle_team_page, route_decision, yellow_flame_player,
                                   clear_selection_caption)
-from maalimbus.vision import Text, classify
+from maalimbus.screen.vision import Text, classify
 
 SIZE = (1920, 1080)
 
@@ -164,7 +164,7 @@ def test_route_decision_refuses_without_proven_evidence():
 def shipped_policy():
     from pathlib import Path
 
-    from maalimbus.route_plan import load_policy
+    from maalimbus.mirror.route_plan import load_policy
 
     root = Path(__file__).resolve().parents[1]
     return load_policy(root / 'assets' / 'resource' / 'base' / 'route-policy.json')
@@ -359,7 +359,7 @@ def test_a_read_node_outranks_a_guessed_lattice_step():
     dropped from the list entirely.
     """
     from pathlib import Path
-    from maalimbus.map_vision import map_clicks
+    from maalimbus.mirror_map.map_vision import map_clicks
     root = Path(__file__).resolve().parents[1]
     image, template = live_map(root, 'window-20261006-052530/frame-0020.png')
     clicks = map_clicks(image, template=template)
@@ -396,7 +396,7 @@ def test_the_shop_node_survives_a_badge_hit_that_is_not_a_node():
     the shop node at (263,338,190,190).
     """
     from pathlib import Path
-    from maalimbus.map_vision import map_clicks, node_markers
+    from maalimbus.mirror_map.map_vision import map_clicks, node_markers
     root = Path(__file__).resolve().parents[1]
     image, template = live_map(root, 'window-20261006-212950/frame-0058.png')
     markers = node_markers(image, template=template)
@@ -434,7 +434,7 @@ def test_the_offer_mark_is_read_by_its_gold_not_by_one_stored_bitmap():
     pytest.importorskip('cv2')
     import cv2
     import numpy as np
-    from maalimbus.map_vision import GOLD_MARK_DROP, gold_marks
+    from maalimbus.mirror_map.map_vision import GOLD_MARK_DROP, gold_marks
     image = np.full((1080, 1920, 3), (62, 54, 58), dtype=np.uint8)
     rng = np.random.default_rng(7)
     image = cv2.add(image, rng.integers(0, 14, image.shape, dtype=np.int16).astype(np.uint8))
@@ -455,7 +455,7 @@ def test_a_gold_ring_off_the_lattice_is_not_a_node_the_map_offers():
     160 down. A mark that shares no such spacing with any other belongs to other gold
     artwork caught by the same hue, not to this node grid.
     """
-    from maalimbus.map_vision import lattice_consistent
+    from maalimbus.mirror_map.map_vision import lattice_consistent
 
     floor = [(863, 404), (1055, 403), (1247, 403), (1247, 564), (1055, 723)]
     assert lattice_consistent(floor) == floor
@@ -464,7 +464,7 @@ def test_a_gold_ring_off_the_lattice_is_not_a_node_the_map_offers():
 
 def test_a_lone_mark_is_kept_because_one_ring_cannot_be_judged():
     """Dropping every candidate is the failure this reader exists to prevent."""
-    from maalimbus.map_vision import lattice_consistent
+    from maalimbus.mirror_map.map_vision import lattice_consistent
 
     assert lattice_consistent([(700, 300)]) == [(700, 300)]
     assert lattice_consistent([(100, 200), (1400, 900)]) == [(100, 200), (1400, 900)]
@@ -478,7 +478,7 @@ def test_the_players_own_gold_token_is_not_a_pair_of_nodes():
     68 px apart, both on the player's own token, and the exporter turned them into two
     label boxes -- a false positive straight into the training set.
     """
-    from maalimbus.map_vision import lattice_consistent
+    from maalimbus.mirror_map.map_vision import lattice_consistent
 
     assert lattice_consistent([(705, 299), (694, 384)]) == []
     assert lattice_consistent([(704, 297), (702, 365), (669, 403), (738, 403)]) == []
@@ -492,7 +492,7 @@ def test_two_marks_sharing_no_lattice_step_are_kept_but_not_as_a_pair():
     deleting every candidate is the failure this reader exists to prevent, so they are
     handed on rather than dropped.
     """
-    from maalimbus.map_vision import lattice_consistent
+    from maalimbus.mirror_map.map_vision import lattice_consistent
 
     # 143 px apart is under the tight mark: in that frame these are the player's torch
     # and the stand under it, so nothing survives.
@@ -500,7 +500,7 @@ def test_two_marks_sharing_no_lattice_step_are_kept_but_not_as_a_pair():
 
 
 def test_the_floor_header_survives_a_dot_where_the_space_should_be():
-    from maalimbus.map_vision import normalise_header_text
+    from maalimbus.mirror_map.map_vision import normalise_header_text
     assert normalise_header_text('Exploring\u00b7Floor') == 'Exploring Floor'
     assert normalise_header_text('Exploring  \u2022  Floor') == 'Exploring Floor'
     assert normalise_header_text('Exploring Floor 3') == 'Exploring Floor 3'
@@ -533,7 +533,7 @@ class _Row:
 
 def test_a_page_without_markers_has_no_player_instead_of_raising():
     import numpy as np
-    from maalimbus.map_vision import flame_player
+    from maalimbus.mirror_map.map_vision import flame_player
     assert flame_player(None, np.zeros((10, 10, 3), dtype=np.uint8)) is None
     assert flame_player([], np.zeros((10, 10, 3), dtype=np.uint8)) is None
 
@@ -546,7 +546,7 @@ def test_a_node_two_steps_away_is_not_a_candidate():
     A hand click on an adjacent node opened its panel, so the candidate list has to
     keep one step and drop the rest.
     """
-    from maalimbus.map_vision import adjacent_to
+    from maalimbus.mirror_map.map_vision import adjacent_to
     party = (1052.0, 562.0)
     near = [(576, 361, 190, 190), (576, 521, 190, 190), (768, 357, 190, 190)]
     far = [(192, 342, 190, 190), (192, 162, 190, 190), (0, 342, 190, 190)]
@@ -558,13 +558,13 @@ def test_a_node_two_steps_away_is_not_a_candidate():
 
 
 def test_without_a_party_every_candidate_is_kept():
-    from maalimbus.map_vision import adjacent_to
+    from maalimbus.mirror_map.map_vision import adjacent_to
     boxes = [(576, 361, 190, 190)]
     assert adjacent_to(None, boxes) == boxes
 
 
 def test_a_neighbour_is_judged_against_this_frames_pitch():
-    from maalimbus.map_vision import adjacent_to, pitch_of
+    from maalimbus.mirror_map.map_vision import adjacent_to, pitch_of
 
     def box(cx, cy):
         return (cx - 95, cy - 95, 190, 190)
@@ -586,7 +586,7 @@ def test_a_neighbour_is_judged_against_this_frames_pitch():
 
 
 def test_an_unprovable_pitch_falls_back_and_never_invents_one():
-    from maalimbus.map_vision import adjacent_to, pitch_of
+    from maalimbus.mirror_map.map_vision import adjacent_to, pitch_of
 
     party = (1052, 562)
     lone = [(1052 + 381 - 95, 562 + 106 - 95, 190, 190)]
@@ -595,7 +595,7 @@ def test_an_unprovable_pitch_falls_back_and_never_invents_one():
 
 
 def test_the_camera_moving_is_not_the_party_walking():
-    from maalimbus.map_vision import movement_between
+    from maalimbus.mirror_map.map_vision import movement_between
 
     # Whole page translated by the same delta as the party: the camera moved.
     before = {'party': (700, 300), 'badges': [(900, 400), (500, 300)]}
@@ -614,7 +614,7 @@ def test_the_camera_moving_is_not_the_party_walking():
 
 
 def test_a_missing_reading_is_unknown_not_a_movement():
-    from maalimbus.map_vision import movement_between
+    from maalimbus.mirror_map.map_vision import movement_between
 
     assert movement_between(None, {'party': (1, 2), 'badges': [(3, 4)]}) == 'unknown'
     assert movement_between({'party': None, 'badges': [(3, 4)]},
@@ -626,8 +626,8 @@ def test_a_missing_reading_is_unknown_not_a_movement():
 def test_a_stray_floor_word_outside_the_band_is_not_a_label():
     """The bare token is accepted inside the header band only; a panel prints Floor rows
     mid-screen and those must not make a page look like a map header."""
-    from maalimbus.vision import Text
+    from maalimbus.screen.vision import Text
     size = (1920, 1080)
-    from maalimbus import map_vision
+    from maalimbus.mirror_map import map_vision
     rows = [Text('Floor', (900, 700, 120, 35), .99)]
     assert map_vision.floor_label(rows, size) is None

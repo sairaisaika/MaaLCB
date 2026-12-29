@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.route_plan import (
+from maalimbus.mirror.route_plan import (
     KINDS,
     MODIFIERS,
     POLICY_VERSION,

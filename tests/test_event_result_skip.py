@@ -6,7 +6,7 @@ also present on the Result page, and the installed app stopped on floor 2 with
 ``control_is_forbidden`` on a plain story result (live ``pi-20261121-221745``,
 2026-11-21, ``frame-0448``: Result / ``Pressed "No".`` / SKIP [1628,929,138,83]).
 """
-from maalimbus.window import CLICK, RECORD, plan_step
+from maalimbus.mirror.window import CLICK, RECORD, plan_step
 
 SKIP = [1628, 929, 138, 83]             # the Result page's OCR box, and the Skill Check's registered box
 

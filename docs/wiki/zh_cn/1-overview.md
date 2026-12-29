@@ -75,10 +75,10 @@ flowchart TB
   MXU["Client 层（本项目扩展）<br/>desktop/mxu/limbus_update.rs · SoftwareUpdatePanel.tsx<br/>TeamBuildEditor.tsx · teamOrder.ts"]:::ext
   IF["assets/interface.json<br/>interface_version=2 · 4 controller · 6 task"]:::shared
   AG["agent/main.py:20 main()<br/>main.py:48-55 注册 limbus_scene 识别 + limbus_terminal/team/star_proof/preflight 动作"]:::shared
-  RUN["src/maalimbus/runner.py<br/>187332 B，本仓库最大模块"]:::shared
-  PLAN["src/maalimbus/window.py:110 plan_step(page, ...)<br/>实现体 window.py:139 _plan_step(...)"]:::shared
+  RUN["src/maalimbus/mirror/runner.py<br/>187332 B，本仓库最大模块"]:::shared
+  PLAN["src/maalimbus/mirror/window.py:110 plan_step(page, ...)<br/>实现体 window.py:139 _plan_step(...)"]:::shared
   ANCH["assets/resource/base/anchors.json（3369 行）<br/>pages + 三种锚点 kind: ocr / template / geometry"]:::shared
-  VIS["src/maalimbus/vision.py find()<br/>src/maalimbus/ 共 93 个 .py"]:::shared
+  VIS["src/maalimbus/screen/vision.py find()<br/>src/maalimbus/ 共 93 个 .py"]:::shared
   CTL["Controller 层<br/>windows_controller.py:9 controller_profile()<br/>adb_device.py:26 discover() · adb_device.py:46 input_policy()"]:::shared
   GAME(["Limbus Company 客户端"]):::shared
   CFG["config/ 17 个用户态文件<br/>user-run-ledger.json · user-*-transaction.json"]:::shared
@@ -111,7 +111,7 @@ flowchart TB
 
 | 层 | 英文原名 | 中文 | 职责 | MaaLimbus 落点 |
 | --- | --- | --- | --- | --- |
-| 1 | Controller | 控制器 | 设备/窗口截图与输入 | `src/maalimbus/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`；`src/maalimbus/adb_device.py:26 def discover(serial, adb_path=None)`、`adb_device.py:46 def input_policy(record, allow_fallback=True)` |
+| 1 | Controller | 控制器 | 设备/窗口截图与输入 | `src/maalimbus/device/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`；`src/maalimbus/device/adb_device.py:26 def discover(serial, adb_path=None)`、`adb_device.py:46 def input_policy(record, allow_fallback=True)` |
 | 2 | Resource | 资源 | 图像/模型/Pipeline/本地化 | 声明在 `assets/interface.json:69-86`（en/jp）；`assets/resource/base/anchors.json:6`；`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`；`assets/i18n/{zh_cn,en_us,ja_jp}.json` |
 | 3 | Tasker | 任务执行器 | 执行 Pipeline 的识别-动作循环 | 上游 MaaFramework 二进制（运行包内 `dist/MaaLimbus/maafw/`）；版本与出处核验见 `docs/maaframework-conformance.md:8-27` |
 | 4 | Agent | 智能体 | 自定义识别/动作与业务逻辑 | `agent/main.py:20 def main()`；`agent/main.py:128-140` 注册自定义识别与动作（`limbus_scene`、`limbus_terminal`、`limbus_map_observe`、`limbus_battle_observe`、`limbus_mirror_loop`、`limbus_main_task`）；实现体在 `src/maalimbus/` |

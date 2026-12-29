@@ -6,8 +6,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 from maa.library import Library
 from maa.resource import Resource
-from maalimbus.jobs import wait_job
-from maalimbus.mirror_task_options import collect
+from maalimbus.common.jobs import wait_job
+from maalimbus.settings.mirror_task_options import collect
 
 
 def main():

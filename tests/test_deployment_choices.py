@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-from maalimbus.deployment import DeploymentDraft
+from maalimbus.team.deployment import DeploymentDraft
 
 
 def test_draft_rejects_partial_duplicate_unknown_and_invalid_position():

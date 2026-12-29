@@ -7,7 +7,7 @@ import json
 import os
 import time
 
-from maalimbus import capture_retention as cr, log_retention as lr
+from maalimbus.evidence import capture_retention as cr, log_retention as lr
 import pytest
 
 
@@ -15,7 +15,7 @@ import pytest
 def _developer_mode_on(monkeypatch):
     """These tests describe the developer-mode tidy; the default (off) is tested in
     test_developer_mode.py."""
-    from maalimbus import capture_retention as _retention
+    from maalimbus.evidence import capture_retention as _retention
     monkeypatch.setattr(_retention, 'developer_mode', lambda application_root: True)
 
 NOW = 2_000_000_000.0

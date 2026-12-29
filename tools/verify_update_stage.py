@@ -8,7 +8,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.update_stage import stage_release, file_digest
+from maalimbus.release.update_stage import stage_release, file_digest
 
 
 def main():

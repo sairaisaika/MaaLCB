@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.jobs import wait_job, wait_task
+from maalimbus.common.jobs import wait_job, wait_task
 
 
 class Clock:
@@ -73,19 +73,19 @@ class _Tasker:
 
 
 def test_a_finished_task_says_completed():
-    from maalimbus.jobs import wait_task
+    from maalimbus.common.jobs import wait_task
     out = wait_task(_Tasker(None), _Job(True, True), deadline=10.0)
     assert out['verdict'] == 'completed'
 
 
 def test_a_respected_deadline_that_was_confirmed_says_stopped():
-    from maalimbus.jobs import wait_task
+    from maalimbus.common.jobs import wait_task
     job = _Job(False, False)
     tasker = _Tasker(_Job(True, True))
     def fake_wait(target, **kw):
         job.done = True           # the stop landed
         return target
-    import maalimbus.jobs as jobs
+    import maalimbus.common.jobs as jobs
     original = jobs.wait_job
     jobs.wait_job = fake_wait
     try:
@@ -96,7 +96,7 @@ def test_a_respected_deadline_that_was_confirmed_says_stopped():
 
 
 def test_a_stop_that_never_lands_is_named_not_hidden():
-    import maalimbus.jobs as jobs
+    import maalimbus.common.jobs as jobs
     out = jobs.wait_task(_Tasker(None), _Job(False, False), deadline=0.0,
                          clock=lambda: 0.0)
     assert out['verdict'] == 'the_controller_did_not_confirm_the_stop'
@@ -122,14 +122,14 @@ class _Controller:
 
 
 def test_a_normal_screen_comes_back_without_a_stop():
-    from maalimbus.jobs import screencap
+    from maalimbus.common.jobs import screencap
     ctl = _Controller([_Shot(True)])
     screencap(ctl, timeout=1)
     assert ctl.stops == 0
 
 
 def test_a_timeout_drains_the_pending_capture_first():
-    from maalimbus.jobs import ScreenshotNeverReturned, screencap
+    from maalimbus.common.jobs import ScreenshotNeverReturned, screencap
     ctl = _Controller([_Shot(False)])
     try:
         screencap(ctl, timeout=0.0, clock=lambda: 0.0)
@@ -151,14 +151,14 @@ class _ClickController:
 
 
 def test_a_click_that_returns_is_not_treated_as_a_failure():
-    from maalimbus.jobs import dispatch
+    from maalimbus.common.jobs import dispatch
     ctl = _ClickController(True)
     dispatch(ctl, _Shot(True), timeout=1)
     assert ctl.stops == 0
 
 
 def test_a_click_that_never_returns_is_drained_and_named():
-    from maalimbus.jobs import InputNeverReturned, dispatch
+    from maalimbus.common.jobs import InputNeverReturned, dispatch
     ctl = _ClickController(False)
     try:
         dispatch(ctl, _Shot(False), timeout=0.0, clock=lambda: 0.0)
@@ -170,7 +170,7 @@ def test_a_click_that_never_returns_is_drained_and_named():
 
 
 def test_a_click_that_outlives_its_deadline_is_soft_when_the_screen_still_answers():
-    from maalimbus.jobs import SOFT_INPUT_REASON, dispatch
+    from maalimbus.common.jobs import SOFT_INPUT_REASON, dispatch
     ctl = _ClickController(False)
     reasons = []
     job = _Shot(False)
@@ -187,7 +187,7 @@ def test_a_click_with_no_live_screen_is_still_fatal():
     hangs the agent side is the same state, so it is named as a lost controller and
     the run stops instead of retrying.
     """
-    from maalimbus.jobs import InputLost, dispatch
+    from maalimbus.common.jobs import InputLost, dispatch
     ctl = _ClickController(False)
     try:
         dispatch(ctl, _Shot(False), timeout=0.0, clock=lambda: 0.0, probe=lambda: False)
@@ -206,34 +206,34 @@ class _TaskerStop:
 
 
 def test_a_confirmed_teardown_says_so():
-    from maalimbus.jobs import stop_tasker
+    from maalimbus.common.jobs import stop_tasker
     assert stop_tasker(_TaskerStop(True), timeout=1) is True
 
 
 def test_an_unconfirmed_teardown_records_instead_of_raising():
-    from maalimbus.jobs import stop_tasker
+    from maalimbus.common.jobs import stop_tasker
     assert stop_tasker(_TaskerStop(False), timeout=0.0, clock=lambda: 0.0) is False
 
 
 def test_a_watchdog_cannot_outlive_the_budget_it_protects():
-    from maalimbus.jobs import bounded_limit
+    from maalimbus.common.jobs import bounded_limit
     assert bounded_limit(900.0, 100.0, clock=lambda: 40.0) == 60.0
 
 
 def test_a_watchdog_without_a_budget_is_left_alone():
-    from maalimbus.jobs import bounded_limit
+    from maalimbus.common.jobs import bounded_limit
     assert bounded_limit(900.0, None) == 900.0
 
 
 def test_a_spent_budget_still_gives_a_positive_window():
-    from maalimbus.jobs import bounded_limit
+    from maalimbus.common.jobs import bounded_limit
     assert bounded_limit(900.0, 100.0, clock=lambda: 500.0) == 1.0
 
 
 def test_a_drain_that_leaves_the_screen_dead_says_the_controller_is_lost():
     """The empty-id click comes from here: a drain without a live screen."""
     import pytest
-    from maalimbus.jobs import InputLost, dispatch
+    from maalimbus.common.jobs import InputLost, dispatch
 
     class Wedged:
         def post_click(self, *a):
@@ -244,7 +244,7 @@ def test_a_drain_that_leaves_the_screen_dead_says_the_controller_is_lost():
     def never(_job, **_kwargs):
         raise TimeoutError('deadline')
 
-    import maalimbus.jobs as jobs_module
+    import maalimbus.common.jobs as jobs_module
     original = jobs_module.wait_job
     jobs_module.wait_job = never
     try:

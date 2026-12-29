@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import gift_plan
-from maalimbus.gift_plan import wanted
+from maalimbus.gifts import gift_plan
+from maalimbus.gifts.gift_plan import wanted
 
 ROOT = Path(__file__).resolve().parents[1]
 SHIPPED = ROOT / 'assets' / 'resource' / 'base' / 'gift-plan.json'

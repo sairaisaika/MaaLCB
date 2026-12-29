@@ -13,13 +13,13 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import pre_battle_identity
-from maalimbus.shop_skill_policy import propose_replacement
-from maalimbus.shop_skill_vision import read_replacement_modal
-from maalimbus.shop_transaction import ShopTransaction, _frame
-from maalimbus.storage import write_json
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.team import pre_battle_identity
+from maalimbus.shop.shop_skill_policy import propose_replacement
+from maalimbus.shop.shop_skill_vision import read_replacement_modal
+from maalimbus.shop.shop_transaction import ShopTransaction, _frame
+from maalimbus.common.storage import write_json
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 from test_shop_skill_modal import modal_rows, tier_rows   # noqa: F401  (fixtures)
 
@@ -137,6 +137,6 @@ def test_the_option_is_back_in_the_mirror_task_as_a_purchase():
     assert [case['name'] for case in option['cases']] == ['off', 'on']
     text = json.loads((ROOT / 'assets/i18n/zh_cn.json').read_text(encoding='utf-8'))
     assert 'Confirm' in text['mirror_shop_skill_mode_description'] and '核验' not in text['mirror_shop_skill_mode']
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert "plan_controls['shop.skill_confirm']=list(replacement.confirm_box)" in source
     assert "shop_tx.reserve_skill_confirm(" in source

@@ -10,8 +10,8 @@ import types
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.runner import MirrorRunner
+from maalimbus.mirror import runner
+from maalimbus.mirror.runner import MirrorRunner
 
 
 class _NeverDone:

@@ -26,13 +26,13 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import build, discover, foreground_of, input_policy
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job, wait_task
-from maalimbus.map_vision import (NODE_BADGE_TEMPLATE, advance_plan, flame_player,
+from maalimbus.device.adb_device import build, discover, foreground_of, input_policy
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job, wait_task
+from maalimbus.mirror_map.map_vision import (NODE_BADGE_TEMPLATE, advance_plan, flame_player,
                                   likely_player, node_markers, player_marker,
                                   yellow_flame_player)
-from maalimbus.vision import inset_box
+from maalimbus.screen.vision import inset_box
 from recognition import Journal, LimbusRecognition, MapObservation
 
 AUTHORIZATION = ROOT / 'build/map-probe-authorization.json'

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.windows_controller import controller_profile, native_methods, DEFAULT_CONTROLLER
+from maalimbus.device.windows_controller import controller_profile, native_methods, DEFAULT_CONTROLLER
 
 ROOT = Path(__file__).resolve().parents[1]
 INTERFACE = ROOT / 'assets/interface.json'

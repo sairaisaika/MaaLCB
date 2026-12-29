@@ -12,7 +12,8 @@ import ast
 
 import pytest
 
-from maalimbus import pages, plan_reasons, window
+from maalimbus.screen import pages
+from maalimbus.mirror import plan_reasons, window
 
 BOX = [880, 520, 160, 48]
 
@@ -72,7 +73,7 @@ def test_the_reader_refuses_to_guess_a_concatenated_reason():
 def test_no_acting_plan_is_invisible_to_the_index():
     assert pages.PLANS_THE_INDEX_CANNOT_NAME == {}
     # And nothing the archive saw is missing from the index either (skipped without it).
-    from maalimbus import plan_outcomes
+    from maalimbus.mirror import plan_outcomes
     found = plan_outcomes.outcomes()
     if not found:
         pytest.skip('no retained archive')

@@ -40,8 +40,8 @@ def routed():
 
 
 def modules():
-    return {path.stem: 'src/maalimbus/' + path.name
-            for path in (ROOT / 'src/maalimbus').glob('*.py') if path.name != '__init__.py'}
+    return {path.stem: path.relative_to(ROOT).as_posix()
+            for path in (ROOT / 'src/maalimbus').rglob('*.py') if path.name != '__init__.py'}
 
 
 def test_a_new_module_has_an_owner_route():

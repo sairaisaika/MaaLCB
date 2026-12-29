@@ -1,6 +1,6 @@
 import pytest
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.window import plan_step
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.mirror.window import plan_step
 
 
 def test_explicit_saved_entry_settings_adoption_keeps_original_stub(tmp_path):

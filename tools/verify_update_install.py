@@ -7,9 +7,9 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.storage import write_json
-from maalimbus.update_install import install_staged, metadata, PRIVATE
-from maalimbus.update_stage import verify_package
+from maalimbus.common.storage import write_json
+from maalimbus.release.update_install import install_staged, metadata, PRIVATE
+from maalimbus.release.update_stage import verify_package
 
 
 def main():

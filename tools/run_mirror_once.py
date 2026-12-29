@@ -151,7 +151,7 @@ def main(argv=None) -> int:
     # The journal owns new diagnostic releases. Report project pressure here;
     # older evidence needs the separate, verified archive maintenance path.
     try:
-        from maalimbus.workspace import BUDGET_BYTES, size
+        from maalimbus.common.workspace import BUDGET_BYTES, size
         used = size(ROOT)
         if used > BUDGET_BYTES:
             print('工作区需检查证据回收（当前 %.2f GB）' % (used / 1_000_000_000))

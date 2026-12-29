@@ -138,9 +138,9 @@ def evaluate_outline_gate(reference, held_out, viewport_matches):
 
 
 def main():
-    from maalimbus.documents import write_document
-    from maalimbus.map_node_geometry import connected_nodes
-    from maalimbus.runner import node_badge_template
+    from maalimbus.evidence.documents import write_document
+    from maalimbus.mirror_map.map_node_geometry import connected_nodes
+    from maalimbus.mirror.runner import node_badge_template
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, required=True)

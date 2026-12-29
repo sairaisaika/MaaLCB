@@ -2,7 +2,7 @@
 
 `tools/window_step.py` was the only code that played a full Mirror Dungeon run, and
 that made the loop untestable: driving it meant a device. The loop now lives in
-`maalimbus.runner`, and the two things it needs are injected -- the page arrives from
+`maalimbus.mirror.runner`, and the two things it needs are injected -- the page arrives from
 an observer, the input leaves through a device -- so these cases drive the real loop
 over frames the live tools already recorded under `evidence/runtime/**`.
 
@@ -31,10 +31,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.runner import (FakeDevice, FrameObserver, MaaDevice,  # noqa: E402
+from maalimbus.mirror.runner import (FakeDevice, FrameObserver, MaaDevice,  # noqa: E402
                               MaaObserver, MirrorRunner, REGISTRY, candidates_of,
                               header_chrome, inside_chrome, observe, team_state)
-import maalimbus.runner as runner_module  # noqa: E402
+import maalimbus.mirror.runner as runner_module  # noqa: E402
 
 # A live window whose first pages are the run summary's claim: frame-0001 is RUN_CLAIM,
 # and the plan's one input is the Claim button the anchors prove at [1638, 855, 180, 80].
@@ -111,7 +111,7 @@ def window(tmp_path, frames, settings):
 def _ledger(tmp_path, monkeypatch, completed):
     """A run ledger whose verified-run total is the number this case names."""
     from types import SimpleNamespace
-    from maalimbus.storage import RunStore
+    from maalimbus.common.storage import RunStore
     store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()
     monkeypatch.setattr(runner_module, '_completed_runs', lambda ledger: completed)
@@ -271,7 +271,7 @@ def test_maa_device_applies_the_scale_it_was_asked_for():
 def test_the_runner_reaches_for_neither_the_framework_nor_the_agent():
     """The loop must import on its own: that is what lets an agent action reuse it."""
     imports = set()
-    for node in ast.walk(ast.parse((ROOT / 'src/maalimbus/runner.py')
+    for node in ast.walk(ast.parse((ROOT / 'src/maalimbus/mirror/runner.py')
                                    .read_text(encoding='utf-8'))):
         if isinstance(node, ast.Import):
             imports.update(alias.name.split('.')[0] for alias in node.names)
@@ -285,7 +285,7 @@ def test_the_runner_reaches_for_neither_the_framework_nor_the_agent():
 # cost (live `packaged-mirror-20261025-052807`), so only the cost screens stop.
 @pytest.mark.parametrize('page',['RUN_REWARD_CONFIRM'])
 def test_paid_reward_controls_stop_with_missing_module_budget(tmp_path,monkeypatch,page):
-    import maalimbus.runner as module
+    import maalimbus.mirror.runner as module
     runner,device=window(tmp_path,[CLAIM_FRAME],{'rounds':1})
     monkeypatch.setattr(module,'ROOT',tmp_path)
     monkeypatch.setattr(module,'resolve_scene',lambda *args:page)
@@ -296,8 +296,8 @@ def test_paid_reward_controls_stop_with_missing_module_budget(tmp_path,monkeypat
 
 
 def test_old_scoped_reward_budget_is_reported_as_pending(tmp_path,monkeypatch):
-    import maalimbus.runner as module
-    from maalimbus.storage import write_json
+    import maalimbus.mirror.runner as module
+    from maalimbus.common.storage import write_json
     runner,device=window(tmp_path,[CLAIM_FRAME],{'rounds':1})
     monkeypatch.setattr(module,'ROOT',tmp_path)
     monkeypatch.setattr(module,'resolve_scene',lambda *args:'RUN_REWARD_CONFIRM')
@@ -369,7 +369,7 @@ GRACE_REASON = 'grace_card_is_bought_within_the_available_starlight'
 
 def grace_window(tmp_path, frames, settings, monkeypatch, reading, notes=None):
     """A Grace-page runner whose counter reading is the case's own."""
-    import maalimbus.runner as runner_module
+    import maalimbus.mirror.runner as runner_module
     monkeypatch.setattr(runner_module, 'available_starlight', reading)
     device = FakeDevice([archived(frame) for frame in frames])
     observer = FrameObserver(tmp_path, [str(frame) for frame in frames])
@@ -388,7 +388,7 @@ def test_a_grace_page_that_reads_nothing_is_reread_before_the_run_gives_up(tmp_p
     # instead of ending there, and then buys exactly as it would have.
     if not GRACE_CLEAN.exists():
         pytest.skip('retained live grace-page evidence is not present')
-    from maalimbus import runner as runner_module
+    from maalimbus.mirror import runner as runner_module
     real = runner_module.available_starlight
     calls = []
     def flaky(records, size, **options):
@@ -441,8 +441,8 @@ def test_a_configured_set_the_page_cannot_pay_for_narrows_and_leaves_the_page(tm
     if not GRACE_CLEAN.exists():
         pytest.skip('retained live grace-page evidence is not present')
     from types import SimpleNamespace
-    import maalimbus.runner as runner_module
-    from maalimbus.storage import RunStore
+    import maalimbus.mirror.runner as runner_module
+    from maalimbus.common.storage import RunStore
     store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()
     (tmp_path / 'user-grace-transaction.json').write_text(json.dumps(dict(
@@ -490,7 +490,7 @@ def test_a_pre_battle_frame_without_its_counter_is_reread(tmp_path):
     if not DEPLOY_NO_COUNTER.exists():
         pytest.skip('retained live pre-battle evidence is not present')
     from types import SimpleNamespace
-    from maalimbus.storage import RunStore
+    from maalimbus.common.storage import RunStore
     store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()
     frames = [DEPLOY_NO_COUNTER] * 4
@@ -696,8 +696,8 @@ def shop_window(tmp_path, record, extras=None):
     test can hand the loop a page that changes between steps.
     """
     from types import SimpleNamespace
-    from maalimbus.storage import RunStore,ProfileStore
-    from maalimbus.policies import Team
+    from maalimbus.common.storage import RunStore,ProfileStore
+    from maalimbus.common.policies import Team
     ProfileStore(tmp_path/'user-team-profiles.json').save([Team(2,frozenset({'Bleed'}))])
     store = RunStore(tmp_path / 'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()
@@ -716,7 +716,7 @@ def shop_window(tmp_path, record, extras=None):
 
 
 def test_the_shop_page_is_read_for_the_one_offer_the_plan_asked_for():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     state = shop_state(page, wanted=['Prejudice'])
     assert state['currency'] == 1008
@@ -733,7 +733,7 @@ def test_the_shop_page_is_read_for_the_one_offer_the_plan_asked_for():
 
 
 def test_a_plan_the_shelf_does_not_hold_buys_nothing_and_may_refresh():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     state = shop_state(page, wanted=['Wound Clerid'])
     assert state['buy'] is None and state['reason'] == SHOP_REASON_NONE
@@ -753,7 +753,7 @@ def test_a_plan_the_shelf_does_not_hold_buys_nothing_and_may_refresh():
 
 
 def test_a_plan_with_no_names_never_refreshes_the_shelf():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     state = shop_state(page, wanted=[])
     assert state['buy'] is None and state['refresh'] is None
@@ -761,7 +761,7 @@ def test_a_plan_with_no_names_never_refreshes_the_shelf():
 
 
 def test_an_offer_this_run_already_paid_for_is_not_paid_for_again():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     state = shop_state(page, wanted=['Prejudice'], bought=['Prejudice'])
     assert state['buy'] is None and state['reason'] == SHOP_REASON_BOUGHT
@@ -779,7 +779,7 @@ def test_a_visit_that_would_carry_out_more_than_its_cap_spends_the_surplus():
     did exactly that with 2518).  The surplus buys the cheapest card the shelf itself
     printed, and it is reported as the cap's purchase rather than as the plan's.
     """
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     state = shop_state(page, wanted=['Wound Clerid'], refreshes_used=2, refresh_limit=2,
                        reserve_coins=500, carry_cap_coins=800)
@@ -790,7 +790,7 @@ def test_a_visit_that_would_carry_out_more_than_its_cap_spends_the_surplus():
 
 
 def test_the_cap_never_pays_more_than_the_visit_may_carry_or_buy_a_blocked_offer():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     # A reserve above the coins on the page leaves nothing to spend: the cap is a rule
     # about surplus, never a reason to break the floor the player set.
@@ -819,7 +819,7 @@ def test_the_cap_only_spends_on_an_offer_the_gift_catalog_names():
     (``frame-0006.json``, an UNKNOWN_DIALOG whose only safe control is Cancel).  When the
     catalog's vocabulary is supplied, the cap skips every offer it does not name.
     """
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     named = shop_state(page, wanted=['Wound Clerid'], refreshes_used=2, refresh_limit=2,
                        reserve_coins=500, carry_cap_coins=800, gift_names=('Scalpel',))
@@ -836,14 +836,14 @@ def test_the_cap_only_spends_on_an_offer_the_gift_catalog_names():
 
 
 def page_offers(page):
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     return shop_state(page, wanted=['Wound Clerid'])['offers']
 
 
 def test_the_cap_waits_for_the_plan_and_its_refresh_and_only_fires_above_itself():
     """Order: the gift plan first, then a refresh worth taking, then the cap, and never
     below the cap itself; ``None`` leaves the rule off entirely."""
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     plan = shop_state(page, wanted=['Prejudice'], refreshes_used=2, refresh_limit=2,
                       reserve_coins=500, carry_cap_coins=800)
@@ -860,14 +860,14 @@ def test_the_cap_waits_for_the_plan_and_its_refresh_and_only_fires_above_itself(
 
 
 def test_the_shop_page_is_not_read_when_the_page_is_not_a_shop():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = shop_page()
     page = dict(page, scene='MAP')
     assert shop_state(page, wanted=['Prejudice']) is None
 
 
 def test_the_purchase_question_offers_only_the_confirm_it_printed():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     page = dict(shop_page(), scene='SHOP_PURCHASE',
                 ocr=shop_page()['ocr'] + [{'text': 'Confirm', 'box': [1116, 722, 110, 34],
                                            'score': 1.0},
@@ -893,8 +893,8 @@ def test_the_purchase_question_offers_only_the_confirm_it_printed():
 def test_a_purchase_attempt_is_reserved_without_claiming_it_was_bought(tmp_path):
     """A click reserves its intent; only a separately proven receipt books a purchase."""
     runner, device, notes = shop_window(tmp_path, shop_page())
-    from maalimbus.storage import ProfileStore
-    from maalimbus.policies import Team
+    from maalimbus.common.storage import ProfileStore
+    from maalimbus.common.policies import Team
     ProfileStore(tmp_path/'user-team-profiles.json').save([
         Team(2,frozenset({'Bleed'}),allow=frozenset({'Prejudice'}))])
     runner.state['gift_plan'] = {'teams': {'bleed': ['Prejudice']}, 'default': []}
@@ -954,7 +954,7 @@ def test_a_shop_visit_that_spent_its_refreshes_leaves_instead(tmp_path):
 
 def _dead_key_deployment(path, dead=6):
     """A deployment store whose own proof could not field `dead` in a key saved slot."""
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
     order = [dead, 2, 4, 9, 12, 7, 11, 10, 3, 1, 8, 5]
     write_json(path, dict(scope='run', sequence=[], pending=None, saved_order=order,
                           order=order, unavailable=[dead]))
@@ -963,7 +963,7 @@ def _dead_key_deployment(path, dead=6):
 
 def _counter_lower(record, delta):
     """The same shop frame with the shop's own counter read `delta` lower."""
-    from maalimbus.shop_vision import CURRENCY_X, CURRENCY_Y
+    from maalimbus.shop.shop_vision import CURRENCY_X, CURRENCY_Y
 
     def inside(box):
         cx, cy = box[0] + box[2] / 2.0, box[1] + box[3] / 2.0
@@ -987,9 +987,9 @@ def test_the_shop_sells_a_dead_key_slot_back_and_books_it_from_its_own_counter(t
     counter moving by exactly the price the modal printed (live 2026-10-12: 1008 -> 908 for
     Hong Lu's 100).
     """
-    from maalimbus.deployment_transaction import DeploymentTransaction
-    from maalimbus.shop_revive import heal_sinner
-    from maalimbus.vision import Text
+    from maalimbus.team.deployment_transaction import DeploymentTransaction
+    from maalimbus.shop.shop_revive import heal_sinner
+    from maalimbus.screen.vision import Text
     page = shop_page()
     runner, device, notes = shop_window(tmp_path, page)
     image = runner.observer.frames[0]['image']
@@ -1023,14 +1023,14 @@ def test_the_shop_sells_a_dead_key_slot_back_and_books_it_from_its_own_counter(t
         dict(card=6, cost=100, coins_before=1008, coins_after=908, proof=booked[0]['proof'])]
     # The booked receipt is what keeps the same Sinner from being bought back twice: the
     # store's own dead list no longer names card 6.
-    from maalimbus.shop_revive import key_losses, saved_order, unavailable_sinners
+    from maalimbus.shop.shop_revive import key_losses, saved_order, unavailable_sinners
     assert unavailable_sinners(DeploymentTransaction(store).data) == []
     assert key_losses([], saved_order(DeploymentTransaction(store).data)) == []
 
 
 def test_a_counter_that_does_not_show_the_revive_price_books_nothing(tmp_path):
     """A frame after the revive that kept the same counter is recorded, never believed."""
-    from maalimbus.deployment_transaction import DeploymentTransaction
+    from maalimbus.team.deployment_transaction import DeploymentTransaction
     page = shop_page()
     runner, device, notes = shop_window(tmp_path, page)
     image = runner.observer.frames[0]['image']
@@ -1054,7 +1054,7 @@ def test_a_floor_that_refused_every_click_is_not_reported_as_an_unread_map():
     which reads as "the reader missed a node" -- so the next change chased the
     reader instead of the page.
     """
-    from maalimbus.runner import map_stop_reason
+    from maalimbus.mirror.runner import map_stop_reason
 
     assert map_stop_reason(tried=(), attempts=3) == 'map_candidates_not_observed_yet'
     assert map_stop_reason(tried=((1152, 169, 190, 190),), attempts=0) == (
@@ -1104,7 +1104,7 @@ def test_a_battle_whose_readouts_cannot_be_read_is_not_called_stalled():
     OCR returns the ``WAVE``/``TURN`` captions and no values (frames 0050-0058), so the
     signature stayed ``(None, None)`` and looked perfectly static.
     """
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
     state = {'step': 0}
     verdicts = [battle_progress(state, (None, None), rounds=3) for _ in range(12)]
     assert verdicts == ['progress'] * 12, 'an unread signature is never a stall'
@@ -1113,7 +1113,7 @@ def test_a_battle_whose_readouts_cannot_be_read_is_not_called_stalled():
 
 
 def test_a_battle_whose_readouts_do_not_move_is_still_stalled():
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
     state = {'step': 0}
     assert [battle_progress(state, ('1/1', '4'), rounds=3) for _ in range(3)] == ['progress'] * 3
     assert battle_progress(state, ('1/1', '4'), rounds=3) == 'stalled'
@@ -1126,14 +1126,14 @@ def test_the_gap_between_waves_is_not_a_stalled_round():
     Live ``build/wr2.png`` is that gap: ``WAVE 0/10``, ``TURN 1``, the attack
     animation playing.  Counting it as a stall stopped a healthy run.
     """
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
     state = {}
     for _ in range(20):
         assert battle_progress(state, ('0/10', '1'), rounds=3) == 'progress'
 
 
 def test_a_round_that_really_does_not_move_is_still_stalled():
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
     state = {}
     seen = [battle_progress(state, ('1/1', '6'), rounds=3) for _ in range(6)]
     assert seen[-1] == 'stalled'
@@ -1147,7 +1147,7 @@ def test_the_map_click_result_reader_has_the_module_it_calls():
     only imported by name (`from .map_vision import map_clicks, ...`), so the call
     inside `step` never had a binding.  This pins the binding, not the call order.
     """
-    from maalimbus import runner
+    from maalimbus.mirror import runner
     assert hasattr(runner, 'map_vision'), 'runner must bind the map_vision module'
     assert callable(runner.map_vision.player_of)
     assert callable(runner.map_vision.player_marker)
@@ -1161,7 +1161,7 @@ def test_an_animation_that_moves_does_not_spend_the_unknown_budget(tmp_path):
     budget was being spent on end-of-battle animations, which then reported an
     unreadable page and ended the run.
     """
-    from maalimbus.runner import looks_like_transition
+    from maalimbus.mirror.runner import looks_like_transition
     cutscene = {'ocr': [{'text': t} for t in
                         ['scading', 'Gaze of Awe', '179', '+5', '5', '151']]}
     assert looks_like_transition(cutscene) is True
@@ -1170,7 +1170,7 @@ def test_an_animation_that_moves_does_not_spend_the_unknown_budget(tmp_path):
 
 
 def test_a_second_submit_from_the_same_turn_means_the_first_was_ignored():
-    from maalimbus.runner import submit_was_ignored
+    from maalimbus.mirror.runner import submit_was_ignored
     assert submit_was_ignored('3', '3', 30.0) is True
     assert submit_was_ignored('3', '4', 30.0) is False      # the turn moved: it was accepted
     assert submit_was_ignored('3', '3', 5.0) is False       # still inside the window
@@ -1180,7 +1180,7 @@ def test_a_second_submit_from_the_same_turn_means_the_first_was_ignored():
 
 
 def test_a_rejected_map_node_is_followed_by_the_next_one():
-    from maalimbus.runner import next_untried
+    from maalimbus.mirror.runner import next_untried
     candidates = [{'box': [1, 1, 40, 40]}, {'box': [2, 2, 40, 40]}, {'box': [3, 3, 40, 40]}]
     assert next_untried(candidates, []) == 0
     assert next_untried(candidates, [[1, 1, 40, 40]]) == 1
@@ -1197,7 +1197,7 @@ def test_three_refused_map_clicks_name_the_un_resumed_exploration():
     nothing, and the first click after it opened the node panel.  So a streak of
     refusals names the un-resumed case once, and an acceptance clears the streak.
     """
-    from maalimbus.runner import map_refusal_streak
+    from maalimbus.mirror.runner import map_refusal_streak
     state, seen = {}, []
     emit = lambda event, **fields: seen.append((event, fields))
     for _ in range(2):
@@ -1215,7 +1215,7 @@ def test_three_refused_map_clicks_name_the_un_resumed_exploration():
 
 def test_a_click_records_what_the_controller_handle_looked_like():
     """The empty-id click needs the handle state recorded *before* the click."""
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
 
     class Handle:
         info = {'type': 'adb', 'controller_id': ''}
@@ -1236,7 +1236,7 @@ def test_a_click_records_what_the_controller_handle_looked_like():
 
 
 def test_a_handle_that_answers_without_an_id_records_nothing_invented():
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
 
     class Handle:
         info = {'type': 'adb', 'controller_id': 'C0FFEE'}
@@ -1263,7 +1263,7 @@ def test_a_click_with_an_empty_binding_is_carried_before_it_gives_up():
     `handle_controller_post_connection controller not found [req.controller_id=""]` --
     while the reads went on working through the same tasker.  D87 therefore carries the
     input as a one-node task, which is the route the session has always used."""
-    from maalimbus.runner import MaaDevice
+    from maalimbus.mirror.runner import MaaDevice
 
     class _Done:
         done = True
@@ -1311,7 +1311,7 @@ def test_a_click_with_an_empty_binding_is_carried_before_it_gives_up():
 
 def test_a_map_click_that_lands_on_another_page_is_progress(tmp_path, monkeypatch):
     """地图点完到了商店/礼物页：那是前进，不是 `unexpected_successor`（D363）。"""
-    body = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     assert "reason='the_map_moved_the_run_to_another_page'" in body
     assert "map_successor_elsewhere" in body
 
@@ -1325,7 +1325,7 @@ def test_an_unjudged_map_click_still_buys_the_action_right(tmp_path):
     What it stood for is asked of the write itself: a click that was sent and not
     refused buys the action right, and a refused one does not.
     """
-    body = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     assert "'accepted', 'unjudged', 'superseded'" in body
     for outcome, acted in (('unjudged', True), ('superseded', True), ('rejected', False)):
         loop = MirrorRunner(FakeDevice([]), directory=tmp_path / outcome, settings={})
@@ -1335,6 +1335,6 @@ def test_an_unjudged_map_click_still_buys_the_action_right(tmp_path):
 
 def test_a_map_click_that_moves_nothing_is_retried_not_fatal():
     """地图点了没动 = 没被接受的输入；有界重试，不当场结束（D366）。"""
-    body = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    body = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     assert "map_click_did_not_move_the_run" in body
     assert "and plan.get('action') == CLICK)" in body

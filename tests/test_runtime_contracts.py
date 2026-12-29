@@ -3,8 +3,8 @@ from dataclasses import FrozenInstanceError, asdict
 
 import pytest
 
-from maalimbus.map_dispatch import MapTransition, node_transition
-from maalimbus.runtime_contracts import TransitionVerdict
+from maalimbus.mirror_map.map_dispatch import MapTransition, node_transition
+from maalimbus.common.runtime_contracts import TransitionVerdict
 
 
 def test_production_map_judge_uses_shared_verdict_with_compatible_import():

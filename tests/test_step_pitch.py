@@ -3,8 +3,8 @@ import pathlib
 
 import pytest
 
-from maalimbus import map_vision as mv
-from maalimbus import runner
+from maalimbus.mirror_map import map_vision as mv
+from maalimbus.mirror import runner
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -47,7 +47,7 @@ def test_an_immeasurable_lattice_calls_nothing_reachable():
 def test_the_badge_box_follows_the_screen_and_not_a_1080p_constant():
     """D275: a 1280x720 frame must not be read with 190 px boxes."""
     import cv2
-    from maalimbus import map_vision as mv2
+    from maalimbus.mirror_map import map_vision as mv2
     frame_720 = ROOT / 'evidence/runtime/lattice-probe/zoomed2.png'
     if not frame_720.exists():
         pytest.skip('retained probe frame is not present')

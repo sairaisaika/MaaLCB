@@ -2,11 +2,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.storage import RunStore, write_json
+from maalimbus.common.storage import RunStore, write_json
 
 
 def test_mirror_hands_authorized_claim_to_receipt_executor_and_refreshes_rotation(tmp_path, monkeypatch):
-    from maalimbus import reward_task, runner
+    from maalimbus.reward import reward_task
+    from maalimbus.mirror import runner
 
     scope = 'current'
     ledger = tmp_path/'user-run-ledger.json'
@@ -45,7 +46,8 @@ def test_mirror_hands_authorized_claim_to_receipt_executor_and_refreshes_rotatio
 @pytest.mark.parametrize('confirmation_scope', ('previous', 'current'))
 def test_receipt_handoff_depends_on_confirmation_in_the_current_run(tmp_path, monkeypatch,
                                                                confirmation_scope):
-    from maalimbus import reward_task, runner
+    from maalimbus.reward import reward_task
+    from maalimbus.mirror import runner
 
     ledger = tmp_path/'user-run-ledger.json'
     active = dict(id='current', floors=[1,2,3,4,5], victory=True, reward=False)
@@ -76,8 +78,8 @@ def test_summary_settles_only_current_hash_bound_complete_page(tmp_path, percent
     import hashlib
     import cv2
     import numpy as np
-    from maalimbus import runner
-    from maalimbus.native_evidence import observation_frame
+    from maalimbus.mirror import runner
+    from maalimbus.evidence.native_evidence import observation_frame
 
     store = RunStore(tmp_path/'user-run-ledger.json', [SimpleNamespace(slot=2)])
     scope = store.start()

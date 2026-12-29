@@ -13,7 +13,8 @@ from collections import namedtuple
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import battle_vision, vision  # noqa: E402
+from maalimbus.battle import battle_vision
+from maalimbus.screen import vision  # noqa: E402
 
 LOCALE = __import__('json').loads((ROOT / 'assets/resource/en/locale.json').read_text(encoding='utf-8'))
 
@@ -69,7 +70,7 @@ def test_the_unreadable_signature_is_not_the_caption():
 
 
 def test_a_blind_fight_that_keeps_moving_is_not_a_stall():
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
 
     state = {}
     verdicts = [battle_progress(state, (None, None), rounds=3, frame=f'frame-{n}')
@@ -78,7 +79,7 @@ def test_a_blind_fight_that_keeps_moving_is_not_a_stall():
 
 
 def test_a_blind_fight_on_a_frozen_frame_still_ends():
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
 
     state = {}
     verdicts = [battle_progress(state, (None, None), rounds=3, frame='same')
@@ -87,7 +88,7 @@ def test_a_blind_fight_on_a_frozen_frame_still_ends():
 
 
 def test_a_read_signature_still_decides_on_its_numbers():
-    from maalimbus.runner import battle_progress
+    from maalimbus.mirror.runner import battle_progress
 
     state = {}
     assert [battle_progress(state, ('1/1', '4'), rounds=3, frame='a') for _ in range(3)] == ['progress'] * 3

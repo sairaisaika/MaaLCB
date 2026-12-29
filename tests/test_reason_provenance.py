@@ -1,10 +1,10 @@
 """Role comes from where a name is written, not from how it reads."""
 import ast
 
-import maalimbus.reason_provenance as provenance
-from maalimbus.pages import REFUSALS, STOP_KINDS
-from maalimbus.reason_kinds import kind_for
-from maalimbus.reason_provenance import _Walk, roles, scan
+import maalimbus.mirror.reason_provenance as provenance
+from maalimbus.screen.pages import REFUSALS, STOP_KINDS
+from maalimbus.mirror.reason_kinds import kind_for
+from maalimbus.mirror.reason_provenance import _Walk, roles, scan
 
 # Both are real: `provider_error` is an evidence status *and* a failure reason, and the
 # shop's save-slot note is recorded as a note and planned as an intent.  Naming them here

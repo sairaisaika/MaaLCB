@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 import shutil
 import pytest
-from maalimbus.storage import write_json
+from maalimbus.common.storage import write_json
 
 spec=importlib.util.spec_from_file_location('local_app',Path(__file__).resolve().parents[1]/'tools/make_local_app.py')
 module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

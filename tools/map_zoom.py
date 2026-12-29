@@ -31,9 +31,9 @@ import cv2  # noqa: E402
 from maa.library import Library  # noqa: E402
 from maa.toolkit import Toolkit  # noqa: E402
 
-from maalimbus.adb_device import build, discover, input_policy  # noqa: E402
-from maalimbus.controller_lease import ControllerLease  # noqa: E402
-from maalimbus.jobs import wait_job  # noqa: E402
+from maalimbus.device.adb_device import build, discover, input_policy  # noqa: E402
+from maalimbus.common.controller_lease import ControllerLease  # noqa: E402
+from maalimbus.common.jobs import wait_job  # noqa: E402
 from window_step import AUTHORIZATION, authorized, prepare  # noqa: E402
 
 

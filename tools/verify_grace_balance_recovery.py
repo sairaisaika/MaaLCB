@@ -20,12 +20,12 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 from recognition import Journal,LimbusRecognition,MapObservation
-from maalimbus.replay import ReplayController as Replay
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.grace_vision import available_starlight
-from maalimbus.grace_transaction import GraceTransaction
-from maalimbus.vision import Text
-from maalimbus.storage import read_json,write_json
+from maalimbus.evidence.replay import ReplayController as Replay
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.mirror.grace_vision import available_starlight
+from maalimbus.mirror.grace_transaction import GraceTransaction
+from maalimbus.screen.vision import Text
+from maalimbus.common.storage import read_json,write_json
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 def main():

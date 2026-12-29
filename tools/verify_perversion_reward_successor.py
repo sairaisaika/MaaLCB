@@ -6,10 +6,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.initial_gifts import receipt_name
-from maalimbus.runner import unselected_reward_successor
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.initial_gifts import receipt_name
+from maalimbus.mirror.runner import unselected_reward_successor
+from maalimbus.screen.vision import Text
 
 
 def main():

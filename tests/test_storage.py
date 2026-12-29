@@ -1,7 +1,7 @@
 import json
 import pytest
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore, RunStore, team_from_json
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore, RunStore, team_from_json
 
 
 def teams():
@@ -52,7 +52,7 @@ def test_run_resume_and_rotation_need_ordered_proof(tmp_path):
 
 
 def test_missing_proof_and_failed_write_do_not_advance_memory_or_disk(tmp_path,monkeypatch):
-    from maalimbus import storage
+    from maalimbus.common import storage
     store=RunStore(tmp_path/'run.json',teams()); run=store.start()
     with pytest.raises(FileNotFoundError): store.record(run,'missing','floor_clear',tmp_path/'missing',floor=1)
     proof=tmp_path/'frame.json'; proof.write_text('{}')

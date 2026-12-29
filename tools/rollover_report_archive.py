@@ -18,7 +18,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from maalimbus import capture_retention, evidence_reports as reports, workspace
+from maalimbus.evidence import capture_retention, evidence_reports as reports
+from maalimbus.common import workspace
 from restore_report_snapshot import reconstruct
 
 
@@ -248,8 +249,8 @@ def main():
     if args.selection.stat().st_size > 1_000_000:
         parser.error('Selection is oversized')
     selection = json.loads(args.selection.read_bytes())
-    from maalimbus.controller_lease import ControllerLease
-    from maalimbus.update_install import closed_app
+    from maalimbus.common.controller_lease import ControllerLease
+    from maalimbus.release.update_install import closed_app
     lease = ControllerLease.acquire(ROOT / 'build/controller.lock')
     try:
         closed_app(ROOT / 'dist/MaaLimbus')

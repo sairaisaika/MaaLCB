@@ -4,7 +4,7 @@ from datetime import datetime,timedelta
 import json
 from pathlib import Path
 import pytest
-from maalimbus.deployment_evidence import startup_order_preview,diagnostic_index
+from maalimbus.team.deployment_evidence import startup_order_preview,diagnostic_index
 
 SOURCE=Path(__file__).resolve().parents[1]/'evidence/runtime/packaged-mirror-20261117-124654/frame-0004.json'
 pytestmark=pytest.mark.skipif(not SOURCE.with_suffix('.png').is_file(),reason='Private native deployment fixture')
@@ -36,7 +36,7 @@ def test_only_the_older_preflight_is_a_diagnostic_not_the_actor_before_image(tmp
 
 
 def test_current_structural_tail_cannot_pin_only_the_old_preflight_replica(tmp_path):
-    from maalimbus import capture_retention as retention
+    from maalimbus.evidence import capture_retention as retention
     run,rows=sample(tmp_path)
     projection=diagnostic_index((run.parent,))
     eligible=retention._run_rows(run,True,2,projection,{}, {})

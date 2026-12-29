@@ -13,8 +13,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'agent'))
 import recognition  # noqa: E402
-from maalimbus import shop_transaction  # noqa: E402
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.shop import shop_transaction  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 
 def test_a_fractional_box_is_written_as_whole_pixels_and_the_shop_reader_accepts_the_frame(tmp_path):

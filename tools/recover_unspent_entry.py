@@ -16,15 +16,15 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
-from maalimbus.storage import read_json,write_json
-from maalimbus.unknown_exploration import proof
-from maalimbus.vision import Text
-from maalimbus.team_vision import selected_saved_team
-from maalimbus.grace_vision import available_starlight
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.adb_device import discover,foreground_of,build,pin_input
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.semantic_labels import candidate_transition
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.screen.unknown_exploration import proof
+from maalimbus.screen.vision import Text
+from maalimbus.team.team_vision import selected_saved_team
+from maalimbus.mirror.grace_vision import available_starlight
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.device.adb_device import discover,foreground_of,build,pin_input
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.learning.semantic_labels import candidate_transition
 from recognition import Journal,LimbusRecognition
 
 

@@ -11,14 +11,15 @@ recovery ladder instead of the next step.  D58 measured the two worst cases:
   58 -- the page the five failing runs of 2026-10-23 15:33-16:32 were sitting on.
 
 Both are now named by the plans that own them.  The rest of the archive's unnamed
-landings are declared in :data:`maalimbus.pages.SUCCESSORS_THE_ARCHIVE_SAW` with their
+landings are declared in :data:`maalimbus.screen.pages.SUCCESSORS_THE_ARCHIVE_SAW` with their
 counts, and this file is the gate: a landing that appears without being declared fails.
 """
 from __future__ import annotations
 
 import pytest
 
-from maalimbus import pages, plan_outcomes, window
+from maalimbus.screen import pages
+from maalimbus.mirror import plan_outcomes, window
 
 BOX = (880, 520, 160, 48)
 
@@ -55,7 +56,7 @@ def test_the_mirror_menu_click_accepts_the_resume_dialog():
 
 
 def test_resume_allows_its_observed_loader_without_node_or_business_success():
-    from maalimbus import map_dispatch
+    from maalimbus.mirror_map import map_dispatch
     plan = _plan('RESUME_DIALOG', controls={'resume.resume_button': BOX})
     assert plan['reason'] == 'resume_rejoins_the_run_that_is_already_in_progress'
     assert window.successor_ok(plan, 'LOADING') is True
@@ -139,7 +140,7 @@ def test_the_declaration_only_names_pages_the_loop_knows():
 
 def test_the_declaration_does_not_name_a_page_the_plan_already_names():
     """A declared landing the plan already names is a stale row, not a gap."""
-    from maalimbus import plan_reasons
+    from maalimbus.mirror import plan_reasons
 
     acting = plan_reasons.acting_plans()
     for word, seen in pages.SUCCESSORS_THE_ARCHIVE_SAW.items():

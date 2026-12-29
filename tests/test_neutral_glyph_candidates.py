@@ -4,8 +4,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 import pytest
-from maalimbus.map_vision import neutral_node_glyphs
-from maalimbus.runner import candidates_of,box_key
+from maalimbus.mirror_map.map_vision import neutral_node_glyphs
+from maalimbus.mirror.runner import candidates_of,box_key
 
 ROOT=Path(__file__).resolve().parents[1]
 RUN=ROOT/'evidence'/'runtime'/'packaged-mirror-20261119-040251'

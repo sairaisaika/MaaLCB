@@ -2,7 +2,7 @@
 
 The promise of an offline replay is one sentence -- a retained frame is not a
 game, so nothing is clicked unless the scenario names the click it expects -- but
-before `maalimbus.replay` existed the sentence was implemented ten times, and the
+before `maalimbus.evidence.replay` existed the sentence was implemented ten times, and the
 other twenty-nine tools inherited whichever copy was closest. This tool prints the
 provider graph so a reader can see that: for every `tools/verify_*_replay.py`,
 where its `Replay` comes from, whether that class is a subclass of the shared
@@ -66,7 +66,7 @@ def imported_controllers(tree, modules):
     This is the relation D52 did not flatten: `from verify_source_replay import
     Replay` brings that tool's expectations along, so deleting the source tool or
     changing its click assertion changes a different tool's answer. Reported, not
-    gated -- the target to aim at is `maalimbus.replay`, and each import has to be
+    gated -- the target to aim at is `maalimbus.evidence.replay`, and each import has to be
     checked against the input the importing tool really expects.
     """
     found = []

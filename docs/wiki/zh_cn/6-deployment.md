@@ -410,7 +410,7 @@ sequenceDiagram
 
 实测中不存在的项（不要在本页或其它页假设它们存在）：
 
-- `runner/MaaLimbusRunner.exe` —— **只存在于发布包**。发布装配会冻结 `tools/run_native.py`（`tools/build_windows_package.py:149`），而本地开发装配不会（grep `MaaLimbusRunner` 只命中 `tools/build_windows_package.py`、`tools/make_local_app.py`、`src/maalimbus/update_install.py:70`）。当前 `dist/MaaLimbus/` 里没有 `runner/`。
+- `runner/MaaLimbusRunner.exe` —— **只存在于发布包**。发布装配会冻结 `tools/run_native.py`（`tools/build_windows_package.py:149`），而本地开发装配不会（grep `MaaLimbusRunner` 只命中 `tools/build_windows_package.py`、`tools/make_local_app.py`、`src/maalimbus/release/update_install.py:70`）。当前 `dist/MaaLimbus/` 里没有 `runner/`。
 - `sources/` —— 发布装配会写入源码归档、本地开发装配只有 `--mxu-proof` 才会写（`tools/make_local_app.py:163-166`）。当前包里 `Test-Path dist/MaaLimbus/sources` 为 `False`。
 - `package-manifest.json` —— `Test-Path` 为 `False`。发布装配会生成它（`tools/build_windows_package.py:195-197`），本地开发装配不生成。
 
@@ -481,7 +481,7 @@ flowchart LR
 | `.maalimbus-launcher-<32hex>` | 5 | `tools/launch_app.py:37`（启动器把自己的冻结目录复制到应用旁再运行） |
 | `.maalimbus-startup/` | 1，内含 `launcher.lock` | `tools/launch_app.py:60-61`（`work = app.parent/'.maalimbus-startup'`；`ControllerLease(work/'launcher.lock')`） |
 | `private-state-before-binding-<hex>` | 1 | `tools/bind_local_state.py:32` |
-| `.maalimbus-update-<32hex>` | **0** | `src/maalimbus/update_install.py` 的安装日志目录；正常完成后被清理 |
+| `.maalimbus-update-<32hex>` | **0** | `src/maalimbus/release/update_install.py` 的安装日志目录；正常完成后被清理 |
 
 运维含义：`dist/` 会随每次装配与每次启动单调增长。这些目录都是可重建的缓存，但 `MaaLimbus.backup-*` 是回滚的唯一凭据——不要在升级后立刻清理它们（见 6.4）。
 
@@ -523,12 +523,12 @@ flowchart LR
 
 | `controller` 名 | `interface.json` 锚点 | 控制方式 | 代码路径 |
 | --- | --- | --- | --- |
-| `windows-window` | `:16` | Win32；窗口类正则 `^UnityWndClass$`、窗口标题正则 `^LimbusCompany$`；截图 `Background`、鼠标 `SendMessageWithCursorPos`、键盘 `PostMessage` | `src/maalimbus/windows_controller.py:9-22`（`controller_profile()` 过滤 `type == 'Win32'`，`native_methods()` 映射 `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`） |
+| `windows-window` | `:16` | Win32；窗口类正则 `^UnityWndClass$`、窗口标题正则 `^LimbusCompany$`；截图 `Background`、鼠标 `SendMessageWithCursorPos`、键盘 `PostMessage` | `src/maalimbus/device/windows_controller.py:9-22`（`controller_profile()` 过滤 `type == 'Win32'`，`native_methods()` 映射 `MaaWin32ScreencapMethodEnum` / `MaaWin32InputMethodEnum`） |
 | `windows-background` | `:31` | Win32；鼠标 `SendMessageWithWindowPos` | 同上 |
 | `windows` | `:46` | Win32；截图 `ScreenDC`、鼠标/键盘 `Seize`（独占前台） | 同上 |
-| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/adb_device.py`：`discover()` 走 `Toolkit.find_adb_devices`（`:28`）、`build()` 构造 `AdbController`（`:97-103`） |
+| `mumu-adb` | `:61` | `type: Adb` | `src/maalimbus/device/adb_device.py`：`discover()` 走 `Toolkit.find_adb_devices`（`:28`）、`build()` 构造 `AdbController`（`:97-103`） |
 
-`mumu-adb` 的输入方式有一个**已在实机验证过的陷阱**：`src/maalimbus/adb_device.py:21` 定义 `INPUT_NAMES`（`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` / `8 EmulatorExtras`），`:22-23` 定义 `SCREENCAP_NAMES`（`64 EmulatorExtras` 等），`:5-6` 记录输入优先级 `EmulatorExtras > Maatouch > MinitouchAndAdbKey > AdbShell`。当不需要截图加速时，`input_policy()`（`:46-63`）会退回到 `adb shell input tap`，而**这条路游戏不认**——2026-10-12 的 `maafw.log` 里 `AdbShellInput::click x=125 y=527` 与 `Controller.Action.Succeeded` 同时出现，但 `DUNGEON_TEAM` 槽位纹丝不动。因此 `tools/make_local_app.py:175-199` 的 `agent_binaries()` 会**强制校验** `maatouch/universal/maatouch` 存在，缺了就报错而不是静默降级（`:183` 把它复制到包的 `maafw/MaaAgentBinary`）。
+`mumu-adb` 的输入方式有一个**已在实机验证过的陷阱**：`src/maalimbus/device/adb_device.py:21` 定义 `INPUT_NAMES`（`1 AdbShell` / `2 MinitouchAndAdbKey` / `4 Maatouch` / `8 EmulatorExtras`），`:22-23` 定义 `SCREENCAP_NAMES`（`64 EmulatorExtras` 等），`:5-6` 记录输入优先级 `EmulatorExtras > Maatouch > MinitouchAndAdbKey > AdbShell`。当不需要截图加速时，`input_policy()`（`:46-63`）会退回到 `adb shell input tap`，而**这条路游戏不认**——2026-10-12 的 `maafw.log` 里 `AdbShellInput::click x=125 y=527` 与 `Controller.Action.Succeeded` 同时出现，但 `DUNGEON_TEAM` 槽位纹丝不动。因此 `tools/make_local_app.py:175-199` 的 `agent_binaries()` 会**强制校验** `maatouch/universal/maatouch` 存在，缺了就报错而不是静默降级（`:183` 把它复制到包的 `maafw/MaaAgentBinary`）。
 
 ### 6.2.3 `maafw/` 里有什么（实测字节数）
 
@@ -711,12 +711,12 @@ flowchart LR
 | UI 入口 | `desktop/mxu/SoftwareUpdatePanel.tsx`：`invoke('limbus_project_update_check')`；选项 `optionKey="software_auto_update"`（`globalScope`）；界面提示「启用自动更新后…检查不会立即替换软件」 |
 | Tauri 命令 | `desktop/mxu/limbus_update.rs`：`#[tauri::command] pub async fn limbus_project_update_check() -> Result<serde_json::Value, String>`，解析 `current_exe` 的父目录为 app，调 `app/launcher/MaaLimbusLauncher.exe --app <app> --check-only`，`creation_flags 0x08000000`（CREATE_NO_WINDOW），读回 `config/user-update-check-result.json` |
 | 启动器 | `tools/launch_app.py`：`:37` 自我复制到 `.maalimbus-launcher-<hex>`；`:60-61` `work = app.parent/'.maalimbus-startup'` + `ControllerLease(work/'launcher.lock')`；`:67` `startup_update(app, work, install=installer)`；`:72` `Popen(app/'MaaLimbus.exe')` |
-| 更新判定 | `src/maalimbus/startup_update.py`：`:28` `check_project_update()` 写 `config/user-update-check-result.json`；`:32-44` `update_enabled()` 读 `config/mxu-MaaLimbus.json` 的 `globalOptionValues.software_auto_update`（默认 `True`）；`:47-82` `startup_update()`，`:60` 版本正则 `v?\d+\.\d+\.\d+`，`:81` 写 `build/startup-update-result.json` |
-| 远端查询 | `src/maalimbus/releases.py`：GitHub `releases/latest`，2 MiB 上限，ETag `If-None-Match`，`User-Agent: MaaLimbus/0.1.0` |
-| 暂存 | `src/maalimbus/update_stage.py`（204 行） |
-| 安装 | `src/maalimbus/update_install.py`（176 行） |
-| 路径解析 | `src/maalimbus/runtime_paths.py`：`:8-16` `application_root()`（冻结态取 `exe.parents[1]`）；`:23-40` `data_directory()` 读 `config/user-data-root.json`（拒绝符号链接/junction/链式）；`:43-51` `ledger_path()` |
-| 控制权与启动器锁 | `src/maalimbus/controller_lease.py`：Windows 游戏控制权现为 session named mutex；旧 controller.lock 路径只作诊断标识；其他具名文件锁仍使用 msvcrt |
+| 更新判定 | `src/maalimbus/release/startup_update.py`：`:28` `check_project_update()` 写 `config/user-update-check-result.json`；`:32-44` `update_enabled()` 读 `config/mxu-MaaLimbus.json` 的 `globalOptionValues.software_auto_update`（默认 `True`）；`:47-82` `startup_update()`，`:60` 版本正则 `v?\d+\.\d+\.\d+`，`:81` 写 `build/startup-update-result.json` |
+| 远端查询 | `src/maalimbus/release/releases.py`：GitHub `releases/latest`，2 MiB 上限，ETag `If-None-Match`，`User-Agent: MaaLimbus/0.1.0` |
+| 暂存 | `src/maalimbus/release/update_stage.py`（204 行） |
+| 安装 | `src/maalimbus/release/update_install.py`（176 行） |
+| 路径解析 | `src/maalimbus/common/runtime_paths.py`：`:8-16` `application_root()`（冻结态取 `exe.parents[1]`）；`:23-40` `data_directory()` 读 `config/user-data-root.json`（拒绝符号链接/junction/链式）；`:43-51` `ledger_path()` |
+| 控制权与启动器锁 | `src/maalimbus/common/controller_lease.py`：Windows 游戏控制权现为 session named mutex；旧 controller.lock 路径只作诊断标识；其他具名文件锁仍使用 msvcrt |
 | 命令行入口 | `tools/check_update.py`（`:18` `--check`；`:26` `--stage` → `stage_release(...)` 到 `build/updates`）、`tools/install_update.py`（`:17` `install_staged(args.stage, args.install, ROOT/'build/controller.lock')`） |
 
 ### 6.4.2 状态流转
@@ -869,7 +869,7 @@ sequenceDiagram
   Note over C,A: Public delivery and actual GUI restart need separate evidence / 公开分发与真实 GUI 重启另验
 ```
 
-源码落点：`src/maalimbus/update_session.py` 的 `UpdateSession`；`src/maalimbus/startup_update.py`；`src/maalimbus/update_stage.py`；`src/maalimbus/update_install.py` 的共享 `validate_install`；`tools/launch_app.py`。
+源码落点：`src/maalimbus/release/update_session.py` 的 `UpdateSession`；`src/maalimbus/release/startup_update.py`；`src/maalimbus/release/update_stage.py`；`src/maalimbus/release/update_install.py` 的共享 `validate_install`；`tools/launch_app.py`。
 
 ### 6.4.6 Bounded public reference source cache
 
@@ -897,7 +897,7 @@ Reports: `build/resume-20261117-source-reference-subset-verification.json` and `
 
 用户 2026-11-29 要求像 MaaEnd 一样能选正式版或公测版。MaaEnd 的选择是 MXU 自带的「更新频道」，版本由 Mirror酱决定，GitHub 只做下载源；MaaLCB 没有 Mirror酱资源、版本又低于 1.0，MXU 的更新区不显示，所以用户选了用本项目自己的更新器。
 
-- **标签**（`src/maalimbus/versions.py`）：`vX.Y.Z` 是正式版；`vX.Y.Z-beta.N`、`vX.Y.Z-rc.N` 是公测版，并在 GitHub 上标为预发布。顺序按语义版本：`v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`，所以正式版发布后公测用户会自动换过去。`alpha`、`ci` 和 `v0.1` 这种标签不安装。标签与预发布标记不一致的发布两个频道都不接收。
+- **标签**（`src/maalimbus/common/versions.py`）：`vX.Y.Z` 是正式版；`vX.Y.Z-beta.N`、`vX.Y.Z-rc.N` 是公测版，并在 GitHub 上标为预发布。顺序按语义版本：`v0.2.0-beta.1 < v0.2.0-rc.1 < v0.2.0`，所以正式版发布后公测用户会自动换过去。`alpha`、`ci` 和 `v0.1` 这种标签不安装。标签与预发布标记不一致的发布两个频道都不接收。
 - **设置**：总设置「软件更新」两项，`software_auto_update`（开启 / 关闭（只检查），默认开启）与 `software_update_channel`（正式版 / 公测版，默认正式版），从 `config/mxu-MaaLimbus.json` 的 `globalOptionValues` 读（`startup_update.update_enabled` / `update_channel`）。2026-11-23 的审计把开关拿掉，是因为更新器只在没人启动的 launcher 里跑；本节让它真的会跑，开关才回来。
 - **检查**：`releases.ReleaseClient(channel=)`：正式版读 `/releases/latest`，公测版读 `/releases?per_page=30` 再挑该频道可装的最新一项（`versions.best`）；两个频道各用一份缓存（`config/user-update-state.json`、`user-update-state-beta.json`）。`update_stage.select_assets(..., channel)` 再按频道核一次。
 - **何时检查**：安装版 Agent 每个任务列表检查一次（`software_update.once_per_list`，在 `MainTaskAction.run` 开头，另起线程，不拖慢任务；源码运行与测试不联网）。结果写 `build/software-update-check.json`，有新版本时运行日志写一行。
@@ -940,7 +940,7 @@ flowchart TD
   G --> I["Candidate validation, not full rights audit / 候选验证，不是完整权利审计"]
 ```
 
-源码落点：`tools/build_windows_package.py:1`; `src/maalimbus/public_privacy.py:1`; `tools/native_dependency_notices.py:1`.
+源码落点：`tools/build_windows_package.py:1`; `src/maalimbus/release/public_privacy.py:1`; `tools/native_dependency_notices.py:1`.
 
 公开源码 ZIP 使用同一份已提交的 Git 快照进行扫描和打包。即使本机忽略或未跟踪的文件放在公开目录内，也不会被收入。检查覆盖常见 Windows 配置和脚本，包括带 BOM 的 UTF-16、冒号及连字符分隔的 MAC 地址，以及 GitHub 和 OpenAI 项目令牌的字面格式。其他凭据类型和 GitHub 元数据需要另外核验。
 

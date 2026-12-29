@@ -1,5 +1,5 @@
 """待处理目标：差一格以内算同一次决策（D423）。"""
-from maalimbus.runner import _far_apart
+from maalimbus.mirror.runner import _far_apart
 
 
 def test_two_neighbours_160px_apart_are_the_same_decision():

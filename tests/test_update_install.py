@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.storage import INTERFACE_LIMIT, read_json, write_json
-from maalimbus.update_install import install_staged, metadata
-from maalimbus.update_stage import StageError
+from maalimbus.common.storage import INTERFACE_LIMIT, read_json, write_json
+from maalimbus.release.update_install import install_staged, metadata
+from maalimbus.release.update_stage import StageError
 
 
 class Lease:
@@ -143,7 +143,7 @@ def test_real_controller_lock_blocks_installation(tmp_path):
     import os
     if os.name != 'nt':
         pytest.skip('Windows lock')
-    from maalimbus.controller_lease import ControllerLease
+    from maalimbus.common.controller_lease import ControllerLease
     paths = setup(tmp_path)
     held = tmp_path/'exclusive.lock'      # not `controller.lock`: stays inside tmp_path
     lease = ControllerLease(held)

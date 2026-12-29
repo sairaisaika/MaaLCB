@@ -21,9 +21,9 @@ import cv2
 from maa.library import Library
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import build, discover, foreground_of
-from maalimbus.controller_lease import ControllerLease, lease_path
-from maalimbus.jobs import wait_job
+from maalimbus.device.adb_device import build, discover, foreground_of
+from maalimbus.common.controller_lease import ControllerLease, lease_path
+from maalimbus.common.jobs import wait_job
 
 
 def _capture(controller, directory, name, deadline):

@@ -6,7 +6,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.team_order import order_from_badges  # noqa: E402
+from maalimbus.team.team_order import order_from_badges  # noqa: E402
 
 # The eleven measured cards plus one gap, read from
 # evidence/runtime/packaged-mirror-20261025-080758/frame-0008.json: the badges are
@@ -49,7 +49,7 @@ def test_a_short_reading_is_named_not_guessed():
 
 
 def test_the_loop_reads_the_order_before_it_deploys():
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8'))
+    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
     imported = {alias.name for node in ast.walk(tree)
                 if isinstance(node, ast.ImportFrom) and node.module == 'team_order'
                 for alias in node.names}

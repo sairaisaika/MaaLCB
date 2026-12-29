@@ -75,10 +75,10 @@ flowchart TB
   MXU["Client layer (a MaaLimbus extension)<br/>desktop/mxu/limbus_update.rs · SoftwareUpdatePanel.tsx<br/>TeamBuildEditor.tsx · teamOrder.ts"]:::ext
   IF["assets/interface.json<br/>interface_version=2 · 4 controllers · 6 tasks"]:::shared
   AG["agent/main.py:20 main()<br/>main.py:48-55 registers limbus_scene recognition + limbus_terminal/team/star_proof/preflight actions"]:::shared
-  RUN["src/maalimbus/runner.py<br/>187332 B, the largest module in the repo"]:::shared
-  PLAN["src/maalimbus/window.py:110 plan_step(page, ...)<br/>body at window.py:139 _plan_step(...)"]:::shared
+  RUN["src/maalimbus/mirror/runner.py<br/>187332 B, the largest module in the repo"]:::shared
+  PLAN["src/maalimbus/mirror/window.py:110 plan_step(page, ...)<br/>body at window.py:139 _plan_step(...)"]:::shared
   ANCH["assets/resource/base/anchors.json (3369 lines)<br/>pages + anchor kinds: ocr / template / geometry"]:::shared
-  VIS["src/maalimbus/vision.py find()<br/>src/maalimbus/ holds 93 .py files"]:::shared
+  VIS["src/maalimbus/screen/vision.py find()<br/>src/maalimbus/ holds 93 .py files"]:::shared
   CTL["Controller layer<br/>windows_controller.py:9 controller_profile()<br/>adb_device.py:26 discover() · adb_device.py:46 input_policy()"]:::shared
   GAME(["Limbus Company client"]):::shared
   CFG["config/ — 17 private user-state files<br/>user-run-ledger.json · user-*-transaction.json"]:::shared
@@ -111,7 +111,7 @@ Upstream splits the system into Controller / Resource / Tasker / Agent. MaaLimbu
 
 | Layer | English | 中文 | Responsibility | Landing point in MaaLimbus |
 | --- | --- | --- | --- | --- |
-| 1 | Controller | 控制器 | Device/window capture and input | `src/maalimbus/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`; `src/maalimbus/adb_device.py:26 def discover(serial, adb_path=None)`, `adb_device.py:46 def input_policy(record, allow_fallback=True)` |
+| 1 | Controller | 控制器 | Device/window capture and input | `src/maalimbus/device/windows_controller.py:9 def controller_profile(interface_path: Path, name: str)`; `src/maalimbus/device/adb_device.py:26 def discover(serial, adb_path=None)`, `adb_device.py:46 def input_policy(record, allow_fallback=True)` |
 | 2 | Resource | 资源 | Images/models/Pipeline/localisation | Declared in `assets/interface.json:69-86` (en/jp); `assets/resource/base/anchors.json:6`; `assets/resource/base/pipeline/mirror.json`, `assets/resource/base/pipeline/sinner-neural.json`; `assets/i18n/{zh_cn,en_us,ja_jp}.json` |
 | 3 | Tasker | 任务执行器 | Runs the Pipeline's recognise-act loop | The upstream MaaFramework binary (in the runtime package, `dist/MaaLimbus/maafw/`); version and provenance verified in `docs/maaframework-conformance.md:8-27` |
 | 4 | Agent | 智能体 | Custom recognitions/actions and business logic | `agent/main.py:20 def main()`; `agent/main.py:128-140` registers the custom recognition and actions (`limbus_scene`, `limbus_terminal`, `limbus_map_observe`, `limbus_battle_observe`, `limbus_mirror_loop`, `limbus_main_task`); the implementations live in `src/maalimbus/` |

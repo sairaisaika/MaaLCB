@@ -10,8 +10,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import map_node_geometry, runner
-from maalimbus.unknown_exploration import Exploration, candidates
+from maalimbus.mirror_map import map_node_geometry
+from maalimbus.mirror import runner
+from maalimbus.screen.unknown_exploration import Exploration, candidates
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT/'evidence/runtime/packaged-mirror-20261117-064652/frame-0014.json'
@@ -154,7 +155,7 @@ def test_current_room_probe_prevents_normalization_from_hiding_its_fresh_control
 
 
 def test_optional_map_zoom_defers_when_the_native_door_requires_fresh_planning(tmp_path,monkeypatch):
-    from maalimbus.evidence_capacity import FreshPlanningRequired
+    from maalimbus.evidence.evidence_capacity import FreshPlanningRequired
 
     def before_pinch(*args):
         raise FreshPlanningRequired('funded storage maintenance requires a new capture')

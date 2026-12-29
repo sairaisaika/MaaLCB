@@ -1,5 +1,5 @@
 """The MAP naming question and the one bookkeeping rule that follows a click."""
-from maalimbus import map_dispatch
+from maalimbus.mirror_map import map_dispatch
 
 
 def test_the_map_page_is_named_in_one_place():
@@ -42,8 +42,9 @@ def test_the_ratchet_sees_the_map_checks_the_old_spelling_missed():
     import re
     from pathlib import Path
 
-    from maalimbus import pages
+    from maalimbus.screen import pages
     source = (Path(__file__).resolve().parents[1] / 'src' / 'maalimbus'
+              / 'mirror'
               / 'runner.py').read_text(encoding='utf-8')
     counted = pages.dispatch_sites(source)['MAP']
     one_spelling = len(re.findall(r"page\s*==\s*'MAP'", source))
@@ -57,6 +58,6 @@ def test_a_jump_that_is_not_lattice_shaped_is_recorded_once():
     Measured failure: `evidence/runtime/packaged-mirror-20261023-060803` read
     (703,316) for five map frames and then (1052,439) for six more.
     """
-    from maalimbus.runner import one_step_from as readback
+    from maalimbus.mirror.runner import one_step_from as readback
     assert readback((1052, 439), (703, 316)) is False
     assert readback((703, 316), (703, 316)) is False   # standing still is not a step

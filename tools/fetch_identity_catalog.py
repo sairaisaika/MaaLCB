@@ -19,9 +19,9 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.github_cache import GitHubState
-from maalimbus.identity_catalog import merge
-from maalimbus.storage import write_json
+from maalimbus.release.github_cache import GitHubState
+from maalimbus.team.identity_catalog import merge
+from maalimbus.common.storage import write_json
 
 STATIC_REPO = 'flaglow/LimbusStaticData'
 LLC_REPO = 'LocalizeLimbusCompany/LocalizeLimbusCompany'

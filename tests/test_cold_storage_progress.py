@@ -6,8 +6,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
 
 import pytest
 
-from maalimbus import native_image_archive as archive,cold_retention as cold,runner
-from maalimbus.evidence_capacity import EvidenceCapacityUnavailable
+from maalimbus.evidence import native_image_archive as archive, cold_retention as cold
+from maalimbus.mirror import runner
+from maalimbus.evidence.evidence_capacity import EvidenceCapacityUnavailable
 from test_cold_retention import corpus
 
 
@@ -32,7 +33,8 @@ def test_real_cold_runner_journal_progress_preserves_snapshot_until_commit(tmp_p
 
 
 def test_raw_capacity_rechecks_report_activity_without_writing_a_journal_event(tmp_path, monkeypatch):
-    from maalimbus import capture_retention as retention, workspace
+    from maalimbus.evidence import capture_retention as retention
+    from maalimbus.common import workspace
     from test_capture_retention import run
 
     directory = run(tmp_path)
@@ -128,7 +130,7 @@ def test_many_observer_targets_cannot_grow_deferred_queue_without_bound():
 
 
 def test_discarded_proposal_witnesses_ignore_no_bytes_and_defer_own_reports(tmp_path,monkeypatch):
-    from maalimbus import capture_retention as retention
+    from maalimbus.evidence import capture_retention as retention
     from test_capacity_plan_refresh import proposal,save
     archived_run,originals,_=corpus(tmp_path,monkeypatch)
     run,rows,path=proposal(tmp_path);save(run,rows);before=(run/'events.jsonl').read_bytes()

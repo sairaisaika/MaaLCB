@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from maalimbus.runtime_paths import application_root
+from maalimbus.common.runtime_paths import application_root
 
 
 def test_frozen_resources_belong_to_installation_not_extraction_or_cwd(tmp_path):

@@ -10,9 +10,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus import pages  # noqa: E402
+from maalimbus.screen import pages  # noqa: E402
 
-SOURCE = ROOT / 'src' / 'maalimbus' / 'window.py'
+SOURCE = ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py'
 CALL = re.compile(r"_refuse\(\s*[^,]+,\s*'([^']+)'")
 
 

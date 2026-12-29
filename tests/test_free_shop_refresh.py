@@ -10,7 +10,7 @@ local evidence.
 import pytest
 
 from test_shop_transaction import frame, row, shelf
-from maalimbus.shop_transaction import ShopTransaction
+from maalimbus.shop.shop_transaction import ShopTransaction
 
 
 def after(tmp_path, label, coins, next_price, names=('Voodoo Doll', 'Bone Stake')):
@@ -80,13 +80,13 @@ def test_without_a_risen_price_the_number_of_gifts_still_has_to_match(tmp_path):
 @pytest.mark.parametrize('title', ["Replace Don Oulxote's Ski", "Replace Hong Lu's Skil", "Replace Faust's Skill",
                                    "Replaoe Yi Sang's Skill", 'ID Skill Search', 'ID Skil Search'])
 def test_a_row_that_starts_with_replace_is_a_service_however_it_ends(title):
-    from maalimbus.shop_skill_vision import looks_like_skill_service
+    from maalimbus.shop.shop_skill_vision import looks_like_skill_service
     assert looks_like_skill_service(title) is True
 
 
 @pytest.mark.parametrize('title', ['Pendant of Nostalgia', 'Replica Blade', 'Replace', 'Replace Me', 'Clockwork Spring',
                                    'Milepost of Survival'])
 def test_a_gift_is_not_taken_for_a_service(title):
-    from maalimbus.shop_skill_vision import looks_like_skill_service
+    from maalimbus.shop.shop_skill_vision import looks_like_skill_service
     assert looks_like_skill_service(title) is False
 

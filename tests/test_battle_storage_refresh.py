@@ -3,7 +3,8 @@ import json
 from pathlib import Path
 import pytest
 
-from maalimbus import runner as runtime,capture_retention
+from maalimbus.mirror import runner as runtime
+from maalimbus.evidence import capture_retention
 from test_runner import window
 
 ROOT=Path(__file__).resolve().parents[1]

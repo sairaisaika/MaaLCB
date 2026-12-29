@@ -4,10 +4,10 @@ from pathlib import Path
 import pytest
 sys.path.insert(0,str(Path(__file__).parent))
 from test_shop_transaction import shelf,frame,setup
-from maalimbus.shop_transaction import ShopTransaction
-from maalimbus.shop_learning import sync_receipts,refresh_decision
-from maalimbus.runner import shop_state,settings
-from maalimbus.storage import read_json,write_json
+from maalimbus.shop.shop_transaction import ShopTransaction
+from maalimbus.learning.shop_learning import sync_receipts,refresh_decision
+from maalimbus.mirror.runner import shop_state,settings
+from maalimbus.common.storage import read_json,write_json
 
 
 def refresh(tmp_path,root,scope,names=('Scalpel','Polarization')):
@@ -77,7 +77,7 @@ def test_refresh_reference_corruption_refuses_without_repair(tmp_path,fault):
 
 
 def test_refresh_queue_rejects_purchase_family(tmp_path):
-    from maalimbus.shop_evidence import descriptor
+    from maalimbus.shop.shop_evidence import descriptor
     with pytest.raises(ValueError,match='family'):
         descriptor(tmp_path/'build/learning-review/shop/key',dict(kind='purchase_outcome'),'key')
 

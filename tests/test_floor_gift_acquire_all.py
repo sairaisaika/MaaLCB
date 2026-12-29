@@ -6,8 +6,8 @@ floor_gift_enemy_trial_not_unique. The OCR below is that frame's, card text incl
 """
 import pytest
 
-from maalimbus import floor_gifts
-from maalimbus.vision import Text
+from maalimbus.gifts import floor_gifts
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 ROWS = [

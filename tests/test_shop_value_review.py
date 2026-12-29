@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import shop_value_training as training  # noqa: E402
+from maalimbus.learning import shop_value_training as training  # noqa: E402
 
 
 def _entry(kind, digest, **extra):
@@ -98,7 +98,7 @@ def _artefact(tmp_path, *, participation):
 
 
 def test_a_ranked_flag_without_heldout_receipt_stays_shadow(tmp_path):
-    from maalimbus.shop_value_shadow import rank_preview
+    from maalimbus.learning.shop_value_shadow import rank_preview
     root, vocabulary = _artefact(tmp_path, participation=training.PARTICIPATION_RANKED)
     names = list(vocabulary)[:3]
     offers = [_Offer(name, 100) for name in names]
@@ -117,7 +117,7 @@ def test_a_ranked_flag_without_heldout_receipt_stays_shadow(tmp_path):
 
 
 def test_a_candidate_with_a_dataset_digest_that_does_not_re_derive_is_ignored(tmp_path):
-    from maalimbus.shop_value_shadow import rank_preview
+    from maalimbus.learning.shop_value_shadow import rank_preview
     root, vocabulary = _artefact(tmp_path, participation=training.PARTICIPATION_RANKED)
     body = json.loads((root / 'modelcard.json').read_text(encoding='utf-8'))
     body['dataset_sha256'] = 'f' * 64

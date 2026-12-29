@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import battle_vision
+from maalimbus.battle import battle_vision
 
 
 def _board(glyph, brightness=0):
@@ -89,7 +89,7 @@ def test_the_crop_sits_beside_the_turn_caption():
     flat strip, so 16 archived battle frames of `...-20261024-171103` produced one value
     before this change and three after.
     """
-    from maalimbus.battle_vision import TURN_BADGE
+    from maalimbus.battle.battle_vision import TURN_BADGE
     cx, cy, cw, ch = 20 / 1920, 97 / 1080, 42 / 1920, 22 / 1080
     x, y, w, h = TURN_BADGE
     assert x > cx + cw, 'the crop starts right of the caption'

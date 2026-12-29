@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.mirror_task_options import collect
-from maalimbus.window import ANY, CLICK, plan_step
+from maalimbus.mirror import runner
+from maalimbus.settings.mirror_task_options import collect
+from maalimbus.mirror.window import ANY, CLICK, plan_step
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTROLS = {'defeat.retry_button': [946, 480, 144, 34], 'defeat.accept_button': [952, 625, 362, 20],

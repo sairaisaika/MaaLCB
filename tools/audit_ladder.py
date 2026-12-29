@@ -16,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import pages, run_metrics  # noqa: E402
+from maalimbus.screen import pages
+from maalimbus.report import run_metrics  # noqa: E402
 
 
 def report(directories=None):

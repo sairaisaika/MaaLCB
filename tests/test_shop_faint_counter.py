@@ -11,8 +11,8 @@ and its price, or the last proven count, have already given.
 """
 import pytest
 
-from maalimbus.shop_transaction import COUNTER_FAINT, ShopTransaction, _coins, faint_counter
-from maalimbus.vision import Text
+from maalimbus.shop.shop_transaction import COUNTER_FAINT, ShopTransaction, _coins, faint_counter
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 COUNTER = (852, 174, 78, 56)       # where frame-0257 printed "455"
@@ -70,7 +70,7 @@ def test_the_record_says_which_numbers_the_counter_may_print(tmp_path):
 
 
 def test_the_shop_decision_goes_on_with_the_number_the_record_expects():
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     frame = dict(scene='SHOP', size=list(SIZE), ocr=[
         dict(text='455', box=list(COUNTER), score=.897708),
         dict(text='Perversion', box=[1310, 500, 110, 26], score=.99),

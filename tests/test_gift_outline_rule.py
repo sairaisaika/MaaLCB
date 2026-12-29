@@ -12,9 +12,9 @@ from pathlib import Path
 import cv2
 import pytest
 
-from maalimbus.floor_gifts import outline_state, single_free_selection_edges
-from maalimbus.reward_vision import gift_cards
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import outline_state, single_free_selection_edges
+from maalimbus.reward.reward_vision import gift_cards
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 FRAME = ROOT/'evidence/runtime/packaged-mirror-20261024-144625/frame-0011'

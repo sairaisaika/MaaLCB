@@ -7,10 +7,10 @@ import sys
 import uuid
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.runtime_paths import data_directory
-from maalimbus.storage import read_json,write_json,ProfileStore
-from maalimbus.update_install import closed_app,plain_path,plain_tree,metadata
-from maalimbus.controller_lease import ControllerLease
+from maalimbus.common.runtime_paths import data_directory
+from maalimbus.common.storage import read_json,write_json,ProfileStore
+from maalimbus.release.update_install import closed_app,plain_path,plain_tree,metadata
+from maalimbus.common.controller_lease import ControllerLease
 
 
 def bind(app,source):

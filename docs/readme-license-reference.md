@@ -34,7 +34,7 @@ MaaFramework 使用 LGPL 不表示所有调用它的应用必须使用 LGPL。�
 
 - [4.1 构建指南](https://github.com/MaaXYZ/MaaFramework/blob/cc5fef675f42ca899e12bc4932ff37ac1278853c/docs/zh_cn/4.1-构建指南.md)说明如何编译框架本身；MaaLimbus 当前通过 `maafw==5.12.2` 与公开原生库集成。桌面打包仍在验收表中标为未完成。
 - [4.2 标准化接口设计](https://github.com/MaaXYZ/MaaFramework/blob/cc5fef675f42ca899e12bc4932ff37ac1278853c/docs/zh_cn/4.2-标准化接口设计.md)是语言绑定的 OOP/Job/回调与引用管理指导，不能与 ProjectInterface 的任务选项格式混为一谈。
-- `tools/run_native.py` 使用官方 `Win32Controller`、`Resource`、`Tasker` 对象，异步工作由 `src/maalimbus/jobs.py` 有时限地等待。`agent/main.py` 注册官方 CustomRecognition/CustomAction。PI v2 在 `assets/interface.json`，Pipeline 在资源目录，决策策略在 `src/maalimbus/`。
+- `tools/run_native.py` 使用官方 `Win32Controller`、`Resource`、`Tasker` 对象，异步工作由 `src/maalimbus/common/jobs.py` 有时限地等待。`agent/main.py` 注册官方 CustomRecognition/CustomAction。PI v2 在 `assets/interface.json`，Pipeline 在资源目录，决策策略在 `src/maalimbus/`。
 - 上述是现有集成方式；完整镜牢、出战配置、领奖循环和 MXU 打包没有因文档对照而变成已完成。
 
 ## 原始参考

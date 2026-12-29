@@ -2,8 +2,8 @@
 import hashlib,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.owned_inventory import build_index,wiki_systems
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.team.owned_inventory import build_index,wiki_systems
 from fetch_identity_catalog import fetch_json,raw_url,state_path,LLC_REPO
 
 if __name__=='__main__':

@@ -9,9 +9,9 @@ of Win Rate by hand assigned the turn at once. The pictures are drawn here.
 """
 import numpy as np
 
-from maalimbus import battle_vision as bv
-from maalimbus.vision import Text
-from maalimbus.window import CLICK, plan_step
+from maalimbus.battle import battle_vision as bv
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import CLICK, plan_step
 
 SIZE = (1920, 1080)
 CAPTIONS = [Text('Win', (1489, 795, 40, 22), 1.0), Text('Rate', (1485, 814, 46, 22), 1.0),

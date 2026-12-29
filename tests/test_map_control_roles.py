@@ -6,15 +6,16 @@ import shutil
 
 import pytest
 
-from maalimbus import map_dispatch,runner,window
+from maalimbus.mirror_map import map_dispatch
+from maalimbus.mirror import runner, window
 
 
 @pytest.mark.needs_local('evidence/runtime/packaged-mirror-20261117-061129')
 @pytest.mark.parametrize('name',['frame-0021','frame-0023','frame-0026'])
 def test_actual_moving_progress_sheet_never_exposes_its_background_map(name):
-    from maalimbus.vision import Text,classify
-    from maalimbus.dungeon_progress import floating_panel
-    from maalimbus.learning_dataset import digest
+    from maalimbus.screen.vision import Text,classify
+    from maalimbus.mirror.dungeon_progress import floating_panel
+    from maalimbus.learning.learning_dataset import digest
     root=Path(__file__).resolve().parents[1]
     p=root/'evidence/runtime/packaged-mirror-20261117-061129'/(name+'.json')
     record=json.loads(p.read_text(encoding='utf8'))

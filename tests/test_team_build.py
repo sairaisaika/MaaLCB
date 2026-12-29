@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-from maalimbus.storage import KEYWORDS
+from maalimbus.common.storage import KEYWORDS
 
 
 def test_the_build_chain_is_gone_from_the_pipeline_and_the_interface():

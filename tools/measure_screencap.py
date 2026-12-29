@@ -27,8 +27,8 @@ sys.path.insert(0, str(ROOT / 'src'))
 from maa.define import MaaAdbInputMethodEnum
 from maa.library import Library
 
-from maalimbus.adb_device import SCREENCAP_NAMES, discover, input_policy, names
-from maalimbus.jobs import ScreenshotNeverReturned, screencap
+from maalimbus.device.adb_device import SCREENCAP_NAMES, discover, input_policy, names
+from maalimbus.common.jobs import ScreenshotNeverReturned, screencap
 from maa.controller import AdbController
 
 
@@ -38,7 +38,7 @@ def price(record, bit, *, count, timeout):
                                int(MaaAdbInputMethodEnum.Null), record['config'])
     seconds = []
     try:
-        from maalimbus.jobs import wait_job
+        from maalimbus.common.jobs import wait_job
         wait_job(controller.post_connection(), timeout=15)
         for _ in range(count):
             started = time.monotonic()

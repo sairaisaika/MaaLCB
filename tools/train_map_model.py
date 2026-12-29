@@ -3,7 +3,7 @@
 Usage:
     python tools/train_map_model.py [--epochs N] [--model yolo11n.pt]
 
-The rule (`maalimbus.map_vision.gold_marks`) labels the data; this trains a native detector
+The rule (`maalimbus.mirror_map.map_vision.gold_marks`) labels the data; this trains a native detector
 on those labels and reports its precision/recall on the one run the rule never labelled.
 Nothing here is enabled in the runtime: the loop still reads the rule until the detector
 beats it on the same frames.

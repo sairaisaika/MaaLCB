@@ -27,7 +27,7 @@ v0.1.1 候选构建要求源码已提交。更新资产输出为 `release-assets
 
 ## 游戏素材不进包
 
-发行包只从已提交的文件构建：`assets/`、`docs/`、`THIRD_PARTY_NOTICES/` 和根目录说明文件取的是提交里的字节，不是工作目录里的文件。所以你本机导入的游戏位图、未跟踪的笔记和未提交的修改都不会进包。导出发行归档之前，`src/maalimbus/release_package.py` 的 `export_assets` 还会再查一遍包目录；发现识别位图、队伍编辑器头像源文件，或者内含它们的嵌套源码归档，就拒绝导出。
+发行包只从已提交的文件构建：`assets/`、`docs/`、`THIRD_PARTY_NOTICES/` 和根目录说明文件取的是提交里的字节，不是工作目录里的文件。所以你本机导入的游戏位图、未跟踪的笔记和未提交的修改都不会进包。导出发行归档之前，`src/maalimbus/release/release_package.py` 的 `export_assets` 还会再查一遍包目录；发现识别位图、队伍编辑器头像源文件，或者内含它们的嵌套源码归档，就拒绝导出。
 
 包里因此没有游戏素材。打包后的 Agent 自检会在结果的 `local_game_assets` 字段里按组写明缺什么，`MaaLimbusAgent.exe --local-assets-check` 单独报告一次（缺素材时退出码 2）；`build-info.json` 的 `pending` 也列着这一项。素材由用户按[本地游戏素材](local-assets.md)在本机提供。带自定义队伍编辑器的 MXU 客户端会把头像编进可执行文件，这样的包目前不能公开发行。
 

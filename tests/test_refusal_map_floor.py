@@ -10,8 +10,8 @@ dropped: the caption was still unreadable three minutes later.
 """
 import pytest
 
-from maalimbus.floor_gift_transaction import FloorGiftTransaction, refusal_map_floor
-from maalimbus.theme_transaction import ThemeTransaction
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction, refusal_map_floor
+from maalimbus.mirror.theme_transaction import ThemeTransaction
 
 SCOPE = 'run-four'
 

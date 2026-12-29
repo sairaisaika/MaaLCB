@@ -10,10 +10,10 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.floor_gifts import observe_three_free
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.reward_vision import gift_cards
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe_three_free
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.reward.reward_vision import gift_cards
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)

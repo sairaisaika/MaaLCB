@@ -4,7 +4,7 @@ The numbers behind the public-version goal (30.6 / 20.4 / 31.0 / 31.4 / 33.3 min
 floor, battle animation taking four tenths of the time) were first produced by throwaway
 scripts. This is the same arithmetic as a tested part of the project.
 """
-from maalimbus import run_report
+from maalimbus.report import run_report
 
 
 def at(seconds):

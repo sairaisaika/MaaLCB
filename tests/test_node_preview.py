@@ -12,8 +12,9 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import vision  # noqa: E402
-from maalimbus import anchor, pages, window  # noqa: E402
+from maalimbus.screen import vision  # noqa: E402
+from maalimbus.screen import anchor, pages
+from maalimbus.mirror import window  # noqa: E402
 
 SIZE = (1920, 1080)
 
@@ -82,8 +83,8 @@ def test_a_changed_frame_does_not_prove_an_unrelated_successor(successor):
 
 def _preview_protocol(directory, *, stale=None, remove_enter=False):
     """Replay independent retained pages, not an observed adjacent transition."""
-    from maalimbus import runner
-    from maalimbus.native_image_archive import read_png
+    from maalimbus.mirror import runner
+    from maalimbus.evidence.native_image_archive import read_png
     sources=[ROOT/'evidence/runtime/packaged-mirror-20261117-010749/frame-0005.json',
              ROOT/'evidence/runtime/packaged-mirror-20261117-010749/frame-0009.json']
     original={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}

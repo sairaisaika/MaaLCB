@@ -1,7 +1,7 @@
 import pytest
-from maalimbus.task_preferences import TaskPreferences
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore,SINNERS,write_json,read_json
+from maalimbus.settings.task_preferences import TaskPreferences
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore,SINNERS,write_json,read_json
 
 
 def setup(tmp_path):

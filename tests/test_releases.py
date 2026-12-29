@@ -1,5 +1,5 @@
-from maalimbus.releases import ReleaseClient
-from maalimbus.github_cache import GitHubState
+from maalimbus.release.releases import ReleaseClient
+from maalimbus.release.github_cache import GitHubState
 
 
 def test_http_etag_rate_limit_restart_and_deadline_resume(tmp_path):

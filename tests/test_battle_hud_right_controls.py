@@ -5,8 +5,8 @@ TURN caption, and the Win/Rate/Damage captions were read at x .905, outside the
 .74-.86 bands, so the page was UNKNOWN for a whole turn and the run stopped with
 the_battle_stayed_unreadable. Rows retyped from that frame.
 """
-from maalimbus.battle_vision import battle_hud, hud_controls
-from maalimbus.vision import Text
+from maalimbus.battle.battle_vision import battle_hud, hud_controls
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 ROWS = [('WAVE', (24, 41, 42, 24)), ('3/3', (88, 37, 36, 32)), ('MAX', (1638, 44, 54, 28)),

@@ -12,11 +12,11 @@ import uuid
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.releases import ReleaseClient
-from maalimbus.startup_update import startup_update
-from maalimbus.storage import write_json
-from maalimbus.update_install import install_staged,metadata,PRIVATE,private_hashes
-from maalimbus.update_stage import stage_release,file_digest
+from maalimbus.release.releases import ReleaseClient
+from maalimbus.release.startup_update import startup_update
+from maalimbus.common.storage import write_json
+from maalimbus.release.update_install import install_staged,metadata,PRIVATE,private_hashes
+from maalimbus.release.update_stage import stage_release,file_digest
 
 
 def main():

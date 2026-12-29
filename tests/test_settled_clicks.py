@@ -5,7 +5,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 
-from maalimbus.run_metrics import settled_clicks
+from maalimbus.report.run_metrics import settled_clicks
 
 
 def _row(outcome, **extra):

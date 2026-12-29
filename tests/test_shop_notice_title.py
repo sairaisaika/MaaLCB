@@ -7,7 +7,7 @@ on a purchase that had gone through. The shelf below is the one that transaction
 """
 import pytest
 
-from maalimbus.shop_transaction import _notice_names
+from maalimbus.shop.shop_transaction import _notice_names
 
 SHELF = ["Replace Meursault's Skill", 'Decamillennial Stewpot', 'Pendant of Nostalgla', 'Milepost of Survival',
          'UPS System', 'Omamental Horseshoe']

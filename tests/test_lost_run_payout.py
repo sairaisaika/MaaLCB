@@ -10,12 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.paid_reward_action import lost_claim_allowed, prepare
-from maalimbus.reward_cost import floor_count, page_anchors
-from maalimbus.reward_task_budget import LOST, STANDING, apply_standing
-from maalimbus.run_wiring import payout_state
-from maalimbus.storage import RunStore, write_json
-from maalimbus.vision import Text
+from maalimbus.reward.paid_reward_action import lost_claim_allowed, prepare
+from maalimbus.reward.reward_cost import floor_count, page_anchors
+from maalimbus.reward.reward_task_budget import LOST, STANDING, apply_standing
+from maalimbus.mirror.run_wiring import payout_state
+from maalimbus.common.storage import RunStore, write_json
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)
@@ -179,8 +179,8 @@ def summary_frame(tmp_path, scene, texts):
     ('MAP', DIALOG, False),
 ])
 def test_the_runner_records_a_lost_run_from_the_summary_or_from_its_dialog(tmp_path, scene, texts, lost):
-    from maalimbus import runner
-    from maalimbus.native_evidence import observation_frame
+    from maalimbus.mirror import runner
+    from maalimbus.evidence.native_evidence import observation_frame
     store, scope, proof = ledger(tmp_path)
     record = summary_frame(tmp_path, scene, texts)
     loop = runner.MirrorRunner(runner.FakeDevice(), settings={}, store=store, run_id=scope, directory=tmp_path)
@@ -196,7 +196,8 @@ def test_the_runner_records_a_lost_run_from_the_summary_or_from_its_dialog(tmp_p
 
 
 def test_the_paid_stage_lets_a_lost_run_through_only_by_choice(tmp_path, monkeypatch):
-    from maalimbus import reward_task, runner
+    from maalimbus.reward import reward_task
+    from maalimbus.mirror import runner
     store, scope, proof = lost_run(tmp_path, chosen=False)
     loop = runner.MirrorRunner(runner.FakeDevice(), settings=runner.settings({'run_count': 1}), store=store,
                                run_id=scope, directory=tmp_path)
@@ -239,7 +240,7 @@ def test_the_choice_is_a_sub_option_of_claiming_and_reaches_the_pipeline():
 
 
 def test_give_up_rewards_stays_forbidden_and_no_name_says_otherwise():
-    from maalimbus import window
+    from maalimbus.mirror import window
     assert 'run_reward.give_up_button' in window.FORBIDDEN_CONTROLS
     row = window.STEP_ROWS['EXPLORATION_COMPLETE']
     assert row['reason'] == 'a_lost_run_opens_its_reward_dialog' and 'give' not in row['reason']
@@ -249,9 +250,9 @@ def test_give_up_rewards_stays_forbidden_and_no_name_says_otherwise():
 
 def lost_bookkeeping(tmp_path, monkeypatch):
     """A lost run whose claim chain was sent; the frame audit itself has its own tests."""
-    import maalimbus.reward_task as task
-    from maalimbus.policies import Team
-    from maalimbus.storage import ProfileStore
+    import maalimbus.reward.reward_task as task
+    from maalimbus.common.policies import Team
+    from maalimbus.common.storage import ProfileStore
     ProfileStore(tmp_path / 'user-team-profiles.json').save([Team(2, frozenset({'Charge'})), Team(5, frozenset({'Burn'}))])
     store, scope, proof = lost_run(tmp_path)
     home = tmp_path / 'frame-0009.json'
@@ -260,7 +261,7 @@ def lost_bookkeeping(tmp_path, monkeypatch):
                dict(scope=scope, completed=False, claim_sent=True, confirm_sent=True, receipt_ack_sent=True,
                     pass_ack_sent=True, receipt_proof=str(proof), task_input_reports={}))
     monkeypatch.setattr(task, 'verify', lambda tx, home_path, reports: dict(proofs=['stub']))
-    monkeypatch.setattr('maalimbus.shop_outcomes.refresh_scope', lambda *a, **k: None)
+    monkeypatch.setattr('maalimbus.shop.shop_outcomes.refresh_scope', lambda *a, **k: None)
     return task, scope, home
 
 
@@ -317,7 +318,7 @@ def popup(starlight='40', percent='95%'):
 
 
 def test_the_pass_popup_over_the_lost_summary_is_the_receipt():
-    from maalimbus.paid_reward_action import summary_pass_receipt
+    from maalimbus.reward.paid_reward_action import summary_pass_receipt
     assert summary_pass_receipt(dialog(), popup()) == dict(starlight_offer=40, summary_starlight=40, total_percent=95)
     # Another amount under the popup, a cleared summary, or no summary at all proves nothing.
     assert summary_pass_receipt(dialog(), popup(starlight='65')) is None
@@ -360,7 +361,7 @@ def test_a_popup_that_does_not_match_the_offer_is_not_acknowledged(tmp_path):
 def test_a_cleared_run_can_pay_onto_its_summary_too(tmp_path):
     # pi-20261124-022413: the run after the lost one was cleared, and its payout came the
     # same way: no "Rewards Acquired" page, the pass popup over a summary at 100%.
-    from maalimbus.paid_reward_action import summary_pass_receipt
+    from maalimbus.reward.paid_reward_action import summary_pass_receipt
     won_dialog, won_popup = dialog(count='4/4'), popup(percent='100%')
     assert summary_pass_receipt(won_dialog, won_popup, 'won') == dict(
         starlight_offer=40, summary_starlight=40, total_percent=100)

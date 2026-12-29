@@ -3,8 +3,8 @@ import json,shutil
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from maalimbus.storage import RunStore,write_json
-from maalimbus.run_wiring import observe_map_checkpoint
+from maalimbus.common.storage import RunStore,write_json
+from maalimbus.mirror.run_wiring import observe_map_checkpoint
 
 ROOT=Path(__file__).resolve().parents[1]
 MAP=ROOT/'evidence/runtime/packaged-mirror-20261117-120542/frame-0010.json'

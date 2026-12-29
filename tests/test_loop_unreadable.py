@@ -7,8 +7,8 @@ wait, the wait backs off, and the first named page after the streak is the first
 """
 import json
 
-import maalimbus.runner as runner
-from maalimbus.runner import MirrorRunner
+import maalimbus.mirror.runner as runner
+from maalimbus.mirror.runner import MirrorRunner
 
 
 class _Journal:
@@ -98,7 +98,7 @@ def test_the_transition_poll_ramps_while_the_page_stays_unreadable(tmp_path):
 
 def test_the_map_click_comes_from_the_offered_destination(tmp_path, monkeypatch):
     """The loop clicks what the reader offered, and says so in the journal."""
-    import maalimbus.window as window
+    import maalimbus.mirror.window as window
     frame = tmp_path / 'frame-0001.json'
     frame.write_text(json.dumps({'image_sha256': 'sha-1', 'size': [1920, 1080],
                                  'ocr': []}), encoding='utf-8')

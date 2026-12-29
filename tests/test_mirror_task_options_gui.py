@@ -1,4 +1,4 @@
-from maalimbus import mirror_task_options
+from maalimbus.settings import mirror_task_options
 
 
 def test_a_single_team_choice_becomes_a_slot_override():

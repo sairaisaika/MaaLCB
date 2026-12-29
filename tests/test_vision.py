@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.vision import Text, classify, close_to, find, find_read, inset_box
+from maalimbus.screen.vision import Text, classify, close_to, find, find_read, inset_box
 
 ROOT = Path(__file__).resolve().parent.parent
 

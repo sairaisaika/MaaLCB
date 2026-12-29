@@ -1,10 +1,10 @@
 import pytest
 from pathlib import Path
 import json
-from maalimbus.storage import write_json
-from maalimbus.learning_dataset import digest
-from maalimbus.owned_inventory import reconcile_titles
-from maalimbus.semantic_labels import collect
+from maalimbus.common.storage import write_json
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.team.owned_inventory import reconcile_titles
+from maalimbus.learning.semantic_labels import collect
 
 
 @pytest.mark.parametrize('fault',[None,'image','frame','index','ownership','filter'])
@@ -59,7 +59,7 @@ def transition_fixture(tmp_path,scenes=('MYSTERY_PAGE','RESULT_PAGE'),utc=None):
 
 
 def test_success_transition_stays_a_candidate_until_a_human_reviews_it(tmp_path):
-    from maalimbus.semantic_labels import candidate_transition
+    from maalimbus.learning.semantic_labels import candidate_transition
     observation,_=transition_fixture(tmp_path)
     result=candidate_transition(tmp_path,'ep-1','en',observation,tmp_path/'out')
     assert result['status']=='candidate_pending_human_review'
@@ -77,7 +77,7 @@ def test_success_transition_stays_a_candidate_until_a_human_reviews_it(tmp_path)
 @pytest.mark.parametrize('fault',['unbounded','steps','outside_set','unverified','not_success','same_scene',
                                   'same_frame','time_order','no_page','missing_evidence'])
 def test_transition_refuses_without_bounded_verified_evidence(tmp_path,fault):
-    from maalimbus.semantic_labels import candidate_transition
+    from maalimbus.learning.semantic_labels import candidate_transition
     observation,_=transition_fixture(tmp_path)
     if fault=='unbounded':observation['bounded']=False
     elif fault=='steps':observation['steps_used']=9
@@ -95,7 +95,7 @@ def test_transition_refuses_without_bounded_verified_evidence(tmp_path,fault):
 
 
 def test_transition_records_every_declared_unknown_without_resolving_it(tmp_path):
-    from maalimbus.semantic_labels import candidate_transition
+    from maalimbus.learning.semantic_labels import candidate_transition
     observation,_=transition_fixture(tmp_path)
     observation['unknowns']=[dict(kind='unmapped_button',detail='bottom-right glyph',resolved=False)]
     observation['deviations']=['dialog appeared','no currency change']

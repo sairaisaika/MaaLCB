@@ -1,8 +1,9 @@
 """Mandatory startup ownership checks; no optional historical frame dependency."""
 import copy
 import pytest
-from maalimbus import runner,service_notice
-from maalimbus.vision import Text,classify
+from maalimbus.mirror import runner
+from maalimbus.screen import service_notice
+from maalimbus.screen.vision import Text,classify
 from test_recovery_budget import _loop
 
 
@@ -94,7 +95,8 @@ def test_the_download_progress_screen_ends_the_invocation_and_presses_nothing(tm
     monkeypatch.setattr(loop,'_observe',lambda **kw:record)
     result=loop.step()
     assert result['stopped']=='the_game_is_downloading_data' and not loop.device.clicks
-    from maalimbus import daily_tasks,startup_wait
+    from maalimbus.daily import daily_tasks
+    from maalimbus.device import startup_wait
     texts=[Text(r['text'],tuple(r['box']),r['score']) for r in record['ocr']]
     assert startup_wait.state(texts,(1920,1080))==dict(kind='service',notice='download_in_progress')
     assert '下载完成后再运行' in daily_tasks.say(dict(passed=False,reason='the_game_is_downloading_data'))

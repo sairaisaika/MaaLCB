@@ -16,12 +16,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.shop_vision import (Offer, click_box, currency, offers,  # noqa: E402
+from maalimbus.shop.shop_vision import (Offer, click_box, currency, offers,  # noqa: E402
                                    matching_purchase_question, native_purchase_dialog,
                                    price_value, purchase_balances,
                                    purchase_confirm_target, purchase_dialog_answer,
                                    refreshes, shelf_tokens, wanted_offers)
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 
 # The 2026-10-15 redesign: the purchase question is titled ``Purchase E.G.O Gifts``
@@ -75,7 +75,7 @@ def test_the_purchase_pages_own_button_is_never_an_authorization():
     # over, and only from the account it can prove.  Without this the 21:24:38 run
     # planned the button straight off the scene read and died in the transaction layer
     # with 'Full matching purchase title/price/question not proven'.
-    from maalimbus.runner import shop_state
+    from maalimbus.mirror.runner import shop_state
     if not REDESIGN_DIALOG.exists():
         pytest.skip('the retained redesigned purchase dialog is not present')
     record = json.loads(REDESIGN_DIALOG.read_text(encoding='utf-8'))
@@ -132,8 +132,8 @@ def test_the_pages_own_coin_mark_is_not_part_of_a_price(text, value):
 
 def test_an_unreadable_balance_is_not_a_refusal():
     """A dialog that prints no balances cannot say the price was wrong (D420)."""
-    from maalimbus import shop_vision
-    from maalimbus.vision import Text
+    from maalimbus.shop import shop_vision
+    from maalimbus.screen.vision import Text
     rows = [
         Text('Purchase E.G.O Gifts', (674, 236, 292, 34), 0.999),
         Text('Nixie Divergence', (560, 560, 200, 30), 0.95),

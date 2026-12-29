@@ -6,8 +6,8 @@ directory, so they must stay valid for the code that reads that directory.
 import shutil
 from pathlib import Path
 
-from maalimbus.storage import SINNERS, ProfileStore
-from maalimbus.task_preferences import TaskPreferences
+from maalimbus.common.storage import SINNERS, ProfileStore
+from maalimbus.settings.task_preferences import TaskPreferences
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'docs/examples/config'
 

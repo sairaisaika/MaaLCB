@@ -7,7 +7,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 FRAME = (pathlib.Path(__file__).resolve().parents[1]
          / 'evidence' / 'runtime' / 'packaged-mirror-20261031-181831' / 'frame-0002.png')

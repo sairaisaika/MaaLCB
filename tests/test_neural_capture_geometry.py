@@ -7,9 +7,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import neural_shadow
-from maalimbus.capture_geometry import analysis_image
-from maalimbus.native_evidence import bound_frame
+from maalimbus.learning import neural_shadow
+from maalimbus.device.capture_geometry import analysis_image
+from maalimbus.evidence.native_evidence import bound_frame
 
 ROOT=Path(__file__).resolve().parents[1]
 FRAME=ROOT/'evidence/runtime/packaged-mirror-20261117-124654/frame-0004.json'

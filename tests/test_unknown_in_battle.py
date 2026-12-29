@@ -12,7 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 WAIT_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
              'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}

@@ -10,8 +10,9 @@ import pathlib
 
 import pytest
 
-from maalimbus import pages, runner, vision
-from maalimbus.vision import Text
+from maalimbus.screen import pages, vision
+from maalimbus.mirror import runner
+from maalimbus.screen.vision import Text
 
 
 def test_the_loader_is_a_wait_page_with_no_control():
@@ -21,7 +22,7 @@ def test_the_loader_is_a_wait_page_with_no_control():
 
 
 def test_the_window_answers_a_loader_with_its_own_reason():
-    plan = __import__('maalimbus.window', fromlist=['x']).plan_step('LOADING')
+    plan = __import__('maalimbus.mirror.window', fromlist=['x']).plan_step('LOADING')
     assert plan['action'] == 'record'
     assert plan['reason'] == 'the_game_is_loading_the_next_scene'
 

@@ -17,12 +17,13 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import game_vocabulary, team_order_task
-from maalimbus.global_settings import apply_builds, collect_builds
-from maalimbus.mirror_task_options import collect as collect_task_options
-from maalimbus.policies import Team
-from maalimbus.storage import KEYWORDS, SINNERS, ProfileStore, write_json
-from maalimbus.task_preferences import TASKS
+from maalimbus.gifts import game_vocabulary
+from maalimbus.team import team_order_task
+from maalimbus.settings.global_settings import apply_builds, collect_builds
+from maalimbus.settings.mirror_task_options import collect as collect_task_options
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import KEYWORDS, SINNERS, ProfileStore, write_json
+from maalimbus.settings.task_preferences import TASKS
 
 ROOT = Path(__file__).resolve().parents[1]
 PI = json.loads((ROOT / 'assets/interface.json').read_text(encoding='utf-8'))
@@ -139,7 +140,7 @@ class Settings:
         return json.loads(json.dumps(self.config))
 
     def write(self, lines):
-        from maalimbus import mxu_settings
+        from maalimbus.settings import mxu_settings
         return mxu_settings.write_orders(self.directory, lines, ask=self.ask)
 
     def order(self, slot):
@@ -179,7 +180,7 @@ def test_the_task_goes_down_the_team_list_and_writes_each_order_into_that_teams_
     assert settings.order(9) == ('game', None) and settings.config['instances'] == [dict(id='a')]
     assert settings.calls == [(12711, 'GET'), (12711, 'PUT')]
     # The line is one the settings read back as the same order.
-    from maalimbus.global_settings import parse_order
+    from maalimbus.settings.global_settings import parse_order
     assert parse_order(settings.order(1)[1])[:3] == ('Sinclair', 'Ishmael', 'Heathcliff')
     assert '写进了总设置' in result['message'] and '队伍 1：辛克莱' in result['message']
     # The task writes the settings, not a team's saved profile: the next Mirror task applies them.
@@ -226,7 +227,7 @@ def test_a_team_that_is_not_full_is_written_as_the_sinners_the_game_numbered(tmp
     assert result['passed'] and result['recorded'][1]['picked'] == 5
     # Only the five the game numbered are written; the settings put the rest after them themselves.
     assert settings.order(2) == ('custom', '3 4 6 9 5')
-    from maalimbus.global_settings import parse_order
+    from maalimbus.settings.global_settings import parse_order
     assert parse_order(settings.order(2)[1]) == (
         'Don Quixote', 'Ryoshu', 'Hong Lu', 'Rodion', 'Meursault',
         'Yi Sang', 'Faust', 'Heathcliff', 'Ishmael', 'Sinclair', 'Outis', 'Gregor')
@@ -234,7 +235,7 @@ def test_a_team_that_is_not_full_is_written_as_the_sinners_the_game_numbered(tmp
 
 
 def test_when_the_settings_cannot_be_written_the_lines_are_handed_to_the_player(tmp_path):
-    from maalimbus import mxu_settings
+    from maalimbus.settings import mxu_settings
     for options, why in ((dict(enabled=False), 'mxu_web_service_is_off'),
                          (dict(answers=False), 'mxu_web_service_did_not_answer')):
         settings = Settings(tmp_path, **options)
@@ -278,7 +279,8 @@ def test_a_page_without_cards_writes_nothing_and_a_dungeon_page_is_the_runs_team
 
 def test_the_record_mode_and_its_show_and_delete_are_gone():
     # "一些不用的资产就删了": the order lives in the settings now, so nothing chooses a record.
-    from maalimbus import global_settings, team_order_record
+    from maalimbus.settings import global_settings
+    from maalimbus.team import team_order_record
     for slot in (1, 40):
         assert [case['name'] for case in PI['option']['global_team_%d_order' % slot]['cases']] == ['keep', 'game', 'custom']
     assert 'read_team_action' not in PI['option'] and 'ReadTeamOrderAction' not in NODES
@@ -305,7 +307,7 @@ def test_one_unread_badge_is_the_number_the_other_eleven_leave_out():
 def test_the_client_is_found_on_a_following_port(tmp_path):
     """Live 2026-12-10: 12711 held by a dead listener, the client served on 12712."""
     import json
-    from maalimbus import mxu_settings
+    from maalimbus.settings import mxu_settings
     saved = {'settings': {'webServerEnabled': True, 'webServerPort': 12711},
              'instances': [{'id': 'abc'}], 'globalOptionValues': {}}
     (tmp_path / 'mxu-MaaLimbus.json').write_text(json.dumps(saved), encoding='utf-8')
@@ -326,7 +328,7 @@ def test_the_client_is_found_on_a_following_port(tmp_path):
 
 def test_another_client_on_a_following_port_is_not_written(tmp_path):
     import json
-    from maalimbus import mxu_settings
+    from maalimbus.settings import mxu_settings
     saved = {'settings': {'webServerEnabled': True, 'webServerPort': 12711},
              'instances': [{'id': 'abc'}], 'globalOptionValues': {}}
     (tmp_path / 'mxu-MaaLimbus.json').write_text(json.dumps(saved), encoding='utf-8')

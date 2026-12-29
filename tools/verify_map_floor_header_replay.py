@@ -3,18 +3,18 @@ import pathlib as _pathlib
 import sys as _sys
 _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / 'src'))
 import json,time,cv2
-from maalimbus.replay import ReplayController as Replay
+from maalimbus.evidence.replay import ReplayController as Replay
 ROOT=_pathlib.Path(__file__).resolve().parents[1]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from recognition import Journal,LimbusRecognition
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.floor_gifts import observe,rank
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.policies import Team
-from maalimbus.vision import Text
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.gifts.floor_gifts import observe,rank
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text
 
 
 def main():
@@ -40,7 +40,7 @@ def main():
         wait_task(tasker,tasker.post_task('Probe',{'Probe':{'recognition':'Custom','custom_recognition':'limbus_scene','custom_recognition_param':{'scene':'MAP'},'action':'DoNothing','timeout':2000}}),deadline=time.monotonic()+12)
         data=json.loads(sorted(journal.directory.glob('frame-*.json'))[-1].read_text())
         records=[Text(t['text'],tuple(t['box']),t['score']) for t in data['ocr']]
-        from maalimbus.map_vision import map_header
+        from maalimbus.mirror_map.map_vision import map_header
         header=map_header(records,(1920,1080))
         error=None;ranking=None
         if case=='actual':assert header and header.floor==expected

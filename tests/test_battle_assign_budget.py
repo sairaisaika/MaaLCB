@@ -4,7 +4,8 @@ Live `evidence/runtime/packaged-mirror-20261024-092229` sent twenty toggles for 
 submitted turns: after an assignment the dial is often not found, and the plan answered
 the missing dial with the same mode switch instead of naming it.
 """
-from maalimbus import pages, window
+from maalimbus.screen import pages
+from maalimbus.mirror import window
 
 SIZE = (1920, 1080)
 TOGGLES = {'win_rate': [1590, 794, 120, 44], 'damage': [1590, 856, 120, 44]}
@@ -48,7 +49,7 @@ def test_the_named_missing_dial_is_a_missing_control():
 
 
 def test_the_submit_still_resets_the_budget_from_the_runner_side():
-    source = __import__('pathlib').Path('src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = __import__('pathlib').Path('src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert "state['battle_assigns']=int(state.get('battle_assigns') or 0)+1" in source
     assert "state['battle_assigns']=0" in source
 
@@ -61,7 +62,7 @@ def _controls():
 def test_three_assign_after_submit_pairs_end_the_alternation():
     # Neither the turn caption nor the frame can say whether a submit landed, so the pair
     # is bounded by a count (D112).
-    from maalimbus import window
+    from maalimbus.mirror import window
     plan = window.plan_step('BATTLE_HUD', controls=_controls(), start_box=[1290, 745, 100, 100],
                             auto_assign={'win_rate': [1560, 795, 120, 44]},
                             battle_previous='submit', battle_pairs=window.MAX_BATTLE_SUBMIT_PAIRS)
@@ -70,7 +71,7 @@ def test_three_assign_after_submit_pairs_end_the_alternation():
 
 
 def test_below_the_bound_the_pair_is_still_allowed():
-    from maalimbus import window
+    from maalimbus.mirror import window
     plan = window.plan_step('BATTLE_HUD', controls=_controls(), start_box=[1290, 745, 100, 100],
                             auto_assign={'win_rate': [1560, 795, 120, 44]},
                             battle_previous='submit',
@@ -80,6 +81,6 @@ def test_below_the_bound_the_pair_is_still_allowed():
 
 
 def test_the_pair_counter_belongs_to_the_board_not_to_the_run():
-    from maalimbus import pages
+    from maalimbus.screen import pages
     assert pages.kind_of(reason='the_board_did_not_answer_the_pair_of_inputs') == 'attempts_exhausted'
     assert pages.recovery_for('attempts_exhausted') == 'escalate_ladder'

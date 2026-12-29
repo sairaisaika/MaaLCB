@@ -45,13 +45,13 @@ def labels(page):
 
 def rule_plain(image):
     """The shipped reading: gold rings, each lifted onto the node below it."""
-    from maalimbus.map_vision import gold_marks, gold_badge_drop
+    from maalimbus.mirror_map.map_vision import gold_marks, gold_badge_drop
     return [(x, y + gold_badge_drop(image)) for (x, y) in gold_marks(image)]
 
 
 def rule_rings_only(image):
     """The ring centres themselves, without lifting them onto the node."""
-    from maalimbus.map_vision import gold_marks
+    from maalimbus.mirror_map.map_vision import gold_marks
     return list(gold_marks(image))
 
 

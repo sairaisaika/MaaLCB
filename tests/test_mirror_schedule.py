@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import mirror_schedule
-from maalimbus.daily_ledger import DailyLedger
+from maalimbus.mirror import mirror_schedule
+from maalimbus.daily.daily_ledger import DailyLedger
 
 ROOT = Path(__file__).resolve().parents[1]
 KST = timezone(timedelta(hours=9))
@@ -114,7 +114,7 @@ def test_the_interface_offers_exactly_the_choices_the_module_knows():
 def agent(tmp_path, monkeypatch):
     sys.path.insert(0, str(ROOT / 'agent'))
     import recognition
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases, 'lease_path', lambda path: tmp_path / 'unit.lock')
     monkeypatch.setattr(recognition, 'data_directory', lambda *a: tmp_path / 'config')
     monkeypatch.setattr(recognition.InputPreflight, 'run', lambda *a: True)

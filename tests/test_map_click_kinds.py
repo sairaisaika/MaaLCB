@@ -13,8 +13,8 @@ import types
 
 import pytest
 
-import maalimbus.run_metrics as run_metrics
-import maalimbus.runner as runner
+import maalimbus.report.run_metrics as run_metrics
+import maalimbus.mirror.runner as runner
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 PAST = '2026-10-23T10:00:00'

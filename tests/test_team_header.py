@@ -4,10 +4,10 @@ import pathlib
 
 import pytest
 
-from maalimbus.runner import gift_slot, team_state, team_verdict
-from maalimbus.team_vision import (TEAM_HEADER_ROI, TEAM_HEADER_SCORE, card_states,
+from maalimbus.mirror.runner import gift_slot, team_state, team_verdict
+from maalimbus.team.team_vision import (TEAM_HEADER_ROI, TEAM_HEADER_SCORE, card_states,
                                    saved_team_header, selected_saved_team)
-from maalimbus.vision import Text
+from maalimbus.screen.vision import Text
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)

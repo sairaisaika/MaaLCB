@@ -2,7 +2,7 @@
 
 import types
 
-from maalimbus.runner import MirrorRunner
+from maalimbus.mirror.runner import MirrorRunner
 
 
 def _loop(signature=None, seen=None):

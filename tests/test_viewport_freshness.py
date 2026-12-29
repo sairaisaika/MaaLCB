@@ -6,8 +6,9 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from maalimbus import runner,map_dispatch
-from maalimbus.storage import write_json
+from maalimbus.mirror import runner
+from maalimbus.mirror_map import map_dispatch
+from maalimbus.common.storage import write_json
 
 
 def fixture(tmp_path,monkeypatch,successors=('MAP','MAP')):

@@ -9,7 +9,8 @@ import os
 import time
 from pathlib import Path
 
-from maalimbus import capture_retention as cr, log_retention, workspace
+from maalimbus.evidence import capture_retention as cr, log_retention
+from maalimbus.common import workspace
 
 ROOT = Path(__file__).resolve().parents[1]
 

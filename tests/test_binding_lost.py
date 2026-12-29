@@ -7,7 +7,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 
-import maalimbus.runner as runner  # noqa: E402
+import maalimbus.mirror.runner as runner  # noqa: E402
 
 
 class _Job:
@@ -72,7 +72,7 @@ def test_a_live_binding_still_posts():
 
 
 def test_the_reason_is_the_one_the_ending_and_the_kind_table_use():
-    import maalimbus.pages as pages
+    import maalimbus.screen.pages as pages
 
     assert runner.BINDING_GONE_AFTER_A_TORN_TASK in pages.STOP_KINDS
     assert pages.kind_of(stopped_reason=runner.BINDING_GONE_AFTER_A_TORN_TASK) == 'refused_by_policy'

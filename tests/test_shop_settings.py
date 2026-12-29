@@ -9,7 +9,7 @@ import json
 
 import pytest
 
-from maalimbus.shop_settings import (
+from maalimbus.shop.shop_settings import (
     CARRY_CAP_COINS,
     FIELDS,
     LEARNED_OBEYS,
@@ -336,7 +336,7 @@ def test_collect_with_every_node_left_at_saved_is_the_untouched_install():
 
 
 def test_final_floor_cap_uses_only_current_journey_and_keeps_the_reserve():
-    from maalimbus.shop_settings import carry_cap_for_visit
+    from maalimbus.shop.shop_settings import carry_cap_for_visit
 
     active = {'id': 'run', 'phase': 'entered', 'floors': [1, 2, 3, 4]}
     assert carry_cap_for_visit(1500, 0, active=active, scope='run', observed_floor=None) == 500

@@ -15,7 +15,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.replay import ReplayController
+from maalimbus.evidence.replay import ReplayController
 
 
 def adapter(body):
@@ -62,7 +62,7 @@ def main():
     from maa.resource import Resource
     from maa.tasker import Tasker
     from maa.pipeline import JRecognitionType, JNeuralNetworkClassify
-    from maalimbus.jobs import wait_job
+    from maalimbus.common.jobs import wait_job
     from pinned_lalc import verify_snapshot
 
     archive = ROOT / 'sources/upstream/LixAssistantLimbusCompany.source.zip'

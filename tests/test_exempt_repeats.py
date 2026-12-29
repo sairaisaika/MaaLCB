@@ -14,7 +14,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import runner as runner_module  # noqa: E402
+from maalimbus.mirror import runner as runner_module  # noqa: E402
 
 
 class _Journal:
@@ -81,7 +81,7 @@ def test_the_budget_is_a_setting_with_a_default():
 
 
 def test_the_new_ending_has_a_kind():
-    from maalimbus import pages
+    from maalimbus.screen import pages
     assert pages.STOP_KINDS['the_exempt_input_repeated_without_progress'] == 'attempts_exhausted'
     assert pages.recovery_for('attempts_exhausted') == 'escalate_ladder'
 

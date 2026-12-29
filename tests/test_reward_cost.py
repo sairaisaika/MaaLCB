@@ -1,8 +1,8 @@
 import copy,json
 from pathlib import Path
 import pytest
-from maalimbus.reward_cost import page_anchors,combine_evidence
-from maalimbus.vision import Text
+from maalimbus.reward.reward_cost import page_anchors,combine_evidence
+from maalimbus.screen.vision import Text
 
 
 def readings():
@@ -73,7 +73,7 @@ def test_the_retained_two_digit_frame_passes_the_page_gate_and_carries_its_templ
     for entry in proof['templates']+proof['two_digit_cost']['templates']:
         template=root/entry['template'].replace('\\','/')
         assert hashlib.sha256(template.read_bytes()).hexdigest()==entry['sha256']
-    from maalimbus.reward_cost import LAYOUTS
+    from maalimbus.reward.reward_cost import LAYOUTS
     assert {name for row in LAYOUTS for name in (row[1],row[3])}=={
         'reward/'+Path(entry['template'].replace('\\','/')).name
         for entry in proof['templates']+proof['two_digit_cost']['templates']}

@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import shop_value_training as training
-from maalimbus.shop_value_shadow import rank_preview
+from maalimbus.learning import shop_value_training as training
+from maalimbus.learning.shop_value_shadow import rank_preview
 
 
 @pytest.fixture(scope='module')
@@ -133,7 +133,7 @@ def test_shadow_preference_keeps_order_even_if_heldout_evaluation_passes(candida
 
 
 def test_displayed_accuracy_is_recomputed_not_the_editable_claim(candidate):
-    from maalimbus.decision_log import lines
+    from maalimbus.report.decision_log import lines
     model,card=data(candidate);card['curriculum'].update(pairs=99999,pairwise_accuracy=.01)
     save(candidate,model,card)
     _,_,trace=preview(candidate)
@@ -142,7 +142,7 @@ def test_displayed_accuracy_is_recomputed_not_the_editable_claim(candidate):
 
 
 def test_export_capacity_failure_keeps_previous_model_bytes(candidate,monkeypatch):
-    from maalimbus import workspace
+    from maalimbus.common import workspace
     model,card=data(candidate)
     before={p.name:p.read_bytes() for p in candidate.iterdir()}
     def full(*a,**kw):raise ValueError('Workspace budget exceeded')
@@ -154,7 +154,7 @@ def test_export_capacity_failure_keeps_previous_model_bytes(candidate,monkeypatc
 
 
 def test_diagnostic_executes_scorer_without_exposing_training_scopes_or_writes(candidate):
-    from maalimbus.shop_value_shadow import diagnostic
+    from maalimbus.learning.shop_value_shadow import diagnostic
     before={p.name:p.read_bytes() for p in candidate.iterdir()}
     result=diagnostic(candidate)
     assert result['prediction_executed'] and not result['game_input']

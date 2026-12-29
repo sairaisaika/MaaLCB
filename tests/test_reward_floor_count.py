@@ -8,8 +8,8 @@ currency/cost/weekly offer differs". The rows are retyped from that frame.
 """
 import pytest
 
-from maalimbus.reward_cost import page_anchors
-from maalimbus.vision import Text
+from maalimbus.reward.reward_cost import page_anchors
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 
@@ -46,7 +46,7 @@ def test_an_unfinished_count_is_the_dialog_of_a_run_that_was_lost(count):
     # dialog of a lost run (pi-20261123-232359: `Floor 5 [HARD] 3/4`) was no reward page
     # at all and its offer was never read. Which of the two it is, is now `floor_count`'s
     # to say and `paid_reward_action.prepare`'s to hold against the ledger.
-    from maalimbus.reward_cost import floor_count
+    from maalimbus.reward.reward_cost import floor_count
     assert page_anchors(page(count, .99), SIZE) is True
     done, of = (int(part) for part in count.split('/'))
     assert floor_count(page(count, .99), SIZE) == (5, done, of)
@@ -93,7 +93,7 @@ TEXTS = {1448: '5', 1444: '5', 650: '0/3'}
 def observe(templates, texts=TEXTS):
     pytest.importorskip('maa')
     import numpy as np
-    from maalimbus.reward_cost import observe_native
+    from maalimbus.reward.reward_cost import observe_native
     return observe_native(Native(templates, texts), np.zeros((1080, 1920, 3), np.uint8), page())
 
 

@@ -7,8 +7,8 @@ the no-progress watch ended the run.  One rung is cheap; the attempt is what cos
 import json
 import pathlib
 
-from maalimbus import runner
-from maalimbus.runner import FakeDevice, MirrorRunner
+from maalimbus.mirror import runner
+from maalimbus.mirror.runner import FakeDevice, MirrorRunner
 
 
 class _Journal:

@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / 'src')]
-from maalimbus.documents import write_document  # noqa: E402
+from maalimbus.evidence.documents import write_document  # noqa: E402
 
 SNAPSHOT_EVERY = 1
 

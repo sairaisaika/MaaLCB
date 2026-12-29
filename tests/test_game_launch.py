@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import pytest
-from maalimbus.game_launch import open_game
-from maalimbus.storage import read_json
+from maalimbus.device.game_launch import open_game
+from maalimbus.common.storage import read_json
 
 
 class Controller:

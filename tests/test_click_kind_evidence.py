@@ -6,7 +6,7 @@ gold_badge_node 2/21, lit_node 3/31, badge_mark 1/9, lit_ring 0/6, lattice_step 
 ring or a lattice tile has never moved the party; clicking one is clicking the empty floor
 between two nodes, and every refusal it earns feeds the streak that abandons the floor.
 """
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 def test_the_order_follows_the_measured_acceptance():

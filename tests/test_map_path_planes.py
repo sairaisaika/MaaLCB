@@ -2,8 +2,9 @@
 import hashlib,json,shutil
 from pathlib import Path
 import cv2,numpy as np,pytest
-from maalimbus import map_node_geometry as geometry,map_vision,runner
-from maalimbus.window import plan_step
+from maalimbus.mirror_map import map_node_geometry as geometry, map_vision
+from maalimbus.mirror import runner
+from maalimbus.mirror.window import plan_step
 
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE=ROOT/'evidence'/'runtime'/'packaged-mirror-20261119-071105'/'frame-0037.json'

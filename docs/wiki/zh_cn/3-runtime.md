@@ -109,16 +109,16 @@ flowchart TD
 
 | 标识 | 定义者 | 入口 | 判据 |
 |---|---|---|---|
-| `scene` | OCR 文本 + 归一化位置 | `src/maalimbus/vision.py:63 def classify(records, locale, size)` | 本帧读到哪些字符串、落在哪个 ROI |
-| `page` | 锚点表 `pages[].id` | `src/maalimbus/runner.py:839 def resolve_scene(registry, directory, record)` | scene + 锚点命中 + overlay 优先级 |
+| `scene` | OCR 文本 + 归一化位置 | `src/maalimbus/screen/vision.py:63 def classify(records, locale, size)` | 本帧读到哪些字符串、落在哪个 ROI |
+| `page` | 锚点表 `pages[].id` | `src/maalimbus/mirror/runner.py:839 def resolve_scene(registry, directory, record)` | scene + 锚点命中 + overlay 优先级 |
 
-- 文本读取原语：`src/maalimbus/vision.py:19 def find(records, pattern, roi, size, threshold=.65)`；文本记录类型 `src/maalimbus/vision.py:13 class Text`（`text / box / score`）。
-- overlay 压过底层标签：`src/maalimbus/window.py:79 def resolve_overlay(page, *, overlay_hit)`，命中即返回 `'TUTORIAL'`（`src/maalimbus/window.py:88`）。理由写在 `src/maalimbus/window.py:82-86`：overlay 自己的 continue 控件不随卡片变化，所以「看得见 continue」优先于下面的标签。
-- 自清页面列表 `WAIT_PAGES`：`src/maalimbus/window.py:76`，值为 `('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT')`。这些页面 planner 不发输入，driver 只等它自己变。
+- 文本读取原语：`src/maalimbus/screen/vision.py:19 def find(records, pattern, roi, size, threshold=.65)`；文本记录类型 `src/maalimbus/screen/vision.py:13 class Text`（`text / box / score`）。
+- overlay 压过底层标签：`src/maalimbus/mirror/window.py:79 def resolve_overlay(page, *, overlay_hit)`，命中即返回 `'TUTORIAL'`（`src/maalimbus/mirror/window.py:88`）。理由写在 `src/maalimbus/mirror/window.py:82-86`：overlay 自己的 continue 控件不随卡片变化，所以「看得见 continue」优先于下面的标签。
+- 自清页面列表 `WAIT_PAGES`：`src/maalimbus/mirror/window.py:76`，值为 `('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT')`。这些页面 planner 不发输入，driver 只等它自己变。
 
 ### 3.1.2 anchor 表
 
-文件：`assets/resource/base/anchors.json`（共 3369 行）。运行期常量：`src/maalimbus/runner.py:225 REGISTRY = ROOT / 'assets/resource/base/anchors.json'`。
+文件：`assets/resource/base/anchors.json`（共 3369 行）。运行期常量：`src/maalimbus/mirror/runner.py:225 REGISTRY = ROOT / 'assets/resource/base/anchors.json'`。
 
 顶层结构（`assets/resource/base/anchors.json:1-6`）：
 
@@ -143,20 +143,20 @@ flowchart TD
 | `controls[]` | 已证明的控件框 | `map` 页为空（:42） |
 | `live_derived[]` | 不写死坐标、现算的量 | `map_vision.node_markers(image)`（:44） |
 
-`identity` 锚点的形状是 `{id, kind, pattern, roi, threshold, note}`（`assets/resource/base/anchors.json:15-27`）。`kind` 的合法值：`src/maalimbus/anchors.py:19 KINDS = ('ocr', 'template', 'geometry')`。
+`identity` 锚点的形状是 `{id, kind, pattern, roi, threshold, note}`（`assets/resource/base/anchors.json:15-27`）。`kind` 的合法值：`src/maalimbus/screen/anchors.py:19 KINDS = ('ocr', 'template', 'geometry')`。
 
-锚点表的加载与离线复检全在 `src/maalimbus/anchors.py`：
+锚点表的加载与离线复检全在 `src/maalimbus/screen/anchors.py`：
 
-- `src/maalimbus/anchors.py:24 def load(path)`、`src/maalimbus/anchors.py:31 def validate(registry)`、`src/maalimbus/anchors.py:53 def validate_anchor(anchor, page_id)`
-- `src/maalimbus/anchors.py:92 def resolve_evidence(registry, root)`
+- `src/maalimbus/screen/anchors.py:24 def load(path)`、`src/maalimbus/screen/anchors.py:31 def validate(registry)`、`src/maalimbus/screen/anchors.py:53 def validate_anchor(anchor, page_id)`
+- `src/maalimbus/screen/anchors.py:92 def resolve_evidence(registry, root)`
 - 逐 kind 的判据：`check_ocr`（`:122`）、`check_template`（`:132`）、`check_geometry`（`:159`）
-- 汇总：`src/maalimbus/anchors.py:169 def evaluate_anchor(...)`、`src/maalimbus/anchors.py:192 def evaluate(...)`、`src/maalimbus/anchors.py:212 def failures(report, *, require_geometry=False)`
+- 汇总：`src/maalimbus/screen/anchors.py:169 def evaluate_anchor(...)`、`src/maalimbus/screen/anchors.py:192 def evaluate(...)`、`src/maalimbus/screen/anchors.py:212 def failures(report, *, require_geometry=False)`
 
-运行期把锚点表摊成 `{anchor 名: 像素框}`：`src/maalimbus/runner.py:693 def controls_by_id(registry: dict) -> dict`。planner 拿到的 `controls` 就是这个映射（`src/maalimbus/window.py:146-147` 的 docstring 明确：`controls` maps anchor names such as `node_panel.enter_button` to pixel boxes）。
+运行期把锚点表摊成 `{anchor 名: 像素框}`：`src/maalimbus/mirror/runner.py:693 def controls_by_id(registry: dict) -> dict`。planner 拿到的 `controls` 就是这个映射（`src/maalimbus/mirror/window.py:146-147` 的 docstring 明确：`controls` maps anchor names such as `node_panel.enter_button` to pixel boxes）。
 
 ### 3.1.3 视觉识别模块
 
-地图页几何全部现算，集中在 `src/maalimbus/map_vision.py`：
+地图页几何全部现算，集中在 `src/maalimbus/mirror_map/map_vision.py`：
 
 - 阈值常量集中在文件头：`REFERENCE_WIDTH = 1280`（`:48`）、`BADGE_THRESHOLD = 0.90`（`:49`）、`LATTICE_PITCH = (384, 320)`（`:537`）、`CLICK_SIDE = 40`（`:538`）。
 - 节点与玩家：`class NodeMarker`（`:132`）、`badge_nodes`（`:146`）、`node_markers`（`:186`）、`player_marker`（`:238`）、`flame_player`（`:275`）、`yellow_flame_player`（`:293`）、`player_of`（`:396`）、`train_player`（`:418`）。
@@ -186,7 +186,7 @@ flowchart TD
 
 - `agent/recognition.py:421` — `find(records, self.locale['gift_confirm'], (.53,.65,.68,.73), size, .85)`
 - `agent/recognition.py:159` — `find(records, self.locale['inferno'], (.70,.07,.99,.3), size)`
-- `src/maalimbus/vision.py:57` — `locale.get('cancel', r'(?!x)x')`
+- `src/maalimbus/screen/vision.py:57` — `locale.get('cancel', r'(?!x)x')`
 
 `jp` 表每个 key 都写成 `日文正则|英文正则` 的交替式，例如 `assets/resource/jp/locale.json:2 "home_drive": "^ドライブ$|^Drive$"`。
 
@@ -214,13 +214,13 @@ flowchart TD
   I -->|fresh event| H
 ```
 
-源码落点：`src/maalimbus/runner.py:1` (`MaaObserver.observe`, `resolve_scene`); `src/maalimbus/overlay_dismissal.py:1`; `agent/recognition.py:1`.
+源码落点：`src/maalimbus/mirror/runner.py:1` (`MaaObserver.observe`, `resolve_scene`); `src/maalimbus/screen/overlay_dismissal.py:1`; `agent/recognition.py:1`.
 
 ## 3.2 决策与执行
 
 ### 3.2.1 `plan_step` 的单输入契约
 
-入口签名（`src/maalimbus/window.py:110-114`，逐字）：
+入口签名（`src/maalimbus/mirror/window.py:110-114`，逐字）：
 
 ```python
 def plan_step(page, *, controls=None, start_box=None, auto_assign=None,
@@ -230,17 +230,17 @@ def plan_step(page, *, controls=None, start_box=None, auto_assign=None,
               shop=None, battle_assignment='win_rate'):
 ```
 
-- **收什么**：一个 `page` 字符串（锚点 id）+ 关键字观测载荷。载荷全部是本帧已读到的数字与框（候选节点框、队伍卡徽章、奖励计数、技能检定的 slot 等），docstring 逐项列在 `src/maalimbus/window.py:146-158`。契约里没有历史、没有设备、没有网络——它是纯函数。
-- **返回什么**：一个 plan 字典，由 `src/maalimbus/window.py:91 def _plan(page, action, *, target=None, node=None, expect=(), reason, detail=None, advance=False, to=None, duration=None)` 构造，键为 `page / action / target / node / expect / reason / advance`，可选 `to / duration_ms / detail`（`src/maalimbus/window.py:93-103`）。
-- **拒答**：`src/maalimbus/window.py:106 def _refuse(page, reason)` 返回 `_plan(page, RECORD, reason=...)`。
-- **二次判决**：`plan_step` 本体只做一件事——把落在 `FORBIDDEN_CONTROLS`（`src/maalimbus/window.py:50-63`）里的 target 改判为 `control_is_forbidden`（`src/maalimbus/window.py:128-135`）。两个例外白名单：`STAR_CONFIRM` 的 `star_confirm.cancel_button` 与 `GIFT_PICK` 的 `gift_pick.refuse_button`（`src/maalimbus/window.py:129-133`）。
-- **实现分工**：`src/maalimbus/window.py:139 def _plan_step(...)` 与入口同签名，承载「page → 输入」的全部分派；`plan_step` 只是禁区判决 + 委派（`src/maalimbus/window.py:120-127`）。
-- **调用方**：`src/maalimbus/runner.py:2415-2425`，在 `MirrorRunner.step`（`src/maalimbus/runner.py:1490`）内：`plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`。
-- 导入点在 `src/maalimbus/runner.py:67`（`from maalimbus.window import ...` 那一行）。`src/maalimbus/runner.py:1-31` 的顶部 docstring 另点名 `tools/window_step.py` 是第二个前端；该文件本轮已打开并核实可用（419 行，`tools/window_step.py:62-209` 是它的 `build_parser()`，`C:\Python313\python.exe tools\window_step.py --help` 能正常打印用法），细节见 3.5。
+- **收什么**：一个 `page` 字符串（锚点 id）+ 关键字观测载荷。载荷全部是本帧已读到的数字与框（候选节点框、队伍卡徽章、奖励计数、技能检定的 slot 等），docstring 逐项列在 `src/maalimbus/mirror/window.py:146-158`。契约里没有历史、没有设备、没有网络——它是纯函数。
+- **返回什么**：一个 plan 字典，由 `src/maalimbus/mirror/window.py:91 def _plan(page, action, *, target=None, node=None, expect=(), reason, detail=None, advance=False, to=None, duration=None)` 构造，键为 `page / action / target / node / expect / reason / advance`，可选 `to / duration_ms / detail`（`src/maalimbus/mirror/window.py:93-103`）。
+- **拒答**：`src/maalimbus/mirror/window.py:106 def _refuse(page, reason)` 返回 `_plan(page, RECORD, reason=...)`。
+- **二次判决**：`plan_step` 本体只做一件事——把落在 `FORBIDDEN_CONTROLS`（`src/maalimbus/mirror/window.py:50-63`）里的 target 改判为 `control_is_forbidden`（`src/maalimbus/mirror/window.py:128-135`）。两个例外白名单：`STAR_CONFIRM` 的 `star_confirm.cancel_button` 与 `GIFT_PICK` 的 `gift_pick.refuse_button`（`src/maalimbus/mirror/window.py:129-133`）。
+- **实现分工**：`src/maalimbus/mirror/window.py:139 def _plan_step(...)` 与入口同签名，承载「page → 输入」的全部分派；`plan_step` 只是禁区判决 + 委派（`src/maalimbus/mirror/window.py:120-127`）。
+- **调用方**：`src/maalimbus/mirror/runner.py:2415-2425`，在 `MirrorRunner.step`（`src/maalimbus/mirror/runner.py:1490`）内：`plan = plan_step(page, controls=plan_controls, arrows=arrows, difficulty=difficulty, start_box=record.get('start_box'), auto_assign=record.get('auto_assign_buttons'), battle_assignment=settings.battle_assignment, candidates=candidates, candidate_index=choice_index, team=team, reward=reward, gift=gift, cards=cards, graces=graces, initial=initial, check=check, defeat=defeat, search={'mode': settings.gift_search}, shop=shop, bonus={'spend': state['run_settled_itself']})`。
+- 导入点在 `src/maalimbus/mirror/runner.py:67`（`from maalimbus.mirror.window import ...` 那一行）。`src/maalimbus/mirror/runner.py:1-31` 的顶部 docstring 另点名 `tools/window_step.py` 是第二个前端；该文件本轮已打开并核实可用（419 行，`tools/window_step.py:62-209` 是它的 `build_parser()`，`C:\Python313\python.exe tools\window_step.py --help` 能正常打印用法），细节见 3.5。
 
 ### 3.2.2 一个真实的数据形状示例
 
-下面这份按 `_plan` 的真实字段定义（`src/maalimbus/window.py:93-96`）与 `UNKNOWN_DIALOG` 上 `confirm_proven_owned_gift_refusal` 这个真实分支（`src/maalimbus/runner.py:2434`）组装；字段名逐字来自代码：
+下面这份按 `_plan` 的真实字段定义（`src/maalimbus/mirror/window.py:93-96`）与 `UNKNOWN_DIALOG` 上 `confirm_proven_owned_gift_refusal` 这个真实分支（`src/maalimbus/mirror/runner.py:2434`）组装；字段名逐字来自代码：
 
 ```python
 plan = {
@@ -259,7 +259,7 @@ plan = {
 | 键 | 语义 | 锚点 |
 |---|---|---|
 | `page` | 规划时的页面 id | `window.py:93` |
-| `action` | `'click'` / `SWIPE` / `NODE` / `RECORD` | `window.py:93`；常量从 `src/maalimbus/runner.py:67` import |
+| `action` | `'click'` / `SWIPE` / `NODE` / `RECORD` | `window.py:93`；常量从 `src/maalimbus/mirror/runner.py:67` import |
 | `target` | 点击/drag 的框（`None` = 不发输入） | `window.py:94` |
 | `node` | 走 pipeline 节点时不设 target | `window.py:95` |
 | `expect` | 成功后继页集合，`ANY` 表示「只要变」 | `window.py:95`、`window.py:1046-1048` |
@@ -267,11 +267,11 @@ plan = {
 | `advance` | 本页预期不变，帧变化即证据 | `window.py:96`、`window.py:1064` |
 | `to` / `duration_ms` / `detail` | 仅 drag 与带附件的分支 | `window.py:97-102` |
 
-判决记录由 `src/maalimbus/window.py:1052 def step_result(plan, *, sent, before, after, page, frame_changed=False)` 组装，返回 `{action, reason, passed, page_before, page_after, expect, clicks_sent}`（`window.py:1050-1056`）。
+判决记录由 `src/maalimbus/mirror/window.py:1052 def step_result(plan, *, sent, before, after, page, frame_changed=False)` 组装，返回 `{action, reason, passed, page_before, page_after, expect, clicks_sent}`（`window.py:1050-1056`）。
 
 ### 3.2.3 loop guard（防重复动作）
 
-实现在 `MirrorRunner.step` 的收尾处：`src/maalimbus/runner.py:2985-2995`。
+实现在 `MirrorRunner.step` 的收尾处：`src/maalimbus/mirror/runner.py:2985-2995`。
 
 ```python
 if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT_REASONS:
@@ -285,28 +285,28 @@ if page not in LOOP_GUARD_EXEMPT and plan.get('reason') not in LOOP_GUARD_EXEMPT
         return self._result(page, plan.get('target'), True, entry['stopped'], done=True)
 ```
 
-- 计数以「(页, 动作, 节点, 目标框)」为键；页面一换就清零（`src/maalimbus/runner.py:2968`）。
-- 默认阈值 `loop_guard = 3`（`src/maalimbus/runner.py:160`），CLI `--loop-guard`（`src/maalimbus/runner.py:3271`）。判据是 `>= max(2, loop_guard)`，所以最小有效值是 2。
-- 豁免名单：页面级 `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')`（`src/maalimbus/runner.py:77`）；理由级 `LOOP_GUARD_EXEMPT_REASONS`（`src/maalimbus/runner.py:88-117`，含教程翻卡、战斗交替、剧情连点等，每条都留了 live 证据）。
-- 跨页的「领奖家族」另有一个计数器：`CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')`（`src/maalimbus/runner.py:83`），`claim_steps > max(1, settings.claim_tries)` 时以 `'claim_family_made_no_progress'` 停止（`src/maalimbus/runner.py:2974-2978`）。
+- 计数以「(页, 动作, 节点, 目标框)」为键；页面一换就清零（`src/maalimbus/mirror/runner.py:2968`）。
+- 默认阈值 `loop_guard = 3`（`src/maalimbus/mirror/runner.py:160`），CLI `--loop-guard`（`src/maalimbus/mirror/runner.py:3271`）。判据是 `>= max(2, loop_guard)`，所以最小有效值是 2。
+- 豁免名单：页面级 `LOOP_GUARD_EXEMPT = ('TUTORIAL','BATTLE_HUD','BATTLE_PLANNING')`（`src/maalimbus/mirror/runner.py:77`）；理由级 `LOOP_GUARD_EXEMPT_REASONS`（`src/maalimbus/mirror/runner.py:88-117`，含教程翻卡、战斗交替、剧情连点等，每条都留了 live 证据）。
+- 跨页的「领奖家族」另有一个计数器：`CLAIM_FAMILY = ('RUN_CLAIM','RUN_REWARD_DIALOG','RUN_REWARD_CONFIRM')`（`src/maalimbus/mirror/runner.py:83`），`claim_steps > max(1, settings.claim_tries)` 时以 `'claim_family_made_no_progress'` 停止（`src/maalimbus/mirror/runner.py:2974-2978`）。
 
 ### 3.2.4 budget（步数 / 时间 / 花费）
 
 三类预算，互不相干：
 
-1. **步数预算**：`src/maalimbus/runner.py:2999 def run(self, *, steps=300, interval=6.0, round_limit=5, deadline=None)`；主循环条件 `while self.state['step'] < goal and walked < max(0, int(round_limit))`（`src/maalimbus/runner.py:3014`）。CLI 默认 `steps = 1`、`rounds = 3`（`src/maalimbus/runner.py:154`）。
-2. **时间预算**：`deadline`（`src/maalimbus/runner.py:2999`）。Agent 侧由动作参数算出：`budget = loop_budget(params)`、`deadline = time.monotonic() + budget`（`agent/recognition.py:1503-1504`）；`loop_budget` 读 `params['budget']` → 环境变量 → 默认 `LOOP_BUDGET_SECONDS`（`agent/recognition.py:1318-1323`）。超时是 `TimeoutError`，收敛为 `result['reason'] = 'loop_deadline_exceeded'`（`agent/recognition.py:1540`）。
-3. **花费预算**（镜牢领奖花的模块）：由任务的「通关后领取奖励」选项和 `src/maalimbus/reward_task_budget.py` 决定一次领奖能不能付，领取本身是一笔先记账再点击的事务。早先资源侧的闸门 `budget.py` 与 `assets/resource/base/budget.json` 从未接进程序，已于 2026-12-04 删除。
+1. **步数预算**：`src/maalimbus/mirror/runner.py:2999 def run(self, *, steps=300, interval=6.0, round_limit=5, deadline=None)`；主循环条件 `while self.state['step'] < goal and walked < max(0, int(round_limit))`（`src/maalimbus/mirror/runner.py:3014`）。CLI 默认 `steps = 1`、`rounds = 3`（`src/maalimbus/mirror/runner.py:154`）。
+2. **时间预算**：`deadline`（`src/maalimbus/mirror/runner.py:2999`）。Agent 侧由动作参数算出：`budget = loop_budget(params)`、`deadline = time.monotonic() + budget`（`agent/recognition.py:1503-1504`）；`loop_budget` 读 `params['budget']` → 环境变量 → 默认 `LOOP_BUDGET_SECONDS`（`agent/recognition.py:1318-1323`）。超时是 `TimeoutError`，收敛为 `result['reason'] = 'loop_deadline_exceeded'`（`agent/recognition.py:1540`）。
+3. **花费预算**（镜牢领奖花的模块）：由任务的「通关后领取奖励」选项和 `src/maalimbus/reward/reward_task_budget.py` 决定一次领奖能不能付，领取本身是一笔先记账再点击的事务。早先资源侧的闸门 `budget.py` 与 `assets/resource/base/budget.json` 从未接进程序，已于 2026-12-04 删除。
 
 ### 3.2.5 动作下发
 
-`plan['action']` 的三条出口（`src/maalimbus/runner.py:2498-2524`）：
+`plan['action']` 的三条出口（`src/maalimbus/mirror/runner.py:2498-2524`）：
 
 - `NODE` → `run_node(self.tasker, plan['node'], self.deadline)`（`runner.py:2503`；`run_node` 见 `runner.py:1136`：`tasker.post_task(name)` + `wait_task`）。
 - `SWIPE` → 起点在目标框内抖动、终点在 `plan['to']` 附近 ±8px 抖动，`self.device.swipe(point[0], point[1], drop[0], drop[1], duration)`（`runner.py:2504-2517`）。
 - 其它 → `box = inset_box(tuple(plan['target']), .3)`，框内抖动一点，`self.device.click(*point)`（`runner.py:2518-2524`）。
 
-输入发出前先落意图：`self.note('window_intent', page=..., target=..., reason=..., point=..., delay_ms=...)`（`runner.py:2564` / `:2579` / `:2587`），`note` 转手 `Journal.record`（`src/maalimbus/runner.py:1413`）。
+输入发出前先落意图：`self.note('window_intent', page=..., target=..., reason=..., point=..., delay_ms=...)`（`runner.py:2564` / `:2579` / `:2587`），`note` 转手 `Journal.record`（`src/maalimbus/mirror/runner.py:1413`）。
 
 ---
 
@@ -359,13 +359,13 @@ sequenceDiagram
     Action->>Tasker: return bool(result.get('passed'))
 ```
 
-对应代码：`agent/recognition.py:1499-1561`（动作主体）、`src/maalimbus/runner.py:1490 def step`、`src/maalimbus/runner.py:604 class MaaObserver`、`agent/recognition.py:1410 class AgentTasker`、`src/maalimbus/runner.py:628 def observe`、`agent/recognition.py:1119 class MapObservation`、`agent/recognition.py:143 LimbusRecognition.observe`。
+对应代码：`agent/recognition.py:1499-1561`（动作主体）、`src/maalimbus/mirror/runner.py:1490 def step`、`src/maalimbus/mirror/runner.py:604 class MaaObserver`、`agent/recognition.py:1410 class AgentTasker`、`src/maalimbus/mirror/runner.py:628 def observe`、`agent/recognition.py:1119 class MapObservation`、`agent/recognition.py:143 LimbusRecognition.observe`。
 
 **为什么观察要绕 `AgentTasker` 而不是 `context.tasker.post_task`**：`context.tasker` 的任务执行器是单 worker，在自定义动作里 post 一个节点会排在「正在等它的那个任务」后面，等待最终以 stop 结束、杀掉本次运行；`Context.run_task` 是框架自己提供的「从回调里同步跑一个节点」的口子。这段理由逐字写在 `agent/recognition.py:1424-1431`，而 `post_task` 里额外做了一件事：读一次性节点 `WindowMapObserve` / `WindowBattleObserve` 前必须 `context.clear_hit_count(entry)`，否则 `max_hit=1` 会让下一次观察被永久跳过（`agent/recognition.py:1440-1446`）。
 当前单动作例外：`Context.run_task` 也共享输入节点计数。Runner拥有的MirrorDrive派发只由精确覆盖 `{MirrorDrive: {next: [], on_error: []}}` 标识；AgentTasker在此次调用前只清该节点的hit count。独立／非自有图、其他输入节点和全部业务事务保持原状态；重置失败不派发。子任务内部max_hit1不改，清原生计数不授予重放业务事务的权力。实际同Context生产内存重放先证明第二次派发失败，修复后两次均成功（build/drive-reentry-before-fix-native.json、build/drive-map-after-fix-native.json），零设备输入。
 
 
-另一处容易踩的坑写在 `MaaObserver.observe` 的 docstring（`src/maalimbus/runner.py:622-633`）：只看「最新一条同类事件」会把**上一帧**的页面当成这一帧，所以节点没记事件时会重跑 `read_tries` 次，日志点名了 `evidence/runtime/packaged-mirror-20261012-032032` 这个真实踩坑现场。
+另一处容易踩的坑写在 `MaaObserver.observe` 的 docstring（`src/maalimbus/mirror/runner.py:622-633`）：只看「最新一条同类事件」会把**上一帧**的页面当成这一帧，所以节点没记事件时会重跑 `read_tries` 次，日志点名了 `evidence/runtime/packaged-mirror-20261012-032032` 这个真实踩坑现场。
 
 ### 3.3.2 主循环的退出条件
 
@@ -397,18 +397,18 @@ flowchart TD
 
 | 类别 | 触发 | `stopped` / `reason` 值 | 锚点 |
 |---|---|---|---|
-| 成功/正常收尾 | 预算走完或本页已无事可做，循环自然返回 | 由 `run()` 返回 `summary()` | `src/maalimbus/runner.py:3014-3021`、`:3187` |
-| 预算耗尽（步数） | `state['step'] >= goal` 或 `walked >= round_limit` | 无 stop 字符串，`done=False` | `src/maalimbus/runner.py:3014` |
+| 成功/正常收尾 | 预算走完或本页已无事可做，循环自然返回 | 由 `run()` 返回 `summary()` | `src/maalimbus/mirror/runner.py:3014-3021`、`:3187` |
+| 预算耗尽（步数） | `state['step'] >= goal` 或 `walked >= round_limit` | 无 stop 字符串，`done=False` | `src/maalimbus/mirror/runner.py:3014` |
 | 预算耗尽（时间） | `deadline` 到期抛 `TimeoutError` | `'loop_deadline_exceeded'` | `agent/recognition.py:1540` |
-| 拒绝（planner 拒答） | `plan['action']` 不是可执行动作 | `'observe_only'` 或 `plan['reason']` | `src/maalimbus/runner.py:2445-2446` |
-| 拒绝（页面没动 / 重读用尽） | `step_result` 判 `passed=False` 且不再重读 | 该步自己的 `reason`（如 `unexpected_successor`） | `src/maalimbus/runner.py:2876`、`:2914` |
-| 拒绝（协议守门） | loop guard / claim family | `'the_same_plan_repeated'` / `'claim_family_made_no_progress'` | `src/maalimbus/runner.py:2991` / `:2978` |
-| 拒绝（调用方点名的页） | `stop_page` 到达 | `'stop_page_reached'` | `src/maalimbus/runner.py:1538`、`:2898` |
+| 拒绝（planner 拒答） | `plan['action']` 不是可执行动作 | `'observe_only'` 或 `plan['reason']` | `src/maalimbus/mirror/runner.py:2445-2446` |
+| 拒绝（页面没动 / 重读用尽） | `step_result` 判 `passed=False` 且不再重读 | 该步自己的 `reason`（如 `unexpected_successor`） | `src/maalimbus/mirror/runner.py:2876`、`:2914` |
+| 拒绝（协议守门） | loop guard / claim family | `'the_same_plan_repeated'` / `'claim_family_made_no_progress'` | `src/maalimbus/mirror/runner.py:2991` / `:2978` |
+| 拒绝（调用方点名的页） | `stop_page` 到达 | `'stop_page_reached'` | `src/maalimbus/mirror/runner.py:1538`、`:2898` |
 | 错误 | 任何未捕获异常 | `'mirror_loop_failed'` + `journal mirror_loop_error`（带 traceback） | `agent/recognition.py:1538-1546` |
 
-`_result` 的 `done` 语义：`'done': bool(done or stopped is not None)`（`src/maalimbus/runner.py:3183`）——只要这一步产生了停止字符串，就结束。
+`_result` 的 `done` 语义：`'done': bool(done or stopped is not None)`（`src/maalimbus/mirror/runner.py:3183`）——只要这一步产生了停止字符串，就结束。
 
-**未验收项**：`MirrorLoopAction.run` 的返回值是 `bool(result.get('passed'))`（`agent/recognition.py:1553`），而 `passed` 的完整赋值路径（含「整局成功」的正向判据）本次未逐行验收；已知相关的是 `record_ledger_event` 在 `final_victory` / `reward_received` 事件上置 `state['run_settled_itself'] = True`（`src/maalimbus/runner.py:2821`）。
+**未验收项**：`MirrorLoopAction.run` 的返回值是 `bool(result.get('passed'))`（`agent/recognition.py:1553`），而 `passed` 的完整赋值路径（含「整局成功」的正向判据）本次未逐行验收；已知相关的是 `record_ledger_event` 在 `final_victory` / `reward_received` 事件上置 `state['run_settled_itself'] = True`（`src/maalimbus/mirror/runner.py:2821`）。
 
 ---
 
@@ -480,19 +480,19 @@ sequenceDiagram
 三者是一条链上的三个角色：
 
 1. **`MirrorLoopAction`**（`agent/recognition.py:1478`）是整局的外壳。它把 PI 已经给 Agent 的三样东西转交给 `runner`：controller 当设备（`runner.MaaDevice(context.tasker.controller, deadline=deadline)`，`agent/recognition.py:1502-1510`）、`context.run_task` 当 tasker（`runner.MaaObserver(AgentTasker(context), directory)`，`:1510`）、证据目录当日志（`journal = Journal(directory)`，`:1502`）。它的 docstring（`:1479-1492`）写明：输入经 controller 自己的 `post_click`/`post_swipe` 出去，因为那个 controller 才是拥有设备的一方。
-2. **`MaaObserver`**（`src/maalimbus/runner.py:598`）是「从 Maa 管线节点读一页」。它只依赖 context 上的三个东西：`tasker`、`run`、`journal`（`:598-613`）。它按 `WindowMapObserve` / `WindowBattleObserve` 两个节点名读（`:622-633`），战斗页会追加读一次 `battle_observed`（`:646`）。
+2. **`MaaObserver`**（`src/maalimbus/mirror/runner.py:598`）是「从 Maa 管线节点读一页」。它只依赖 context 上的三个东西：`tasker`、`run`、`journal`（`:598-613`）。它按 `WindowMapObserve` / `WindowBattleObserve` 两个节点名读（`:622-633`），战斗页会追加读一次 `battle_observed`（`:646`）。
 3. **`AgentTasker`**（`agent/recognition.py:1410`）是适配器。它让 `MaaObserver` 看到熟悉的 `post_task` 接口，实际转到 `context.run_task(entry, pipeline_override)`（`agent/recognition.py:1428-1437`），并把同步结果包成恒为 `done=True` 的 `AgentJob`（`agent/recognition.py:1397-1407`）。
 
-**边界**：`agent/` 只做两件事——用 `maa` SDK 的类型（`CustomAction` / `CustomRecognition` / `JOCR`，`agent/recognition.py:15-18`）实现回调，以及把 PI 给的 context 适配成 `src/maalimbus` 认识的接口。所有决策、识别、账本、视觉都在 `src/maalimbus/` 里；`agent/main.py` 自己不判断任何页面。`src/maalimbus/runner.py:70-72` 说明了为什么需要这层适配：仓库根要相对 `runtime_paths.ROOT` 解析，因为 Maa agent 的 cwd 不是仓库（`src/maalimbus/runtime_paths.py:8-20`）。
+**边界**：`agent/` 只做两件事——用 `maa` SDK 的类型（`CustomAction` / `CustomRecognition` / `JOCR`，`agent/recognition.py:15-18`）实现回调，以及把 PI 给的 context 适配成 `src/maalimbus` 认识的接口。所有决策、识别、账本、视觉都在 `src/maalimbus/` 里；`agent/main.py` 自己不判断任何页面。`src/maalimbus/mirror/runner.py:70-72` 说明了为什么需要这层适配：仓库根要相对 `runtime_paths.ROOT` 解析，因为 Maa agent 的 cwd 不是仓库（`src/maalimbus/common/runtime_paths.py:8-20`）。
 
 ### 3.4.4 证据与结果落盘
 
 - 一次整局一个目录，Agent 侧默认 `evidence/runtime/pi-<yyyymmdd-hhmmss>`（`agent/recognition.py:1337`）；本项目证据目录的统一形态是 `evidence/runtime/<任务名>-<yyyymmdd-hhmmss>/`。
 - 整局摘要写 `agent-result.json`：`agent/recognition.py:1361 def write_loop_result(directory, result)`。
 - 人类可读日志写 `run.log`：`agent/recognition.py:1377 def write_run_log(directory, result)`。
-- 每步的 `observation` / `plan` / `frame` / `passed` / `clicks_sent` 攒在 `artifacts['steps']` 里，随 `summary()` 一起返回（`src/maalimbus/runner.py:2894`）。
+- 每步的 `observation` / `plan` / `frame` / `passed` / `clicks_sent` 攒在 `artifacts['steps']` 里，随 `summary()` 一起返回（`src/maalimbus/mirror/runner.py:2894`）。
 - 崩溃路径也会落盘：`mirror_loop_error` 事件（带 traceback）之后仍然 `write_loop_result` + `write_run_log`（`agent/recognition.py:1538-1546`）。
-- 模块级 `_load_registry()` 读的也是同一份锚点表（`src/maalimbus/runner.py:3292`）。
+- 模块级 `_load_registry()` 读的也是同一份锚点表（`src/maalimbus/mirror/runner.py:3292`）。
 
 ## 3.5 如何本地驱动一次运行
 
@@ -526,7 +526,7 @@ sequenceDiagram
 - 必填 `--binary`（`tools/window_step.py:65`）、`--address`（`:74`）与 `--authorize`（`:75`，nonce）。
 - 常用开关：`--steps` 默认 1（`:76`）、`--rounds` 默认 3（`:78`）、`--interval` 默认 4.0（`:95`）、`--loop-guard` 默认 3（`:145`）、`--claim-tries` 默认 6（`:153`）、`--observe-page`（`:160`）、`--observe-only`（`:164`）；完整清单在 `tools/window_step.py:62-209` 的 `build_parser()`。
 - 发任何输入之前，必须在 `build/map-probe-authorization.json` 里为命令行传入的 nonce 授权 `live_input_authorized`（`tools/window_step.py:16-17`）。
-- 循环体不在这个文件里：它只做命令行、设备、证据目录与打印，循环在 `src/maalimbus/runner.py`（`tools/window_step.py:19-22`）。
+- 循环体不在这个文件里：它只做命令行、设备、证据目录与打印，循环在 `src/maalimbus/mirror/runner.py`（`tools/window_step.py:19-22`）。
 
 ## 3.6 出问题先看哪里
 
@@ -535,18 +535,18 @@ sequenceDiagram
 | 现象 | 到哪里看 | 依据 |
 | --- | --- | --- |
 | 每步一行的人类可读日志 | `run.log` | `agent/recognition.py:1377 def write_run_log` |
-| 机器可读的逐事件流 | `events.jsonl`（`window_intent` / `map_observed` / `battle_observed`） | `src/maalimbus/runner.py:1409 def note` |
+| 机器可读的逐事件流 | `events.jsonl`（`window_intent` / `map_observed` / `battle_observed`） | `src/maalimbus/mirror/runner.py:1409 def note` |
 | 结果摘要 | `agent-result.json` | `agent/recognition.py:1361 def write_loop_result` |
-| 停止原因的一句话解释与建议 | `src/maalimbus/event_log.py:20-73` 的 `GLOSSARY` 表（取词函数 `explain()` 在 `:79-89`） | 该表把每个 reason 映射成「什么意思、下一步看什么」 |
-| 同一页同一动作反复走、停不下来 | reason `the_same_plan_repeated` | `src/maalimbus/runner.py:2991` |
-| 领奖家族原地打转 | reason `claim_family_made_no_progress` | `src/maalimbus/runner.py:2978` |
-| 输入发出去了但页面没动 | reason `unexpected_successor` | `src/maalimbus/window.py:1065`、`src/maalimbus/runner.py:2914` |
+| 停止原因的一句话解释与建议 | `src/maalimbus/report/event_log.py:20-73` 的 `GLOSSARY` 表（取词函数 `explain()` 在 `:79-89`） | 该表把每个 reason 映射成「什么意思、下一步看什么」 |
+| 同一页同一动作反复走、停不下来 | reason `the_same_plan_repeated` | `src/maalimbus/mirror/runner.py:2991` |
+| 领奖家族原地打转 | reason `claim_family_made_no_progress` | `src/maalimbus/mirror/runner.py:2978` |
+| 输入发出去了但页面没动 | reason `unexpected_successor` | `src/maalimbus/mirror/window.py:1065`、`src/maalimbus/mirror/runner.py:2914` |
 | 时间预算用尽 | reason `loop_deadline_exceeded` | `agent/recognition.py:1528-1533` |
 | 循环抛异常而不是正常停止 | 事件 `mirror_loop_error`（带 traceback），reason `mirror_loop_failed` | `agent/recognition.py:1534-1546` |
-| 走到调用方点名的页就停 | reason `stop_page_reached` | `src/maalimbus/runner.py:1538` |
-| 页面没有可靠控件，只记录不发输入 | reason `page_is_observe_only` | `src/maalimbus/event_log.py:47-50` |
+| 走到调用方点名的页就停 | reason `stop_page_reached` | `src/maalimbus/mirror/runner.py:1538` |
+| 页面没有可靠控件，只记录不发输入 | reason `page_is_observe_only` | `src/maalimbus/report/event_log.py:47-50` |
 | 打包 / 控制台日志 | `build/*.log`（例如 `build/mirror-console-*.log`） | 仓库 `build/` 下的运行日志 |
-| 测试报 `PermissionError [Errno 13]`，路径是 `%LOCALAPPDATA%\MaaLimbus\controller.lock` | 先确认本机是否真有一个 app 或 agent 实例在跑；这是锁被占用，不是代码缺陷 | 锁路径由 `src/maalimbus/controller_lease.py:12-14` 决定；`docs/wiki/zh_cn/7-quality.md` 的「套件与真实实例的资源竞争」一行记着这个现象 |
+| 测试报 `PermissionError [Errno 13]`，路径是 `%LOCALAPPDATA%\MaaLimbus\controller.lock` | 先确认本机是否真有一个 app 或 agent 实例在跑；这是锁被占用，不是代码缺陷 | 锁路径由 `src/maalimbus/common/controller_lease.py:12-14` 决定；`docs/wiki/zh_cn/7-quality.md` 的「套件与真实实例的资源竞争」一行记着这个现象 |
 
 ---
 
@@ -555,7 +555,7 @@ sequenceDiagram
 - `assets/resource/jp/pipeline/locale.json` 的内容与行数未打开。
 - `tools/window_step.py`（第二个前端）已打开：`--help` 能跑、开关与授权门禁都已核对（见 3.5），但**没有实际驱动过一次**，所以「能跑」只到命令行解析这一层，不是端到端验收。
 - `MirrorLoopAction` 返回值中 `passed` 的完整赋值路径未逐行验收（见 3.3.2）。
-- `src/maalimbus/map_vision.py` 之外的同目录视觉模块只依据 `agent/recognition.py:20-43` 的 import 列表列出，正文未逐个打开。
+- `src/maalimbus/mirror_map/map_vision.py` 之外的同目录视觉模块只依据 `agent/recognition.py:20-43` 的 import 列表列出，正文未逐个打开。
 <a id="feature-3-7"></a>
 
 ## 3.7 未知页探索与待审标签
@@ -580,7 +580,7 @@ flowchart TD
   K -.-> N["Human review; not ground truth / 人工复核，尚非真值"]
 ```
 
-源码落点：`src/maalimbus/unknown_exploration.py:1` (`candidates`, `Exploration.choose/reserve/finish`); `src/maalimbus/runner.py:3024` (`_explore_unknown`).
+源码落点：`src/maalimbus/screen/unknown_exploration.py:1` (`candidates`, `Exploration.choose/reserve/finish`); `src/maalimbus/mirror/runner.py:3024` (`_explore_unknown`).
 
 
 <a id="feature-3-8"></a>
@@ -606,7 +606,7 @@ sequenceDiagram
   Note over B: Human review and independent quality gates remain / 人工复核及独立质量门禁仍需通过
 ```
 
-源码落点：`src/maalimbus/neural_shadow.py:98` (`verified_model`, `observe`); `src/maalimbus/pre_battle_identity.py:1`; `src/maalimbus/learning_dataset.py:1`.
+源码落点：`src/maalimbus/learning/neural_shadow.py:98` (`verified_model`, `observe`); `src/maalimbus/team/pre_battle_identity.py:1`; `src/maalimbus/learning/learning_dataset.py:1`.
 
 
 **独立教师字段的验收范围（2026-11-17 实帧）**：`pre_battle_identity_evidence` 对同一 PRE_BATTLE_TEAM 原图独立测卡边、读 caption，再查完整图鉴，`detector_read=False`。`verified_against_saved_order` 同时要求12个人格解析以及各自印刷徽标与保存顺序一致；本次仅6个人格解析，因此此字段为False。部署槽位徽标12/12已由独立的顺序核验通过，两项证明分别保留。实际原生模型执行产生11个候选框，quality/input_authorized仍False。原帧及摘要见 `build/team2-floor3-inherited-deployment-real-verification.json`。
@@ -637,7 +637,7 @@ flowchart LR
   G -. "does not reorder / 不改变排序" .-> J
 ```
 
-源码落点：`src/maalimbus/shop_value_training.py:422` (`verify_episode_evidence`, `load_reviewed_episodes`, `split_by_scope`); `src/maalimbus/shop_value_shadow.py:7` (`rank_preview`).
+源码落点：`src/maalimbus/learning/shop_value_training.py:422` (`verify_episode_evidence`, `load_reviewed_episodes`, `split_by_scope`); `src/maalimbus/learning/shop_value_shadow.py:7` (`rank_preview`).
 
 <a id="feature-3-10"></a>
 

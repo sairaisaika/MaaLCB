@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.shop_outcomes import sync
-from maalimbus.shop_value_training import review_sample
+from maalimbus.shop.shop_outcomes import sync
+from maalimbus.learning.shop_value_training import review_sample
 
 
 def sample(tmp_path):

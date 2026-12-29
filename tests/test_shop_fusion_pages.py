@@ -9,8 +9,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import fusion_vision as fv
-from maalimbus.vision import Text, classify
+from maalimbus.gifts import fusion_vision as fv
+from maalimbus.screen.vision import Text, classify
 
 ROOT = Path(__file__).resolve().parents[1]
 SIZE = (1920, 1080)
@@ -342,7 +342,7 @@ def test_binding_a_fusion_page_returns_the_one_box_and_says_why():
 
 
 def test_the_plan_table_turns_the_bound_box_into_the_click_and_refuses_without_it():
-    from maalimbus.window import CLICK, plan_step
+    from maalimbus.mirror.window import CLICK, plan_step
     for page in fv.PAGES:
         plan = plan_step(page, controls={'fusion.next': [1, 2, 3, 4]})
         assert plan['action'] == CLICK and plan['target'] == [1, 2, 3, 4]
@@ -362,8 +362,8 @@ def test_the_plan_table_turns_the_bound_box_into_the_click_and_refuses_without_i
 
 
 def test_the_switch_reaches_the_runner_and_defaults_to_recipes():
-    from maalimbus import runner
-    from maalimbus.mirror_task_options import collect
+    from maalimbus.mirror import runner
+    from maalimbus.settings.mirror_task_options import collect
     assert runner.settings().shop_fusion == 'recipes'
     assert runner.settings(dict(shop_fusion='off')).shop_fusion == 'off'
     with pytest.raises(ValueError):
@@ -420,7 +420,7 @@ def test_an_empty_list_closes_the_panel_without_choosing_a_keyword():
 
 def test_keyword_mode_chooses_the_keyword_when_no_recipe_is_listed():
     """2026-11-29: the first step of keyword fusion looks under the team keyword."""
-    from maalimbus.fusion_vision import next_input
+    from maalimbus.gifts.fusion_vision import next_input
     reading = dict(keyword_needed=True, available=None, forecast=None, close=[10, 10, 5, 5],
                    centre=[500, 500, 10, 10], fuse=None, wish_empty=True)
     assert next_input('FUSION', reading, {}, ['CHARGE'])['reason'] == 'nothing_is_listed_as_available_so_no_keyword_is_chosen'

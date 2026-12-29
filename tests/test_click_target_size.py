@@ -6,7 +6,7 @@ import pathlib
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_a_node_sized_box_kept_and_an_ornament_dropped():

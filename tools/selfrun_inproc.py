@@ -28,10 +28,10 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import build, discover, foreground_of
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job
-from maalimbus import runner
+from maalimbus.device.adb_device import build, discover, foreground_of
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job
+from maalimbus.mirror import runner
 
 import selfrun_finish
 
@@ -101,8 +101,8 @@ def main():
         if not tasker.bind(resource=resource, controller=controller):
             raise RuntimeError('the tasker could not bind the resource and controller')
         if args.main_task:
-            from maalimbus.jobs import wait_task
-            from maalimbus.storage import read_json
+            from maalimbus.common.jobs import wait_task
+            from maalimbus.common.storage import read_json
             options=json.loads((ROOT/'assets/resource/base/pipeline/mirror.json').read_text(encoding='utf-8'))['MirrorLoop']['custom_action_param']
             options.update(steps=args.steps,budget=budget,stop_page=args.stop_page,
                            observe_only=bool(args.observe_only),directory=str(directory),

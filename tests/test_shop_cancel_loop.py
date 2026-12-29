@@ -20,10 +20,10 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import runner  # noqa: E402
-from maalimbus.shop_transaction import RETIRE_LIMIT, ShopTransaction  # noqa: E402
-from maalimbus.shop_vision import native_purchase_dialog, purchase_balances, purchase_dialog_answer  # noqa: E402
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
+from maalimbus.shop.shop_transaction import RETIRE_LIMIT, ShopTransaction  # noqa: E402
+from maalimbus.shop.shop_vision import native_purchase_dialog, purchase_balances, purchase_dialog_answer  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 SIZE = (1920, 1080)
 ROWS = [('lightvision', [558, 561, 154, 38], .96), ('Coggles', [580, 591, 114, 34], .94),
@@ -82,7 +82,7 @@ def test_a_card_cancelled_twice_in_a_visit_is_left_on_the_shelf(tmp_path):
 
 
 def test_a_held_back_card_is_not_bought_and_the_rest_of_the_shelf_still_is():
-    from maalimbus.shop_vision import Offer, wanted_offers
+    from maalimbus.shop.shop_vision import Offer, wanted_offers
     shelf = [Offer(1, 'Nightvision Goggles', (), 184, None, None), Offer(2, 'Red Order', (), 188, None, None)]
     wanted = ['Nightvision Goggles', 'Red Order']
     assert [o.name for o in wanted_offers(shelf, wanted, [])] == wanted

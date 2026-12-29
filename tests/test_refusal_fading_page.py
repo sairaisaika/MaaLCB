@@ -11,8 +11,8 @@ import inspect
 
 import pytest
 
-from maalimbus import floor_gift_transaction as gifts
-from maalimbus import runner
+from maalimbus.gifts import floor_gift_transaction as gifts
+from maalimbus.mirror import runner
 
 
 def test_only_the_refusal_confirm_waits_past_the_gift_page():

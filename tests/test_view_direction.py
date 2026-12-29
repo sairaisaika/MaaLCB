@@ -1,7 +1,7 @@
 """拖动方向与“别把我方推过头”都是测量（m19160/m19189）。"""
 import pathlib, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def _run(series, *, rounds=4):

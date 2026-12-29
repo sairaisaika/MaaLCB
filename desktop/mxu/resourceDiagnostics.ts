@@ -2,7 +2,7 @@
  * Presentation logic for the opt-in local resource-diagnostics panel.
  *
  * It is pure so it runs without a window, a device or the game: every field it
- * reads is a field the read-only sampler in `src/maalimbus/resource_diagnostics.py`
+ * reads is a field the read-only sampler in `src/maalimbus/report/resource_diagnostics.py`
  * actually exports. The sampler's own rules are repeated here, never relaxed:
  * a value that is absent is shown as the unknown mark together with the sampler's
  * short machine-readable reason, never as a zero and never as a guess.

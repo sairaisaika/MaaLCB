@@ -20,9 +20,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-import maalimbus.pages as pages  # noqa: E402
-import maalimbus.window as window  # noqa: E402
-from maalimbus.window import (ANY, CLICK, NODE, STEP_ROWS, plan_step)  # noqa: E402
+import maalimbus.screen.pages as pages  # noqa: E402
+import maalimbus.mirror.window as window  # noqa: E402
+from maalimbus.mirror.window import (ANY, CLICK, NODE, STEP_ROWS, plan_step)  # noqa: E402
 
 BOX = [1668, 780, 124, 63]
 
@@ -30,7 +30,7 @@ BOX = [1668, 780, 124, 63]
 def _chain_pages(source=None):
     """Pages still answered by a literal ``if page == 'X':`` branch."""
     if source is None:
-        source = (ROOT / 'src' / 'maalimbus' / 'window.py').read_text(encoding='utf-8')
+        source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py').read_text(encoding='utf-8')
     tree = ast.parse(source)
     function = next(node for node in ast.walk(tree)
                     if isinstance(node, ast.FunctionDef) and node.name == '_plan_step')

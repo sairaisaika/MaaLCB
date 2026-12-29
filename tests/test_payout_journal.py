@@ -10,9 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import run_metrics
-from maalimbus.reward_task import execute
-from maalimbus.storage import read_json, write_json
+from maalimbus.report import run_metrics
+from maalimbus.reward.reward_task import execute
+from maalimbus.common.storage import read_json, write_json
 
 
 class Journal:
@@ -68,7 +68,7 @@ def test_a_reward_page_that_was_not_proven_ends_in_a_named_stop():
 
 
 def test_a_verified_payout_is_written_as_claimed(monkeypatch, tmp_path):
-    import maalimbus.reward_task as task
+    import maalimbus.reward.reward_task as task
     journal = Journal()
     config = write_config({'active': {'id': 'run-1', 'floors': [1, 2, 3, 4, 5],
                                       'victory': True}})

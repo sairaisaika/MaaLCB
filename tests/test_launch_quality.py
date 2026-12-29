@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus import runner  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 
 def test_the_granted_nonce_is_readable(tmp_path, monkeypatch):

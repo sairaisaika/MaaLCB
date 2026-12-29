@@ -8,7 +8,7 @@ wait takes its interval from the page that came before it -- and says which wait
 import json
 from types import SimpleNamespace
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 UNKNOWN_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
                 'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}

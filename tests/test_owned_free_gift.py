@@ -2,11 +2,11 @@ import json
 from pathlib import Path
 import cv2
 import pytest
-from maalimbus.floor_gifts import observe
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 
 def test_planner_narrow_refusal_exception():

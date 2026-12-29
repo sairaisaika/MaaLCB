@@ -1,7 +1,7 @@
 """A build stamp must distinguish dirty source from the same commit identifier."""
 import subprocess
 
-from maalimbus.build_fingerprint import source_snapshot
+from maalimbus.common.build_fingerprint import source_snapshot
 
 
 def test_dirty_source_and_new_modules_invalidate_the_snapshot(tmp_path):

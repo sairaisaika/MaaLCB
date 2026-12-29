@@ -5,9 +5,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.learning_dataset import digest
-from maalimbus.semantic_labels import persist_frame_proposals
-from maalimbus.storage import read_json,write_json
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.learning.semantic_labels import persist_frame_proposals
+from maalimbus.common.storage import read_json,write_json
 
 
 def capture(root,n,scene='MAP',neural=None):
@@ -65,7 +65,7 @@ def test_another_episode_locale_or_scene_has_its_own_representative(tmp_path):
 
 def test_real_object_candidates_are_not_treated_as_empty_scene_repeats(tmp_path,monkeypatch):
     # Inference/teacher validation has separate tests; isolate admission here.
-    import maalimbus.sinner_detection as teacher
+    import maalimbus.learning.sinner_detection as teacher
     monkeypatch.setattr(teacher,'proposals',lambda *args:[{'class_id':0,'box':[1,1,20,20]}])
     neural=dict(status='shadow',boxes=[dict(class_id=0,box=[1,1,20,20],score=.99)])
     assert queue(tmp_path,capture(tmp_path,1,'PRE_BATTLE_TEAM',neural),limit=2)['status']=='queued'
@@ -79,7 +79,7 @@ def test_explicit_offline_collection_remains_unsampled(tmp_path):
 
 
 def test_empty_history_cannot_starve_real_object_review(tmp_path,monkeypatch):
-    import maalimbus.sinner_detection as teacher
+    import maalimbus.learning.sinner_detection as teacher
     monkeypatch.setattr(teacher,'proposals',lambda *args:[{'class_id':0,'box':[1,1,20,20]}])
     # Simulate the legacy unsampled queue. Keep every old proposal/review byte.
     queue(tmp_path,capture(tmp_path,1,'MAP'),limit=None)

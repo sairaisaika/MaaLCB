@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import storage
-from maalimbus.storage import read_json, write_json
+from maalimbus.common import storage
+from maalimbus.common.storage import read_json, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 

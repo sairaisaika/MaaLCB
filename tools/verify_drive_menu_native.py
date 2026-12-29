@@ -36,15 +36,15 @@ def main():
     from maa.tasker import Tasker
     from maa.custom_action import CustomAction
     from maa.pipeline import JRecognitionType,JOCR
-    from maalimbus import workspace
-    from maalimbus.native_evidence import configure_host,bound_frame
-    from maalimbus.jobs import wait_job,wait_task
-    from maalimbus.controller_lease import ControllerLease
-    from maalimbus.update_install import private_hashes,closed_app
-    from maalimbus.replay import ReplayController
-    from maalimbus.vision import Text,find,classify,inset_box,DRIVE_MIRROR_BAND
-    from maalimbus.drive_menu_native import repair
-    from maalimbus.build_fingerprint import source_snapshot
+    from maalimbus.common import workspace
+    from maalimbus.evidence.native_evidence import configure_host,bound_frame
+    from maalimbus.common.jobs import wait_job,wait_task
+    from maalimbus.common.controller_lease import ControllerLease
+    from maalimbus.release.update_install import private_hashes,closed_app
+    from maalimbus.evidence.replay import ReplayController
+    from maalimbus.screen.vision import Text,find,classify,inset_box,DRIVE_MIRROR_BAND
+    from maalimbus.screen.drive_menu_native import repair
+    from maalimbus.common.build_fingerprint import source_snapshot
     from recognition import LimbusRecognition,Journal
     app=ROOT/'dist/MaaLimbus';closed_app(app)
     source_before=source_snapshot(ROOT)
@@ -116,7 +116,7 @@ def main():
             # The production Runner must return after its one owned Drive click.
             # The inherited standalone graph would otherwise also click Enter
             # and confirmation, bypassing a new loop observation/intent.
-            from maalimbus.runner import run_node
+            from maalimbus.mirror.runner import run_node
             entry_path=ROOT/'evidence/runtime/packaged-mirror-20261118-200244/frame-0004.json'
             bound_frame(entry_path)
             entry_image=cv2.imread(str(entry_path.with_suffix('.png')))
@@ -187,7 +187,7 @@ def main():
             assert notice_task['task_succeeded'] and notice_task['stop_confirmed'],notice_task
             assert not notice_controller.attempts
             notice_record=json.loads(sorted((owned/'handoff').glob('frame-*.json'))[-1].read_bytes())
-            from maalimbus.service_notice import from_record
+            from maalimbus.screen.service_notice import from_record
             notice=from_record(notice_record)
             assert notice_record['scene']=='UNKNOWN_DIALOG' and notice['complete']
             notice_proof=dict(task=notice_task,scene=notice_record['scene'],notice=notice,
@@ -212,8 +212,8 @@ def main():
                 def run(self,context,argv):
                     try:
                         from types import SimpleNamespace
-                        from maalimbus.runner import MirrorRunner,MaaDevice,MaaObserver
-                        from maalimbus.storage import RunStore
+                        from maalimbus.mirror.runner import MirrorRunner,MaaDevice,MaaObserver
+                        from maalimbus.common.storage import RunStore
                         from recognition import AgentTasker
                         config=owned/'config';config.mkdir()
                         store=RunStore(config/'user-run-ledger.json',[SimpleNamespace(slot=2)])
@@ -265,7 +265,7 @@ def main():
             client_path=sorted(client_journal.directory.glob('frame-*.json'))[-1]
             client_binding,client_record=bound_frame(client_path)
             client_notice=from_record(client_record)
-            from maalimbus.service_notice import close_candidates
+            from maalimbus.screen.service_notice import close_candidates
             assert client_record['scene']=='UNKNOWN_DIALOG' and client_notice['kind']=='client_update_required'
             assert client_notice['complete'] and not close_candidates(client_record)
             notice_proof['client_update']=dict(task=client_task,notice=client_notice,binding=client_binding,
@@ -280,8 +280,8 @@ def main():
         service_notice=notice_proof,device_input_attempts=0,
         replay_controller_created=True,game_controller_created=False,private_hashes_unchanged=len(private),
         canonical_hashes_unchanged=len(canonical),original_metadata_pixels_unchanged=True,
-        helper_sha256=hashlib.sha256((ROOT/'src/maalimbus/drive_menu_native.py').read_bytes()).hexdigest(),
-        vision_sha256=hashlib.sha256((ROOT/'src/maalimbus/vision.py').read_bytes()).hexdigest(),
+        helper_sha256=hashlib.sha256((ROOT/'src/maalimbus/screen/drive_menu_native.py').read_bytes()).hexdigest(),
+        vision_sha256=hashlib.sha256((ROOT/'src/maalimbus/screen/vision.py').read_bytes()).hexdigest(),
         observer_adapter_sha256=hashlib.sha256((ROOT/'agent/recognition.py').read_bytes()).hexdigest(),
         verifier_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         source_snapshot_sha256=hashlib.sha256(json.dumps(source_before,sort_keys=True).encode()).hexdigest(),

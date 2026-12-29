@@ -22,7 +22,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import pages, window  # noqa: E402
+from maalimbus.screen import pages
+from maalimbus.mirror import window  # noqa: E402
 
 
 def report(derived=None):
@@ -50,7 +51,7 @@ def _branch_pages():
     """Pages still written out as their own branch of ``_plan_step``."""
     import ast
 
-    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'window.py').read_text(encoding='utf-8'))
+    tree = ast.parse((ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py').read_text(encoding='utf-8'))
     function = next(node for node in ast.walk(tree)
                     if isinstance(node, ast.FunctionDef) and node.name == '_plan_step')
     found = set()

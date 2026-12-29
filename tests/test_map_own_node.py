@@ -7,7 +7,7 @@ the map with the party at (939, 447), read three frames with no destination and 
 with `no_candidate_node_observed`. The same happened on a floor-5 boss on 2026-11-24 and
 was pressed by hand then.
 """
-from maalimbus.run_wiring import OWN_NODE_AFTER_EMPTY_READS, own_node_offer
+from maalimbus.mirror.run_wiring import OWN_NODE_AFTER_EMPTY_READS, own_node_offer
 
 PARTY, SIDE = (939, 447), 192
 

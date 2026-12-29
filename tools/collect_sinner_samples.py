@@ -9,16 +9,16 @@ from maa.toolkit import Toolkit
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.pipeline import JRecognitionType,JOCR,JActionType,JLongPress,JClick
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.adb_device import discover,build,foreground_of
-from maalimbus.jobs import wait_job
-from maalimbus.storage import read_json,write_json
-from maalimbus.vision import Text,classify,inset_box
-from maalimbus.sinner_collection import home_sinners_target,reconcile,inventory_view_target
-from maalimbus.overlay_dismissal import recognize as recognize_overlay
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.device.adb_device import discover,build,foreground_of
+from maalimbus.common.jobs import wait_job
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.screen.vision import Text,classify,inset_box
+from maalimbus.team.sinner_collection import home_sinners_target,reconcile,inventory_view_target
+from maalimbus.screen.overlay_dismissal import recognize as recognize_overlay
 from recognition import Journal
-from maalimbus.learning_dataset import local_file,original_bytes
-from maalimbus.owned_inventory import recognize_filter, owned_page,observe_titles,reconcile_titles,sidebar_target
+from maalimbus.learning.learning_dataset import local_file,original_bytes
+from maalimbus.team.owned_inventory import recognize_filter, owned_page,observe_titles,reconcile_titles,sidebar_target
 
 
 def main():

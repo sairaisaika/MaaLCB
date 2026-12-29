@@ -5,9 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import capture_retention as retention, runner, session_flow as flows, workspace
-from maalimbus.learning_dataset import digest
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.mirror import runner, session_flow as flows
+from maalimbus.common import workspace
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.common.storage import write_json
 
 
 def home():

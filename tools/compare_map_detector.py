@@ -1,6 +1,6 @@
 """Score the trained map detector against the rule on the held-out run, frame by frame.
 
-The dataset is labelled by `maalimbus.map_vision.gold_marks`, so "the detector agrees
+The dataset is labelled by `maalimbus.mirror_map.map_vision.gold_marks`, so "the detector agrees
 with its labels" says nothing about whether it is right. What this tool reports is where
 the two *disagree*, so those frames can be adjudicated by eye -- and, on the frames that
 were adjudicated, which side was right.
@@ -15,7 +15,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from maalimbus.map_vision import gold_marks
+from maalimbus.mirror_map.map_vision import gold_marks
 
 ROOT = Path(__file__).resolve().parents[1]
 

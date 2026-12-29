@@ -2,8 +2,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.github_cache import GitHubState
-from maalimbus.policies import EnemyBuff, Gift, ResourceBudget, RunLedger, Team, rank_enemy_buffs, rank_gifts
+from maalimbus.release.github_cache import GitHubState
+from maalimbus.common.policies import EnemyBuff, Gift, ResourceBudget, RunLedger, Team, rank_enemy_buffs, rank_gifts
 
 
 def test_lalc_gift_order_and_block_priority():

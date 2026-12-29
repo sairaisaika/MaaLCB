@@ -1,7 +1,7 @@
 """我方站在格上：一次确认，之后以格心为准；走了一步才重新确认。"""
 from __future__ import annotations
 
-import maalimbus.map_vision as vision
+import maalimbus.mirror_map.map_vision as vision
 
 BOXES = [[100, 100, 190, 190], [290, 100, 190, 190], [100, 290, 190, 190]]
 

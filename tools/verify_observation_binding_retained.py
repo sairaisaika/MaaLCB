@@ -19,8 +19,9 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
     args=parser.parse_args()
-    from maalimbus import runner,workspace
-    from maalimbus.native_evidence import bound_frame
+    from maalimbus.mirror import runner
+    from maalimbus.common import workspace
+    from maalimbus.evidence.native_evidence import bound_frame
     sources=[ROOT/'evidence/runtime/packaged-mirror-20261031-205402/frame-0011.json',
              ROOT/'evidence/runtime/packaged-mirror-20261117-010749/frame-0055.json']
     originals=[dict(path=str(p.relative_to(ROOT)),binding=bound_frame(p)[0]) for p in sources]

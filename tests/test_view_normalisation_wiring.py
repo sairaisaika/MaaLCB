@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def _loop(**settings):

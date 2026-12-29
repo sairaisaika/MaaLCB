@@ -30,7 +30,7 @@ def latest_run(root=ROOT / 'evidence/runtime'):
 
 def describe(image, boxes):
     """每个读数 + 是否落在某个格框内。"""
-    import maalimbus.map_vision as vision
+    import maalimbus.mirror_map.map_vision as vision
 
     def inside(point):
         if point is None:
@@ -68,7 +68,7 @@ def main(argv=None):
     if run is None or not run.is_dir():
         print('no run directory to look at')
         return 2
-    import maalimbus.map_vision as vision
+    import maalimbus.mirror_map.map_vision as vision
     seen = 0
     for png in sorted(run.glob('frame-*.png')):
         image = cv2.imread(str(png))

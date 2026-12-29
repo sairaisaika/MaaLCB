@@ -8,7 +8,7 @@ card is in flight it may not.
 """
 import pytest
 
-from maalimbus.deployment_transaction import DeploymentTransaction
+from maalimbus.team.deployment_transaction import DeploymentTransaction
 
 TWELVE = list(range(1, 13))
 REVERSED = list(reversed(TWELVE))

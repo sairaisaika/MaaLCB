@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.storage import write_json
+from maalimbus.mirror import runner
+from maalimbus.common.storage import write_json
 
 
 @pytest.mark.parametrize('pending',[False,True])
@@ -43,7 +43,7 @@ def test_full_step_does_not_reserve_or_supersede_an_input_the_guard_withholds(tm
 
 
 def test_battle_return_rearms_same_floor_normalization_without_clearing_any_pending():
-    from maalimbus import map_dispatch
+    from maalimbus.mirror_map import map_dispatch
     pending=dict(target=[100,200,190,190],frame='actual-input.json')
     state=dict(view_normalised=True,map_pending=pending,map_committed=[100,200,190,190],scope='same')
     assert not map_dispatch.rearm_after_battle(state,'UNKNOWN')

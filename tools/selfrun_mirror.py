@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus import run_record  # noqa: E402  (after the path is in place)
+from maalimbus.report import run_record  # noqa: E402  (after the path is in place)
 LOG = ROOT / 'build' / 'selfrun-mirror.jsonl'
 ADDRESS = os.environ.get('MAALIMBUS_ADDRESS') or '127.0.0.1:16416'
 ADB = r'D:\\Program Files\\Netease\\MuMu\\nx_main\\adb.exe'
@@ -109,8 +109,8 @@ def attached(adb: str, address: str) -> list:
 
 
 def agent_survives_start_up(agent: Path, seconds: float = 8.0) -> dict:
-    """Ask `maalimbus.agent_probe`; the harness keeps no second copy of this question."""
-    from maalimbus import agent_probe
+    """Ask `maalimbus.device.agent_probe`; the harness keeps no second copy of this question."""
+    from maalimbus.device import agent_probe
     return agent_probe.probe(agent, seconds)
 
 

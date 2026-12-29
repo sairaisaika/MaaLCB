@@ -7,7 +7,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 import sys
 sys.path[:0] = [str(ROOT / 'src')]
 
-from maalimbus.documents import TEXTUALISED, as_document, write_document
+from maalimbus.evidence.documents import TEXTUALISED, as_document, write_document
 
 
 def test_a_cycle_is_textualised_and_named(tmp_path):
@@ -72,7 +72,7 @@ def test_the_evidence_writers_use_the_shared_writer():
 
 
 def test_the_runner_writes_its_frame_documents_through_the_writer():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert "write_document(directory / (str(name) + '.json'), record)" in source
     assert "write_document(Path(self.directory) / 'agent-stall.json', record)" in source
 

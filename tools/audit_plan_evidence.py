@@ -14,7 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import plan_outcomes  # noqa: E402
+from maalimbus.mirror import plan_outcomes  # noqa: E402
 
 
 if __name__ == '__main__':

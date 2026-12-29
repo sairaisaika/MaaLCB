@@ -6,7 +6,7 @@ restores the file byte-for-byte; the guard is *proven* only when the test fails 
 the mutation in place and the restore is exact.
 
 Usage:
-    python tools/mutation_check.py --file src/maalimbus/pages.py \
+    python tools/mutation_check.py --file src/maalimbus/screen/pages.py \
         --find "if action in WAIT_ONLY_ACTIONS:" --replace "if False:" \
         --test tests/test_recovery_ladder.py::test_a_text_refusal_never_drags_the_page
 

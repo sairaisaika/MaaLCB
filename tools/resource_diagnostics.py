@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.resource_diagnostics import DEFAULT_INTERVAL_MS, GPU_TIMEOUT_S, sample
+from maalimbus.report.resource_diagnostics import DEFAULT_INTERVAL_MS, GPU_TIMEOUT_S, sample
 
 
 def parse_target(text):
@@ -26,7 +26,7 @@ def main():
     args=parser.parse_args()
     gpu=None
     if not args.no_gpu:
-        from maalimbus.resource_diagnostics import NvidiaSmiProvider
+        from maalimbus.report.resource_diagnostics import NvidiaSmiProvider
         gpu=NvidiaSmiProvider(timeout_s=args.gpu_timeout_s)
     print(json.dumps(sample(args.interval_ms, targets=args.target, gpu_provider=gpu),indent=2))
 

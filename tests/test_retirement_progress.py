@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import capture_retention as retention,native_image_archive as archive,runner
-from maalimbus.evidence_capacity import EvidenceCapacityUnavailable
+from maalimbus.evidence import capture_retention as retention, native_image_archive as archive
+from maalimbus.mirror import runner
+from maalimbus.evidence.evidence_capacity import EvidenceCapacityUnavailable
 from test_capture_retention import run,make_pressure
 
 

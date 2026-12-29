@@ -7,7 +7,7 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 
-from maalimbus.map_vision import selection_bracket  # noqa: E402
+from maalimbus.mirror_map.map_vision import selection_bracket  # noqa: E402
 
 ORANGE = (30, 200, 255)  # BGR of the measured HSV 14/253/239
 DARK = (20, 18, 16)

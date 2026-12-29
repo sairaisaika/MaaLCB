@@ -6,8 +6,9 @@ picked card is named by its orange outline (both sides lit; a neighbour lights o
 """
 import numpy as np
 
-from maalimbus import floor_gifts, window
-from maalimbus.floor_gift_transaction import UNATTRIBUTED_PICK
+from maalimbus.gifts import floor_gifts
+from maalimbus.mirror import window
+from maalimbus.gifts.floor_gift_transaction import UNATTRIBUTED_PICK
 
 
 class _Offer:

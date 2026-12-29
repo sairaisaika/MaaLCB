@@ -15,7 +15,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'src'))
 
-from maalimbus import map_vision  # noqa: E402
+from maalimbus.mirror_map import map_vision  # noqa: E402
 
 
 def profile(image, start, end, *, lit, samples=240, skip=0.2):

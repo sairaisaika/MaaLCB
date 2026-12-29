@@ -13,8 +13,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from maalimbus import fusion_grid, shop_native
-from maalimbus.vision import Text
+from maalimbus.gifts import fusion_grid
+from maalimbus.shop import shop_native
+from maalimbus.screen.vision import Text
 
 
 def native_from(answers):

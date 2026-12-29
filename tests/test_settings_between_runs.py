@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_the_runner_calls_the_hook_before_a_new_run_starts():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     at = source.index("hook=getattr(self,'on_new_run',None)")
     assert source.index("if not (self.store.data or {}).get('active'):") < at < source.index(
         'self.run_id=self.store.start()', at)

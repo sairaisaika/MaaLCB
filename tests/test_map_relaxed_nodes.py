@@ -11,7 +11,8 @@ import pathlib
 import cv2
 import pytest
 
-from maalimbus import map_vision, runner
+from maalimbus.mirror_map import map_vision
+from maalimbus.mirror import runner
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 DIM = ROOT / 'evidence/runtime/lattice-probe/zoomed2.png'

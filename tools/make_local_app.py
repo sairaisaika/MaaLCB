@@ -24,10 +24,10 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.update_install import plain_path,plain_tree,closed_app,self_test,private_hashes,PRIVATE,metadata
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.mxu_distribution import validate_artifact
-from maalimbus import input_helpers
+from maalimbus.release.update_install import plain_path,plain_tree,closed_app,self_test,private_hashes,PRIVATE,metadata
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.release.mxu_distribution import validate_artifact
+from maalimbus.device import input_helpers
 
 # The MXU release this app is assembled from; a renamed copy must match. MXU
 # v2.5.1 was pinned first, but it never raised its window on this machine (the

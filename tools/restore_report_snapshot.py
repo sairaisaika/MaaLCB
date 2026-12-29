@@ -7,8 +7,8 @@ import argparse,base64,hashlib,io,json,os,sys,tempfile,zipfile
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.evidence_reports import load_index,_verified_members,_plain
-from maalimbus.workspace import require_space
+from maalimbus.evidence.evidence_reports import load_index,_verified_members,_plain
+from maalimbus.common.workspace import require_space
 
 
 def reconstruct(recipe,members):

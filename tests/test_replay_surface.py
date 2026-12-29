@@ -8,7 +8,7 @@ tested instead of restated. Two halves:
   recorded, and `screencap` hands out a copy so a tool cannot mutate the fixture;
 * the population, over `tools/verify_*_replay.py`: no tool may re-implement the
   mechanical surface or skip the shared base, because that is how the promise
-  drifted ten ways before `maalimbus.replay` existed.
+  drifted ten ways before `maalimbus.evidence.replay` existed.
 
 The counter-examples matter as much as the passing cases: a synthetic tool that
 defines its own `connect` must be reported, and an `expects` callable that says no
@@ -21,7 +21,7 @@ import pathlib
 import numpy as np
 import pytest
 
-from maalimbus.replay import OFFLINE_UUID, ReplayFrames, ReplayInputRefused
+from maalimbus.evidence.replay import OFFLINE_UUID, ReplayFrames, ReplayInputRefused
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INVENTORY = ROOT / 'tools' / 'replay_inventory.py'
@@ -151,7 +151,7 @@ def test_the_neighbour_imports_are_reported_and_only_shrink():
 
 def test_the_counter_example_a_neighbour_import_is_named(tmp_path):
     source = tmp_path / 'verify_source_replay.py'
-    source.write_text('from maalimbus.replay import ReplayController\n'
+    source.write_text('from maalimbus.evidence.replay import ReplayController\n'
                       'class Replay(ReplayController):\n    pass\n', encoding='utf-8')
     borrower = tmp_path / 'verify_borrower_replay.py'
     borrower.write_text('from verify_source_replay import Replay\n', encoding='utf-8')
@@ -186,7 +186,7 @@ def test_the_counter_example_a_tool_that_skips_the_layer_is_reported(tmp_path):
 
 def test_request_uuid_has_exactly_one_implementation_in_the_repository():
     owners = []
-    for path in list((ROOT / 'tools').glob('*.py')) + list((ROOT / 'src' / 'maalimbus').glob('*.py')):
+    for path in list((ROOT / 'tools').glob('*.py')) + list((ROOT / 'src' / 'maalimbus').rglob('*.py')):
         tree = ast.parse(path.read_text(encoding='utf-8'))
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):

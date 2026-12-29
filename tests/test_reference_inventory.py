@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import capture_retention as retention,workspace
-from maalimbus.evidence_reports import read_report_bytes
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
+from maalimbus.evidence.evidence_reports import read_report_bytes
 from test_capture_retention import run
 
 

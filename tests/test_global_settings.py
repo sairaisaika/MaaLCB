@@ -12,10 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.game_vocabulary import TEAM_CHOICES
-from maalimbus.global_settings import GAME, KEEP, apply_builds, collect_builds, parse_order
-from maalimbus.policies import Team
-from maalimbus.storage import KEYWORDS, ProfileStore, SINNERS, write_json
+from maalimbus.gifts.game_vocabulary import TEAM_CHOICES
+from maalimbus.settings.global_settings import GAME, KEEP, apply_builds, collect_builds, parse_order
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import KEYWORDS, ProfileStore, SINNERS, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 REVERSED = tuple(reversed(SINNERS))
@@ -45,7 +45,7 @@ def test_any_number_of_systems_can_be_ticked_and_none_is_a_choice_too():
     # Without a written order the ticked keywords keep the listed order (keyword_order.LISTED).
     assert collect_builds(nodes(systems='choose', ticked=('Tremor', 'Charge'))) == {
         '2': dict(keywords=['Tremor', 'Charge'], order='keep')}
-    from maalimbus.keyword_order import LISTED
+    from maalimbus.gifts.keyword_order import LISTED
     assert collect_builds(nodes(systems='choose', ticked=KEYWORDS))['2']['keywords'] == list(LISTED)
     assert collect_builds(nodes(systems='choose'))['2']['keywords'] == []          # buy freely
     assert collect_builds(nodes()) == {}                                           # nothing chosen: no edit

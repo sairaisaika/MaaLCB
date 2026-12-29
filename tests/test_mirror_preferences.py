@@ -1,7 +1,7 @@
 import pytest
-from maalimbus.mirror_preferences import apply,collect
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore,write_json,SINNERS
+from maalimbus.settings.mirror_preferences import apply,collect
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore,write_json,SINNERS
 
 
 def fixture(tmp_path):

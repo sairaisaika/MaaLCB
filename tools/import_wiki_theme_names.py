@@ -24,7 +24,7 @@ import urllib.request
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.theme_vision import _shared_prefix_words, normalized  # noqa: E402
+from maalimbus.mirror.theme_vision import _shared_prefix_words, normalized  # noqa: E402
 
 API = 'https://limbuscompany.wiki.gg/api.php'
 CATEGORY = 'Category:Floor Theme Pack Pages'

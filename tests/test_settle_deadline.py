@@ -18,8 +18,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.runner import FakeDevice, MaaObserver, MirrorRunner
+from maalimbus.mirror import runner
+from maalimbus.mirror.runner import FakeDevice, MaaObserver, MirrorRunner
 
 
 def _patch_observe(monkeypatch, record, sha="same"):

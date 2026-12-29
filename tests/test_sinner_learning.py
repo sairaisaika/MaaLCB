@@ -2,9 +2,9 @@ import hashlib,json
 from pathlib import Path
 from types import SimpleNamespace
 import cv2,numpy as np,pytest
-from maalimbus.sinner_detection import LABELS,proposals,native_pipeline
-from maalimbus.sinner_dataset import manifest,export,verify_export,split
-from maalimbus.neural_shadow import observe
+from maalimbus.learning.sinner_detection import LABELS,proposals,native_pipeline
+from maalimbus.learning.sinner_dataset import manifest,export,verify_export,split
+from maalimbus.learning.neural_shadow import observe
 
 
 def sample(root,index,episode):

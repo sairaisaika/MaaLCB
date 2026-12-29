@@ -7,11 +7,11 @@ line, the reader kept only the first, and an exact comparison then matched nothi
 """
 from types import SimpleNamespace
 
-from maalimbus import gift_fusion
-from maalimbus.gift_plan import shop_wanted
-from maalimbus.policies import Team
-from maalimbus.shop_vision import offers, shelf_tokens, wanted_offers
-from maalimbus.vision import Text
+from maalimbus.gifts import gift_fusion
+from maalimbus.gifts.gift_plan import shop_wanted
+from maalimbus.common.policies import Team
+from maalimbus.shop.shop_vision import offers, shelf_tokens, wanted_offers
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 SHELF = [('OmnamentalHorseshoe', (838, 732, 196, 20), 0.962),

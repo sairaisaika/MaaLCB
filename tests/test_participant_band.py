@@ -7,7 +7,7 @@ moved with the layout, so the fallback band reads the right column and the card 
 outside it: a bare `N/M` printed on a card is not this page's counter.
 """
 
-from maalimbus.team_vision import RIGHT_COLUMN_ROI, participants
+from maalimbus.team.team_vision import RIGHT_COLUMN_ROI, participants
 
 
 def _row(text, box, score=.99):

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.runner import (MAP_ZOOM_OUT, RECOVERY_DRAG, RECOVERY_LADDER,
+from maalimbus.mirror.runner import (MAP_ZOOM_OUT, RECOVERY_DRAG, RECOVERY_LADDER,
                               RECOVERY_PAN,
                               FakeDevice, FrameObserver, MirrorRunner, pinch_out)
 

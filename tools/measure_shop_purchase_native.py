@@ -11,8 +11,8 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.pipeline import JOCR,JRecognitionType
-from maalimbus.jobs import wait_job
-from maalimbus.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.evidence.replay import blank_replay as Offline
 Library.open(ROOT/'dist/MaaLimbus/maafw',agent_server=False)
 r=Resource();wait_job(r.post_bundle(ROOT/'assets/resource/base'))
 c=Offline();wait_job(c.post_connection());t=Tasker();assert t.bind(r,c)
@@ -27,9 +27,9 @@ for roi in ((1230,236,53,34),(1228,234,59,39),(1305,235,57,35),(1303,233,61,40),
 print(json.dumps(rows))
 (ROOT/'build/shop-purchase-native-measurement.json').write_text(json.dumps(rows,indent=2),encoding='utf-8')
 from recognition import LimbusRecognition,Journal
-from maalimbus.shop_vision import matching_purchase_question
-from maalimbus.shop_transaction import ShopTransaction
-from maalimbus.storage import read_json,write_json
+from maalimbus.shop.shop_vision import matching_purchase_question
+from maalimbus.shop.shop_transaction import ShopTransaction
+from maalimbus.common.storage import read_json,write_json
 import shutil,hashlib,copy
 class Context:
     def run_recognition_direct(self,kind,params,image):
@@ -41,7 +41,7 @@ assert scene=='SHOP_PURCHASE'
 assert matching_purchase_question(records,"Devil's Share",144,[1920,1080],coins=2707)==[1092,706,128,34]
 assert matching_purchase_question(records,"Devil's Share",145,[1920,1080],coins=2707) is None
 assert matching_purchase_question(records,'Prestige Card',144,[1920,1080],coins=2707) is None
-from maalimbus.shop_native import repair_purchase_balances
+from maalimbus.shop.shop_native import repair_purchase_balances
 masked=im.copy();masked[232:275,1300:1370]=0
 raw=[x for x in records if x.text not in ('2707','2563')]
 negative,proof=repair_purchase_balances(Context().run_recognition_direct,masked,raw)

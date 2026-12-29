@@ -9,7 +9,7 @@ without having won must all leave the rotation where it was.
 
 import pytest
 
-from maalimbus.policies import RunLedger
+from maalimbus.common.policies import RunLedger
 
 ORDER = (5, 4, 1, 6, 2, 7, 3)
 

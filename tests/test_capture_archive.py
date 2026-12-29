@@ -8,7 +8,7 @@ import hashlib
 
 import pytest
 
-from maalimbus import capture_retention as retention
+from maalimbus.evidence import capture_retention as retention
 
 
 def project(tmp_path):

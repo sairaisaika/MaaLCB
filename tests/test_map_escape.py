@@ -9,7 +9,7 @@ import json
 import types
 import pytest
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 class _Journal:
@@ -64,7 +64,7 @@ def test_the_step_asks_the_helper_instead_of_counting_itself():
 
 
 def test_whole_runner_reserves_one_resume_then_stops_before_another_roundtrip(tmp_path,monkeypatch):
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
     record=dict(scene='MAP',frame='frame-0001',size=[1920,1080],image_sha256='a'*64,ocr=[
         dict(text='Exploring Floor 3',box=[60,130,350,40],score=.99),
         dict(text='Devoured Gluttony',box=[60,190,230,30],score=.99)])
@@ -104,7 +104,7 @@ def test_only_a_real_node_successor_clears_the_speculative_resume_goal(tmp_path)
 
 
 def test_only_untried_supported_destination_gets_a_probe_after_resume():
-    from maalimbus import map_dispatch
+    from maalimbus.mirror_map import map_dispatch
 
     ticket = {'frame': 'before'}
     supported = [1200, 480, 120, 100]
@@ -134,7 +134,7 @@ def test_the_refusal_streak_presses_the_own_node_once_before_the_panel(tmp_path,
     # closed in a battle), the panel and the entry's Resume came next, and the run
     # stopped with map_resume_did_not_restore_navigation; the node under the party was
     # never pressed. Now it is pressed once, then the panel as before.
-    from maalimbus.storage import write_json
+    from maalimbus.common.storage import write_json
     record=dict(scene='MAP',frame='frame-0001',size=[1920,1080],image_sha256='a'*64,map_party=[941,607],ocr=[
         dict(text='Exploring Floor 4',box=[60,130,350,40],score=.99),
         dict(text='The Unchanging',box=[60,190,230,30],score=.99)])
@@ -167,7 +167,7 @@ def test_the_refusal_streak_presses_the_own_node_once_before_the_panel(tmp_path,
 
 
 def test_an_accepted_node_click_forgets_the_escape_own_node():
-    from maalimbus.run_wiring import escape_own_node
+    from maalimbus.mirror.run_wiring import escape_own_node
     state={}
     assert escape_own_node(state,(941,607),190)==[941-31,607-31,62,62]
     assert escape_own_node(state,(941,607),190) is None

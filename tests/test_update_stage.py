@@ -8,9 +8,9 @@ import zipfile
 
 import pytest
 
-from maalimbus.archives import extract_checked
-from maalimbus.github_cache import GitHubState
-from maalimbus.update_stage import select_assets, stage_release, StageError, HTTPSRedirect
+from maalimbus.release.archives import extract_checked
+from maalimbus.release.github_cache import GitHubState
+from maalimbus.release.update_stage import select_assets, stage_release, StageError, HTTPSRedirect
 
 
 def fixture(extra=None):

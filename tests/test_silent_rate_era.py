@@ -12,7 +12,7 @@ import pytest
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-import maalimbus.run_metrics as run_metrics
+import maalimbus.report.run_metrics as run_metrics
 
 
 def _run(*, stop=None, capability=None, ending_kind='died'):

@@ -9,10 +9,11 @@ from datetime import datetime, timezone
 
 import numpy as np
 
-from maalimbus import daily_pages as pages
-from maalimbus import daily_tasks, runner
-from maalimbus.daily_ledger import DailyLedger
-from maalimbus.vision import Text
+from maalimbus.daily import daily_pages as pages
+from maalimbus.daily import daily_tasks
+from maalimbus.mirror import runner
+from maalimbus.daily.daily_ledger import DailyLedger
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 NOW = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)

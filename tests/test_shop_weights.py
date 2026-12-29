@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
-from maalimbus import shop_weights
+from maalimbus.shop import shop_weights
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = SimpleNamespace(entries={'Prestige Card': {}, 'Golden Urn': {}, 'Voracious Hammer': {}})
@@ -33,7 +33,7 @@ def test_the_players_weight_replaces_the_packaged_one_and_zero_takes_it_away(tmp
 
 
 def test_the_real_catalog_knows_the_packaged_priority_names():
-    from maalimbus.gift_vision import GiftCatalog
+    from maalimbus.gifts.gift_vision import GiftCatalog
     catalog = GiftCatalog(ROOT / 'assets/resource/base')
     packaged = json.loads((ROOT / 'assets/resource/base/shop-priorities.json').read_text(encoding='utf-8'))
     text = '; '.join('%s=%d' % (row['name'], row['weight']) for row in packaged['priorities'])
@@ -55,7 +55,7 @@ def test_the_mirror_task_offers_the_box_and_its_node_exists():
 
 
 def test_the_shop_reads_the_players_weights_over_the_packaged_ones():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     load = source.index("explicit_priorities=load_shop_priorities(")
     assert load < source.index('shop_weights.overlay(explicit_priorities,players)', load) < source.index(
         'names=shop_wanted(profile,catalog,explicit_priorities', load)
@@ -64,7 +64,7 @@ def test_the_shop_reads_the_players_weights_over_the_packaged_ones():
 
 
 def test_on_the_floor_5_shop_economic_gifts_lose_their_priority():
-    from maalimbus.shop_settings import final_floor_shop
+    from maalimbus.shop.shop_settings import final_floor_shop
     active = dict(id='run', phase='entered', floors=[1, 2, 3, 4])
     assert final_floor_shop(active=active, scope='run', observed_floor=5)
     assert final_floor_shop(active=active, scope='run', observed_floor=None)
@@ -76,7 +76,7 @@ def test_on_the_floor_5_shop_economic_gifts_lose_their_priority():
 
 
 def test_the_floor_5_demotion_puts_the_team_system_first():
-    from maalimbus.gift_plan import shop_wanted
+    from maalimbus.gifts.gift_plan import shop_wanted
     catalog = SimpleNamespace(entries={'Prestige Card': dict(keywords=[]), 'Burn Gift': dict(keywords=['Burn'])})
     team = SimpleNamespace(allow=(), block=(), keywords=('Burn',))
     before = shop_wanted(team, catalog, {'Prestige Card': 100})
@@ -85,7 +85,7 @@ def test_the_floor_5_demotion_puts_the_team_system_first():
 
 
 def test_the_runner_demotes_only_on_the_final_floor_and_says_so_once_per_change():
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     at = source.index('final=self._final_floor_shop(state)')
     assert source.index("weight=_gift_score_policy()['economy_final_floor'])", at) \
         < source.index('names=shop_wanted(profile,catalog,explicit_priorities', at)

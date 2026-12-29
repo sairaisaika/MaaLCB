@@ -2,7 +2,7 @@
 import pathlib
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[1]
-          / 'src' / 'maalimbus' / 'runner.py')
+          / 'src' / 'maalimbus' / 'mirror' / 'runner.py')
 
 
 def test_the_commitment_is_written_when_the_click_goes_out():

@@ -14,8 +14,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "src"))
 
 import cv2  # noqa: E402
 
-from maalimbus import battle_vision  # noqa: E402
-from maalimbus import runner as mirror  # noqa: E402
+from maalimbus.battle import battle_vision  # noqa: E402
+from maalimbus.mirror import runner as mirror  # noqa: E402
 
 EVIDENCE = pathlib.Path(__file__).resolve().parent.parent / "evidence/runtime"
 

@@ -12,7 +12,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import map_hexagons as hx
+from maalimbus.mirror_map import map_hexagons as hx
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -161,8 +161,8 @@ BOSS = 'dist/MaaLimbus/evidence/runtime/pi-20261122-003304'
 @pytest.mark.parametrize('frame, boss', [('frame-0073', (1115, 818)), ('frame-0068', (532, 829))])
 def test_the_live_floor_three_boss_is_the_next_node(frame, boss):
     """Floor 3 of pi-20261122-003304 stopped with no candidate one `>>` short of its boss."""
-    from maalimbus.map_node_geometry import connected_nodes
-    from maalimbus.runner import node_badge_template
+    from maalimbus.mirror_map.map_node_geometry import connected_nodes
+    from maalimbus.mirror.runner import node_badge_template
     rows = connected_nodes(live(BOSS, frame), template=node_badge_template())
     assert len(rows) == 1 and rows[0]['state'] == 'boss'
     assert math.hypot(rows[0]['point'][0] - boss[0], rows[0]['point'][1] - boss[1]) <= 12
@@ -179,8 +179,8 @@ def live(run, frame):
 @pytest.mark.parametrize('frame, pitch, shop', [('frame-0133', 192, (1140, 610)),
                                                 ('frame-0174', 384, (1072, 751))])
 def test_the_live_super_shop_is_the_next_node_at_both_zooms(frame, pitch, shop):
-    from maalimbus.map_node_geometry import connected_nodes
-    from maalimbus.runner import node_badge_template
+    from maalimbus.mirror_map.map_node_geometry import connected_nodes
+    from maalimbus.mirror.runner import node_badge_template
     rows = connected_nodes(live(RUN, frame), template=node_badge_template())
     # Where the game's own >> mark points at the same node, the row is the hexagon's exact
     # box under the mark's rank (2026-11-23); a frame with no mark keeps the plain hexagon row.
@@ -192,8 +192,8 @@ def test_the_live_super_shop_is_the_next_node_at_both_zooms(frame, pitch, shop):
 
 @pytest.mark.needs_local(EARLIER + '/frame-0022.png', EARLIER + '/frame-0116.png')
 def test_the_live_battle_choices_are_read_the_same_way():
-    from maalimbus.map_node_geometry import connected_nodes
-    from maalimbus.runner import node_badge_template
+    from maalimbus.mirror_map.map_node_geometry import connected_nodes
+    from maalimbus.mirror.runner import node_badge_template
     three = connected_nodes(live(EARLIER, 'frame-0022'), template=node_badge_template())
     assert sorted(round(r['point'][1], -1) for r in three) == [330, 490, 640]
     one = connected_nodes(live(EARLIER, 'frame-0116'), template=node_badge_template())

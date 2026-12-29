@@ -1,7 +1,7 @@
 """Adjacency comes from the lit edge the page draws, not from a distance band."""
 import numpy as np
 
-from maalimbus import map_vision as mv
+from maalimbus.mirror_map import map_vision as mv
 
 
 def _page(beam=True):

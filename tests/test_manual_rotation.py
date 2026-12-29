@@ -1,7 +1,7 @@
 from copy import deepcopy
 from types import SimpleNamespace
 import pytest
-from maalimbus.storage import RunStore, write_json
+from maalimbus.common.storage import RunStore, write_json
 
 
 def idle(tmp_path, slots=(5,4,1,6,2,7,3), cursor=5):
@@ -50,10 +50,10 @@ def test_launcher_routes_skip_without_update_launch_or_real_state(tmp_path,monke
     import importlib.util
     import sys
     from pathlib import Path
-    from maalimbus.storage import ProfileStore
-    from maalimbus.policies import Team
-    from maalimbus.task_preferences import TaskPreferences
-    from maalimbus.runtime_paths import ROOT
+    from maalimbus.common.storage import ProfileStore
+    from maalimbus.common.policies import Team
+    from maalimbus.settings.task_preferences import TaskPreferences
+    from maalimbus.common.runtime_paths import ROOT
     store=idle(tmp_path,slots=(1,2),cursor=0)
     ProfileStore(tmp_path/'user-team-profiles.json').save([Team(1,frozenset({'Burn'})),Team(2,frozenset({'Tremor'}))])
     preferences=TaskPreferences(tmp_path)

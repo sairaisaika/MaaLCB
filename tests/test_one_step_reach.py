@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_the_measured_pitch_bounds_the_actual_input_guard(tmp_path,monkeypatch):

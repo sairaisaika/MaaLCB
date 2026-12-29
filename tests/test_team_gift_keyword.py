@@ -9,8 +9,8 @@ import shutil
 
 import pytest
 
-from maalimbus.storage import SINNERS
-from maalimbus.team_gift_keyword import (active_slot, configured_slot, from_active_team,
+from maalimbus.common.storage import SINNERS
+from maalimbus.gifts.team_gift_keyword import (active_slot, configured_slot, from_active_team,
                                          systems)
 
 PROFILES = {

@@ -5,9 +5,9 @@ This document describes the one shop service this project spends on for the run'
 purchase. It is a **service** document — the shop's shelf, its refresh and its carry cap stay in
 `docs/shop-settings.md`.
 
-Module: `src/maalimbus/shop_revive.py`. Planner: `src/maalimbus/window.py:557-593`, `:615-626`,
-`:988-1001`. Runner: `src/maalimbus/runner.py:1823-1867`, `:2031-2081`. Receipt store:
-`src/maalimbus/deployment_transaction.py:69-92`. Tests: `tests/test_shop_revive.py`,
+Module: `src/maalimbus/shop/shop_revive.py`. Planner: `src/maalimbus/mirror/window.py:557-593`, `:615-626`,
+`:988-1001`. Runner: `src/maalimbus/mirror/runner.py:1823-1867`, `:2031-2081`. Receipt store:
+`src/maalimbus/team/deployment_transaction.py:69-92`. Tests: `tests/test_shop_revive.py`,
 `tests/test_runner.py`, `tests/test_vision.py`, `tests/test_window.py`,
 `tests/test_deployment_transaction.py`.
 
@@ -23,10 +23,10 @@ Read as steps, the whole route is:
 
 | Step | Page | The page prints | What the plan clicks |
 | --- | --- | --- | --- |
-| 1 | `SHOP` | the `Heal Sinner` service in the left panel | the service's own label box (`src/maalimbus/runner.py:1854-1866`) |
-| 2 | `HEAL_SINNERS` | `Heal Sinners`, three numbered ways, `Return` bottom-right | the third row, `3. Revive a single Sinner.` (`src/maalimbus/window.py:988-1001`) |
-| 3 | `REVIVE_PICK` | `Select the Sinner to revive.` | the dead card's portrait in the party bar, then the modal's own `Select` (`src/maalimbus/window.py:568-593`) |
-| 4 | `REVIVE_DONE` | `<Sinner>, revived, returns to battle.` | the modal's own `Leave` (`src/maalimbus/window.py:557-567`) |
+| 1 | `SHOP` | the `Heal Sinner` service in the left panel | the service's own label box (`src/maalimbus/mirror/runner.py:1854-1866`) |
+| 2 | `HEAL_SINNERS` | `Heal Sinners`, three numbered ways, `Return` bottom-right | the third row, `3. Revive a single Sinner.` (`src/maalimbus/mirror/window.py:988-1001`) |
+| 3 | `REVIVE_PICK` | `Select the Sinner to revive.` | the dead card's portrait in the party bar, then the modal's own `Select` (`src/maalimbus/mirror/window.py:568-593`) |
+| 4 | `REVIVE_DONE` | `<Sinner>, revived, returns to battle.` | the modal's own `Leave` (`src/maalimbus/mirror/window.py:557-567`) |
 
 Measured live on 2026-10-12 with `Heal Sinner` priced at 100 and the shop's counter at 3093:
 step 2 sent the third row, step 3's portrait click selected Hong Lu (the dead card 6), the
@@ -37,7 +37,7 @@ battle.` over 2993.
 
 The modal is not a menu the run may walk blind: the option rows answer nothing until the modal's
 own bottom-right button is pressed, so each state is a page with its own input. Recognition lives
-in `src/maalimbus/vision.py:266-288` and the words are locale keys in
+in `src/maalimbus/screen/vision.py:266-288` and the words are locale keys in
 `assets/resource/en/locale.json:67-69`:
 
 | Page | Proof 1 | Proof 2 | Live frame |
@@ -49,10 +49,10 @@ in `src/maalimbus/vision.py:266-288` and the words are locale keys in
 Each page needs **two** independent tokens, so the title alone does not name the modal and a
 notice alone does not name the end state. The struct is the second proof for `HEAL_SINNERS`
 because the live OCR reads the first option's ordinal as `I.` rather than `1.` — which is why
-`ORDINAL = re.compile(r'^\s*[0-9Il|]{1,2}\s*[.,:]\s*\S')` (src/maalimbus/shop_revive.py:118)
+`ORDINAL = re.compile(r'^\s*[0-9Il|]{1,2}\s*[.,:]\s*\S')` (src/maalimbus/shop/shop_revive.py:118)
 matches a glyph run and the rows are taken in reading order.
 
-`modal_bottom_control(records, patterns)` (`src/maalimbus/shop_revive.py:220-233`) reads that one
+`modal_bottom_control(records, patterns)` (`src/maalimbus/shop/shop_revive.py:220-233`) reads that one
 bottom-right control from the word it prints inside `CONFIRM_X=(1560,1860)` ×
 `CONFIRM_Y=(900,1010)`: `Return` [1610,941,172,55] in the three-way step, `Select`
 [1614,937,166,61] in the pick step and `Leave` [1622,943,150,53] after a revive. Exactly one
@@ -69,7 +69,7 @@ unavailable_sinners(store)-> store["unavailable"], its rejected inputs' proofs' 
 key_losses(unavailable, saved_order) -> the unavailable cards inside the first KEY_POSITIONS
 ```
 
-`KEY_POSITIONS = 7` (`src/maalimbus/shop_revive.py:23`) is the operator's rule; a card that came
+`KEY_POSITIONS = 7` (`src/maalimbus/shop/shop_revive.py:23`) is the operator's rule; a card that came
 back earlier is dropped from `unavailable_sinners` by the `revives` receipts it wrote, so a
 Sinner is never bought back twice.
 
@@ -87,11 +87,11 @@ so it is booked only against a delta:
 
 1. `runner` plans the service and stores `state['revive_receipt'] = {card, cost, coins_before}`
    with `coins_before` from the shop's counter on that frame, noting `shop_revive_planned`
-   (`src/maalimbus/runner.py:1860-1866`).
+   (`src/maalimbus/mirror/runner.py:1860-1866`).
 2. On the next `SHOP` frame it consumes the receipt: the game's `currency` must be exactly
    `coins_before - cost`. Then `book_revive(card, cost, coins_before, coins_after, proof)`
    appends `{card, cost, coins_before, coins_after, proof}` to the store's `revives` and persists
-   it (`src/maalimbus/deployment_transaction.py:73-92`), noting `shop_revive_booked`.
+   it (`src/maalimbus/team/deployment_transaction.py:73-92`), noting `shop_revive_booked`.
 3. Any other delta notes `shop_revive_receipt_not_proven` with
    `the_shop_s_counter_did_not_show_the_revive_price` and books nothing. `book_revive` itself
    refuses a card outside 1..12 and any record whose `coins_before - coins_after != cost`, so a

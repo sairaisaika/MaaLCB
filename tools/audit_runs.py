@@ -24,7 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import run_metrics                      # noqa: E402
+from maalimbus.report import run_metrics                      # noqa: E402
 
 
 EVIDENCE = ROOT / 'evidence' / 'runtime'
@@ -85,7 +85,7 @@ def eras(runs) -> dict:
 
 def silent_rates(runs):
     """Ask each run what it could have said, then divide by those that could answer."""
-    from maalimbus import run_metrics
+    from maalimbus.report import run_metrics
     entries = []
     for run in runs:
         rows = read(run / 'events.jsonl')

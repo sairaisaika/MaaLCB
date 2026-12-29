@@ -8,7 +8,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.runtime_paths import CONFIG_FILES, apply_sync, plan_sync  # noqa: E402
+from maalimbus.common.runtime_paths import CONFIG_FILES, apply_sync, plan_sync  # noqa: E402
 
 
 def test_a_missing_source_file_is_reported_not_copied(tmp_path):

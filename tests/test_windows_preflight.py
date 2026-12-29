@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.windows_preflight import validate_identity,InputPermissionError
+from maalimbus.device.windows_preflight import validate_identity,InputPermissionError
 
 
 def test_permission_mismatch_rejected_with_read_only_identity():

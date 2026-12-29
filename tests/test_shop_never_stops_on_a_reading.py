@@ -6,7 +6,7 @@ in this visit, and press Leave -- which spends nothing.
 """
 import json
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 class _Journal:

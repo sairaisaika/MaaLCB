@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.floor_gifts import observe, rank
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.policies import Team
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe, rank
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.common.policies import Team
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 FRAME=ROOT/'evidence/runtime/window-20261008-051724/frame-0032.json'
@@ -123,7 +123,7 @@ def test_inherited_selection_and_changed_scope_never_bootstrap(tmp_path,catalog)
 
 
 def test_explicit_legacy_migration_requires_scope_and_real_input_evidence(tmp_path,catalog):
-    from maalimbus.floor_gift_transaction import adopt_legacy_single_pick
+    from maalimbus.gifts.floor_gift_transaction import adopt_legacy_single_pick
     result=FRAME.parent/'result.json'; scope='d7c1499436f647208adc50860692a5c2'
     tx=FloorGiftTransaction(tmp_path/'migrated.json')
     with pytest.raises(ValueError,match='scope'):
@@ -136,7 +136,7 @@ def test_explicit_legacy_migration_requires_scope_and_real_input_evidence(tmp_pa
 
 
 def test_receipts_keep_full_titles_and_require_each_named_successor(tmp_path,catalog):
-    from maalimbus.floor_gift_transaction import adopt_legacy_single_pick
+    from maalimbus.gifts.floor_gift_transaction import adopt_legacy_single_pick
     tx=FloorGiftTransaction(tmp_path/'receipts.json')
     adopt_legacy_single_pick(tx,FRAME.parent/'result.json',ROOT/'evidence',
                              'd7c1499436f647208adc50860692a5c2',catalog)
@@ -161,8 +161,8 @@ NOTICE=ROOT/'evidence/runtime/pi-20261012-135557'
 def test_the_live_renamed_notice_pair_reads_from_its_retained_frames():
     frame=NOTICE/'frame-0084.json'
     if not frame.exists():pytest.skip('retained live floor-gift notice evidence is not present')
-    from maalimbus.floor_gift_transaction import retained_notice_name
-    from maalimbus.initial_gifts import receipt_name
+    from maalimbus.gifts.floor_gift_transaction import retained_notice_name
+    from maalimbus.gifts.initial_gifts import receipt_name
     assert retained_notice_name(frame,evidence_root=ROOT/'evidence/runtime')=='Prejudice'
     data=json.loads((NOTICE/'frame-0085.json').read_text())
     assert receipt_name([Text(r['text'],tuple(r['box']),r['score']) for r in data['ocr']],
@@ -174,7 +174,7 @@ def test_the_live_renamed_notice_pair_reads_from_its_retained_frames():
 def test_a_retained_notice_whose_image_changed_is_refused(tmp_path):
     frame=NOTICE/'frame-0084.json'
     if not frame.exists():pytest.skip('retained live floor-gift notice evidence is not present')
-    from maalimbus.floor_gift_transaction import retained_notice_name
+    from maalimbus.gifts.floor_gift_transaction import retained_notice_name
     copy=tmp_path/'frame-0084.json';copy.write_text(frame.read_text())
     image=tmp_path/'frame-0084.png';image.write_bytes((NOTICE/'frame-0084.png').read_bytes())
     assert retained_notice_name(copy,evidence_root=tmp_path)=='Prejudice'

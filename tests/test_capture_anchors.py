@@ -14,7 +14,7 @@ if str(REPO / 'tools') not in sys.path:
     sys.path.insert(0, str(REPO / 'tools'))
 
 import capture_anchors  # noqa: E402
-from maalimbus import anchors as anchor_module  # noqa: E402
+from maalimbus.screen import anchors as anchor_module  # noqa: E402
 
 
 def write_frame(directory, *, size=(1920, 1080), box=(1518, 738, 60, 28), name='frame-0044'):

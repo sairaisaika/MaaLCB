@@ -7,7 +7,7 @@ run stopped on floor_gift_selected_without_scoped_evidence.
 """
 import json
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 def _row(text, box, score=.99):
@@ -84,7 +84,7 @@ def test_a_reward_page_that_never_left_may_be_confirmed_again(tmp_path, monkeypa
 
 
 def test_the_wait_ends_and_the_page_is_confirmed_again():
-    from maalimbus import window
+    from maalimbus.mirror import window
     reward = {'chosen': 1, 'required': 1,
               'last_click': {'reason': 'confirm_grants_the_picked_encounter_reward', 'page': 'REWARD_CARD',
                              'left': True, 'back_for': window.REWARD_FADE_SECONDS + .1}}

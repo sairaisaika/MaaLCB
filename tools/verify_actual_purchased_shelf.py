@@ -10,12 +10,12 @@ sys.path[:0]=[str(ROOT/'src'),str(ROOT/'tools'),str(ROOT/'agent')]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maalimbus.jobs import wait_job
-from maalimbus.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.evidence.replay import blank_replay as Offline
 from recognition import LimbusRecognition,Journal
-from maalimbus.shop_transaction import ShopTransaction
-from maalimbus.shop_vision import offers,shelf_tokens,wanted_offers
-from maalimbus.storage import write_json
+from maalimbus.shop.shop_transaction import ShopTransaction
+from maalimbus.shop.shop_vision import offers,shelf_tokens,wanted_offers
+from maalimbus.common.storage import write_json
 Library.open(ROOT/'dist/MaaLimbus/maafw',agent_server=False)
 r=Resource();wait_job(r.post_bundle(ROOT/'assets/resource/base'))
 c=Offline();wait_job(c.post_connection());t=Tasker();assert t.bind(r,c)

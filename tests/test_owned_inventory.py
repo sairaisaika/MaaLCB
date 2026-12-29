@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.owned_inventory import build_index,reconcile_titles,owned_page,wiki_systems
+from maalimbus.team.owned_inventory import build_index,reconcile_titles,owned_page,wiki_systems
 
 
 def test_index_separates_missing_facts_and_npc():

@@ -1,6 +1,6 @@
 import pytest
-from maalimbus.policies import Team,RunLedger
-from maalimbus.storage import ProfileStore,SINNERS
+from maalimbus.common.policies import Team,RunLedger
+from maalimbus.common.storage import ProfileStore,SINNERS
 
 
 def test_game_team22_burn_tremor_and_boundary40_round_trip(tmp_path):

@@ -1,13 +1,13 @@
 
 
 def _header(text, box):
-    from maalimbus.vision import Text
+    from maalimbus.screen.vision import Text
     return Text(text=text, box=box, score=.99)
 
 
 def test_a_compound_keyword_takes_the_first_column_the_page_offers():
     """A charge+tremor team must not stall just because its keyword names two systems."""
-    from maalimbus.initial_gifts import group_target
+    from maalimbus.gifts.initial_gifts import group_target
     size = (1920, 1080)
     records = [_header('Bleed', (300, 240, 64, 32)),
                _header('Tremor', (700, 240, 90, 32))]
@@ -26,7 +26,7 @@ def initial_page_records(y):
 
 
 def test_initial_catalogue_remains_identifiable_after_preview_scroll():
-    from maalimbus.initial_gifts import page
+    from maalimbus.gifts.initial_gifts import page
     locale={'initial_selected':r'^Selected E\.G\.O Gift$',
             'initial_refuse':r'^Refuse Gift$'}
     assert page(initial_page_records(545),(1920,1080),locale)
@@ -34,7 +34,7 @@ def test_initial_catalogue_remains_identifiable_after_preview_scroll():
 
 
 def test_partial_or_scattered_catalogue_headers_do_not_name_the_page():
-    from maalimbus.initial_gifts import page
+    from maalimbus.gifts.initial_gifts import page
     locale={'initial_selected':r'^Selected E\.G\.O Gift$',
             'initial_refuse':r'^Refuse Gift$'}
     rows=initial_page_records(258)

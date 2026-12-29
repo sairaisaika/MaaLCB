@@ -2,8 +2,8 @@
 import copy,hashlib,json
 from pathlib import Path
 import pytest
-from maalimbus import capture_retention
-from maalimbus.evidence_report_roles import KIND,project,load
+from maalimbus.evidence import capture_retention
+from maalimbus.evidence.evidence_report_roles import KIND,project,load
 
 ROOT=Path(__file__).resolve().parents[1]
 REPORT=ROOT/'build/resume-20261117-team2-first-battle-real-verification.json'

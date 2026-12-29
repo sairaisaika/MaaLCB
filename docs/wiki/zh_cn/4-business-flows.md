@@ -87,7 +87,7 @@ stateDiagram-v2
 
 阅读约定：`路径:行号` 是可核验锚点；凡本章没有亲自打开确认的内容，统一收在最后一节「未验收 / 待核实清单」。
 
-图内简写规则（只用于图内，正文一律写完整路径）：`mirror.json` = `assets/resource/base/pipeline/mirror.json`；`recognition.py` = `agent/recognition.py`；`runner.py` = `src/maalimbus/runner.py`。
+图内简写规则（只用于图内，正文一律写完整路径）：`mirror.json` = `assets/resource/base/pipeline/mirror.json`；`recognition.py` = `agent/recognition.py`；`runner.py` = `src/maalimbus/mirror/runner.py`。
 
 ---
 
@@ -170,9 +170,9 @@ flowchart TD
 
 分发前的三段公共动作：
 
-- 任务名校验：`from maalimbus.task_preferences import TASKS`，`TASKS` 定义在 `src/maalimbus/task_preferences.py:5`；不在其中就抛 `ValueError('Unknown main task')`（`agent/recognition.py:1575`）。
+- 任务名校验：`from maalimbus.settings.task_preferences import TASKS`，`TASKS` 定义在 `src/maalimbus/settings/task_preferences.py:5`；不在其中就抛 `ValueError('Unknown main task')`（`agent/recognition.py:1575`）。
 - 证据目录：`agent/recognition.py:1326 def loop_directory(params)` 先取 `params['directory']`、再取环境变量 `MAALIMBUS_RUN_DIR`（常量 `agent/recognition.py:1254`）；两个都没有就用 `ROOT/'evidence/runtime'/('pi-'+时间戳)`（`agent/recognition.py:1334-1335`）。六个投递桩的 `custom_action_param` 里只有 `task`，所以 GUI 直跑主任务的默认证据目录是 `evidence/runtime/pi-<yyyymmdd-hhmmss>/`；命令行工具用的 `window-<...>` 前缀不走这条路径。
-- 单控制器门禁：`ControllerLease.acquire(ROOT/'build/controller.lock')`（`agent/recognition.py:1589`）。锁的实际落点由 `src/maalimbus/controller_lease.py:8 def lease_path` 改写到 `%LOCALAPPDATA%/MaaLimbus/controller.lock`（`src/maalimbus/controller_lease.py:12-14`），类定义在 `src/maalimbus/controller_lease.py:18`。抢不到锁就 `reject('another_controller_owns_game')`（`agent/recognition.py:1590-1591`），**零输入**。
+- 单控制器门禁：`ControllerLease.acquire(ROOT/'build/controller.lock')`（`agent/recognition.py:1589`）。锁的实际落点由 `src/maalimbus/common/controller_lease.py:8 def lease_path` 改写到 `%LOCALAPPDATA%/MaaLimbus/controller.lock`（`src/maalimbus/common/controller_lease.py:12-14`），类定义在 `src/maalimbus/common/controller_lease.py:18`。抢不到锁就 `reject('another_controller_owns_game')`（`agent/recognition.py:1590-1591`），**零输入**。
 
 ### 4.1.3 三类终止与统一出口
 
@@ -194,8 +194,8 @@ flowchart TD
 - **逐步业务动作**（`agent/recognition.py:1581-1588`）：
   1. 读 `context.tasker.controller.info.get('type')`。
   2. 若已经是 `win32`：跑 `InputPreflight`（`agent/recognition.py:1196`），失败即 `reject('Actual Windows game identity failed')`；通过则直接返回 `passed=True, reason='existing_windows_game_verified', input_sent=False`，**不重新启动游戏**。
-  3. 否则调用 `maalimbus.game_launch.open_game(controller, data_directory(ROOT), journal)`（`src/maalimbus/game_launch.py:8`）。
-- **冷启动内部**（`src/maalimbus/game_launch.py`）：要求 ADB 控制器，否则抛错（`:11-12`）；先查是否已在前台，命中 `PACKAGE+'/'` 就直接返回 `game_already_foreground`（`:19-24`）；持久意图文件 `user-open-game-transaction.json`（`:14`）里已有未完成事务就拒绝第二次启动（`:25-26`）；写意图并 `journal.record('game_launch_intent')`，再 `controller.post_start_app(LAUNCH_INTENT)`（`:27-31`）；最多 5 轮独立确认前台（`:32-39`），成功是 `game_foreground_after_native_launch`，否则 `launch_foreground_not_proven` 并带 `pending=True`（`:40`）。
+  3. 否则调用 `maalimbus.device.game_launch.open_game(controller, data_directory(ROOT), journal)`（`src/maalimbus/device/game_launch.py:8`）。
+- **冷启动内部**（`src/maalimbus/device/game_launch.py`）：要求 ADB 控制器，否则抛错（`:11-12`）；先查是否已在前台，命中 `PACKAGE+'/'` 就直接返回 `game_already_foreground`（`:19-24`）；持久意图文件 `user-open-game-transaction.json`（`:14`）里已有未完成事务就拒绝第二次启动（`:25-26`）；写意图并 `journal.record('game_launch_intent')`，再 `controller.post_start_app(LAUNCH_INTENT)`（`:27-31`）；最多 5 轮独立确认前台（`:32-39`），成功是 `game_foreground_after_native_launch`，否则 `launch_foreground_not_proven` 并带 `pending=True`（`:40`）。
 - **终止条件**：成功＝前台被独立确认（上述三种 reason 之一）；拒绝＝控制器不是 ADB、存在别的未完成启动事务、或身份预检失败；停止＝5 轮仍未证明前台（`pending=True`）。
 - **产出证据**：`game_launch_intent` / `game_open_observed` 事件 + `user-open-game-transaction.json` + `agent-result.json`。
 
@@ -221,19 +221,19 @@ flowchart TD
   I -->|unproven| G
 ```
 
-源码落点：`src/maalimbus/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
+源码落点：`src/maalimbus/device/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
 
 ## 4.3 `mirror`：自动镜牢
 
 - **触发入口**：`MirrorTask`（`assets/resource/base/pipeline/mirror.json:2364`），10 个 option（`assets/interface.json:117-128`）；文案见 `assets/i18n/zh_cn.json:77-78`。
 - **逐步业务动作**（`agent/recognition.py:1604-1624`）：
   1. `GlobalSettingsAction.run`（`agent/recognition.py:1473`、`:1462`）先把总设置里显式编辑过的全局队伍与镜牢队列落盘，记 `global_build_settings_applied` 且 `device_input=False`。
-  2. `mirror_preferences.collect`（`src/maalimbus/mirror_preferences.py:6`）→ `apply`（`:21`）：把本次勾选的藏品允许/禁用、主题包偏好写进保存队伍。
-  3. `mirror_starlight.collect`（`src/maalimbus/mirror_starlight.py:74`）→ `apply`（`:17`）：星光规则来源与预算。
-  4. 读 `MirrorLoop` 节点的 `custom_action_param`，再叠加 `mirror_task_options.collect`（`src/maalimbus/mirror_task_options.py:5`）得到的初始关键词、礼物搜索、步数上限、出战指派。
-  5. 用 `shop_settings.FIELDS`（`src/maalimbus/shop_settings.py:289`）把 `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` 三个节点逐项覆盖进参数（`agent/recognition.py:1641-1644`）；解析逻辑在 `src/maalimbus/shop_settings.py:134 resolve_shop_settings` 与 `:282 collect`。
-  6. 交给 `MirrorLoopAction.run`（`agent/recognition.py:1478`、`:1499`）：建目录、读参数与预算（`:1501-1504`，默认 5400 秒，`agent/recognition.py:1259`），组装 `runner.MaaDevice`（`:1517`）与 `runner.MaaObserver`（`:1518`），再建 `runner.MirrorRunner`（`:1257`、`:1526`）并调 `run(steps, interval, round_limit, deadline)`（`src/maalimbus/runner.py:2907`）。
-  7. 循环内部每步决策读的是一组独立的策略件：`src/maalimbus/route_plan.py:108 plan_route`、`src/maalimbus/gift_plan.py:15 load`、`src/maalimbus/shop_priority.py:5 load`。
+  2. `mirror_preferences.collect`（`src/maalimbus/settings/mirror_preferences.py:6`）→ `apply`（`:21`）：把本次勾选的藏品允许/禁用、主题包偏好写进保存队伍。
+  3. `mirror_starlight.collect`（`src/maalimbus/mirror/mirror_starlight.py:74`）→ `apply`（`:17`）：星光规则来源与预算。
+  4. 读 `MirrorLoop` 节点的 `custom_action_param`，再叠加 `mirror_task_options.collect`（`src/maalimbus/settings/mirror_task_options.py:5`）得到的初始关键词、礼物搜索、步数上限、出战指派。
+  5. 用 `shop_settings.FIELDS`（`src/maalimbus/shop/shop_settings.py:289`）把 `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` 三个节点逐项覆盖进参数（`agent/recognition.py:1641-1644`）；解析逻辑在 `src/maalimbus/shop/shop_settings.py:134 resolve_shop_settings` 与 `:282 collect`。
+  6. 交给 `MirrorLoopAction.run`（`agent/recognition.py:1478`、`:1499`）：建目录、读参数与预算（`:1501-1504`，默认 5400 秒，`agent/recognition.py:1259`），组装 `runner.MaaDevice`（`:1517`）与 `runner.MaaObserver`（`:1518`），再建 `runner.MirrorRunner`（`:1257`、`:1526`）并调 `run(steps, interval, round_limit, deadline)`（`src/maalimbus/mirror/runner.py:2907`）。
+  7. 循环内部每步决策读的是一组独立的策略件：`src/maalimbus/mirror/route_plan.py:108 plan_route`、`src/maalimbus/gifts/gift_plan.py:15 load`、`src/maalimbus/shop/shop_priority.py:5 load`。
 - **逐步时序**：
 
 ```mermaid
@@ -262,11 +262,11 @@ sequenceDiagram
 
 ### 4.3.1 一次商店访问的输入（含死位复活）
 
-商店页（`SHOP`）不是「看一眼就走」的页面：`src/maalimbus/window.py:594-652` 对一个商店帧只允许一个输入，顺序固定。
+商店页（`SHOP`）不是「看一眼就走」的页面：`src/maalimbus/mirror/window.py:594-652` 对一个商店帧只允许一个输入，顺序固定。
 
-1. **买之前先看有没有死位。** `config/user-deployment-transaction.json` 的 `saved_order` / `unavailable` 加上 `shop_revive.key_losses(..., positions=KEY_POSITIONS=7)`（`src/maalimbus/shop_revive.py:269`）给出「前七个存档位里死掉的卡」；非空且店里印着 `Heal Sinner`（`shop_revive.py:85`，服务框在 `SERVICE_X=(180,660)` × `SERVICE_Y=(540,800)`，`:33-34`）就先点这颗服务——`window.py:623`，`expect=(ANY,)`、`advance=True`，因为弹窗自己会说明下面发生什么。
+1. **买之前先看有没有死位。** `config/user-deployment-transaction.json` 的 `saved_order` / `unavailable` 加上 `shop_revive.key_losses(..., positions=KEY_POSITIONS=7)`（`src/maalimbus/shop/shop_revive.py:269`）给出「前七个存档位里死掉的卡」；非空且店里印着 `Heal Sinner`（`shop_revive.py:85`，服务框在 `SERVICE_X=(180,660)` × `SERVICE_Y=(540,800)`，`:33-34`）就先点这颗服务——`window.py:623`，`expect=(ANY,)`、`advance=True`，因为弹窗自己会说明下面发生什么。
 2. **弹窗的三步各自由自己的文字证明。** `HEAL_SINNERS`（`vision.py:266-269`：标题 **且** 三个编号行）→ 点它自己的第三行（`window.py:999`）→ `REVIVE_PICK`（`vision.py:286-288`：`Select the Sinner to revive.` + 标题）→ 先点死位头像（`shop_revive.slot_box(card)`，`BAR_FIRST_CENTER=112` + `BAR_PITCH=115`，`:180-187`）再点弹窗换出来的状态按钮（`window.py:583`）→ `REVIVE_DONE`（`vision.py:283-285`：`… revived, returns to battle.` + `Leave`）→ 点它自己的 `Leave`（`window.py:566`）回到商店。哪一步没有自己的字，就在那一步拒绝（`_refuse`），不猜。
-3. **复活是花钱，所以记的是收据不是点击。** 规划时写下 `state['revive_receipt']=dict(card, cost, coins_before)`；回到商店页后只有 `coins_before - 当前币值 == cost` 才调 `deployment_transaction.book_revive`（`src/maalimbus/deployment_transaction.py:73`）写进 `revives`，否则记 `shop_revive_receipt_not_proven`。实机判据 `window-20261012-214803`：3093 → 2993，`cost=100`，`card=6`（Hong Lu）。
+3. **复活是花钱，所以记的是收据不是点击。** 规划时写下 `state['revive_receipt']=dict(card, cost, coins_before)`；回到商店页后只有 `coins_before - 当前币值 == cost` 才调 `deployment_transaction.book_revive`（`src/maalimbus/team/deployment_transaction.py:73`）写进 `revives`，否则记 `shop_revive_receipt_not_proven`。实机判据 `window-20261012-214803`：3093 → 2993，`cost=100`，`card=6`（Hong Lu）。
 4. **其余输入按固定优先级。** 货架上 gift plan 想要的卡，或「这次会带出上限以上的钱」必须花掉的卡（`window.py:633`，原因串 `buying_the_gift_the_gift_plan_asked_for` / `spending_the_coins_this_visit_would_carry_out_on_the_shelf`）→ 刷新（`window.py:643`，受刷新次数与储备金约束）→ 离店（`window.py:651`）。买成的记账在 `shop_transaction.py:458`，刷新回执在 `:478`；卡片标题的混淆字比对见 2.3 的 D14。
 
 上面四步的形状（每一跳都由它自己那一页印的字把关，没有字就停）：
@@ -340,7 +340,7 @@ sequenceDiagram
 
 启动前不会仅凭 MIRROR_ENTRY 这个宽分类清旧状态：Before Entry 和 Enter 必须独立高置信读出，JSON/PNG 哈希和尺寸必须一致。真实活动局、入场 pending 和同局领奖 pending 保留。旧局通关事实保留，但不根据“现在无局”推断奖励已到账；新队列在此核对之后才应用。设置拒绝写明确结果/人类日志，不再只有红色失败。
 
-源码落点：`src/maalimbus/run_wiring.py:156` (`reconcile`); `src/maalimbus/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/runner.py:1` (`MirrorRunner.step`).
+源码落点：`src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py:1` (`MirrorRunner.step`).
 
 
 <a id="feature-4-3-3"></a>
@@ -366,7 +366,7 @@ flowchart TD
   E --> J["Independent battle successor / 独立战斗后继"]
 ```
 
-源码落点：`src/maalimbus/deployment_transaction.py:5` (`prepare`, `intent`, `observe`); `src/maalimbus/team_vision.py:1` (`assignment_numbers`, `carries_saved_order`); `src/maalimbus/deployment_numbers_native.py:1` (`read_assignments`).
+源码落点：`src/maalimbus/team/deployment_transaction.py:5` (`prepare`, `intent`, `observe`); `src/maalimbus/team/team_vision.py:1` (`assignment_numbers`, `carries_saved_order`); `src/maalimbus/team/deployment_numbers_native.py:1` (`read_assignments`).
 
 
 人数的生产/消费契约见 [3.12](3-runtime.md#deployment-counter-provenance)。已提交的部分序列不是完整顺序冲突：保留的8/12应从保存序列第九位（罪人8）继续，不清空、不重选前八人；每次独立人数后继才提交下一选择。人数证据不能变成卡片不可用证据。新增原生回放保留旧崩溃双文件及真实事务字节；成品续跑仍待验收。
@@ -393,7 +393,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-源码落点：`src/maalimbus/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
+源码落点：`src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
 
 
 **2026-11-17 已拥有替换与旧归属恢复（源码；真实零输入核账通过）**：本次选取顺序是 Skeletal Crumbs、Employee Card，但游戏先显示已拥有的 Employee Card 对应的 Faint Vestige，再显示 Skeletal Crumbs。GET 顺序不是点选顺序。新未知替换优先归属唯一已拥有的未领选项；旧 pending 错挂到第一选项时，独立下一张具名 GET 加唯一 owned 选项才可修订，并保存原归属。恢复读 printed 名，而非要求替换名等于 expected。
@@ -424,9 +424,9 @@ sequenceDiagram
 
 ### 4.3.4b 楼层饰品怎么排序：debuff 定价与饰品本身的强弱
 
-**做什么。** 楼层饰品页（多数是四选二，每张卡带一条「Mounting Trials」敌方增益）上，程序给每张卡算一个分，分低的先选（`src/maalimbus/floor_gifts.py:437` (`rank`)）。分 = debuff 的代价 − 体系相符 40 + 已拥有 60 − 饰品本身的价值。前三项一直都有；最后一项是 2026-11-25 加的——在那之前程序完全不看饰品本身，四阶和一阶的饰品只要 debuff 一样，就由字母顺序决定。
+**做什么。** 楼层饰品页（多数是四选二，每张卡带一条「Mounting Trials」敌方增益）上，程序给每张卡算一个分，分低的先选（`src/maalimbus/gifts/floor_gifts.py:437` (`rank`)）。分 = debuff 的代价 − 体系相符 40 + 已拥有 60 − 饰品本身的价值。前三项一直都有；最后一项是 2026-11-25 加的——在那之前程序完全不看饰品本身，四阶和一阶的饰品只要 debuff 一样，就由字母顺序决定。
 
-**debuff 的代价**（`src/maalimbus/floor_gifts.py:23` (`Trial.penalty`)）= 等级 × 30 + 各条效果 × 权重。可识别的句式是有限的一张表（`src/maalimbus/floor_gifts.py:72` (`GRAMMAR`)），表外的文字不定价、不选。
+**debuff 的代价**（`src/maalimbus/gifts/floor_gifts.py:23` (`Trial.penalty`)）= 等级 × 30 + 各条效果 × 权重。可识别的句式是有限的一张表（`src/maalimbus/gifts/floor_gifts.py:72` (`GRAMMAR`)），表外的文字不定价、不选。
 
 | 效果 | 权重 | 在游戏公式里 |
 |---|---|---|
@@ -440,7 +440,7 @@ sequenceDiagram
 
 公式出处与三局实测见[第 9 章](9-execution-plan.md#public-goal)「伤害词条之间的关系」一段。标了「策略数」的权重不是从公式推出来的，没有证据时不改。
 
-**饰品本身的价值**（`src/maalimbus/gift_facts.py:117` (`GiftFacts.worth`)）来自一张事实表 `assets/resource/base/gift-facts.json`：477 件镜牢饰品的名字、阶级、商店价格、关键词、罪孽属性、可强化次数，以及效果描述里提到了哪几类词条。阶级换成分数（`src/maalimbus/gift_facts.py:32` (`TIER_VALUE`)）：I 阶 0、II 阶 15、III 阶 40、IV 阶 80、V 阶与 EX 100——最高也远低于一点拼点威力（240），所以更好的饰品可以换来更长的战斗，但换不来输拼点。只有「本队的」和「通用的」两类饰品按阶级计分，其余记 0（分类见下一节）；已经拥有的再来一件记 0；表里查不到的名字也是 0，不猜。屏幕上读出的标题差一两个字母时，唯一接近的那个名字算数（`src/maalimbus/gift_facts.py:63` (`GiftFacts.of`)）。
+**饰品本身的价值**（`src/maalimbus/gifts/gift_facts.py:117` (`GiftFacts.worth`)）来自一张事实表 `assets/resource/base/gift-facts.json`：477 件镜牢饰品的名字、阶级、商店价格、关键词、罪孽属性、可强化次数，以及效果描述里提到了哪几类词条。阶级换成分数（`src/maalimbus/gifts/gift_facts.py:32` (`TIER_VALUE`)）：I 阶 0、II 阶 15、III 阶 40、IV 阶 80、V 阶与 EX 100——最高也远低于一点拼点威力（240），所以更好的饰品可以换来更长的战斗，但换不来输拼点。只有「本队的」和「通用的」两类饰品按阶级计分，其余记 0（分类见下一节）；已经拥有的再来一件记 0；表里查不到的名字也是 0，不猜。屏幕上读出的标题差一两个字母时，唯一接近的那个名字算数（`src/maalimbus/gifts/gift_facts.py:63` (`GiftFacts.of`)）。
 
 **事实表从哪来。** `python tools/import_wiki_gift_facts.py --fetch` 读 Wiki 自己用来生成饰品列表的数据模块（Module:EgoGift/data，本次修订 203751），严格逐行解析（`tools/import_wiki_gift_facts.py:227` (`facts`)）：读不懂的行直接停，而不是跳过。只写事实字段，**不写效果描述原文、不写图片**；Wiki 的许可证与修订号记在文件的 `source` 里。同名的故事关卡版本、旧版（Legacy，含带赛季号的 `(Legacy MD5)` 这类写法）和强化版（+／++）不单独成行。阶级分布：I 59、II 146、III 147、IV 121、V 2、EX 2。第 1 版的表只认不带赛季号的 `(Legacy)`，混进了 61 件已经拿不到的旧版饰品，第 2 版去掉了。
 
@@ -450,7 +450,7 @@ sequenceDiagram
 
 **问题。** 2026-11-27 之前，商店只通过内置目录（`gift-catalog.json`，固定导入的 332 个名字）知道一件饰品属于哪个关键词。Wiki 的表里有 477 件能拿到的饰品，目录缺的 145 件分布在全部十个关键词里；缺的那些对商店来说就是「无关键词」，是本队的也不会买（实机 2026-11-23：充能队把充能饰品 Material Interference Force Field 留在了货架上）。而且同一个关键词内部，商店是按字母顺序买的，I 阶可能排在 IV 阶前面。程序不识别饰品图标上的关键词角标，归属只靠读出的名字查表。
 
-**归属**（`src/maalimbus/gift_facts.py:87` (`GiftFacts.relation`)）只用游戏自己的归档，对任何队伍都是同一套规则，一件饰品恰好落在一类里：
+**归属**（`src/maalimbus/gifts/gift_facts.py:87` (`GiftFacts.relation`)）只用游戏自己的归档，对任何队伍都是同一套规则，一件饰品恰好落在一类里：
 
 | 归属 | 判据 | 记分 |
 |---|---|---|
@@ -466,7 +466,7 @@ sequenceDiagram
 
 **词条全集是封闭的。** 描述里出现的每一个状态名（修订 203751 共用到 136 个）都必须在导入器里有归类（`tools/import_wiki_gift_facts.py:55` (`STATUS_KIND`)、`tools/import_wiki_gift_facts.py:88` (`UNIQUE`)）：要么属于七个体系之一（震颤爆发、振幅转换算震颤；充能屏障算充能；血飨、钉算流血），要么是通用词条之一（威力、攻击等级、伤害、易损、束缚、麻痹、迅捷、保护、治疗、理智、弹药等），要么点名列为「专属机制」（某个人格、派系或某一件饰品自己的状态，69 个）。游戏出了新状态、Wiki 一写进去，导入就停在那个名字上，等人归类，不会悄悄当作「没有效果」。同理，每件饰品至少要被一个词条或体系描述到（`tools/import_wiki_gift_facts.py:121` (`TERMS`)，现在 41 个词条，覆盖 477/477），否则导入也停。
 
-**商店怎么用**（`src/maalimbus/gift_plan.py:61` (`shop_wanted`)）。想买的清单 = 目录里属于本队关键词的名字 ＋ 事实表里归在本队关键词下而目录没有的名字（勾了「无关键词」时再加通用饰品）；被归为限定、负面、素材的不会仅凭勾选被买，玩家自己写进允许列表的仍然会买。顺序：玩家手写的优先级 → 允许列表 → 阶级高的在前 → 名字。各关键词清单长度的变化（空允许列表）：充能+震颤 60→91、流血 30→54、沉沦 29→41、破裂 34→41、呼吸 26→37、烧伤 24→31、斩击 17→25、打击 13→21、穿刺 13→18。花掉超额金币的兜底购买也认事实表里的名字。楼层饰品排序同样认事实表：目录不认识、但游戏归在本队关键词下的饰品，照样拿到「体系相符」的 40 分（`src/maalimbus/floor_gifts.py:437` (`rank`)），每行多记一个 `gift_relation`。
+**商店怎么用**（`src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`)）。想买的清单 = 目录里属于本队关键词的名字 ＋ 事实表里归在本队关键词下而目录没有的名字（勾了「无关键词」时再加通用饰品）；被归为限定、负面、素材的不会仅凭勾选被买，玩家自己写进允许列表的仍然会买。顺序：玩家手写的优先级 → 允许列表 → 阶级高的在前 → 名字。各关键词清单长度的变化（空允许列表）：充能+震颤 60→91、流血 30→54、沉沦 29→41、破裂 34→41、呼吸 26→37、烧伤 24→31、斩击 17→25、打击 13→21、穿刺 13→18。花掉超额金币的兜底购买也认事实表里的名字。楼层饰品排序同样认事实表：目录不认识、但游戏归在本队关键词下的饰品，照样拿到「体系相符」的 40 分（`src/maalimbus/gifts/floor_gifts.py:437` (`rank`)），每行多记一个 `gift_relation`。
 
 **没做到的、没验证的。** 词条只记「描述里有这类词」，不记条件和数值，所以不参与记分：同阶级同归属的两件饰品之间仍然分不出高下。「限定」只认描述开头的写法，带「专属效果」附加段的通用饰品不算限定。阶级分是策略数，不是从伤害公式推出来的。归属与清单只有测试，除充能/震颤队外的队伍没有实机记录；角标识别没有做。
 
@@ -474,7 +474,7 @@ sequenceDiagram
 
 ### 4.3.4d 星光增益：三档、本局额度与库存
 
-**页面是什么样的**（2026-11-27 在游戏里实际点过，用户把选好的状态留在了页面上；OCR 见 `evidence/runtime/packaged-mirror-20261127-180801` 与 `-181009`）。「Grace of the Sisyphean Star」十张卡，每张三档：不强化、`+`、`++`，花费是基础价的 1、2、3 倍（`src/maalimbus/grace_vision.py:70` (`LEVEL_FACTOR`)）。
+**页面是什么样的**（2026-11-27 在游戏里实际点过，用户把选好的状态留在了页面上；OCR 见 `evidence/runtime/packaged-mirror-20261127-180801` 与 `-181009`）。「Grace of the Sisyphean Star」十张卡，每张三档：不强化、`+`、`++`，花费是基础价的 1、2、3 倍（`src/maalimbus/mirror/grace_vision.py:70` (`LEVEL_FACTOR`)）。
 
 | 卡 | 不强化 / + / ++ |
 |---|---|
@@ -489,11 +489,11 @@ sequenceDiagram
 - 右上角「Available」是本局的星光额度（这次是 120），没花完的默认留到通关奖励里；只有勾选页面上的「Convert Starlight to Cost」才换成开局金币，本程序不勾。（这里原先写的「按 1:5 变成开局金币」是错的。）选的总价超过额度时，计数器变成 `0+90`，「Owned」变成 `3607-90`：超出的部分从库存里扣。
 - 游戏不记上一局选了什么，每局打开都是空的。
 
-**方案**（`src/maalimbus/mirror_starlight.py:34` (`plan`)）是三样东西：哪些卡、每张卡的档位、最多从库存拿多少（默认 0，不动库存）。方案属于队伍（总设置里和藏品体系、出战顺序并列）或属于镜牢任务；任务里只选「用谁的」：跟随当前编队（默认；没设过方案的队伍借用任务的方案），或用任务的。以前还有「沿用已保存规则」和「自动」两个来源，前者读的是一份设置界面根本不写的文件，都删掉了。
+**方案**（`src/maalimbus/mirror/mirror_starlight.py:34` (`plan`)）是三样东西：哪些卡、每张卡的档位、最多从库存拿多少（默认 0，不动库存）。方案属于队伍（总设置里和藏品体系、出战顺序并列）或属于镜牢任务；任务里只选「用谁的」：跟随当前编队（默认；没设过方案的队伍借用任务的方案），或用任务的。以前还有「沿用已保存规则」和「自动」两个来源，前者读的是一份设置界面根本不写的文件，都删掉了。
 
-**设置里要点几下。** 预设：不选、全选不强化、全选全 `+`、全选全 `++`，各是一次选择（游戏里是「Select All Graces」加「Enhance All」两下）。自己勾：每个档位一排十个勾，要哪张就在它要的那一档勾一下，同一张卡勾了两档按高的算（`src/maalimbus/mirror_starlight.py:80` (`from_nodes`)）。1、5、6 全 `++` 是三下；1、5 用 `+`、6 用 `++` 也是三下。在游戏里同样的选择要先设档位再选卡，是四到六下。
+**设置里要点几下。** 预设：不选、全选不强化、全选全 `+`、全选全 `++`，各是一次选择（游戏里是「Select All Graces」加「Enhance All」两下）。自己勾：每个档位一排十个勾，要哪张就在它要的那一档勾一下，同一张卡勾了两档按高的算（`src/maalimbus/mirror/mirror_starlight.py:80` (`from_nodes`)）。1、5、6 全 `++` 是三下；1、5 用 `+`、6 用 `++` 也是三下。在游戏里同样的选择要先设档位再选卡，是四到六下。
 
-**运行时怎么买**（`src/maalimbus/runner.py` 的 `STAR_GRACES` 分支）。对下一张要买的卡：先读它现在的价格，由价格反推档位（`src/maalimbus/grace_vision.py:209` (`level_of`)）；和方案不一致就按它自己的档位按钮（`src/maalimbus/star_vision.py:115` (`level_box`)），不入账，最多两次；价格对上了才点卡片本体，这一下照旧走交易账本：先记意图、点、用余额变化验收。余额用的是一个数：额度剩余减去已从库存扣的（`0+90` 读成 −90），买一张卡它正好下降这张卡的价格，过零前后都成立。允许动用库存时，才去读「Owned」并把可用的库存量算进预算（`src/maalimbus/grace_vision.py:186` (`owned_starlight`)）；库存量是交易账本入账时的额外额度（`GraceTransaction.intent` 的 `stock`），不允许时超出额度的卡和以前一样被拒绝。
+**运行时怎么买**（`src/maalimbus/mirror/runner.py` 的 `STAR_GRACES` 分支）。对下一张要买的卡：先读它现在的价格，由价格反推档位（`src/maalimbus/mirror/grace_vision.py:209` (`level_of`)）；和方案不一致就按它自己的档位按钮（`src/maalimbus/mirror/star_vision.py:115` (`level_box`)），不入账，最多两次；价格对上了才点卡片本体，这一下照旧走交易账本：先记意图、点、用余额变化验收。余额用的是一个数：额度剩余减去已从库存扣的（`0+90` 读成 −90），买一张卡它正好下降这张卡的价格，过零前后都成立。允许动用库存时，才去读「Owned」并把可用的库存量算进预算（`src/maalimbus/mirror/grace_vision.py:186` (`owned_starlight`)）；库存量是交易账本入账时的额外额度（`GraceTransaction.intent` 的 `stock`），不允许时超出额度的卡和以前一样被拒绝。
 
 **没验证的。** 以上读数和按钮位置是在真实页面的 OCR 结果上核对的，档位按钮和选卡是我用 adb 在页面上点过的；但**整条购买流程没有在实机上跑过**，尤其是：超出额度后按 Enter 出来的确认框是不是原来那个（`STAR_CONFIRM`）没有看过，因为按下去就是真的花库存星光；带档位的方案从没完整买过一次。另外，强化后的增益会带来以前没见过的页面，例如 10 号卡开局让你自选 III 阶饰品，程序很可能不认识那个页面而停住。
 
@@ -501,7 +501,7 @@ sequenceDiagram
 
 ### 4.3.5 初始礼物、搜索与楼层主题
 
-星光消费另受本局可见成本与预算门禁约束，图不授予消费。一次购买把星光正好花完时，页面上只剩星光图标旁的一个 0，检测读不到它，整帧 OCR 也只给出低置信度的读数；这样的读数只在账面自己算出余额必须为 0 时才成立，并且计数位置上不能有任何别的数字，买卡后的入账还要两次独立观察一致（`src/maalimbus/grace_vision.py` 的 `available_starlight` 与 `zero_successor`，`src/maalimbus/grace_transaction.py` 的 `is_zero_expected`）。读数正常的余额不受影响。初始礼物 GET 回执、搜索 Refuse 确认和主题 Swipe 是三个独立事务，不能因页面稍慢而重放上一动作。图概括阶段，不代表所有搜索分支已有实机验收。
+星光消费另受本局可见成本与预算门禁约束，图不授予消费。一次购买把星光正好花完时，页面上只剩星光图标旁的一个 0，检测读不到它，整帧 OCR 也只给出低置信度的读数；这样的读数只在账面自己算出余额必须为 0 时才成立，并且计数位置上不能有任何别的数字，买卡后的入账还要两次独立观察一致（`src/maalimbus/mirror/grace_vision.py` 的 `available_starlight` 与 `zero_successor`，`src/maalimbus/mirror/grace_transaction.py` 的 `is_zero_expected`）。读数正常的余额不受影响。初始礼物 GET 回执、搜索 Refuse 确认和主题 Swipe 是三个独立事务，不能因页面稍慢而重放上一动作。图概括阶段，不代表所有搜索分支已有实机验收。
 
 ```mermaid
 flowchart TD
@@ -520,13 +520,13 @@ flowchart TD
   K -->|no| M["Observe pending successor; no second Swipe / 核待定后继，不重拖"]
 ```
 
-源码落点：`src/maalimbus/initial_gifts.py:1`; `src/maalimbus/initial_transaction.py:1`; `src/maalimbus/theme_transaction.py:5` (`intent`, `observe`).
+源码落点：`src/maalimbus/gifts/initial_gifts.py:1`; `src/maalimbus/gifts/initial_transaction.py:1`; `src/maalimbus/mirror/theme_transaction.py:5` (`intent`, `observe`).
 
 
 ### 4.3.5.1 星光已发送意图的恢复
 
-`src/maalimbus/grace_balance_native.py:1` keeps two detected numeric reads under
-an independent Available label. `src/maalimbus/grace_transaction.py:120`
+`src/maalimbus/mirror/grace_balance_native.py:1` keeps two detected numeric reads under
+an independent Available label. `src/maalimbus/mirror/grace_transaction.py:120`
 reconciles only matching scope/configuration, retained frame hash/current visible
 cost and an exact current delta. Missing evidence triggers observation retries,
 never another purchase. Native retained tests pass; the current live recovery and
@@ -566,14 +566,14 @@ flowchart TD
   I -->|result observed| J["Read outcome, not click-as-victory / 读取结果，不以点击当胜利"]
 ```
 
-源码落点：`src/maalimbus/window.py:110` (`plan_step`); `src/maalimbus/battle_vision.py:1`; `src/maalimbus/runner.py:1`.
+源码落点：`src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
 
 
 <a id="feature-4-3-7"></a>
 
 ### 4.3.7 路线与事件是不同决策
 
-**节点 = 外层六边形 + 内部图标。** 六边形给出节点状态，图标给出节点类型，两者分开读（`src/maalimbus/map_hexagons.py`）。2026-11-21 第 1 层两种缩放下实测：可以走的下一个节点是奶油色环（色相 8–35、饱和度 30–125）覆盖六扇区中至少五区、且中心图标点亮；当前节点同样是奶油色环但中心被火车遮住；已走或前方未到的节点是金色环；未解锁（`?`）不亮；Boss 是红环。只在当前列右边一列里找亮起的六边形，当前列及其左边一律不算；列距由我方所在六边形在该间距下读成「占用」来确认，不直接采信徽标列距。这条读法排在其他通道之后：超级商店这类淡奶油色节点落在其他通道的颜色掩码之间，之前因此退回到我方身后的已清徽标节点，在 `-141507` 上连点 7 次无效后停机。图标只单独切出并记录，类型（商店、超级商店、战斗……）需要每类一张参考图，那是游戏素材，要走本地素材导入，所以目前 `node_type` 为空；选路不依赖类型。
+**节点 = 外层六边形 + 内部图标。** 六边形给出节点状态，图标给出节点类型，两者分开读（`src/maalimbus/mirror_map/map_hexagons.py`）。2026-11-21 第 1 层两种缩放下实测：可以走的下一个节点是奶油色环（色相 8–35、饱和度 30–125）覆盖六扇区中至少五区、且中心图标点亮；当前节点同样是奶油色环但中心被火车遮住；已走或前方未到的节点是金色环；未解锁（`?`）不亮；Boss 是红环。只在当前列右边一列里找亮起的六边形，当前列及其左边一律不算；列距由我方所在六边形在该间距下读成「占用」来确认，不直接采信徽标列距。这条读法排在其他通道之后：超级商店这类淡奶油色节点落在其他通道的颜色掩码之间，之前因此退回到我方身后的已清徽标节点，在 `-141507` 上连点 7 次无效后停机。图标只单独切出并记录，类型（商店、超级商店、战斗……）需要每类一张参考图，那是游戏素材，要走本地素材导入，所以目前 `node_type` 为空；选路不依赖类型。
 
 **列距取自火车精灵，不取自节点颜色。** 火车两盏灯的间距（`map_node_geometry.train_body` 的 `lamp_gap`）与地图缩放同比例：GUI 实跑各 MAP 帧上，列距 192 px 时为 34.0–35.3 px，列距 384 px 时为 69.2–70.5 px，所以列距 = 灯距 × 384/70.09（`map_hexagons.sprite_neighbours`）。这样量出列距后，不再用“我方六边形读成奶油色”来确认间距，并且右边一列的 Boss 六边形（`>>` 之后）也算下一步。起因是 `pi-20261122-003304` 第 3 层：放大视图下离 Boss 一路都发红，我方六边形读成 `boss`，颜色自检拒绝了正确的 384 px，徽标通道又只给出三个 192 px 的空位猜测，距离过滤器以 192 px 为尺把 Boss 当成两格外丢掉，停在 `no_candidate_node_observed`。节点状态本身仍是颜色读法（奶油/金/红）；真正去掉颜色的状态读法尚未实现，列在跑完后的架构复盘里。
 
@@ -653,7 +653,7 @@ flowchart TD
   K --> L
 ```
 
-源码落点：`src/maalimbus/map_vision.py:1`; `src/maalimbus/event_vision.py:1`; `src/maalimbus/runner.py:1`.
+源码落点：`src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
 
 
 <a id="feature-4-3-8"></a>
@@ -708,7 +708,7 @@ stateDiagram-v2
   RefreshIntent --> RefreshIntent: uncertain successor, never refresh twice
 ```
 
-源码落点：`src/maalimbus/shop_transaction.py:147` (`ShopTransaction`); `src/maalimbus/shop_vision.py:1`; `src/maalimbus/shop_settings.py:1`; `src/maalimbus/shop_value_shadow.py:7`.
+源码落点：`src/maalimbus/shop/shop_transaction.py:147` (`ShopTransaction`); `src/maalimbus/shop/shop_vision.py:1`; `src/maalimbus/shop/shop_settings.py:1`; `src/maalimbus/learning/shop_value_shadow.py:7`.
 
 
 
@@ -769,7 +769,7 @@ classDiagram
 - 按 Fuse 后是确认页「Fuse the selected E.G.O Gifts?」，只有图标、数量（如 2/3）和 Cancel／Confirm，没有名字也没有百分比。Confirm 之后是普通的「E.G.O Gift GET!」通知，上面有结果的名字；它的 Confirm 回到面板。合成前后金币没有变化（2445 → 2445）。
 - 实测合成了一次：UPS System（II）+ Miniature Telepole（I）→ Insulator（III）。
 
-**每个页面只有一个输入，由页面自己的读数决定**（`src/maalimbus/fusion_vision.py:181` (`next_input`)）：
+**每个页面只有一个输入，由页面自己的读数决定**（`src/maalimbus/gifts/fusion_vision.py:181` (`next_input`)）：
 
 ```mermaid
 stateDiagram-v2
@@ -789,22 +789,22 @@ stateDiagram-v2
 
 **不会发生的事，以及凭什么。**
 
-- Fuse 只在预测读到恰好 `100%`、「Fusion Available」标题在场、并且 Wishmaking 勾选框被**看见是空的**时才按（`src/maalimbus/fusion_vision.py:80` (`wish_empty`)：框内是一块平的暗色，五帧实测均值 23、标准差 0.1；读不到图就当作不空）。
+- Fuse 只在预测读到恰好 `100%`、「Fusion Available」标题在场、并且 Wishmaking 勾选框被**看见是空的**时才按（`src/maalimbus/gifts/fusion_vision.py:80` (`wish_empty`)：框内是一块平的暗色，五帧实测均值 23、标准差 0.1；读不到图就当作不空）。
 - 确认页的 Confirm 只回答「本次访问刚刚在 100% 预测上按过 Fuse」的那一次（内存里的 `armed`，用一次就清）；别的情况一律点它自己的 Cancel。
-- 关键词方块的 Confirm 只在该方块的橙色边框被看见后才点（`src/maalimbus/fusion_vision.py:113` (`chosen_tile`)）；点了两次边框都没出现就具名拒绝，不盲点。
+- 关键词方块的 Confirm 只在该方块的橙色边框被看见后才点（`src/maalimbus/gifts/fusion_vision.py:113` (`chosen_tile`)）；点了两次边框都没出现就具名拒绝，不盲点。
 - 面板里已经放着不是配方的饰品（预测低于 100%）时不碰，直接 Close。每次访问最多合 4 次、最多开 2 次面板、同一条目最多点 2 次。
 - 关掉开关后不会去点「Fuse Gifts」；面板若已经开着，只会被关掉。
 - 日语资源下三个页面的文字读不到，页面不会被认成合成页，入口按钮也读不到，所以不会进入。
 
 **配方表和「想买清单」。** `assets/resource/base/gift-fusion-recipes.json` 由 `tools/import_wiki_fusion_recipes.py` 从 limbuscompany.wiki.gg 的「List of E.G.O Gifts/Fusion」导入（只有名字和「谁加谁得到谁」，不含图片和效果文字；文件里记着修订号、抓取时间、原文哈希和 Wiki 自己声明的 CC BY-SA 4.0）。现有 62 条：七个体系各 3 条、主题包配方 40 条、高级商店专用 1 条。导入是严格的：分组单元格声明它覆盖几行，没有被覆盖的行、没有唯一结果的行都会让导入失败——第一次手工解析时「按下一个标题分组」把 13 行的组读成了 16 行。
 
-合成本身不需要这张表（游戏自己列出可合的配方），用到它的是买东西：`src/maalimbus/gift_plan.py:61` (`shop_wanted`) 把队伍体系的配方材料加进商店的想买清单。起因是 2026-11-23 的一局：Charge+Tremor 队在第 4 层高级商店带着 1,706 金币离开，货架上的「Material Interference Force Field」（Charge 配方材料，图鉴里没有这个名字）没买。同一处还修了两个读货架的问题：标题折成两行时只读到第一行（`src/maalimbus/shop_vision.py:197` (`_with_second_line`)），以及错一个字、少一个空格的长标题对不上清单（`src/maalimbus/shop_vision.py:330` (`_read_as`)）。
+合成本身不需要这张表（游戏自己列出可合的配方），用到它的是买东西：`src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`) 把队伍体系的配方材料加进商店的想买清单。起因是 2026-11-23 的一局：Charge+Tremor 队在第 4 层高级商店带着 1,706 金币离开，货架上的「Material Interference Force Field」（Charge 配方材料，图鉴里没有这个名字）没买。同一处还修了两个读货架的问题：标题折成两行时只读到第一行（`src/maalimbus/shop/shop_vision.py:197` (`_with_second_line`)），以及错一个字、少一个空格的长标题对不上清单（`src/maalimbus/shop/shop_vision.py:330` (`_read_as`)）。
 
-**Wiki 上的数字（不是本项目测的）。** `src/maalimbus/gift_fusion.py:49` (`result_tier`) 和 `src/maalimbus/gift_fusion.py:61` (`keyword_chance`) 记着「Mirror Dungeon」页「Gift Fusion Details」一节的数字：各阶饰品 3／6／10／15／30 点，总点数 ≥11、≥17、≥25 分别得到 II、III、IV 阶（高级商店是 10、15、22）；随机合成 2 件有 60% 得到指定关键词，3 件 90%，4 件以上 99%；许愿每次花 5 星光，分别提高到 90%、99%、99.99%。本项目只验证过其中一个点（三件 II 阶 → III 阶、90%）。
+**Wiki 上的数字（不是本项目测的）。** `src/maalimbus/gifts/gift_fusion.py:49` (`result_tier`) 和 `src/maalimbus/gifts/gift_fusion.py:61` (`keyword_chance`) 记着「Mirror Dungeon」页「Gift Fusion Details」一节的数字：各阶饰品 3／6／10／15／30 点，总点数 ≥11、≥17、≥25 分别得到 II、III、IV 阶（高级商店是 10、15、22）；随机合成 2 件有 60% 得到指定关键词，3 件 90%，4 件以上 99%；许愿每次花 5 星光，分别提高到 90%、99%、99.99%。本项目只验证过其中一个点（三件 II 阶 → III 阶、90%）。
 
-**还没做的。** 随机合成（用别的体系的饰品换一件本体系的）只有决策函数 `src/maalimbus/gift_fusion.py:223` (`random_fusion`) 和测试，没有接到页面上：它需要逐件认出拥有的饰品及其关键词和阶数，面板里要点一下才显示名字，这个读取器还没写。「Recipes」和「Fusion Guide」两个按钮不点。
+**还没做的。** 随机合成（用别的体系的饰品换一件本体系的）只有决策函数 `src/maalimbus/gifts/gift_fusion.py:223` (`random_fusion`) 和测试，没有接到页面上：它需要逐件认出拥有的饰品及其关键词和阶数，面板里要点一下才显示名字，这个读取器还没写。「Recipes」和「Fusion Guide」两个按钮不点。
 
-源码落点：`src/maalimbus/fusion_vision.py:292` (`bind`)；`src/maalimbus/fusion_vision.py:62` (`page`)；`src/maalimbus/fusion_vision.py:159` (`opener`)；`src/maalimbus/gift_fusion.py:69` (`Recipes`)；`src/maalimbus/window.py` 的 `STEP_ROWS`（`FUSION`、`FUSION_KEYWORD`、`FUSION_CONFIRM` 三行）；测试 `tests/test_shop_fusion_pages.py`、`tests/test_gift_fusion.py`、`tests/test_shop_wrapped_titles.py`。
+源码落点：`src/maalimbus/gifts/fusion_vision.py:292` (`bind`)；`src/maalimbus/gifts/fusion_vision.py:62` (`page`)；`src/maalimbus/gifts/fusion_vision.py:159` (`opener`)；`src/maalimbus/gifts/gift_fusion.py:69` (`Recipes`)；`src/maalimbus/mirror/window.py` 的 `STEP_ROWS`（`FUSION`、`FUSION_KEYWORD`、`FUSION_CONFIRM` 三行）；测试 `tests/test_shop_fusion_pages.py`、`tests/test_gift_fusion.py`、`tests/test_shop_wrapped_titles.py`。
 
 **安装版实测（2026-11-24，`pi-20261123-225704`，第 5 层商店，Charge+Tremor 队）。** 程序先把上一段留下的未完成购买意图按「货架和金币都没变」销掉，自己买了 Wobbling Keg（想买清单里的 Tremor 饰品，也是配方材料），又按离店结余上限买了三件。之后没有东西可买，它打开面板：点中间一格 → 点 CHARGE 方块 → 看到橙色边框后点 Confirm → 点「Fusion Available」下的条目 → 预测读到 100% 后点 Fuse → 确认页点 Confirm → GET 通知上的名字是 **Epicenter**（Gemstone Oscillator + Wobbling Keg）→ 面板里不再有可合的配方，点 Close → 回到商店，Leave。从点开面板到关闭共 7 次输入、40 秒（03:58:23–03:59:03 UTC），页面依次被认成 FUSION、FUSION_KEYWORD、FUSION_CONFIRM、GIFT_GET、FUSION、SHOP。Epicenter 是 Tremor 配方而选的关键词是 Charge，所以「清单与所选关键词无关」不只是推断：选关键词之前清单已经列出（`available` 为真），选了别的体系的关键词它照样能合。只验收了这一次、这一个配方；一次访问里连续合两个配方、清单为空的访问，各只有测试，没有实机样本。
 
@@ -830,14 +830,14 @@ flowchart TD
   I --> K["Actual equip and EGO successor required / 实际装配与 EGO 后继仍需证明"]
 ```
 
-源码落点：`src/maalimbus/owned_inventory.py:1` (`build_index`, `reconcile_titles`); `src/maalimbus/sinner_collection.py:1`.
+源码落点：`src/maalimbus/team/owned_inventory.py:1` (`build_index`, `reconcile_titles`); `src/maalimbus/team/sinner_collection.py:1`.
 
 ## 4.4 `experience`：自动经验本
 
 - **触发入口**：`ExperienceTask`（`assets/resource/base/pipeline/mirror.json:2375`），option `experience_team`（`assets/interface.json:136-138`）；文案见 `assets/i18n/zh_cn.json:79-80`，其中明确「关卡选择、战斗及消耗验证尚未支持」。
-- **逐步业务动作**（`agent/recognition.py:1623-1633`）：先 `lux_task.prepare(data_directory(ROOT), 'experience', choice)`（`src/maalimbus/lux_task.py:21`），`choice` 来自 `context.get_node_data('LuxExperienceTeam')['attach']['slot']`；`prepare` 先跑 `check_run`（`src/maalimbus/lux_task.py:11`）拒绝在未完成镜牢期间导航，再校验并保存默认队伍；失败即 `reject(str(error))`。随后建 `local_device(..., deadline=now+45)`（`src/maalimbus/runner.py:380`）并调 `execute`（`src/maalimbus/lux_task.py:65`），结果附加 `result['saved_team']={slot, keywords, deployment}`。
-- **逐步业务动作（导航部分）**：`target(record)`（`src/maalimbus/lux_task.py:45`）只认两种页面：`HOME` 上独立可读的 Window / Sinners / Inventory 三个控件 + 唯一的 `Drive`，以及 `DRIVE` 上的 `Luxcavation`；到 `DRIVE` 之后没有已独立验证的下一站。
-- **终止条件**：拒绝＝有未完成镜牢（`active_mirror_run_blocks_lux_navigation`）、选择非法、既有意图属于别的任务/队伍；停止＝会话结束或超出输入界，`lux_task.execute` 在成功点到 Drive 之后返回 `lux_navigation_successor_requires_verification`（`src/maalimbus/lux_task.py:127-128`），**不算通过**。
+- **逐步业务动作**（`agent/recognition.py:1623-1633`）：先 `lux_task.prepare(data_directory(ROOT), 'experience', choice)`（`src/maalimbus/daily/lux_task.py:21`），`choice` 来自 `context.get_node_data('LuxExperienceTeam')['attach']['slot']`；`prepare` 先跑 `check_run`（`src/maalimbus/daily/lux_task.py:11`）拒绝在未完成镜牢期间导航，再校验并保存默认队伍；失败即 `reject(str(error))`。随后建 `local_device(..., deadline=now+45)`（`src/maalimbus/mirror/runner.py:380`）并调 `execute`（`src/maalimbus/daily/lux_task.py:65`），结果附加 `result['saved_team']={slot, keywords, deployment}`。
+- **逐步业务动作（导航部分）**：`target(record)`（`src/maalimbus/daily/lux_task.py:45`）只认两种页面：`HOME` 上独立可读的 Window / Sinners / Inventory 三个控件 + 唯一的 `Drive`，以及 `DRIVE` 上的 `Luxcavation`；到 `DRIVE` 之后没有已独立验证的下一站。
+- **终止条件**：拒绝＝有未完成镜牢（`active_mirror_run_blocks_lux_navigation`）、选择非法、既有意图属于别的任务/队伍；停止＝会话结束或超出输入界，`lux_task.execute` 在成功点到 Drive 之后返回 `lux_navigation_successor_requires_verification`（`src/maalimbus/daily/lux_task.py:127-128`），**不算通过**。
 - **产出证据**：`lux-menu-home-input.json` / `lux-menu-drive-input.json` 输入报告、`user-lux-task-transaction.json` 意图文件、`lux_navigation_stopped` 事件、`agent-result.json`。
 
 
@@ -867,12 +867,12 @@ sequenceDiagram
   Note over A,M: At most two menu inputs, no farming or consumption / 最多两次菜单输入，不刷本或消费
 ```
 
-源码落点：`src/maalimbus/lux_task.py:11` (`check_run`, `prepare`, `execute`).
+源码落点：`src/maalimbus/daily/lux_task.py:11` (`check_run`, `prepare`, `execute`).
 
 ## 4.5 `thread`：自动纺锤本
 
 - **触发入口**：`ThreadTask`（`assets/resource/base/pipeline/mirror.json:2386`），option `thread_team`（`assets/interface.json:146-148`）；文案见 `assets/i18n/zh_cn.json:81-82`，未支持范围与经验本相同。
-- **逐步业务动作**：与 `experience` 共用同一条代码路径（`agent/recognition.py:1623-1633`），只差 `task='thread'` 与节点名 `LuxThreadTeam`。`lux_task.prepare`（`src/maalimbus/lux_task.py:21`）用 `luxcavation[task+'_team']` 选择保存队伍，`lux_task.execute`（`src/maalimbus/lux_task.py:65`）走同一套 `HOME`→`DRIVE` 导航。
+- **逐步业务动作**：与 `experience` 共用同一条代码路径（`agent/recognition.py:1623-1633`），只差 `task='thread'` 与节点名 `LuxThreadTeam`。`lux_task.prepare`（`src/maalimbus/daily/lux_task.py:21`）用 `luxcavation[task+'_team']` 选择保存队伍，`lux_task.execute`（`src/maalimbus/daily/lux_task.py:65`）走同一套 `HOME`→`DRIVE` 导航。
 - **终止条件**：与 4.4 完全一致（同一函数、同一 reason 集合）。
 - **产出证据**：与 4.4 一致，只是报告里 `task='thread'`、事件名仍为 `lux-menu-<scene>-input.json`。
 - **口径**：`README.md:51` 把经验本/纺锤本列为「独立任务入口引用已保存队伍」已验证，未完成部分是「实际关卡、消费和战斗流程；当前保存画面停止」。`docs/acceptance.md:1315-1322` 同样只承认菜单导航，实际 Lux 关卡选择、刷取、消耗/回执、GUI 派发仍是开放的。
@@ -880,9 +880,9 @@ sequenceDiagram
 ## 4.6 `rewards`：领取奖励
 
 - **触发入口**：`RewardsTask`（`assets/resource/base/pipeline/mirror.json:2397`），option `reward_module_budget`（`assets/interface.json:155-158`）；文案见 `assets/i18n/zh_cn.json:83-84`（需要本轮模块预算；邮件与每日任务领取尚未支持）。
-- **逐步业务动作**（`agent/recognition.py:1614-1622`）：先 `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])`（`src/maalimbus/reward_task_budget.py:6`），它要求当前存在「已验证、未领奖的五层通关」运行，并把上限绑定到该 scope；再 `reward_task.execute`（`src/maalimbus/reward_task.py:72`），deadline 为 90 秒（`agent/recognition.py:1619`）。
-- **逐步业务动作（领奖循环）**：`execute` 每轮 `runner.observe`（`src/maalimbus/runner.py:657`）读一页；`action_for`（`src/maalimbus/reward_task.py:15`）把页面映射成 `claim` / `confirm` / `receipt` / `pass`（`src/maalimbus/reward_task.py:10 ACTIONS`）；再用 `runner.one_shot_click` 发一次点击并写 `reward-<action>-input.json` 输入报告；回到 `HOME` 才调 `finish`（`src/maalimbus/reward_task.py:27`）做回执审计并推进轮换。循环上限 5 次（`src/maalimbus/reward_task.py:108`）。
-- **终止条件**：成功＝`finish` 通过回执链与 HOME 独立验证，返回 `mirror_payout_and_home_verified`（`src/maalimbus/reward_task.py:104`）；拒绝＝没有已验证的完整镜牢运行，返回 `completed_mirror_run_required`（`:97-99`）；停止＝页面/后继未被证明、输入界耗尽或设备中断（`:115`、`:129-132`）。
+- **逐步业务动作**（`agent/recognition.py:1614-1622`）：先 `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])`（`src/maalimbus/reward/reward_task_budget.py:6`），它要求当前存在「已验证、未领奖的五层通关」运行，并把上限绑定到该 scope；再 `reward_task.execute`（`src/maalimbus/reward/reward_task.py:72`），deadline 为 90 秒（`agent/recognition.py:1619`）。
+- **逐步业务动作（领奖循环）**：`execute` 每轮 `runner.observe`（`src/maalimbus/mirror/runner.py:657`）读一页；`action_for`（`src/maalimbus/reward/reward_task.py:15`）把页面映射成 `claim` / `confirm` / `receipt` / `pass`（`src/maalimbus/reward/reward_task.py:10 ACTIONS`）；再用 `runner.one_shot_click` 发一次点击并写 `reward-<action>-input.json` 输入报告；回到 `HOME` 才调 `finish`（`src/maalimbus/reward/reward_task.py:27`）做回执审计并推进轮换。循环上限 5 次（`src/maalimbus/reward/reward_task.py:108`）。
+- **终止条件**：成功＝`finish` 通过回执链与 HOME 独立验证，返回 `mirror_payout_and_home_verified`（`src/maalimbus/reward/reward_task.py:104`）；拒绝＝没有已验证的完整镜牢运行，返回 `completed_mirror_run_required`（`:97-99`）；停止＝页面/后继未被证明、输入界耗尽或设备中断（`:115`、`:129-132`）。
 - **产出证据**：`reward-<action>-input.json` 输入报告、`user-reward-claim-transaction.json` 事务、`user-run-ledger.json` 账本事件、`reward_task_stopped` 事件、`agent-result.json`。
 
 
@@ -923,12 +923,12 @@ sequenceDiagram
   Note over E,L: If final write fails, recover exact archived events without input or rotation / 最后写失败只核归档恢复，不再输入或轮换
 ```
 
-源码落点：`src/maalimbus/reward_task.py:27` (`finish`, `execute`); `src/maalimbus/reward_receipt_audit.py:1`; `src/maalimbus/storage.py:247` (`RunStore.record`).
+源码落点：`src/maalimbus/reward/reward_task.py:27` (`finish`, `execute`); `src/maalimbus/reward/reward_receipt_audit.py:1`; `src/maalimbus/common/storage.py:247` (`RunStore.record`).
 
 ## 4.7 `stamina`：体力兑换（未实现）
 
 - **触发入口**：`StaminaTask`（`assets/resource/base/pipeline/mirror.json:2408`），无 option；文案见 `assets/i18n/zh_cn.json:85-86`：「预算内体力兑换识别尚在开发，当前保存现场后停止，不消费」。
-- **逐步业务动作**（`agent/recognition.py:1634-1637`）：`stamina` 落进镜像之外的分支——只做一次 `runner.observe(observer, now+30)`（`src/maalimbus/runner.py:657`），然后把观察记录塞进结果并返回。
+- **逐步业务动作**（`agent/recognition.py:1634-1637`）：`stamina` 落进镜像之外的分支——只做一次 `runner.observe(observer, now+30)`（`src/maalimbus/mirror/runner.py:657`），然后把观察记录塞进结果并返回。
 - **终止条件**：**永远不通过**。结果固定为 `passed=False, reason='task_page_policy_not_implemented', input_sent=False, verified_clear=False`（`agent/recognition.py:1636-1637`）；没有消费任何体力或货币。
 - **产出证据**：一次观察写入的 frame 对 + `main_task_stopped` 事件 + `agent-result.json`；单测 `tests/test_main_task_dispatch.py:45 test_unimplemented_task_captures_evidence_and_returns_failure_without_input` 钉住「保存证据、返回失败、零输入」。
 - **口径**：`README.md:52` 把体力兑换/每日奖励列为「独立入口和预算基础」已验证，未完成部分是「实际页面和到账；当前保存画面停止」；`docs/acceptance.md:944` 也只承认纯预算边界通过、没有消费实现。
@@ -952,7 +952,7 @@ flowchart LR
   H -. "not implemented / 未实现" .-> I["Stage, costs, farming and receipt / 关卡成本刷本到账"]
 ```
 
-源码落点：`agent/recognition.py:1` (`MainTaskAction.run`); `src/maalimbus/lux_task.py:65`; `src/maalimbus/reward_task.py:72`.
+源码落点：`agent/recognition.py:1` (`MainTaskAction.run`); `src/maalimbus/daily/lux_task.py:65`; `src/maalimbus/reward/reward_task.py:72`.
 
 ## 4.8 未验收 / 待核实清单
 
@@ -963,7 +963,7 @@ flowchart LR
 - **端到端 GUI 派发未验收**：六条链路里没有任何一条被本章用真机 GUI 点过。`docs/acceptance.md:156-158` 记录的「六个原生任务入口」只在同一 GUI 上渲染出六个选项，当时任务被禁用、没有游戏连接、没有 GUI Start 派发。
 - **`open_game` 冷启动未验收**：`docs/acceptance.md:158` 明说冷启动仍未接受（只单独验证过「已在前台的 MuMu」不重启、零输入）。
 - **`mirror` 的实机结果未验收**：本章引用的真机 run（`pi-20261012-112240`）以 `reason=unexpected_successor`、`passed=false` 结束（`docs/acceptance.md:2-8`），是一个停机点而不是通关。
-- **`experience`/`thread`/`stamina` 的页面策略未实现**：三者的关卡/页面策略都还没有代码，正文按 `src/maalimbus/lux_task.py:127-128`、`agent/recognition.py:1636-1637`、`README.md:51-52` 的现状写成「未实现」。
+- **`experience`/`thread`/`stamina` 的页面策略未实现**：三者的关卡/页面策略都还没有代码，正文按 `src/maalimbus/daily/lux_task.py:127-128`、`agent/recognition.py:1636-1637`、`README.md:51-52` 的现状写成「未实现」。
 - **`rewards` 的真机付费领奖未验收**：`docs/acceptance.md:1284-1287` 说明实际 GUI Start 派发与当前 Team7 付费 5 次领奖仍未验证，只离线证明了保留回执链。
 - **策略件的内部行为未逐行核对**：4.3 里列出的 `route_plan.py` / `gift_plan.py` / `shop_priority.py` 只核对了顶层符号与其行号，没有逐行读完整实现细节。
 - **证据目录前缀**：`loop_directory` 的默认前缀是 `pi-`（`agent/recognition.py:1334-1335`）；本章没有逐台机器比对 `evidence/runtime/` 下实际目录清单，只引用了 `docs/acceptance.md` 里已登记的路径。
@@ -1000,7 +1000,7 @@ flowchart TD
   J -->|no| L["Refuse change during a run / 局内拒绝改队"]
 ```
 
-源码落点：`src/maalimbus/storage.py:151` (`point_at`, `abandon`, `record`); `src/maalimbus/task_preferences.py:1`; `src/maalimbus/team_navigation.py:1`.
+源码落点：`src/maalimbus/common/storage.py:151` (`point_at`, `abandon`, `record`); `src/maalimbus/settings/task_preferences.py:1`; `src/maalimbus/team/team_navigation.py:1`.
 
 <a id="feature-4-11"></a>
 

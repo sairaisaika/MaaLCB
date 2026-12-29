@@ -7,8 +7,8 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import capture_retention as retention
-from maalimbus.runner import MirrorRunner,FakeDevice
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.mirror.runner import MirrorRunner,FakeDevice
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'agent'))
@@ -87,7 +87,7 @@ def test_incomplete_or_owned_proposal_keeps_its_image(tmp_path,fault):
 def test_pending_review_source_or_domain_requirement_overrides_proposal_disposal(tmp_path,monkeypatch,owner):
     run,rows,path=proposal(tmp_path);save(run,rows)
     if owner=='domain':
-        from maalimbus import deployment_evidence
+        from maalimbus.team import deployment_evidence
         monkeypatch.setattr(deployment_evidence,'diagnostic_index',lambda *a:{
             run:dict(required={path.stem},causal_pairs=set())})
     else:
@@ -192,7 +192,8 @@ def test_interrupted_proposal_retirement_loses_authority_after_a_real_intent(tmp
 def test_real_recorder_pool_runner_and_device_converge_on_fresh_control(tmp_path,monkeypatch):
     """One pipeline, not separate mocked True/False capacity admissions."""
     import recognition
-    from maalimbus import evidence_capacity as capacity,runner
+    from maalimbus.evidence import evidence_capacity as capacity
+    from maalimbus.mirror import runner
     from test_evidence_capacity import Controller
     monkeypatch.setattr(recognition,'ROOT',tmp_path)
     run=tmp_path/'evidence/runtime/current';journal=recognition.Journal(run,history_maintenance=True)

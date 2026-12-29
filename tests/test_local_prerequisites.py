@@ -30,7 +30,7 @@ def test_an_absent_path_and_an_unmatched_glob_are_named(tmp_path):
 
 
 @pytest.mark.parametrize('path', ['tests/fixtures/frame.png', 'assets/resource/en/locale.json',
-                                  'src/maalimbus/runner.py', 'evidence/../tests/fixtures/x.png',
+                                  'src/maalimbus/mirror/runner.py', 'evidence/../tests/fixtures/x.png',
                                   'evidences/run', ''])
 def test_only_the_ignored_local_directories_can_be_declared(path):
     assert conftest.not_local_only([path]) == [path]
@@ -152,7 +152,7 @@ def test_a_missing_game_bitmap_skips_by_name_and_a_missing_tracked_file_still_fa
     ''') % os.path.join(conftest._CHECKOUT, 'tests', 'conftest.py'))
     pytester.makepyfile(textwrap.dedent('''
         import pytest
-        from maalimbus import local_assets
+        from maalimbus.release import local_assets
 
         @pytest.fixture
         def catalog():

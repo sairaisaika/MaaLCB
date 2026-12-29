@@ -14,9 +14,9 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from maalimbus import pack_levels, pack_strategy
-from maalimbus.theme_vision import ThemeCatalog, _distinct, _named_cards, recommend_pack
-from maalimbus.vision import Text
+from maalimbus.mirror import pack_levels, pack_strategy
+from maalimbus.mirror.theme_vision import ThemeCatalog, _distinct, _named_cards, recommend_pack
+from maalimbus.screen.vision import Text
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = [(368, 276, 255, 495), (674, 283, 255, 495), (990, 284, 255, 495), (1306, 284, 255, 495)]

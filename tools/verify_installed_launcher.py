@@ -14,9 +14,9 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.update_install import closed_app,private_hashes
-from maalimbus.workspace import reserve_output,size
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.release.update_install import closed_app,private_hashes
+from maalimbus.common.workspace import reserve_output,size
 
 
 def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()

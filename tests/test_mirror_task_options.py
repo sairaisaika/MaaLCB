@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.mirror_task_options import collect
+from maalimbus.settings.mirror_task_options import collect
 
 
 def nodes(keyword='saved', search='saved', steps='saved', battle='saved', runs='saved', skill=None):

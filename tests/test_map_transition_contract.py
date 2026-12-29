@@ -2,7 +2,8 @@
 from dataclasses import FrozenInstanceError
 import pytest
 
-from maalimbus import map_dispatch, window
+from maalimbus.mirror_map import map_dispatch
+from maalimbus.mirror import window
 
 
 @pytest.mark.parametrize('page', ['UNKNOWN','LOADING','CONNECTING','TUTORIAL',None,''])

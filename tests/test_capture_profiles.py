@@ -6,9 +6,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.capture_geometry import frame_coordinates
-from maalimbus.capture_profiles import BattleCaptureObserver
-from maalimbus.runner import ReadNeverReturned
+from maalimbus.device.capture_geometry import frame_coordinates
+from maalimbus.device.capture_profiles import BattleCaptureObserver
+from maalimbus.mirror.runner import ReadNeverReturned
 
 
 class Controller:

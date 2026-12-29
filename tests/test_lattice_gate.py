@@ -6,7 +6,7 @@ import pathlib
 import cv2
 import pytest
 
-import maalimbus.map_vision as vision
+import maalimbus.mirror_map.map_vision as vision
 
 FRAME = (pathlib.Path(__file__).resolve().parents[1]
          / 'tests/fixtures/frames/map-20261031-165116/frame-0001.png')

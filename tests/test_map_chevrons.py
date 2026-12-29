@@ -15,7 +15,7 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import map_chevrons
+from maalimbus.mirror_map import map_chevrons
 
 PARTY = (704, 431)
 THEMES = {'purple': ((70, 25, 50), (40, 40, 220)), 'red': ((12, 8, 40), (30, 30, 230)),

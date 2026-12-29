@@ -25,9 +25,9 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 
-from maalimbus.adb_device import build, discover
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job, wait_task
+from maalimbus.device.adb_device import build, discover
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job, wait_task
 from recognition import Journal, LimbusRecognition
 
 PIPELINE_DIR = ROOT / 'build/probe-route'

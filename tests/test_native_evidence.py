@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.native_evidence import configure_host
+from maalimbus.evidence.native_evidence import configure_host
 
 
 def api(*, server=False, refused=None):

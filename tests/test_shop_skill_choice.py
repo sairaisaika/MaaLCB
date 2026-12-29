@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import shop_skill_policy as policy
+from maalimbus.shop import shop_skill_policy as policy
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,7 +57,7 @@ def test_the_settings_offer_a_switch_whose_skills_and_two_boxes():
 
 
 def test_a_backup_gets_the_service_only_when_everyone_is_chosen(monkeypatch):
-    from maalimbus import pre_battle_identity
+    from maalimbus.team import pre_battle_identity
     roles = {'Don Quixote': 'frontline', 'Ishmael': 'backup'}
     monkeypatch.setattr(pre_battle_identity, 'submitted_identity',
                         lambda deployment, scope, sinner: dict(role=roles[sinner]))

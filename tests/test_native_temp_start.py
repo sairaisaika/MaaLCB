@@ -7,7 +7,8 @@ already checked against free disk space only; the start-up scratch now is too.
 """
 import pytest
 
-from maalimbus import native_agent, workspace
+from maalimbus.device import native_agent
+from maalimbus.common import workspace
 
 
 def test_the_start_up_scratch_is_reserved_as_a_live_write(monkeypatch):

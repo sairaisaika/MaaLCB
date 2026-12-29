@@ -7,11 +7,11 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.reward_vision import (COUNTER_BAND, GIFT_COUNTER_BAND,
+from maalimbus.reward.reward_vision import (COUNTER_BAND, GIFT_COUNTER_BAND,
                                      SELECT_READY_MEAN, button_mean,
                                      counter_state, gift_cards,
                                      select_ready)  # noqa: E402
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 import numpy as np  # noqa: E402
 
@@ -116,7 +116,7 @@ def test_floor_gift_cards_come_from_the_frames_own_plates():
     """
     from pathlib import Path
     import json
-    from maalimbus.reward_vision import gift_cards
+    from maalimbus.reward.reward_vision import gift_cards
     root = Path(__file__).resolve().parents[1]
     cases = {
         'window-20261006-051524/frame-0036.json': [361, 758, 1154, 1551],
@@ -134,7 +134,7 @@ def test_floor_gift_cards_come_from_the_frames_own_plates():
 
 
 def test_floor_gift_click_boxes_follow_capture_width():
-    from maalimbus.reward_vision import gift_cards
+    from maalimbus.reward.reward_vision import gift_cards
 
     records = [
         Text('Acquire E.G.O Gift', (386, 152, 100, 18), .998608),
@@ -150,7 +150,7 @@ def test_floor_gift_click_boxes_follow_capture_width():
 
 
 def test_a_derived_gift_card_is_used_before_the_anchored_slot():
-    from maalimbus.window import plan_step
+    from maalimbus.mirror.window import plan_step
     plan = plan_step('GIFT_PICK', gift={'chosen': 0, 'required': None, 'ready': False},
                      cards=[[836, 248, 240, 200]],
                      controls={'gift_pick.card_01': [337, 300, 240, 200],
@@ -172,7 +172,7 @@ def test_the_starting_gift_column_names_the_icon_under_it():
     # Live: evidence/runtime/window-20261006-194741/frame-0001.json reads 'Bleed'
     # [510,236,64,32], while the icons under it carry no text at all — the first one
     # sits at (503,360), which is what the planner clicks.
-    from maalimbus.reward_vision import INITIAL_COUNTER_BAND, keyword_panel_point
+    from maalimbus.reward.reward_vision import INITIAL_COUNTER_BAND, keyword_panel_point
     assert INITIAL_COUNTER_BAND == (0.82, 0.76, 0.98, 0.89)
     records = [Text('Bleed', (510, 236, 64, 32), 1.0),
                Text('Burn', (294, 238, 52, 28), 1.0)]
@@ -186,7 +186,7 @@ def test_the_starting_gift_tray_prefers_the_rotation_names():
     # Live: evidence/runtime/window-20261006-194741/frame-0001.json lists 'Wound
     # Clerid' [1298,333,176,34] and 'Little and To-be-Naughty Plushie' [1298,488,430,38]
     # in the tray, each above its own description line.
-    from maalimbus.reward_vision import initial_gift_box
+    from maalimbus.reward.reward_vision import initial_gift_box
     tray = [Text('Wound Clerid', (1298, 333, 176, 34), 1.0),
             Text('When hitting an enemy with a Skill that inflicts Bleed',
                  (1298, 367, 442, 26), .96),

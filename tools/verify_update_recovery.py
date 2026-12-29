@@ -15,10 +15,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/'src'))
-from maalimbus.storage import read_json, write_json
-from maalimbus.update_install import closed_app, file_digest, private_hashes
-from maalimbus.update_session import UpdateSession, snapshot
-from maalimbus.workspace import reserve_output, size
+from maalimbus.common.storage import read_json, write_json
+from maalimbus.release.update_install import closed_app, file_digest, private_hashes
+from maalimbus.release.update_session import UpdateSession, snapshot
+from maalimbus.common.workspace import reserve_output, size
 from verify_installed_launcher import invoke
 
 

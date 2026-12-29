@@ -7,7 +7,7 @@ repeat guard fired.
 """
 import numpy as np
 
-from maalimbus.event_vision import choose_live_option, option_greyed
+from maalimbus.mirror.event_vision import choose_live_option, option_greyed
 
 OPTIONS = [([1096, 293, 584, 34], 'What if you do feel like what you did was'),
            ([1096, 534, 510, 33], "You're running away from something."),

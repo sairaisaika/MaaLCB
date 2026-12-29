@@ -8,11 +8,11 @@ ONE episode, even though twelve pages were captured; this is research only.
 import argparse,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.owned_inventory import owned_page
-from maalimbus.learning_dataset import local_file,digest,read_image
-from maalimbus.sinner_detection import LABELS
-from maalimbus.sinner_dataset import manifest,export
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.team.owned_inventory import owned_page
+from maalimbus.learning.learning_dataset import local_file,digest,read_image
+from maalimbus.learning.sinner_detection import LABELS
+from maalimbus.learning.sinner_dataset import manifest,export
 from autolabel_sinner_retained import measured_border
 
 

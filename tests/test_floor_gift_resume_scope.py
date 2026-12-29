@@ -10,12 +10,12 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.floor_gifts import observe
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.vision import Text
-from maalimbus import runner
-from maalimbus.storage import write_json
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.screen.vision import Text
+from maalimbus.mirror import runner
+from maalimbus.common.storage import write_json
 
 FIXTURES = Path(__file__).parent / 'fixtures/floor-gift-ocr-drift'
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,7 +116,7 @@ def test_missing_game_identity_cannot_retire_an_intent(tmp_path):
 
 
 def test_resume_door_preserves_deployment_and_gift_intents(tmp_path):
-    from maalimbus.deployment_transaction import DeploymentTransaction
+    from maalimbus.team.deployment_transaction import DeploymentTransaction
     tx, _, _ = reserved(tmp_path)
     path = tmp_path / 'deployment.json'
     write_json(path, dict(scope='game', pending=dict(kind='card', card=2)))

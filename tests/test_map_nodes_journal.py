@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
-import maalimbus.runner as runner
-from maalimbus.runner import FakeDevice, MirrorRunner
+import maalimbus.mirror.runner as runner
+from maalimbus.mirror.runner import FakeDevice, MirrorRunner
 
 
 class _Journal(object):

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import emulator_launch
+from maalimbus.device import emulator_launch
 
 ROOT = Path(__file__).resolve().parents[1]
 

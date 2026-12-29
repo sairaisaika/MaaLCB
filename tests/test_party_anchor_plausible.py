@@ -4,7 +4,7 @@ Live `packaged-mirror-20261025-075247` read (162, 430) of 1920x1080: inside the 
 fractions, so every earlier gate passed, while no node was anywhere near it.  The
 adjacency filter then kept nothing and the run ended `no_candidate_node_observed`.
 """
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_a_party_standing_on_a_node_is_accepted():

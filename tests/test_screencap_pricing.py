@@ -20,7 +20,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import adb_device
+from maalimbus.device import adb_device
 
 
 def _record(methods=64, input_methods=8):

@@ -17,7 +17,7 @@ import uuid
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.workspace import require_space
+from maalimbus.common.workspace import require_space
 from wiki_hook import provider,SELECTION,deliver,selection
 
 

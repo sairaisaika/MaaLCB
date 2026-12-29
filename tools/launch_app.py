@@ -8,16 +8,16 @@ import sys
 
 if not getattr(sys, 'frozen', False):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.startup_update import startup_update, check_project_update
-from maalimbus.update_install import closed_app, install_staged, plain_path, plain_tree, metadata
-from maalimbus.update_session import UpdateSession
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.release.startup_update import startup_update, check_project_update
+from maalimbus.release.update_install import closed_app, install_staged, plain_path, plain_tree, metadata
+from maalimbus.release.update_session import UpdateSession
 
 
 def wait_until_closed(app, *, check=None, sleep=None, limit=7*24*3600, interval=10):
     """Return once no process of `app` runs; give up after `limit` seconds."""
     import time
-    from maalimbus.update_stage import StageError
+    from maalimbus.release.update_stage import StageError
     check = check or (lambda target: closed_app(target, external_launcher_pid=os.getpid()))
     sleep = sleep or time.sleep
     waited = 0
@@ -65,7 +65,7 @@ def main():
         # never writes state and never launches the client or an update.
         if args.check_only or args.parent:
             parser.error('Resource diagnostics cannot run an update or launch')
-        from maalimbus.resource_diagnostics import (DEFAULT_INTERVAL_MS, NvidiaSmiProvider,
+        from maalimbus.report.resource_diagnostics import (DEFAULT_INTERVAL_MS, NvidiaSmiProvider,
                                                     sample)
         interval = DEFAULT_INTERVAL_MS if args.interval_ms is None else args.interval_ms
         print(json.dumps(sample(interval, gpu_provider=NvidiaSmiProvider())))
@@ -75,9 +75,9 @@ def main():
             parser.error('Rotation management cannot run an update or launch')
         if args.app is None and not getattr(sys, 'frozen', False):
             parser.error('Source rotation management requires --app')
-        from maalimbus.runtime_paths import data_directory
-        from maalimbus.storage import RunStore, read_json
-        from maalimbus.task_preferences import TaskPreferences
+        from maalimbus.common.runtime_paths import data_directory
+        from maalimbus.common.storage import RunStore, read_json
+        from maalimbus.settings.task_preferences import TaskPreferences
         app = plain_path(args.app or executable.parents[1])
         config = data_directory(app)
         # Direct constructor: never reuse a cached lease owned by gameplay.
@@ -114,7 +114,7 @@ def main():
         app = executable.parents[1]
         metadata(app)
         plain_tree(executable.parent)
-        from maalimbus.launcher_cache import stage_launcher
+        from maalimbus.release.launcher_cache import stage_launcher
         copied = stage_launcher(executable.parent,app)
         if args.prepare_only:
             print(json.dumps(dict(prepared=True,directory=str(copied),gui_launched=False,
@@ -164,7 +164,7 @@ def main():
         # Official unmodified MXU owns any standard Windows UAC prompt.
         startup = subprocess.STARTUPINFO()
         startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-        from maalimbus.native_agent import native_temp
+        from maalimbus.device.native_agent import native_temp
         with native_temp(app):
             client=subprocess.Popen([str(app/'MaaLimbus.exe')], cwd=app, startupinfo=startup,
                                     env=dict(os.environ))

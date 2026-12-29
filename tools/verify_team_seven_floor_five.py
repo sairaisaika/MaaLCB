@@ -3,8 +3,8 @@ import json,hashlib,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.run_summary import completed_hard_summary
-from maalimbus.evidence_reports import read_report_bytes
+from maalimbus.reward.run_summary import completed_hard_summary
+from maalimbus.evidence.evidence_reports import read_report_bytes
 
 
 def main():

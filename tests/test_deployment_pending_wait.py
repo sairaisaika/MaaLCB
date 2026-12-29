@@ -9,7 +9,7 @@ must spend a bounded read or two letting the page answer (D116).
 """
 import pathlib
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 SOURCE = pathlib.Path(runner.__file__).read_text(encoding='utf-8')
 

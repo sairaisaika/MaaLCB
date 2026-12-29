@@ -14,12 +14,12 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.replay import ReplayController as Replay
+from maalimbus.evidence.replay import ReplayController as Replay
 from verify_map_replay import PIPELINE, directory
 ROOT=_pathlib.Path(__file__).resolve().parents[1]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from recognition import Journal,LimbusRecognition,LimbusTerminal
-from maalimbus.jobs import wait_job,wait_task
+from maalimbus.common.jobs import wait_job,wait_task
 
 
 def observe(binary, image, label):
@@ -67,8 +67,8 @@ def main():
     retained_result = observe(args.binary, retained, 'retained-231221')
 
     def header(result):
-        from maalimbus.map_vision import map_header
-        from maalimbus.vision import Text
+        from maalimbus.mirror_map.map_vision import map_header
+        from maalimbus.screen.vision import Text
         records = [Text(t['text'], tuple(t['box']), t['score']) for t in result['ocr']]
         return map_header(records, tuple(result['size']))
 

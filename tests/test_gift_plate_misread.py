@@ -5,8 +5,8 @@ Live pi-20261129-090027 frame-0687 (2026-11-29): a Hard boss page with four card
 found, the middle card's trial band held two cards' rows, and the run stopped on
 floor_gift_enemy_trial_not_unique. The rows below are retyped from that frame.
 """
-from maalimbus.reward_vision import PLATE, gift_cards
-from maalimbus.vision import Text
+from maalimbus.reward.reward_vision import PLATE, gift_cards
+from maalimbus.screen.vision import Text
 
 PLATES = [('Acquire E.G.O Gift', [380, 232, 152, 28]), ('Acqulre E.G.O Gift', [780, 232, 146, 28]),
           ('Acquire E.G.D GIf', [1174, 230, 142, 30]), ('Acquire E.G.O Gift', [1574, 232, 144, 28])]

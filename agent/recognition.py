@@ -16,28 +16,30 @@ from maa.custom_recognition import CustomRecognition
 from maa.pipeline import JOCR, JRecognitionType, JTemplateMatch
 from maa.toolkit import Toolkit
 
-from maalimbus.vision import Text, classify, find, inset_box
-from maalimbus.team_vision import CARD_COUNT, assignment_box
-from maalimbus.windows_preflight import check_window, InputPermissionError
-from maalimbus.adb_preflight import controller_foreground
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.jobs import screencap, wait_job
-from maalimbus import runner
-from maalimbus import event_log, input_helpers, workspace
-from maalimbus.runtime_paths import ROOT, data_directory, ledger_path
-from maalimbus.theme_vision import ThemeCatalog, theme_page
-from maalimbus.deployment import deployment_page,badge_rois
-from maalimbus.battle_vision import BattleCatalog,planning_anchors,battle_hud,detail_back_box,auto_assign_plan,auto_assign_buttons,begin_turn_plan,start_button,turn_signature
-from maalimbus import star_vision
-from maalimbus import initial_gifts
-from maalimbus.grace_vision import AVAILABLE_LABEL, AVAILABLE_PATTERN
-from maalimbus.map_vision import (map_header, node_panel, party_point, pre_battle_team_page,
+from maalimbus.screen.vision import Text, classify, find, inset_box
+from maalimbus.team.team_vision import CARD_COUNT, assignment_box
+from maalimbus.device.windows_preflight import check_window, InputPermissionError
+from maalimbus.device.adb_preflight import controller_foreground
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.common.jobs import screencap, wait_job
+from maalimbus.mirror import runner
+from maalimbus.report import event_log
+from maalimbus.device import input_helpers
+from maalimbus.common import workspace
+from maalimbus.common.runtime_paths import ROOT, data_directory, ledger_path
+from maalimbus.mirror.theme_vision import ThemeCatalog, theme_page
+from maalimbus.team.deployment import deployment_page,badge_rois
+from maalimbus.battle.battle_vision import BattleCatalog,planning_anchors,battle_hud,detail_back_box,auto_assign_plan,auto_assign_buttons,begin_turn_plan,start_button,turn_signature
+from maalimbus.mirror import star_vision
+from maalimbus.gifts import initial_gifts
+from maalimbus.mirror.grace_vision import AVAILABLE_LABEL, AVAILABLE_PATTERN
+from maalimbus.mirror_map.map_vision import (map_header, node_panel, party_point, pre_battle_team_page,
                                      route_decision)
-from maalimbus.storage import read_json
-from maalimbus.storage import RunStore
-from maalimbus.global_settings import apply_builds, collect_builds
-from maalimbus.task_preferences import TaskPreferences, collect_mirror_queue
+from maalimbus.common.storage import read_json
+from maalimbus.common.storage import RunStore
+from maalimbus.settings.global_settings import apply_builds, collect_builds
+from maalimbus.settings.task_preferences import TaskPreferences, collect_mirror_queue
 
 
 def guarded_callback(failed_result):
@@ -187,7 +189,7 @@ class Journal:
     SAMPLE_PIN_SECONDS = 30.0
 
     def _sample_pins(self, root, first):
-        from maalimbus import workspace
+        from maalimbus.common import workspace
         cached = getattr(self, '_diagnostic_pins', None)
         now = time.monotonic()
         if cached is None or cached[0] != (str(root), first) or now - cached[1] > self.SAMPLE_PIN_SECONDS:
@@ -215,7 +217,7 @@ class Journal:
             if (hashlib.sha256(pixels).hexdigest() != middle[2]
                     or hashlib.sha256(old_record.read_bytes()).hexdigest() != middle[3]):
                 return
-            from maalimbus import capture_retention
+            from maalimbus.evidence import capture_retention
             root, _ = capture_retention.roots(ROOT)
             inside = None
             if old_image.resolve().is_relative_to(root):
@@ -243,14 +245,14 @@ class Journal:
     def before_input(self, kind, payload):
         self._input_check_started = True
         self._diagnostic_samples.clear()
-        from maalimbus.evidence_capacity import EvidenceCapacity, EvidenceCapacityUnavailable, FreshPlanningRequired
+        from maalimbus.evidence.evidence_capacity import EvidenceCapacity, EvidenceCapacityUnavailable, FreshPlanningRequired
         before = self.directory / ('frame-%04d.json' % self.index)
         scope = (self.capacity_scope_provider() if self.capacity_scope_provider is not None
                  else self.capacity_scope)
         try:
             options=({'successor_size':self.capacity_successor_size}
                      if self.capacity_successor_size is not None else {})
-            from maalimbus.native_image_archive import verified_reads
+            from maalimbus.evidence.native_image_archive import verified_reads
             with verified_reads(on_progress=self.capacity_progress):
                 admission = EvidenceCapacity(ROOT, live=not self.history_maintenance).admit(
                     before, kind=kind, payload=payload,
@@ -290,7 +292,7 @@ class Journal:
 
     def needs_fresh_capture(self, name):
         """An unchanged picture may still need a newly published native record."""
-        from maalimbus.evidence_capacity import EvidenceCapacity,refresh_required
+        from maalimbus.evidence.evidence_capacity import EvidenceCapacity,refresh_required
         pool=EvidenceCapacity(ROOT)
         path=(self.directory/(str(name)+'.json')).resolve()
         if not path.is_relative_to(pool.root):return False
@@ -299,7 +301,7 @@ class Journal:
                     and owner.get('frame')==str(path.relative_to(pool.root)))
 
     def frame(self, frame, records, scene, **extra):
-        from maalimbus.evidence_capacity import (EvidenceCapacity,validate_capture_image,
+        from maalimbus.evidence.evidence_capacity import (EvidenceCapacity,validate_capture_image,
                                                 validate_capture_metadata)
         # New native provenance is plain data. Do not let logging's default=str
         # hide an internal OCR object as a string that downstream readers expect
@@ -325,8 +327,8 @@ class Journal:
         validate_capture_metadata(metadata)
         # Reserve the pair and stop-report room before creating either file.
         # Review-bundle copies reserve their additional space separately.
-        from maalimbus.native_image_archive import verified_reads
-        from maalimbus.evidence_capacity import EvidenceCapacityUnavailable
+        from maalimbus.evidence.native_image_archive import verified_reads
+        from maalimbus.evidence.evidence_capacity import EvidenceCapacityUnavailable
         try:
             with verified_reads(on_progress=self.capacity_progress):
                 capacity = EvidenceCapacity(ROOT, live=not self.history_maintenance)
@@ -518,7 +520,7 @@ class LimbusRecognition(CustomRecognition):
         self.controls=runner.controls_by_id(self.control_registry,size)
         # Mode-specific anchors request bounded same-image caption reads. Shared
         # bottom navigation never proves HOME when the mode content is unread.
-        from maalimbus.drive_menu_native import repair as repair_drive_menu
+        from maalimbus.screen.drive_menu_native import repair as repair_drive_menu
         records,map_local=repair_drive_menu(roi_direct,image,records,self.locale)
         scene = classify(records, self.locale, size)
         if not getattr(self,'own_pictures_complete',False):
@@ -526,7 +528,7 @@ class LimbusRecognition(CustomRecognition):
             # their page is on screen (own_capture.py). Here, before anything below asks
             # for one: a picture written now is found by the framework's matcher on this
             # very frame (measured offline 2026-12-03: not found, written, score 1.0).
-            from maalimbus import own_capture
+            from maalimbus.release import own_capture
             try:
                 cut=own_capture.offer(ROOT,records,image,scene=scene)
                 self.own_pictures_complete=not own_capture.wanted(ROOT)
@@ -546,13 +548,13 @@ class LimbusRecognition(CustomRecognition):
             # Full-frame detection can read 'ExploringeFlapr' during the map's
             # glow. A unique known pack line is an independent gate for the same
             # exact caption/digit pair; neither a pending drag nor artwork is used.
-            from maalimbus.theme_vision import ThemeCatalog
+            from maalimbus.mirror.theme_vision import ThemeCatalog
             pack_rows=find(records,r'^.{4,80}$',(.02,.17,.29,.215),size,.9)
             pack_gate=(len(pack_rows)==1 and ThemeCatalog(ROOT/'assets/resource/base').identity(pack_rows[0].text) is not None)
             if ((header and header.floor is None and label_gate) or (header is None and pack_gate)):
                 w,h=size
                 readings=[]
-                from maalimbus.map_vision import HEADER_PATTERN
+                from maalimbus.mirror_map.map_vision import HEADER_PATTERN
                 for source_roi,expected in (((364,134,36,40),r'^[1-5]$'),
                                            ((370,136,25,37),r'^[1-5]$'),
                                            ((55,120,370,65),HEADER_PATTERN)):
@@ -578,7 +580,7 @@ class LimbusRecognition(CustomRecognition):
                 x,y,rw,rh=roi
                 records=[t for t in records if not (x<=t.box[0]+t.box[2]/2<=x+rw and y<=t.box[1]+t.box[3]/2<=y+rh)]
                 for result in detail.filtered_results:records.append(Text(result.text,roi,result.score))
-        from maalimbus.theme_vision import selection_floor,selection_header
+        from maalimbus.mirror.theme_vision import selection_floor,selection_header
         if (scene=='UNKNOWN' and selection_header(records,size) is not None
                 and not find(records,r'^Pack\s*Search$',(.10,0,.21,.10),size,.9)):
             w,h=size
@@ -612,7 +614,7 @@ class LimbusRecognition(CustomRecognition):
             scene='DEPLOYMENT'
         local=map_local
         if scene in ('UNKNOWN','BATTLE_HUD'):
-            from maalimbus.battle_counter_native import repair_turn
+            from maalimbus.battle.battle_counter_native import repair_turn
             records,turn_local=repair_turn(roi_direct,image,records)
             local.extend(turn_local)
         if scene=='DEPLOYMENT':
@@ -645,7 +647,7 @@ class LimbusRecognition(CustomRecognition):
             # The cards' "LV +N" (levels for our identities) is too small for the
             # full-frame read; read their bottom band enlarged (pack_levels).
             try:
-                from maalimbus import pack_levels
+                from maalimbus.mirror import pack_levels
                 level_tokens,level_proof=pack_levels.read(roi_direct,image)
                 records=list(records)+list(level_tokens)
                 local.append(dict(purpose='theme_pack_levels_magnified',slices=level_proof))
@@ -654,7 +656,7 @@ class LimbusRecognition(CustomRecognition):
             # Titles printed small or over artwork are missed by the full-frame read
             # too, and a card without a name is never offered (theme_vision.read_titles).
             try:
-                from maalimbus.theme_vision import read_titles
+                from maalimbus.mirror.theme_vision import read_titles
                 title_tokens,title_proof=read_titles(roi_direct,image)
                 records=list(records)+list(title_tokens)
                 local.append(dict(purpose='theme_pack_titles_magnified',slices=title_proof))
@@ -757,11 +759,11 @@ class LimbusRecognition(CustomRecognition):
             # full-frame detector finds only some of them (window-20261012-023229/frame-0068
             # reads card 7's '6' at .79 and card 10's '8' at .99), so each card gets its own
             # narrow crop.
-            from maalimbus.deployment_numbers_native import read_assignments
+            from maalimbus.team.deployment_numbers_native import read_assignments
             records,assignment_proof=read_assignments(roi_direct,image,records,
                 [self.controls.get('pre_battle.card_%02d' % i) for i in range(1,CARD_COUNT+1)])
             local.extend(assignment_proof)
-            from maalimbus.deployment_availability_native import read_availability
+            from maalimbus.team.deployment_availability_native import read_availability
             local.extend(read_availability(roi_direct,image,records,
                 [self.controls.get('pre_battle.card_%02d' % i) for i in range(1,CARD_COUNT+1)]))
         hud = battle_hud(records, size) if (records and size) else None
@@ -777,11 +779,11 @@ class LimbusRecognition(CustomRecognition):
         if scene=='UNKNOWN' and planning_anchors(image,self.battle_catalog(),self.locale_name):
             scene='BATTLE_PLANNING'
         if scene in ('STAR_GRACES','STAR_CONFIRM'):
-            from maalimbus.grace_balance_native import repair as repair_grace_balance
+            from maalimbus.mirror.grace_balance_native import repair as repair_grace_balance
             records, balance_proof=repair_grace_balance(roi_direct,image,records)
             local.extend(balance_proof)
         if scene=='STAR_CONFIRM':
-            from maalimbus.native_gestures import frame_coordinates
+            from maalimbus.device.native_gestures import frame_coordinates
             roi=frame_coordinates((1318,459,66,45),size)
             detail=roi_direct(JRecognitionType.OCR,
                 JOCR(roi=roi,only_rec=True,expected=[r'^\d{1,4}$'],threshold=.85),image)
@@ -814,28 +816,28 @@ class LimbusRecognition(CustomRecognition):
                                 found.append(dict(text=result.text,score=result.score,box=list(roi)))
                     local.append(dict(purpose='grace_cost',roi=list(roi),only_rec=True,results=found))
         if scene=='GIFT_PICK':
-            from maalimbus.floor_trial_vision import repair_levels
+            from maalimbus.gifts.floor_trial_vision import repair_levels
             records, trial_local=repair_levels(roi_direct,image,records)
             local.extend(trial_local)
         if scene=='SHOP':
-            from maalimbus.shop_native import repair_refresh_cost,repair_purchased_badges
+            from maalimbus.shop.shop_native import repair_refresh_cost,repair_purchased_badges
             records,shop_local=repair_refresh_cost(roi_direct,image,records)
             local.extend(shop_local)
             records,shop_local=repair_purchased_badges(roi_direct,image,records)
             local.extend(shop_local)
         if scene=='SHOP_PURCHASE':
-            from maalimbus.shop_native import repair_purchase_balances
+            from maalimbus.shop.shop_native import repair_purchase_balances
             records,shop_local=repair_purchase_balances(roi_direct,image,records)
             local.extend(shop_local)
         if scene == 'UNKNOWN_DIALOG':
-            from maalimbus.shop_native import repair_replacement_evidence
+            from maalimbus.shop.shop_native import repair_replacement_evidence
             records, shop_local = repair_replacement_evidence(roi_direct, image, records)
             local.extend(shop_local)
         if scene in ('PRE_BATTLE_TEAM','DEPLOYMENT','TEAM_LIBRARY'):
             # The participant counter is fine print on a textured plate, so the
             # whole-frame pass misses it (D25).  Read that panel on its own and fold
             # the results into this frame's records, in frame coordinates.
-            from maalimbus.party_vision import counter_reads, participants,counter_crop,COUNTER_SCALE
+            from maalimbus.battle.party_vision import counter_reads, participants,counter_crop,COUNTER_SCALE
             if participants(records,(image.shape[1],image.shape[0])) is None:
                 extra=counter_reads(lambda crop: roi_direct(
                     JRecognitionType.OCR, JOCR(threshold=.2), crop), image)
@@ -844,13 +846,13 @@ class LimbusRecognition(CustomRecognition):
                     local.append(dict(purpose='deployment_participants_fallback',
                         roi=list(counter_crop(size)),scale=COUNTER_SCALE,
                         only_rec=False,source_ocr_threshold=.2,results=extra))
-        from maalimbus.reward_cost import observe_native as observe_reward_cost
+        from maalimbus.reward.reward_cost import observe_native as observe_reward_cost
         reward_cost,reward_cost_provenance=observe_reward_cost(context,image,records)
-        from maalimbus.overlay_dismissal import recognize as recognize_overlay
+        from maalimbus.screen.overlay_dismissal import recognize as recognize_overlay
         overlay_dismissal=recognize_overlay(roi_direct,image,
             dict(scene=scene,size=[image.shape[1],image.shape[0]],
                 ocr=[dict(text=t.text,box=list(t.box),score=t.score) for t in records]))
-        from maalimbus.neural_shadow import observe as observe_neural_shadow
+        from maalimbus.learning.neural_shadow import observe as observe_neural_shadow
         try:
             neural_sinners=observe_neural_shadow(context,image,ROOT/'assets/resource/base',
                 record=dict(scene=scene,size=[image.shape[1],image.shape[0]],
@@ -861,7 +863,7 @@ class LimbusRecognition(CustomRecognition):
                                 input_authorized=False,training_eligible=False)
         # The battle's fixed buttons (wiki 9.3.18), once cut from this player's own board:
         # they hold the unreadable-battle clock while the captions are lost.
-        from maalimbus import battle_chrome
+        from maalimbus.battle import battle_chrome
         try:
             chrome=battle_chrome.read(ROOT,image)
         except (OSError,ValueError) as error:
@@ -872,7 +874,7 @@ class LimbusRecognition(CustomRecognition):
             neural_sinners=neural_sinners,overlay_dismissal=overlay_dismissal,**extra_chrome)
         if scene in ('PRE_BATTLE_TEAM','DEPLOYMENT','TEAM_LIBRARY') or neural_sinners.get('status')=='shadow':
             try:
-                from maalimbus.semantic_labels import persist_frame_proposals
+                from maalimbus.learning.semantic_labels import persist_frame_proposals
                 frame_path=self.journal.directory/(name+'.json')
                 state_root=data_directory(ROOT).parent
                 proposal_root=ROOT if frame_path.resolve().is_relative_to(ROOT.resolve()) else state_root
@@ -1088,13 +1090,13 @@ class InputPreflight(CustomAction):
         # Game bitmaps are supplied locally, never shipped. A recogniser whose templates
         # are absent matches nothing and the run would stall on the first page that needs
         # one, so name the missing groups before any input is sent.
-        from maalimbus import local_assets
+        from maalimbus.release import local_assets
         try:asked=json.loads(argv.custom_action_param or '{}').get('task')
         except (ValueError,AttributeError,TypeError):asked=None
         # A task that matches no bitmap runs without them (local_assets.BITMAP_FREE_TASKS).
         # The pictures the program cuts from the player's own game when it first meets
         # them, and those it works without, are not asked for (own_capture.gate).
-        from maalimbus import own_capture
+        from maalimbus.release import own_capture
         absent=[] if asked in local_assets.BITMAP_FREE_TASKS else own_capture.gate(ROOT)
         if absent:
             self.recognition.journal.record('preflight_failed',reason='local_game_assets_missing',
@@ -1239,7 +1241,7 @@ def loop_parameters(params):
                         'shop_policy','shop_refreshes','shop_reserve_coins','shop_skill_mode') if key in saved_launch})
     chosen.update(loop_environment())
     chosen.update({key: value for key, value in params.items() if key in known})
-    from maalimbus.shop_settings import resolve_shop_settings,FIELDS
+    from maalimbus.shop.shop_settings import resolve_shop_settings,FIELDS
     shops=resolve_shop_settings({key:chosen[key] for key in FIELDS if key in chosen},{})
     chosen.update({key:shops[key] for key in FIELDS})
     ignored = sorted(set(params) - known - set(LOOP_EXTRA_PARAMS))
@@ -1330,7 +1332,7 @@ def write_loop_result(directory, result):
         # The reason the loop recorded stays as it is; the result also says who ended it.
         result = dict(result, stopped_on_request=True,
                       user_message='按你的停止请求停下，不是任务失败')
-    from maalimbus.evidence_capacity import EvidenceCapacity
+    from maalimbus.evidence.evidence_capacity import EvidenceCapacity
     capacity = EvidenceCapacity(ROOT)
     try:
         capacity.release_for_result(directory)
@@ -1353,7 +1355,7 @@ def write_loop_result(directory, result):
         # minutes later). The tidy says so itself when the folder is still over the line.
     # The same writer the journal and the frame document use (D196): a run's summary is
     # evidence too, and a field it cannot represent must not cost the file.
-    from maalimbus.documents import write_document
+    from maalimbus.evidence.documents import write_document
     write_document(path, result, application_root=ROOT)
     try:
         counts='inputs='+str(result.get('clicks_sent',0))
@@ -1399,7 +1401,7 @@ def settle_evidence(directory, *, between_runs=False):
     Whatever happens here is reported and never changes the task's own outcome.
     """
     import time as clock
-    from maalimbus import capture_retention
+    from maalimbus.evidence import capture_retention
     # The reclaim measures and re-verifies every kept frame of the installation before it
     # can tell whether anything may move: 60 to 90 s on a 9 GB project, measured on the
     # live install 2026-11-28 (91 s profiled, nothing moved). It ran after every task, so
@@ -1446,7 +1448,7 @@ def settle_evidence(directory, *, between_runs=False):
             print('MaaLimbus 已按停止请求中断整理；剩下的留到下次任务结束时继续。',flush=True)
         if summary.get('skipped'):return summary
         summary['seconds']=round(clock.monotonic()-started,1)
-        from maalimbus.documents import write_document
+        from maalimbus.evidence.documents import write_document
         # The summary of a folder still over the line must be writable: it is the record
         # that says so. Like the task's other evidence it is checked against free disk space.
         with workspace.live_writes():
@@ -1481,7 +1483,7 @@ def record_history(directory, task, storage=None):
     The row holds times, counts and the stop reason; no frame, account or local path.
     Writing it never changes the task's own outcome.
     """
-    from maalimbus import run_history
+    from maalimbus.report import run_history
     try:
         directory=Path(directory)
         rows=[]
@@ -1525,7 +1527,7 @@ def finish_task(directory, task):
     Only a run folder inside this installation is handled: a task pointed at a folder
     elsewhere (a test, a diagnostic) leaves no storage record and no history row.
     """
-    from maalimbus import capture_retention
+    from maalimbus.evidence import capture_retention
     if Path(directory).resolve().parent not in capture_retention.roots(ROOT)[1]:return None
     # The user asked (2026-11-30) whether screenshots are reclaimed once used and whether
     # that is logged. Each release is a pair of rows in the run's events.jsonl; this line
@@ -1553,7 +1555,7 @@ def tidy_run_logs(directory):
 
     Whatever happens here is reported and never changes the task's own outcome.
     """
-    from maalimbus import log_retention
+    from maalimbus.evidence import log_retention
     try:
         if not log_retention.due(ROOT):return None
         summary=log_retention.tidy(ROOT,directory,stop=stop_requested)
@@ -1667,7 +1669,7 @@ class CaptureProfileProbeAction(CustomAction):
 
     @guarded_callback(False)
     def run(self,context,argv):
-        from maalimbus.capture_profiles import BattleCaptureObserver
+        from maalimbus.device.capture_profiles import BattleCaptureObserver
         params=json.loads(argv.custom_action_param or '{}')
         count=int(params.get('reads',3))
         if not 1<=count<=8:raise ValueError('Bounded diagnostic read count required')
@@ -1701,7 +1703,7 @@ class GlobalSettingsAction(CustomAction):
             text = (context.get_node_data('MirrorShopWeights') or {})['attach'].get('weights', '')
         except (KeyError, TypeError, AttributeError):
             return    # a pipeline packaged before the setting existed
-        from maalimbus import shop_weights
+        from maalimbus.shop import shop_weights
         shop_weights.save(Path(directory), text)
         weights, problems = shop_weights.parse(text, GiftCatalog(ROOT / 'assets/resource/base'))
         self.recognition.journal.record('shop_manual_weights_saved', weights=weights,
@@ -1779,7 +1781,7 @@ def ends_the_task(result):
 class MirrorLoopAction(CustomAction):
     """Drive a whole Mirror Dungeon run from inside the task the agent already owns.
 
-    The loop is :mod:`maalimbus.runner` -- the same one ``tools/window_step.py`` drives
+    The loop is :mod:`maalimbus.mirror.runner` -- the same one ``tools/window_step.py`` drives
     from the command line -- and this action only supplies the Maa instances the PI
     gave the agent: the controller as the device, ``context.run_task`` as the tasker the
     observation nodes run through, and the run directory as the evidence journal. Input
@@ -1829,7 +1831,7 @@ class MirrorLoopAction(CustomAction):
                     failure_provider=lambda:self.recognition.callback_failure)
                 journal.capacity_successor_size=None
                 if 'MAALIMBUS_TARGET_LONG_SIDE' not in os.environ:
-                    from maalimbus.capture_profiles import BattleCaptureObserver
+                    from maalimbus.device.capture_profiles import BattleCaptureObserver
                     observer=BattleCaptureObserver(observer,controller,note=journal.record)
                     journal.capacity_successor_size=observer.successor_size
                     result['capture_policy']=dict(mode='qualified_battle_1280_full_fallback',
@@ -1840,7 +1842,7 @@ class MirrorLoopAction(CustomAction):
                     result['run_ledger'] = dict(path=str(store.path), run=run_id,
                                                 team=store.team_slot,
                                                 rotation=store.data['rotation'])
-                from maalimbus.runtime_paths import data_directory as _data_directory
+                from maalimbus.common.runtime_paths import data_directory as _data_directory
                 # Which preferences this run actually loaded, so "I changed the config"
                 # and "the run saw it" stop being the same sentence (D282).  The installed
                 # tree resolves its own config/ and never inherits the checkout's.
@@ -1854,7 +1856,7 @@ class MirrorLoopAction(CustomAction):
                     registry=json.loads(runner.REGISTRY.read_text(encoding='utf-8')),
                     store=store, directory=directory, journal=journal, observer=observer,
                     run_id=run_id, result=result)
-                from maalimbus import storage as _storage
+                from maalimbus.common import storage as _storage
                 while _storage.HEALED:
                     journal.record('state_file_compacted', device_input=False,
                                    **_storage.HEALED.pop(0))
@@ -1865,7 +1867,7 @@ class MirrorLoopAction(CustomAction):
                     # the loop has no deployment record of its own, and the team page stops
                     # without one. It gets its own file and scope; the Mirror run's record is
                     # never touched.
-                    from maalimbus.deployment_transaction import DeploymentTransaction
+                    from maalimbus.team.deployment_transaction import DeploymentTransaction
                     loop.deployment_transaction=DeploymentTransaction(
                         data_directory(ROOT)/'user-lux-deployment-transaction.json')
                     loop.run_id=str(params['battle_scope'])
@@ -1962,7 +1964,7 @@ class MirrorLoopAction(CustomAction):
 
 def _mirror_preflight_stop_detail(config, active):
     """Report durable intent without assuming that an unstored frame was read."""
-    from maalimbus.shop_transaction import ShopTransaction
+    from maalimbus.shop.shop_transaction import ShopTransaction
 
     detail = dict(page='镜牢恢复预检', input_status='not_sent')
     scope = active.get('id')
@@ -2031,7 +2033,7 @@ class MainTaskAction(CustomAction):
         ok=False
         try:
             # Settings -> Software update: one check per task list, off the task's path.
-            from maalimbus.software_update import once_per_list
+            from maalimbus.release.software_update import once_per_list
             once_per_list(ROOT)
         except Exception:
             pass
@@ -2048,8 +2050,8 @@ class MainTaskAction(CustomAction):
     def _run(self,context,argv):
         params=json.loads(argv.custom_action_param or '{}')
         task=params['task']
-        from maalimbus.task_preferences import TASKS
-        from maalimbus import device_tasks
+        from maalimbus.settings.task_preferences import TASKS
+        from maalimbus.device import device_tasks
         if task not in TASKS:raise ValueError('Unknown main task')
         directory=loop_directory(params)
         journal=Journal(directory)
@@ -2088,7 +2090,7 @@ class MainTaskAction(CustomAction):
                         return reject('Actual Windows game identity failed')
                     result=dict(passed=True,reason='existing_windows_game_verified',input_sent=False)
                 else:
-                    from maalimbus.game_launch import open_game
+                    from maalimbus.device.game_launch import open_game
                     result=open_game(context.tasker.controller,data_directory(ROOT),journal,stop=stop_requested)
                     if (result.get('passed') and result.get('input_sent') is True
                             and result.get('reason') in ('game_foreground_after_native_launch',
@@ -2097,7 +2099,7 @@ class MainTaskAction(CustomAction):
                             serial=context.tasker.controller.info['adb_serial'])
             elif task=='prepare_assets':
                 # Fetches the Lix-origin bitmaps onto this machine; the game is not looked at.
-                from maalimbus import asset_fetch, local_assets, own_capture
+                from maalimbus.release import asset_fetch, local_assets, own_capture
                 def fetched(done,total):
                     if done%60==0 and done<total:
                         try:print('MaaLimbus 识别图：已处理 %d/%d'%(done,total),flush=True)
@@ -2128,13 +2130,13 @@ class MainTaskAction(CustomAction):
                     # The schedule answers before anything looks at the game: a start on a
                     # day that is not chosen, or after the day's runs are booked, ends here.
                     try:
-                        from maalimbus import mirror_schedule
+                        from maalimbus.mirror import mirror_schedule
                         scheduled=mirror_schedule.gate(data_directory(ROOT),
                             *mirror_schedule.collect(getattr(context,'get_node_data',None)),datetime.now(timezone.utc))
                     except (ValueError,KeyError,OSError,TypeError) as error:
                         return reject('mirror_settings_rejected',error)
                     try:
-                        from maalimbus.reward_task_budget import apply_standing
+                        from maalimbus.reward.reward_task_budget import apply_standing
                         claim=getattr(context,'get_node_data',None)
                         nodes=claim
                         claim=nodes('MirrorRewardClaim').get('attach',{}).get('modules','saved') if nodes else 'saved'
@@ -2188,7 +2190,7 @@ class MainTaskAction(CustomAction):
                                         reason='active_run_page_unreadable',error=str(error),
                                         game_input=False)
                                 else:
-                                    from maalimbus.run_wiring import reconcile_idle_entry
+                                    from maalimbus.mirror.run_wiring import reconcile_idle_entry
                                     store=RunStore(ledger,[SimpleNamespace(slot=s) for s in value['team_slots']])
                                     outcome=reconcile_idle_entry(store,runner.frame_file(directory))
                                     journal.record('mirror_entry_preparation',**outcome)
@@ -2207,17 +2209,17 @@ class MainTaskAction(CustomAction):
                     except (ValueError,KeyError,OSError,RuntimeError,TimeoutError,TypeError) as error:
                         return reject('mirror_settings_rejected',error)
                     try:
-                        from maalimbus.mirror_preferences import collect as collect_preferences, apply as apply_preferences
+                        from maalimbus.settings.mirror_preferences import collect as collect_preferences, apply as apply_preferences
                         preference_edit=collect_preferences(context.get_node_data)
                         if preference_edit is not None:
                             apply_preferences(data_directory(ROOT),preference_edit,
                                 gifts=self.recognition.gift_catalog().entries,
                                 packs=self.recognition.theme_catalog().names)
-                        from maalimbus.mirror_starlight import collect,apply
+                        from maalimbus.mirror.mirror_starlight import collect,apply
                         source,star_task=collect(context.get_node_data)
                         apply(data_directory(ROOT),source,star_task)
                         node=context.get_node_data('MirrorLoop')
-                        from maalimbus.mirror_task_options import collect as collect_task_options
+                        from maalimbus.settings.mirror_task_options import collect as collect_task_options
                         loop_params=dict(node['action']['param']['custom_action_param'])
                         loop_params['directory']=str(directory)
                         loop_params.update(collect_task_options(context.get_node_data))
@@ -2225,10 +2227,10 @@ class MainTaskAction(CustomAction):
                             # D32: the gift target belongs to the saved team's own
                             # systems.  Without this the run falls back to the constant
                             # `bleed`, which is the wrong build for a charge/tremor team.
-                            from maalimbus.team_gift_keyword import systems
+                            from maalimbus.gifts.team_gift_keyword import systems
                             names=systems(data_directory(ROOT))
                             if names:loop_params['gift_keyword']='+'.join(names)
-                        from maalimbus.shop_settings import FIELDS
+                        from maalimbus.shop.shop_settings import FIELDS
                         for name,field in zip(('MirrorShopPolicy','MirrorShopRefreshLimit','MirrorShopCoinReserve'),FIELDS):
                             choice=context.get_node_data(name)['attach'][field]
                             if choice!='saved':loop_params[field]=choice
@@ -2245,20 +2247,20 @@ class MainTaskAction(CustomAction):
                 observer=runner.MaaObserver(AgentTasker(context),directory,
                                     failure_provider=lambda:self.recognition.callback_failure)
                 if task=='rewards':
-                    from maalimbus.reward_task_budget import apply as apply_reward_budget
+                    from maalimbus.reward.reward_task_budget import apply as apply_reward_budget
                     apply_reward_budget(data_directory(ROOT),context.get_node_data('RewardModuleBudget')['attach']['maximum'])
-                    from maalimbus.reward_task import execute
+                    from maalimbus.reward.reward_task import execute
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+90)
                     result=execute(data_directory(ROOT),directory,observer,device,journal)
                     write_loop_result(directory,result)
                     # A run finished by this task (reward claimed, lobby reached) is a Mirror run of today.
-                    from maalimbus import mirror_schedule
+                    from maalimbus.mirror import mirror_schedule
                     mirror_schedule.book_result(data_directory(ROOT),directory,datetime.now(timezone.utc))
                     return bool(result.get('passed'))
                 if task=='read_team_order':
                     # Down the TEAMS list from #1: one press per team row, the order read off the cards.
-                    from maalimbus import team_order_task
+                    from maalimbus.team import team_order_task
                     registry=runner._load_registry()
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+840)
@@ -2279,7 +2281,7 @@ class MainTaskAction(CustomAction):
                         count=1
                     # What is read goes into the settings the player sees: the client's own
                     # configuration, through the client's own local service.
-                    from maalimbus import mxu_settings
+                    from maalimbus.settings import mxu_settings
                     client=ROOT/'config'
                     try:
                         result=team_order_task.read(data_directory(ROOT),count,
@@ -2298,9 +2300,9 @@ class MainTaskAction(CustomAction):
                     # One clear a day: the stage list, the highest stage, the fight (the
                     # Mirror loop's own battle handling, without a run ledger), then the
                     # day is booked in the daily ledger (lux_run).
-                    from maalimbus import lux_run
-                    from maalimbus.daily_ledger import server_day
-                    from maalimbus.storage import ProfileStore
+                    from maalimbus.daily import lux_run
+                    from maalimbus.daily.daily_ledger import server_day
+                    from maalimbus.common.storage import ProfileStore
                     try:
                         choice=context.get_node_data('Lux'+task.title()+'Team')['attach']['slot']
                         profiles=ProfileStore(data_directory(ROOT)/'user-team-profiles.json').load()
@@ -2311,7 +2313,7 @@ class MainTaskAction(CustomAction):
                     # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+lux_run.SECONDS+240)
-                    from maalimbus import game_restart
+                    from maalimbus.device import game_restart
                     def lux_restart():
                         try:print('MaaLimbus 游戏停在这个任务没法开始的页面，重启一次游戏回到主界面再做。',flush=True)
                         except (OSError,UnicodeError):pass
@@ -2332,7 +2334,7 @@ class MainTaskAction(CustomAction):
                             return json.loads((directory/'agent-result.json').read_text(encoding='utf-8'))
                         except (OSError,ValueError):
                             return {}
-                    from maalimbus import drive_menu_native
+                    from maalimbus.screen import drive_menu_native
                     drive_menu_native.LUX_WANTED['on']=True     # read Drive's Luxcavation caption
                     try:
                         def lux_rebind():
@@ -2357,13 +2359,13 @@ class MainTaskAction(CustomAction):
                                   '一次' if fought==1 else '（连续 %d 场）'%fought),flush=True)
                         elif result.get('notice'):
                             # Maintenance, a client update: the dailies' own sentence for it.
-                            from maalimbus import daily_tasks as _daily_say
+                            from maalimbus.daily import daily_tasks as _daily_say
                             print('MaaLimbus '+_daily_say.say(result),flush=True)
                     except (OSError,UnicodeError):pass
                 elif task in ('claim','mail','stamina'):
                     # The small dailies: season pass rewards, mail, Enkephalin into modules.
-                    from maalimbus import daily_tasks
-                    from maalimbus import game_restart
+                    from maalimbus.daily import daily_tasks
+                    from maalimbus.device import game_restart
                     # The clock covers one restart of the game and its title screen as well.
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+daily_tasks.SECONDS+240)
@@ -2385,7 +2387,7 @@ class MainTaskAction(CustomAction):
                         # Whoever read the bar last decides when the stamina watch comes
                         # back (stamina_watch.py); without a watch policy this changes nothing.
                         try:
-                            from maalimbus import stamina_watch
+                            from maalimbus.daily import stamina_watch
                             moved=stamina_watch.after_reading(ROOT,data_directory(ROOT),result,datetime.now(timezone.utc),'stamina')
                             if moved is not None:
                                 result['watch']=moved
@@ -2397,9 +2399,10 @@ class MainTaskAction(CustomAction):
                             journal.record('stamina_watch_move_failed',error=str(error)[:160],input_sent=False)
                 elif task=='stamina_watch':
                     # The second loop: one task that owns its whole visit (stamina_watch.py).
-                    from maalimbus import daily_tasks, game_restart, stamina_watch
-                    from maalimbus.adb_preflight import foreground_any
-                    from maalimbus.game_launch import open_game as watch_open_game
+                    from maalimbus.daily import daily_tasks, stamina_watch
+                    from maalimbus.device import game_restart
+                    from maalimbus.device.adb_preflight import foreground_any
+                    from maalimbus.device.game_launch import open_game as watch_open_game
                     device=runner.local_device(context.tasker.controller,tasker=AgentTasker(context),
                                                deadline=time.monotonic()+daily_tasks.SECONDS+300)
                     try:

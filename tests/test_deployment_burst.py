@@ -6,8 +6,8 @@ and when fewer cards landed, by the board's own card states.
 """
 import pytest
 
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.storage import write_json
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.common.storage import write_json
 
 ORDER = [3, 4, 6, 1, 9, 12, 2, 10, 11, 5, 7, 8]
 

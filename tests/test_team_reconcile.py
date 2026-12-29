@@ -3,9 +3,9 @@ import json
 import numpy as np
 import pytest
 
-from maalimbus.runner import MirrorRunner,FrameObserver,FakeDevice,controls_by_id,_load_registry
-from maalimbus.storage import ProfileStore,RunStore,SINNERS,read_json
-from maalimbus.policies import Team
+from maalimbus.mirror.runner import MirrorRunner,FrameObserver,FakeDevice,controls_by_id,_load_registry
+from maalimbus.common.storage import ProfileStore,RunStore,SINNERS,read_json
+from maalimbus.common.policies import Team
 
 ORDER=[3,4,9,1,7,2,12,5,8,10,11,6]
 OTHER=[10,8,3,5,9,12,11,6,2,4,1,7]

@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.learning_dataset import manifest
+from maalimbus.learning.learning_dataset import manifest
 
 
 if __name__=='__main__':

@@ -2,8 +2,9 @@
 import numpy as np
 import pytest
 
-from maalimbus import battle_chrome, own_capture
-from maalimbus.vision import Text
+from maalimbus.battle import battle_chrome
+from maalimbus.release import own_capture
+from maalimbus.screen.vision import Text
 
 GEAR_X, GEAR_Y, GEAR_W, GEAR_H = battle_chrome.GEAR[1]
 MAX_X, MAX_Y, MAX_W, MAX_H = battle_chrome.MAX[1]
@@ -34,7 +35,7 @@ def test_without_its_pictures_nothing_is_read(tmp_path):
 
 
 def test_the_board_cuts_both_pictures_and_then_reads_board_and_resolution(tmp_path, monkeypatch):
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     monkeypatch.setattr(battle_vision, 'battle_hud', lambda texts, size: {'turn': 4, 'wave': 1})
     written = own_capture.offer(tmp_path, HUD, _board(), scene='BATTLE_HUD')
     assert {row['path'] for row in written} == {battle_chrome.GEAR[0], battle_chrome.MAX[0]}
@@ -46,13 +47,13 @@ def test_the_board_cuts_both_pictures_and_then_reads_board_and_resolution(tmp_pa
 
 
 def test_a_board_without_its_turn_cuts_nothing(tmp_path, monkeypatch):
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     monkeypatch.setattr(battle_vision, 'battle_hud', lambda texts, size: {'turn': None, 'wave': None})
     assert own_capture.offer(tmp_path, HUD, _board(), scene='BATTLE_HUD') == []
 
 
 def test_a_speed_button_without_yellow_letters_is_not_kept(tmp_path, monkeypatch):
-    from maalimbus import battle_vision
+    from maalimbus.battle import battle_vision
     monkeypatch.setattr(battle_vision, 'battle_hud', lambda texts, size: {'turn': 4, 'wave': 1})
     written = own_capture.offer(tmp_path, HUD, _board(with_max=False), scene='BATTLE_HUD')
     assert [row['path'] for row in written] == [battle_chrome.GEAR[0]]

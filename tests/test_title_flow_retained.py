@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from maalimbus import session_flow as flows
+from maalimbus.mirror import session_flow as flows
 
 
 def test_actual_native_title_caption_matches_both_wait_and_click_with_original_roi():

@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.floor_gifts import Offer, Trial, UnpricedTrial, parse_trial, rank
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import Offer, Trial, UnpricedTrial, parse_trial, rank
+from maalimbus.screen.vision import Text
 
 TEAM = SimpleNamespace(allow=frozenset(), block=frozenset(), keywords=frozenset())
 
@@ -54,7 +54,7 @@ def test_the_live_page_now_takes_the_clash_only_trial():
               offer('Phlebotomy Pack', 'Base Power +1, Max HP +2.5%')]
     assert [row['title'] for row in rank(offers, TEAM, set())] == [
         'Grey Coat', 'Perversion', 'Phlebotomy Pack', 'Golden Urn']
-    from maalimbus.floor_gifts import LEVEL_WEIGHT
+    from maalimbus.gifts.floor_gifts import LEVEL_WEIGHT
     assert Trial(1, 'final_power', 1).penalty == LEVEL_WEIGHT + 250
 
 

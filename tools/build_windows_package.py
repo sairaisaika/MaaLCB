@@ -18,10 +18,10 @@ sys.path.insert(0, str(ROOT/'tools'))
 from frozen_notices import collect as collect_frozen_notices
 from native_dependency_notices import collect as collect_native_notices
 from make_local_app import add_input_helpers, agent_binaries, packaged_pretasks
-from maalimbus.archives import extract_checked
-from maalimbus.release_package import export_assets
-from maalimbus.mxu_distribution import validate_artifact
-from maalimbus.public_privacy import TEXT,public_file,public_member,reject_findings,require_public,text_findings
+from maalimbus.release.archives import extract_checked
+from maalimbus.release.release_package import export_assets
+from maalimbus.release.mxu_distribution import validate_artifact
+from maalimbus.release.public_privacy import TEXT,public_file,public_member,reject_findings,require_public,text_findings
 ARCHIVES = {
     'mxu': ('825A62AF7A344A7A47ADCA09D1414128E6F53A222A11CDF456F08D2E83D31724',
             'https://github.com/MistEO/MXU/releases/download/v2.7.1/MXU-win-x86_64-v2.7.1.zip'),

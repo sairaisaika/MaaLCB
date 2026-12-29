@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-import maalimbus.run_metrics as m
+import maalimbus.report.run_metrics as m
 
 
 def _stamp(second):

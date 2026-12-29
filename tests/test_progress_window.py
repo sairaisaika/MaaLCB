@@ -1,6 +1,6 @@
 """The progress watch must be able to fire inside the budgets this project uses (D89)."""
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_the_progress_window_is_shorter_than_the_budgets_the_harness_uses():
@@ -52,7 +52,7 @@ def test_watchdog_records_the_blocked_execution_location_without_local_values(tm
 
 def test_real_storage_work_refreshes_watchdog_but_cannot_extend_original_run_deadline(tmp_path):
     import time,pytest
-    from maalimbus.evidence_capacity import EvidenceCapacityUnavailable
+    from maalimbus.evidence.evidence_capacity import EvidenceCapacityUnavailable
     loop=runner.MirrorRunner(runner.FakeDevice(),directory=tmp_path,settings={})
     before=time.monotonic();loop._storage_progress(dict(stage='validated_native_archive',streams=1))
     assert loop.artifacts['event_heartbeat']>=before and loop.device.clicks==[]

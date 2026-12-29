@@ -11,9 +11,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import asset_fetch, local_assets, own_capture
-from maalimbus.theme_vision import ThemeCatalog
-from maalimbus.vision import Text
+from maalimbus.release import asset_fetch, local_assets, own_capture
+from maalimbus.mirror.theme_vision import ThemeCatalog
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 REWARD_PAGE = [('Exploration Reward', (800, 150, 320, 40)), ('Floor 5', (480, 620, 90, 28)),

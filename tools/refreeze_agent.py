@@ -17,11 +17,11 @@ from datetime import datetime, timezone
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.storage import write_json
-from maalimbus.update_install import closed_app, plain_path, plain_tree, private_hashes, metadata
-from maalimbus.workspace import require_space, size, BUDGET_BYTES
-from maalimbus.build_fingerprint import source_snapshot
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.storage import write_json
+from maalimbus.release.update_install import closed_app, plain_path, plain_tree, private_hashes, metadata
+from maalimbus.common.workspace import require_space, size, BUDGET_BYTES
+from maalimbus.common.build_fingerprint import source_snapshot
 from make_local_app import freeze, packaged_interface
 
 

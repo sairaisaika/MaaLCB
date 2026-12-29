@@ -11,7 +11,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'src'))
 
-from maalimbus.runner import box_key  # noqa: E402
+from maalimbus.mirror.runner import box_key  # noqa: E402
 
 
 def _refused(box, party):

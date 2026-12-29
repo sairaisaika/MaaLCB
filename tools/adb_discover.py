@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from maa.library import Library
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import discover, input_policy, INPUT_NAMES, SCREENCAP_NAMES, names
+from maalimbus.device.adb_device import discover, input_policy, INPUT_NAMES, SCREENCAP_NAMES, names
 
 
 def main():

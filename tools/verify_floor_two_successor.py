@@ -5,16 +5,16 @@ _sys.path.insert(0, str(_pathlib.Path(__file__).resolve().parents[1] / 'src'))
 import json
 import time
 import cv2
-from maalimbus.replay import ReplayController as Replay
+from maalimbus.evidence.replay import ReplayController as Replay
 ROOT=_pathlib.Path(__file__).resolve().parents[1]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from recognition import Journal,LimbusRecognition
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.theme_vision import selection_floor,theme_page
-from maalimbus.vision import Text
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.mirror.theme_vision import selection_floor,theme_page
+from maalimbus.screen.vision import Text
 
 
 def main():

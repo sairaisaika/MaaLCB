@@ -87,7 +87,7 @@ This chapter answers "after the user clicks a main task in MXU, what actually ha
 
 Reading convention: `path:line` is a verifiable anchor; anything this chapter did not open and confirm itself is collected in the final section "Unverified / To Be Confirmed".
 
-Short forms used inside diagrams only (the body always writes full paths): `mirror.json` = `assets/resource/base/pipeline/mirror.json`; `recognition.py` = `agent/recognition.py`; `runner.py` = `src/maalimbus/runner.py`.
+Short forms used inside diagrams only (the body always writes full paths): `mirror.json` = `assets/resource/base/pipeline/mirror.json`; `recognition.py` = `agent/recognition.py`; `runner.py` = `src/maalimbus/mirror/runner.py`.
 
 ---
 
@@ -170,9 +170,9 @@ flowchart TD
 
 Three common steps happen before dispatch:
 
-- Task-name validation: `from maalimbus.task_preferences import TASKS`, with `TASKS` defined at `src/maalimbus/task_preferences.py:5`; anything outside it raises `ValueError('Unknown main task')` (`agent/recognition.py:1575`).
+- Task-name validation: `from maalimbus.settings.task_preferences import TASKS`, with `TASKS` defined at `src/maalimbus/settings/task_preferences.py:5`; anything outside it raises `ValueError('Unknown main task')` (`agent/recognition.py:1575`).
 - Evidence directory: `agent/recognition.py:1326 def loop_directory(params)` first takes `params['directory']`, then the environment variable `MAALIMBUS_RUN_DIR` (constant at `agent/recognition.py:1254`); when neither exists it uses `ROOT/'evidence/runtime'/('pi-'+timestamp)` (`agent/recognition.py:1334-1335`). The six delivery stubs carry only `task` in `custom_action_param`, so the default evidence directory for a main task launched straight from the GUI is `evidence/runtime/pi-<yyyymmdd-hhmmss>/`; the `window-<...>` prefix used by the command-line tool does not go through this path.
-- Single-controller gate: `ControllerLease.acquire(ROOT/'build/controller.lock')` (`agent/recognition.py:1589`). The lock's actual location is rewritten by `src/maalimbus/controller_lease.py:8 def lease_path` to `%LOCALAPPDATA%/MaaLimbus/controller.lock` (`src/maalimbus/controller_lease.py:12-14`), class defined at `src/maalimbus/controller_lease.py:18`. Failing to win the lock gives `reject('another_controller_owns_game')` (`agent/recognition.py:1590-1591`), with **zero input**.
+- Single-controller gate: `ControllerLease.acquire(ROOT/'build/controller.lock')` (`agent/recognition.py:1589`). The lock's actual location is rewritten by `src/maalimbus/common/controller_lease.py:8 def lease_path` to `%LOCALAPPDATA%/MaaLimbus/controller.lock` (`src/maalimbus/common/controller_lease.py:12-14`), class defined at `src/maalimbus/common/controller_lease.py:18`. Failing to win the lock gives `reject('another_controller_owns_game')` (`agent/recognition.py:1590-1591`), with **zero input**.
 
 ### 4.1.3 Three Kinds of Termination and One Shared Exit
 
@@ -194,8 +194,8 @@ Evidence output is always of two kinds: `Journal` (`agent/recognition.py:76`) ap
 - **Step-by-step business actions** (`agent/recognition.py:1581-1588`):
   1. Read `context.tasker.controller.info.get('type')`.
   2. If it is already `win32`: run `InputPreflight` (`agent/recognition.py:1196`); failure gives `reject('Actual Windows game identity failed')`; passing returns directly with `passed=True, reason='existing_windows_game_verified', input_sent=False`, **without relaunching the game**.
-  3. Otherwise call `maalimbus.game_launch.open_game(controller, data_directory(ROOT), journal)` (`src/maalimbus/game_launch.py:8`).
-- **Cold launch internals** (`src/maalimbus/game_launch.py`): an ADB controller is required, otherwise it raises (`:11-12`); first it checks whether the game is already foreground, and a hit on `PACKAGE+'/'` returns `game_already_foreground` directly (`:19-24`); if the persistent intent file `user-open-game-transaction.json` (`:14`) already holds an unfinished transaction, a second launch is refused (`:25-26`); it writes the intent, `journal.record('game_launch_intent')`, then `controller.post_start_app(LAUNCH_INTENT)` (`:27-31`); up to 5 rounds independently confirm the foreground (`:32-39`), success being `game_foreground_after_native_launch`, otherwise `launch_foreground_not_proven` with `pending=True` (`:40`).
+  3. Otherwise call `maalimbus.device.game_launch.open_game(controller, data_directory(ROOT), journal)` (`src/maalimbus/device/game_launch.py:8`).
+- **Cold launch internals** (`src/maalimbus/device/game_launch.py`): an ADB controller is required, otherwise it raises (`:11-12`); first it checks whether the game is already foreground, and a hit on `PACKAGE+'/'` returns `game_already_foreground` directly (`:19-24`); if the persistent intent file `user-open-game-transaction.json` (`:14`) already holds an unfinished transaction, a second launch is refused (`:25-26`); it writes the intent, `journal.record('game_launch_intent')`, then `controller.post_start_app(LAUNCH_INTENT)` (`:27-31`); up to 5 rounds independently confirm the foreground (`:32-39`), success being `game_foreground_after_native_launch`, otherwise `launch_foreground_not_proven` with `pending=True` (`:40`).
 - **Termination conditions**: success = the foreground is independently confirmed (one of the three reasons above); reject = the controller is not ADB, another unfinished launch transaction exists, or the identity preflight fails; stop = 5 rounds still do not prove the foreground (`pending=True`).
 - **Evidence produced**: `game_launch_intent` / `game_open_observed` events + `user-open-game-transaction.json` + `agent-result.json`.
 
@@ -221,19 +221,19 @@ flowchart TD
   I -->|unproven| G
 ```
 
-Source boundaries: `src/maalimbus/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
+Source boundaries: `src/maalimbus/device/game_launch.py:8` (`open_game`); `agent/recognition.py:1571` (`MainTaskAction.run`).
 
 ## 4.3 `mirror`: Automatic Mirror Dungeon
 
 - **Trigger entry**: `MirrorTask` (`assets/resource/base/pipeline/mirror.json:2364`), with 10 options (`assets/interface.json:117-128`); UI text at `assets/i18n/zh_cn.json:77-78`.
 - **Step-by-step business actions** (`agent/recognition.py:1604-1624`):
   1. `GlobalSettingsAction.run` (`agent/recognition.py:1455`, `:1462`) first persists the globally edited teams and mirror queues from the overall settings, recording `global_build_settings_applied` with `device_input=False`.
-  2. `mirror_preferences.collect` (`src/maalimbus/mirror_preferences.py:6`) → `apply` (`:21`): writes this run's per-item collector allow/deny and theme-pack preferences into the saved teams.
-  3. `mirror_starlight.collect` (`src/maalimbus/mirror_starlight.py:74`) → `apply` (`:17`): source and budget of the Starlight rules.
-  4. Read the `MirrorLoop` node's `custom_action_param`, then layer on the initial keywords, gift search, step cap and deployment assignment from `mirror_task_options.collect` (`src/maalimbus/mirror_task_options.py:5`).
-  5. Use `shop_settings.FIELDS` (`src/maalimbus/shop_settings.py:289`) to overlay the three nodes `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` item by item into the parameters (`agent/recognition.py:1641-1644`); the resolution logic is `src/maalimbus/shop_settings.py:134 resolve_shop_settings` and `:282 collect`.
-  6. Hand over to `MirrorLoopAction.run` (`agent/recognition.py:1478`, `:1499`): create the directory, read parameters and budget (`:1501-1504`, default 5400 seconds, `agent/recognition.py:1259`), assemble `runner.MaaDevice` (`:1517`) and `runner.MaaObserver` (`:1518`), then build `runner.MirrorRunner` (`:1257`, `:1526`) and call `run(steps, interval, round_limit, deadline)` (`src/maalimbus/runner.py:2907`).
-  7. Inside the loop, each step's decision reads a set of independent policy pieces: `src/maalimbus/route_plan.py:108 plan_route`, `src/maalimbus/gift_plan.py:15 load`, `src/maalimbus/shop_priority.py:5 load`.
+  2. `mirror_preferences.collect` (`src/maalimbus/settings/mirror_preferences.py:6`) → `apply` (`:21`): writes this run's per-item collector allow/deny and theme-pack preferences into the saved teams.
+  3. `mirror_starlight.collect` (`src/maalimbus/mirror/mirror_starlight.py:74`) → `apply` (`:17`): source and budget of the Starlight rules.
+  4. Read the `MirrorLoop` node's `custom_action_param`, then layer on the initial keywords, gift search, step cap and deployment assignment from `mirror_task_options.collect` (`src/maalimbus/settings/mirror_task_options.py:5`).
+  5. Use `shop_settings.FIELDS` (`src/maalimbus/shop/shop_settings.py:289`) to overlay the three nodes `MirrorShopPolicy` / `MirrorShopRefreshLimit` / `MirrorShopCoinReserve` item by item into the parameters (`agent/recognition.py:1641-1644`); the resolution logic is `src/maalimbus/shop/shop_settings.py:134 resolve_shop_settings` and `:282 collect`.
+  6. Hand over to `MirrorLoopAction.run` (`agent/recognition.py:1478`, `:1499`): create the directory, read parameters and budget (`:1501-1504`, default 5400 seconds, `agent/recognition.py:1259`), assemble `runner.MaaDevice` (`:1517`) and `runner.MaaObserver` (`:1518`), then build `runner.MirrorRunner` (`:1257`, `:1526`) and call `run(steps, interval, round_limit, deadline)` (`src/maalimbus/mirror/runner.py:2907`).
+  7. Inside the loop, each step's decision reads a set of independent policy pieces: `src/maalimbus/mirror/route_plan.py:108 plan_route`, `src/maalimbus/gifts/gift_plan.py:15 load`, `src/maalimbus/shop/shop_priority.py:5 load`.
 - **Step-by-step sequence**:
 
 ```mermaid
@@ -262,11 +262,11 @@ sequenceDiagram
 
 ### 4.3.1 The inputs of one shop visit (including the dead-slot revive)
 
-The shop page (`SHOP`) is not a page you glance at and leave: `src/maalimbus/window.py:594-652` allows exactly one input per shop frame, in a fixed order.
+The shop page (`SHOP`) is not a page you glance at and leave: `src/maalimbus/mirror/window.py:594-652` allows exactly one input per shop frame, in a fixed order.
 
-1. **Before buying anything, look for a dead slot.** `saved_order` / `unavailable` in `config/user-deployment-transaction.json` plus `shop_revive.key_losses(..., positions=KEY_POSITIONS=7)` (`src/maalimbus/shop_revive.py:269`) yield "the dead cards whose saved slot is among the first seven"; when that is not empty and the shop prints `Heal Sinner` (`shop_revive.py:85`, the service box inside `SERVICE_X=(180,660)` × `SERVICE_Y=(540,800)`, `:33-34`), that service is clicked first — `window.py:623`, `expect=(ANY,)`, `advance=True`, because the dialog it opens states what happens next on its own.
+1. **Before buying anything, look for a dead slot.** `saved_order` / `unavailable` in `config/user-deployment-transaction.json` plus `shop_revive.key_losses(..., positions=KEY_POSITIONS=7)` (`src/maalimbus/shop/shop_revive.py:269`) yield "the dead cards whose saved slot is among the first seven"; when that is not empty and the shop prints `Heal Sinner` (`shop_revive.py:85`, the service box inside `SERVICE_X=(180,660)` × `SERVICE_Y=(540,800)`, `:33-34`), that service is clicked first — `window.py:623`, `expect=(ANY,)`, `advance=True`, because the dialog it opens states what happens next on its own.
 2. **Each of the dialog's three steps is proven by its own words.** `HEAL_SINNERS` (`vision.py:266-269`: the title **and** three numbered rows) → its own third row (`window.py:999`) → `REVIVE_PICK` (`vision.py:286-288`: `Select the Sinner to revive.` plus the title) → the dead portrait first (`shop_revive.slot_box(card)`, `BAR_FIRST_CENTER=112` + `BAR_PITCH=115`, `:180-187`), then the state button the dialog changes to (`window.py:583`) → `REVIVE_DONE` (`vision.py:283-285`: `… revived, returns to battle.` plus `Leave`) → its own `Leave` (`window.py:566`) back to the shop. Any step without its own words is refused right there (`_refuse`), never guessed.
-3. **A revive spends money, so what is recorded is a receipt, not a click.** Planning writes `state['revive_receipt']=dict(card, cost, coins_before)`; back on the shop page, `deployment_transaction.book_revive` (`src/maalimbus/deployment_transaction.py:73`) is called — and `revives` written — only when `coins_before - current coins == cost`, otherwise `shop_revive_receipt_not_proven` is recorded. Live evidence `window-20261012-214803`: 3093 → 2993, `cost=100`, `card=6` (Hong Lu).
+3. **A revive spends money, so what is recorded is a receipt, not a click.** Planning writes `state['revive_receipt']=dict(card, cost, coins_before)`; back on the shop page, `deployment_transaction.book_revive` (`src/maalimbus/team/deployment_transaction.py:73`) is called — and `revives` written — only when `coins_before - current coins == cost`, otherwise `shop_revive_receipt_not_proven` is recorded. Live evidence `window-20261012-214803`: 3093 → 2993, `cost=100`, `card=6` (Hong Lu).
 4. **The remaining inputs follow a fixed priority.** A card the gift plan wants, or one the visit must buy because it would otherwise carry out more than the cap (a `window.py:633` click, with the reason string `buying_the_gift_the_gift_plan_asked_for` / `spending_the_coins_this_visit_would_carry_out_on_the_shelf`) → a refresh (`window.py:643`, bounded by the refresh limit and the coin reserve) → leaving (`window.py:651`). A completed purchase is written at `shop_transaction.py:458` and a refresh receipt at `:478`; the confusable title matching is D14 in chapter 2.3.
 
 The shape of those four steps — every hop gated by the words its own page prints, with no words meaning stop:
@@ -340,7 +340,7 @@ sequenceDiagram
 
 Startup does not clear old state from the broad MIRROR_ENTRY label: Before Entry and Enter require independent high-confidence readings with matching JSON/PNG hashes and dimensions. Active gameplay, pending entry and same-scope payout remain protected. Existing clear facts survive; no active dungeon does not imply payout. Queue changes follow this reconciliation. Expected settings refusal writes explicit result/human logs rather than an unexplained red task.
 
-Source boundaries: `src/maalimbus/run_wiring.py:156` (`reconcile`); `src/maalimbus/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/runner.py:1` (`MirrorRunner.step`).
+Source boundaries: `src/maalimbus/mirror/run_wiring.py:156` (`reconcile`); `src/maalimbus/team/team_navigation.py:1` (`browse`, `prepare`); `src/maalimbus/mirror/runner.py:1` (`MirrorRunner.step`).
 
 
 <a id="feature-4-3-3"></a>
@@ -366,7 +366,7 @@ flowchart TD
   E --> J["Independent battle successor / 独立战斗后继"]
 ```
 
-Source boundaries: `src/maalimbus/deployment_transaction.py:5` (`prepare`, `intent`, `observe`); `src/maalimbus/team_vision.py:1` (`assignment_numbers`, `carries_saved_order`); `src/maalimbus/deployment_numbers_native.py:1` (`read_assignments`).
+Source boundaries: `src/maalimbus/team/deployment_transaction.py:5` (`prepare`, `intent`, `observe`); `src/maalimbus/team/team_vision.py:1` (`assignment_numbers`, `carries_saved_order`); `src/maalimbus/team/deployment_numbers_native.py:1` (`read_assignments`).
 
 
 The counter producer/consumer contract is documented in [3.12](3-runtime.md#deployment-counter-provenance). A committed partial sequence is not a conflicting full order: the retained8/12 resumes with saved card9 (sinner8), without Clear or reselecting the first eight. Only each independent count successor commits the next selection. Raw counter provenance never grants unavailable-card evidence. New native replay preserves the old crash pair and real transaction bytes; actual installed continuation is still pending.
@@ -393,7 +393,7 @@ stateDiagram-v2
   Completed --> [*]
 ```
 
-Source boundaries: `src/maalimbus/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
+Source boundaries: `src/maalimbus/gifts/floor_gift_transaction.py:10` (`RECEIPT_SUCCESSOR_PAGES`, `observe_receipt`); `src/maalimbus/mirror/runner.py:3070` (`_receipt_successor_offers`, `_resolve_floor_receipt`).
 
 
 **2026-11-17 owned replacement and old attribution recovery (source; actual zero-input bookkeeping verified)**: Selection order was Skeletal Crumbs then Employee Card, while the client printed the owned Employee Card replacement Faint Vestige first, then Skeletal Crumbs. Notice order is not selection order. New unknown replacements prefer the unique owned outstanding pick. An independent next notice plus that unique owned pick may revise an old premature attribution, retaining the prior attribution. Recovery verifies printed instead of demanding that a replacement equal expected.
@@ -424,9 +424,9 @@ sequenceDiagram
 
 ### 4.3.4b How a floor gift is ranked: trial prices and the gift's own worth
 
-**What it does.** On a floor gift page (mostly two out of four, each card carrying one "Mounting Trials" enemy buff) the program scores every card and takes the lowest first (`src/maalimbus/floor_gifts.py:437` (`rank`)). Score = the trial's price − 40 for a matching system + 60 if already owned − the gift's own worth. The first three were always there; the last was added on 2026-11-25. Before that the gift itself was not looked at: a tier IV and a tier I gift with the same trial were decided by the alphabet.
+**What it does.** On a floor gift page (mostly two out of four, each card carrying one "Mounting Trials" enemy buff) the program scores every card and takes the lowest first (`src/maalimbus/gifts/floor_gifts.py:437` (`rank`)). Score = the trial's price − 40 for a matching system + 60 if already owned − the gift's own worth. The first three were always there; the last was added on 2026-11-25. Before that the gift itself was not looked at: a tier IV and a tier I gift with the same trial were decided by the alphabet.
 
-**The trial's price** (`src/maalimbus/floor_gifts.py:23` (`Trial.penalty`)) = level × 30 + each effect × its weight. The sentences it can read are one finite table (`src/maalimbus/floor_gifts.py:72` (`GRAMMAR`)); text outside it is not priced and not chosen.
+**The trial's price** (`src/maalimbus/gifts/floor_gifts.py:23` (`Trial.penalty`)) = level × 30 + each effect × its weight. The sentences it can read are one finite table (`src/maalimbus/gifts/floor_gifts.py:72` (`GRAMMAR`)); text outside it is not priced and not chosen.
 
 | Effect | Weight | In the game's formulas |
 |---|---|---|
@@ -440,7 +440,7 @@ sequenceDiagram
 
 The formulas' sources and the three measured runs are in [chapter 9](9-execution-plan.md#public-goal), under "How the damage terms relate". Weights marked as policy numbers do not follow from a formula and are not changed without evidence.
 
-**The gift's own worth** (`src/maalimbus/gift_facts.py:117` (`GiftFacts.worth`)) comes from a table of facts, `assets/resource/base/gift-facts.json`: name, tier, shop cost, keyword, affinity and number of enhancements of 477 Mirror Dungeon gifts, and which kinds of effect each description mentions. A tier becomes points (`src/maalimbus/gift_facts.py:32` (`TIER_VALUE`)): 0 for tier I, 15 for II, 40 for III, 80 for IV, 100 for V and EX. The top stays far below one point of Clash Power (240), so a better gift can buy a longer fight and never a lost clash. Only gifts that are the team's own or universal count by tier, the rest are 0 (the classes are in the next section); a second copy of an owned gift is 0; a name the table does not hold is 0, not a guess. A title read a letter or two off is the one name it is uniquely close to (`src/maalimbus/gift_facts.py:63` (`GiftFacts.of`)).
+**The gift's own worth** (`src/maalimbus/gifts/gift_facts.py:117` (`GiftFacts.worth`)) comes from a table of facts, `assets/resource/base/gift-facts.json`: name, tier, shop cost, keyword, affinity and number of enhancements of 477 Mirror Dungeon gifts, and which kinds of effect each description mentions. A tier becomes points (`src/maalimbus/gifts/gift_facts.py:32` (`TIER_VALUE`)): 0 for tier I, 15 for II, 40 for III, 80 for IV, 100 for V and EX. The top stays far below one point of Clash Power (240), so a better gift can buy a longer fight and never a lost clash. Only gifts that are the team's own or universal count by tier, the rest are 0 (the classes are in the next section); a second copy of an owned gift is 0; a name the table does not hold is 0, not a guess. A title read a letter or two off is the one name it is uniquely close to (`src/maalimbus/gifts/gift_facts.py:63` (`GiftFacts.of`)).
 
 **Where the table comes from.** `python tools/import_wiki_gift_facts.py --fetch` reads the data module the wiki builds its gift list from (Module:EgoGift/data, revision 203751 here) and parses it strictly, line by line (`tools/import_wiki_gift_facts.py:227` (`facts`)): a line it cannot read stops the import instead of being skipped. Facts only are written: **no description text and no artwork**; the wiki's licence and the revision id are in the file's `source`. A story-dungeon gift of the same name, an old version (Legacy, including the form with a season, `(Legacy MD5)`) and the enhanced versions (+ and ++) get no row of their own. Tiers: I 59, II 146, III 147, IV 121, V 2, EX 2. Version 1 of the table only recognised the bare `(Legacy)` and carried 61 retired gifts; version 2 drops them.
 
@@ -450,7 +450,7 @@ The formulas' sources and the three measured runs are in [chapter 9](9-execution
 
 **The problem.** Until 2026-11-27 the shop knew a gift's keyword only through the bundled catalogue (`gift-catalog.json`, a pinned import of 332 names). The wiki's table has 477 obtainable gifts, and the 145 the catalogue lacks are spread over all ten keywords; to the shop they were keywordless and were not bought even when they were the team's (live 2026-11-23: a Charge team left the Charge gift Material Interference Force Field on the shelf). Inside one keyword the shop also bought by the alphabet, so a tier I gift could come before a tier IV. The program does not read the keyword badge on a gift's icon; filing is found from the name it reads.
 
-**The relation** (`src/maalimbus/gift_facts.py:87` (`GiftFacts.relation`)) uses only the game's own filing, by one rule for every team, and puts each gift in exactly one class:
+**The relation** (`src/maalimbus/gifts/gift_facts.py:87` (`GiftFacts.relation`)) uses only the game's own filing, by one rule for every team, and puts each gift in exactly one class:
 
 | Relation | Decided by | Counts |
 |---|---|---|
@@ -466,7 +466,7 @@ Five of the 126 keywordless gifts mention a system; checked, each does so as a b
 
 **The set of terms is closed.** Every status name a description uses (136 in revision 203751) must be classified in the importer (`tools/import_wiki_gift_facts.py:55` (`STATUS_KIND`), `tools/import_wiki_gift_facts.py:88` (`UNIQUE`)): it belongs to one of the seven systems (Tremor Burst and Amplitude Conversion are Tremor; Charge Barrier is Charge; Bloodfeast and Nails are Bleed), or it is one of the general terms (power, Offense Level, damage, Fragile, Bind, Paralyze, Haste, Protection, healing, SP, Ammo and so on), or it is listed by name as a unique mechanic (a status of one Identity, faction or gift, 69 of them). When the game adds a status and the wiki writes it down, the import stops on that name until a person classifies it; it is never quietly read as no effect. In the same way every gift must be described by at least one term or system (`tools/import_wiki_gift_facts.py:121` (`TERMS`), 41 terms now, covering 477 of 477), or the import stops.
 
-**How the shop uses it** (`src/maalimbus/gift_plan.py:61` (`shop_wanted`)). The list of names to buy is the catalogue's names under the team's keywords plus the table's names filed under those keywords that the catalogue lacks (and the universal gifts when Keywordless is ticked); a gift classed restricted, drawback or material is not bought on a tick alone, and is when the player put it on the allow list. Order: the player's written priority, the allow list, the higher tier first, then the name. List lengths before and after (empty allow list): Charge+Tremor 60 to 91, Bleed 30 to 54, Sinking 29 to 41, Rupture 34 to 41, Poise 26 to 37, Burn 24 to 31, Slash 17 to 25, Blunt 13 to 21, Pierce 13 to 18. The last-resort purchase that spends coins above the cap accepts the table's names as well. The floor gift ranking uses the table too: a gift the catalogue does not know and the game files under the team's keyword gets the 40 points for a matching system (`src/maalimbus/floor_gifts.py:437` (`rank`)), and each row carries a `gift_relation`.
+**How the shop uses it** (`src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`)). The list of names to buy is the catalogue's names under the team's keywords plus the table's names filed under those keywords that the catalogue lacks (and the universal gifts when Keywordless is ticked); a gift classed restricted, drawback or material is not bought on a tick alone, and is when the player put it on the allow list. Order: the player's written priority, the allow list, the higher tier first, then the name. List lengths before and after (empty allow list): Charge+Tremor 60 to 91, Bleed 30 to 54, Sinking 29 to 41, Rupture 34 to 41, Poise 26 to 37, Burn 24 to 31, Slash 17 to 25, Blunt 13 to 21, Pierce 13 to 18. The last-resort purchase that spends coins above the cap accepts the table's names as well. The floor gift ranking uses the table too: a gift the catalogue does not know and the game files under the team's keyword gets the 40 points for a matching system (`src/maalimbus/gifts/floor_gifts.py:437` (`rank`)), and each row carries a `gift_relation`.
 
 **Not done, not verified.** A term records that a description mentions that kind of effect, not the condition or the amount, so terms do not enter the score: two gifts of the same tier and relation still cannot be told apart. Restricted only recognises the restriction at the opening of a description; a general gift with an added "Exclusive Effect" section is not restricted. Tier points are policy, not derived from the damage formula. The relation and the lists have tests only; no team other than Charge/Tremor has a live record; badge recognition is not built.
 
@@ -474,7 +474,7 @@ Five of the 126 keywordless gifts mention a system; checked, each does so as a b
 
 ### 4.3.4d Graces: three levels, the run's allowance and the stock
 
-**What the page is** (pressed in the game on 2026-11-27, with the user's own selection left on it; OCR in `evidence/runtime/packaged-mirror-20261127-180801` and `-181009`). "Grace of the Sisyphean Star" has ten cards with three levels each: plain, `+` and `++`, costing one, two and three times the base (`src/maalimbus/grace_vision.py:70` (`LEVEL_FACTOR`)).
+**What the page is** (pressed in the game on 2026-11-27, with the user's own selection left on it; OCR in `evidence/runtime/packaged-mirror-20261127-180801` and `-181009`). "Grace of the Sisyphean Star" has ten cards with three levels each: plain, `+` and `++`, costing one, two and three times the base (`src/maalimbus/mirror/grace_vision.py:70` (`LEVEL_FACTOR`)).
 
 | Card | plain / + / ++ |
 |---|---|
@@ -489,11 +489,11 @@ Five of the 126 keywordless gifts mention a system; checked, each does so as a b
 - "Available", top right, is the run's allowance of starlight (120 here); what is left goes to the clear rewards unless the page's "Convert Starlight to Cost" is ticked, which this program does not do. (This line used to say it becomes starting Cost at 1 to 5; that was wrong.) When the selection costs more, the counter becomes `0+90` and "Owned" becomes `3607-90`: the rest comes from the stock.
 - The game remembers no selection; the page opens empty every run.
 
-**A plan** (`src/maalimbus/mirror_starlight.py:34` (`plan`)) is three things: which cards, each card's level, and the most that may be taken from the stock (0 by default: the stock is not touched). A plan belongs to a team (in the global settings, next to its gift systems and deployment order) or to the Mirror task; the task only chooses whose: the current team's (the default; a team with no plan borrows the task's) or the task's. The two older sources, "saved" and "auto", are removed; "saved" read a file nothing in the settings wrote.
+**A plan** (`src/maalimbus/mirror/mirror_starlight.py:34` (`plan`)) is three things: which cards, each card's level, and the most that may be taken from the stock (0 by default: the stock is not touched). A plan belongs to a team (in the global settings, next to its gift systems and deployment order) or to the Mirror task; the task only chooses whose: the current team's (the default; a team with no plan borrows the task's) or the task's. The two older sources, "saved" and "auto", are removed; "saved" read a file nothing in the settings wrote.
 
-**How many presses in the settings.** Presets: none, all plain, all `+`, all `++`, one choice each (in the game: "Select All Graces" and "Enhance All", two presses). Ticking your own: one row of ten ticks per level; tick a card in the row of the level you want, and a card ticked in two rows takes the higher (`src/maalimbus/mirror_starlight.py:80` (`from_nodes`)). Cards 1, 5 and 6 at `++` are three ticks; 1 and 5 at `+` with 6 at `++` are three ticks too. The same choice in the game is a level press and a body press per card, four to six presses.
+**How many presses in the settings.** Presets: none, all plain, all `+`, all `++`, one choice each (in the game: "Select All Graces" and "Enhance All", two presses). Ticking your own: one row of ten ticks per level; tick a card in the row of the level you want, and a card ticked in two rows takes the higher (`src/maalimbus/mirror/mirror_starlight.py:80` (`from_nodes`)). Cards 1, 5 and 6 at `++` are three ticks; 1 and 5 at `+` with 6 at `++` are three ticks too. The same choice in the game is a level press and a body press per card, four to six presses.
 
-**How a run buys** (the `STAR_GRACES` branch of `src/maalimbus/runner.py`). For the next card to buy: its price is read and gives its level (`src/maalimbus/grace_vision.py:209` (`level_of`)); if that is not the plan's, the card's own level button is pressed (`src/maalimbus/star_vision.py:115` (`level_box`)), with no entry in the books and at most twice; only when the price agrees is the card's body pressed, through the transaction as before: intent, press, proof by the balance. The balance is one number, the allowance left less what is taken from the stock (`0+90` reads as -90); buying a card lowers it by exactly the card's price on both sides of zero. Only when the player allowed the stock is "Owned" read and the usable stock added to the budget (`src/maalimbus/grace_vision.py:186` (`owned_starlight`)); the stock is extra room the transaction is told about (`stock` of `GraceTransaction.intent`), and without it a card past the allowance is refused as before.
+**How a run buys** (the `STAR_GRACES` branch of `src/maalimbus/mirror/runner.py`). For the next card to buy: its price is read and gives its level (`src/maalimbus/mirror/grace_vision.py:209` (`level_of`)); if that is not the plan's, the card's own level button is pressed (`src/maalimbus/mirror/star_vision.py:115` (`level_box`)), with no entry in the books and at most twice; only when the price agrees is the card's body pressed, through the transaction as before: intent, press, proof by the balance. The balance is one number, the allowance left less what is taken from the stock (`0+90` reads as -90); buying a card lowers it by exactly the card's price on both sides of zero. Only when the player allowed the stock is "Owned" read and the usable stock added to the budget (`src/maalimbus/mirror/grace_vision.py:186` (`owned_starlight`)); the stock is extra room the transaction is told about (`stock` of `GraceTransaction.intent`), and without it a card past the allowance is refused as before.
 
 **Not verified.** The readings and button positions were checked against OCR of the real page, and the level buttons and card bodies were pressed there by adb; **the purchase flow as a whole has not run live**. In particular the confirmation that follows Enter past the allowance was not looked at, since pressing it spends owned starlight, and a plan with levels has never been bought end to end. Enhanced graces also lead to pages the program has not seen: card 10 lets the player choose tier III gifts at entry, a page the loop probably does not know and would stop on.
 
@@ -501,7 +501,7 @@ Five of the 126 keywordless gifts mention a system; checked, each does so as a b
 
 ### 4.3.5 Initial gifts, search and floor themes
 
-Starlight has a separate same-run visible-cost and budget gate; this diagram grants no spending. When a purchase spends the starlight exactly, the page shows a lone 0 beside the starlight icon: detection finds nothing there and the full-frame OCR returns only a low-confidence reading. Such a reading stands only where the books themselves compute a balance of zero, with no other number in the counter's place, and booking the purchase also needs two separate observations that agree (`available_starlight` and `zero_successor` in `src/maalimbus/grace_vision.py`, `is_zero_expected` in `src/maalimbus/grace_transaction.py`). A balance that reads properly is unaffected. Initial named GET receipts, search-refusal confirmation and theme swipes are separate transactions and cannot replay merely because the next page is slow. This summarizes stages, not live acceptance of every search branch.
+Starlight has a separate same-run visible-cost and budget gate; this diagram grants no spending. When a purchase spends the starlight exactly, the page shows a lone 0 beside the starlight icon: detection finds nothing there and the full-frame OCR returns only a low-confidence reading. Such a reading stands only where the books themselves compute a balance of zero, with no other number in the counter's place, and booking the purchase also needs two separate observations that agree (`available_starlight` and `zero_successor` in `src/maalimbus/mirror/grace_vision.py`, `is_zero_expected` in `src/maalimbus/mirror/grace_transaction.py`). A balance that reads properly is unaffected. Initial named GET receipts, search-refusal confirmation and theme swipes are separate transactions and cannot replay merely because the next page is slow. This summarizes stages, not live acceptance of every search branch.
 
 ```mermaid
 flowchart TD
@@ -520,13 +520,13 @@ flowchart TD
   K -->|no| M["Observe pending successor; no second Swipe / 核待定后继，不重拖"]
 ```
 
-Source boundaries: `src/maalimbus/initial_gifts.py:1`; `src/maalimbus/initial_transaction.py:1`; `src/maalimbus/theme_transaction.py:5` (`intent`, `observe`).
+Source boundaries: `src/maalimbus/gifts/initial_gifts.py:1`; `src/maalimbus/gifts/initial_transaction.py:1`; `src/maalimbus/mirror/theme_transaction.py:5` (`intent`, `observe`).
 
 
 ### 4.3.5.1 Recovery of a sent star-card intent
 
-`src/maalimbus/grace_balance_native.py:1` keeps two detected numeric reads under
-an independent Available label. `src/maalimbus/grace_transaction.py:120`
+`src/maalimbus/mirror/grace_balance_native.py:1` keeps two detected numeric reads under
+an independent Available label. `src/maalimbus/mirror/grace_transaction.py:120`
 reconciles only matching scope/configuration, retained frame hash/current visible
 cost and an exact current delta. Missing evidence triggers observation retries,
 never another purchase. Native retained tests pass; the current live recovery and
@@ -566,14 +566,14 @@ flowchart TD
   I -->|result observed| J["Read outcome, not click-as-victory / 读取结果，不以点击当胜利"]
 ```
 
-Source boundaries: `src/maalimbus/window.py:110` (`plan_step`); `src/maalimbus/battle_vision.py:1`; `src/maalimbus/runner.py:1`.
+Source boundaries: `src/maalimbus/mirror/window.py:110` (`plan_step`); `src/maalimbus/battle/battle_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
 
 
 <a id="feature-4-3-7"></a>
 
 ### 4.3.7 Routes and events are different decisions
 
-**A node is its outer hexagon plus its inner icon.** The hexagon gives the node's state and the icon its type; they are read apart (`src/maalimbus/map_hexagons.py`). Measured on floor 1 at both zooms on 2026-11-21: a node you can go to next has a cream ring (hue 8-35, saturation 30-125) in at least 5 of the 6 sectors and a lit icon; the current node has the same cream ring with its centre covered by the train; visited or not-yet-reached nodes have a gold ring; locked (`?`) nodes are unlit; the boss has a red ring. Only the column one step right of the party is searched, never the party's own column or anything behind it, and the column spacing is confirmed by the party's own hexagon reading as occupied at that spacing rather than taken from badge columns. This lane runs after the others: a pale-cream node such as the super shop falls between their colour masks, and the planner used to fall back to cleared badge nodes behind the party, which on `-141507` took seven ineffective clicks and a stop. The icon is cut out and recorded on its own; naming its type (shop, super shop, battle...) needs a reference image per type, which is game artwork and belongs to the local asset import, so `node_type` is empty for now. Choosing a route does not depend on it.
+**A node is its outer hexagon plus its inner icon.** The hexagon gives the node's state and the icon its type; they are read apart (`src/maalimbus/mirror_map/map_hexagons.py`). Measured on floor 1 at both zooms on 2026-11-21: a node you can go to next has a cream ring (hue 8-35, saturation 30-125) in at least 5 of the 6 sectors and a lit icon; the current node has the same cream ring with its centre covered by the train; visited or not-yet-reached nodes have a gold ring; locked (`?`) nodes are unlit; the boss has a red ring. Only the column one step right of the party is searched, never the party's own column or anything behind it, and the column spacing is confirmed by the party's own hexagon reading as occupied at that spacing rather than taken from badge columns. This lane runs after the others: a pale-cream node such as the super shop falls between their colour masks, and the planner used to fall back to cleared badge nodes behind the party, which on `-141507` took seven ineffective clicks and a stop. The icon is cut out and recorded on its own; naming its type (shop, super shop, battle...) needs a reference image per type, which is game artwork and belongs to the local asset import, so `node_type` is empty for now. Choosing a route does not depend on it.
 
 **The column pitch comes from the train sprite, not from node colour.** The gap between the train's two lamps (`lamp_gap` of `map_node_geometry.train_body`) scales with the map zoom: over the GUI runs' MAP frames it is 34.0-35.3 px where the columns are 192 px apart and 69.2-70.5 px where they are 384, so the pitch is lamp gap × 384/70.09 (`map_hexagons.sprite_neighbours`). With the pitch measured this way the party's hexagon no longer has to read cream to confirm it, and a boss hexagon one column ahead (beyond the `>>`) counts as the next step. The cause was floor 3 of `pi-20261122-003304`: at the zoomed-in view the whole approach to the boss glows red, the party's hexagon read as `boss` and the colour self-check refused the right 384 px, the badge lane offered only three 192 px guesses where nothing was drawn, and the distance filter, ruled at 192 px, dropped the boss as two columns away and stopped with `no_candidate_node_observed`. Node state itself is still a colour reading (cream/gold/red); a truly colour-free state reading is not implemented yet and is on the post-run architecture review.
 
@@ -653,7 +653,7 @@ flowchart TD
   K --> L
 ```
 
-Source boundaries: `src/maalimbus/map_vision.py:1`; `src/maalimbus/event_vision.py:1`; `src/maalimbus/runner.py:1`.
+Source boundaries: `src/maalimbus/mirror_map/map_vision.py:1`; `src/maalimbus/mirror/event_vision.py:1`; `src/maalimbus/mirror/runner.py:1`.
 
 
 <a id="feature-4-3-8"></a>
@@ -708,7 +708,7 @@ stateDiagram-v2
   RefreshIntent --> RefreshIntent: uncertain successor, never refresh twice
 ```
 
-Source boundaries: `src/maalimbus/shop_transaction.py:147` (`ShopTransaction`); `src/maalimbus/shop_vision.py:1`; `src/maalimbus/shop_settings.py:1`; `src/maalimbus/shop_value_shadow.py:7`.
+Source boundaries: `src/maalimbus/shop/shop_transaction.py:147` (`ShopTransaction`); `src/maalimbus/shop/shop_vision.py:1`; `src/maalimbus/shop/shop_settings.py:1`; `src/maalimbus/learning/shop_value_shadow.py:7`.
 
 
 
@@ -769,7 +769,7 @@ classDiagram
 - Fuse leads to the question "Fuse the selected E.G.O Gifts?", which shows pictures, a count (such as 2/3) and Cancel / Confirm: no name and no percentage. Confirm leads to the ordinary "E.G.O Gift GET!" notice with the result's name; its Confirm returns to the panel. The coins did not change (2445 -> 2445).
 - One fusion was made that way: UPS System (II) + Miniature Telepole (I) -> Insulator (III).
 
-**Each page has one input, decided by the page's own reading** (`src/maalimbus/fusion_vision.py:181` (`next_input`)):
+**Each page has one input, decided by the page's own reading** (`src/maalimbus/gifts/fusion_vision.py:181` (`next_input`)):
 
 ```mermaid
 stateDiagram-v2
@@ -789,22 +789,22 @@ stateDiagram-v2
 
 **What cannot happen, and why.**
 
-- Fuse is pressed only when the forecast reads exactly `100%`, the "Fusion Available" heading is present, and the Wishmaking box is **seen empty** (`src/maalimbus/fusion_vision.py:80` (`wish_empty`): the inside is one flat dark colour, mean 23 and deviation 0.1 on five frames; without a picture it counts as not empty).
+- Fuse is pressed only when the forecast reads exactly `100%`, the "Fusion Available" heading is present, and the Wishmaking box is **seen empty** (`src/maalimbus/gifts/fusion_vision.py:80` (`wish_empty`): the inside is one flat dark colour, mean 23 and deviation 0.1 on five frames; without a picture it counts as not empty).
 - The question's Confirm answers only the one Fuse this visit just pressed on a 100% forecast (`armed` in memory, cleared by use); anything else gets the question's own Cancel.
-- A keyword tile's Confirm is pressed only after that tile's orange frame is seen (`src/maalimbus/fusion_vision.py:113` (`chosen_tile`)); two taps without the frame end in a refusal by name, not a blind press.
+- A keyword tile's Confirm is pressed only after that tile's orange frame is seen (`src/maalimbus/gifts/fusion_vision.py:113` (`chosen_tile`)); two taps without the frame end in a refusal by name, not a blind press.
 - Gifts already loaded that are no recipe (a forecast below 100%) are left alone: Close. At most 4 fusions per visit, 2 openings of the panel, 2 taps on one entry.
 - Switched off, "Fuse Gifts" is never pressed; a panel that is open anyway is only closed.
 - With the Japanese resource the three pages' words are not read, so the pages are not named and the button is not found: the flow is never entered.
 
 **The recipe table and the shopping list.** `assets/resource/base/gift-fusion-recipes.json` is imported by `tools/import_wiki_fusion_recipes.py` from "List of E.G.O Gifts/Fusion" on limbuscompany.wiki.gg (names and which gifts make which only, no artwork and no effect text; the file records the revision id, the time, the hash of the source text and the CC BY-SA 4.0 licence the wiki states). It holds 62 recipes: 3 for each of the seven systems, 40 theme-pack recipes, and 1 for super shops only. The import is strict: a group cell says how many rows it covers, and a row no group covers, or a row without exactly one result, fails the import. Reading it by hand "until the next heading" had assigned 16 rows to a group of 13.
 
-Fusing does not need the table (the game lists what can be fused); buying does: `src/maalimbus/gift_plan.py:61` (`shop_wanted`) adds the ingredients of the team's systems' recipes to the shop's wanted list. The reason is a run on 2026-11-23: a Charge + Tremor team left a floor-4 super shop with 1,706 coins and without "Material Interference Force Field", a Charge recipe ingredient the pinned catalogue does not name. Two shelf-reading defects were fixed with it: a title wrapped onto two lines kept only its first line (`src/maalimbus/shop_vision.py:197` (`_with_second_line`)), and a long title read with one wrong glyph or a missing space matched nothing (`src/maalimbus/shop_vision.py:330` (`_read_as`)).
+Fusing does not need the table (the game lists what can be fused); buying does: `src/maalimbus/gifts/gift_plan.py:61` (`shop_wanted`) adds the ingredients of the team's systems' recipes to the shop's wanted list. The reason is a run on 2026-11-23: a Charge + Tremor team left a floor-4 super shop with 1,706 coins and without "Material Interference Force Field", a Charge recipe ingredient the pinned catalogue does not name. Two shelf-reading defects were fixed with it: a title wrapped onto two lines kept only its first line (`src/maalimbus/shop/shop_vision.py:197` (`_with_second_line`)), and a long title read with one wrong glyph or a missing space matched nothing (`src/maalimbus/shop/shop_vision.py:330` (`_read_as`)).
 
-**The wiki's numbers (not measured by this project).** `src/maalimbus/gift_fusion.py:49` (`result_tier`) and `src/maalimbus/gift_fusion.py:61` (`keyword_chance`) hold the numbers of the section "Gift Fusion Details" on the page "Mirror Dungeon": 3 / 6 / 10 / 15 / 30 points per gift tier, a sum of at least 11, 17 and 25 yields tier II, III and IV (10, 15 and 22 in a super shop); a random fusion of 2 gifts has the keyword asked for with 60%, of 3 with 90%, of 4 or more with 99%; Wishmaking costs 5 Starlight per attempt and raises these to 90%, 99% and 99.99%. This project verified one point of it (three tier II gifts: tier III at 90%).
+**The wiki's numbers (not measured by this project).** `src/maalimbus/gifts/gift_fusion.py:49` (`result_tier`) and `src/maalimbus/gifts/gift_fusion.py:61` (`keyword_chance`) hold the numbers of the section "Gift Fusion Details" on the page "Mirror Dungeon": 3 / 6 / 10 / 15 / 30 points per gift tier, a sum of at least 11, 17 and 25 yields tier II, III and IV (10, 15 and 22 in a super shop); a random fusion of 2 gifts has the keyword asked for with 60%, of 3 with 90%, of 4 or more with 99%; Wishmaking costs 5 Starlight per attempt and raises these to 90%, 99% and 99.99%. This project verified one point of it (three tier II gifts: tier III at 90%).
 
-**Not done.** A random fusion (trading gifts of other systems for one of the team's) exists only as the decision function `src/maalimbus/gift_fusion.py:223` (`random_fusion`) with tests; it is not connected to the pages. It needs every owned gift identified with its keyword and tier, the panel shows a name only after a tap, and that reader is not written. The "Recipes" and "Fusion Guide" buttons are never pressed.
+**Not done.** A random fusion (trading gifts of other systems for one of the team's) exists only as the decision function `src/maalimbus/gifts/gift_fusion.py:223` (`random_fusion`) with tests; it is not connected to the pages. It needs every owned gift identified with its keyword and tier, the panel shows a name only after a tap, and that reader is not written. The "Recipes" and "Fusion Guide" buttons are never pressed.
 
-Source: `src/maalimbus/fusion_vision.py:292` (`bind`); `src/maalimbus/fusion_vision.py:62` (`page`); `src/maalimbus/fusion_vision.py:159` (`opener`); `src/maalimbus/gift_fusion.py:69` (`Recipes`); the three rows `FUSION`, `FUSION_KEYWORD`, `FUSION_CONFIRM` of `STEP_ROWS` in `src/maalimbus/window.py`; tests `tests/test_shop_fusion_pages.py`, `tests/test_gift_fusion.py`, `tests/test_shop_wrapped_titles.py`.
+Source: `src/maalimbus/gifts/fusion_vision.py:292` (`bind`); `src/maalimbus/gifts/fusion_vision.py:62` (`page`); `src/maalimbus/gifts/fusion_vision.py:159` (`opener`); `src/maalimbus/gifts/gift_fusion.py:69` (`Recipes`); the three rows `FUSION`, `FUSION_KEYWORD`, `FUSION_CONFIRM` of `STEP_ROWS` in `src/maalimbus/mirror/window.py`; tests `tests/test_shop_fusion_pages.py`, `tests/test_gift_fusion.py`, `tests/test_shop_wrapped_titles.py`.
 
 **Installed-app run (2026-11-24, `pi-20261123-225704`, the floor-5 shop, a Charge + Tremor team).** The program first dropped the purchase intent the previous segment had left unfinished (shelf and coins unchanged), bought Wobbling Keg itself (a Tremor gift on the wanted list, and a recipe ingredient) and three more gifts under the carry cap. With nothing left to buy it opened the panel: the centre slot, the CHARGE tile, Confirm once the orange frame was seen, the entry under "Fusion Available", Fuse once the forecast read 100%, Confirm on the question, and the notice named **Epicenter** (Gemstone Oscillator + Wobbling Keg); the panel then listed nothing, so Close, back in the shop, Leave. From opening the panel to closing it: 7 inputs in 40 seconds (03:58:23 to 03:59:03 UTC), the pages named FUSION, FUSION_KEYWORD, FUSION_CONFIRM, GIFT_GET, FUSION, SHOP in turn. Epicenter is a Tremor recipe and the keyword chosen was Charge, so "the list does not depend on the keyword" is more than an inference: the list was there before a keyword was chosen (`available` true), and a recipe of another system fused under it. One run and one recipe were accepted this way; two recipes in one visit, and a visit with an empty list, have tests only and no live sample.
 
@@ -830,14 +830,14 @@ flowchart TD
   I --> K["Actual equip and EGO successor required / 实际装配与 EGO 后继仍需证明"]
 ```
 
-Source boundaries: `src/maalimbus/owned_inventory.py:1` (`build_index`, `reconcile_titles`); `src/maalimbus/sinner_collection.py:1`.
+Source boundaries: `src/maalimbus/team/owned_inventory.py:1` (`build_index`, `reconcile_titles`); `src/maalimbus/team/sinner_collection.py:1`.
 
 ## 4.4 `experience`: Automatic Experience Stage
 
 - **Trigger entry**: `ExperienceTask` (`assets/resource/base/pipeline/mirror.json:2375`), option `experience_team` (`assets/interface.json:136-138`); UI text at `assets/i18n/zh_cn.json:79-80`, which states plainly that "stage selection, combat and cost verification are not supported yet".
-- **Step-by-step business actions** (`agent/recognition.py:1623-1633`): first `lux_task.prepare(data_directory(ROOT), 'experience', choice)` (`src/maalimbus/lux_task.py:21`), where `choice` comes from `context.get_node_data('LuxExperienceTeam')['attach']['slot']`; `prepare` first runs `check_run` (`src/maalimbus/lux_task.py:11`) to refuse navigation while a mirror run is unfinished, then validates and saves the default team; failure gives `reject(str(error))`. Then it builds `local_device(..., deadline=now+45)` (`src/maalimbus/runner.py:380`) and calls `execute` (`src/maalimbus/lux_task.py:65`), with `result['saved_team']={slot, keywords, deployment}` attached.
-- **Step-by-step business actions (navigation part)**: `target(record)` (`src/maalimbus/lux_task.py:45`) recognizes only two pages: `HOME`'s three independently readable widgets Window / Sinners / Inventory plus a unique `Drive`, and `DRIVE`'s `Luxcavation`; past `DRIVE` there is no independently verified next stop.
-- **Termination conditions**: reject = an unfinished mirror run (`active_mirror_run_blocks_lux_navigation`), an illegal choice, or an existing intent belonging to another task/team; stop = the session ended or the input bound was exceeded, and `lux_task.execute` returns `lux_navigation_successor_requires_verification` after successfully clicking Drive (`src/maalimbus/lux_task.py:127-128`), which **does not count as pass**.
+- **Step-by-step business actions** (`agent/recognition.py:1623-1633`): first `lux_task.prepare(data_directory(ROOT), 'experience', choice)` (`src/maalimbus/daily/lux_task.py:21`), where `choice` comes from `context.get_node_data('LuxExperienceTeam')['attach']['slot']`; `prepare` first runs `check_run` (`src/maalimbus/daily/lux_task.py:11`) to refuse navigation while a mirror run is unfinished, then validates and saves the default team; failure gives `reject(str(error))`. Then it builds `local_device(..., deadline=now+45)` (`src/maalimbus/mirror/runner.py:380`) and calls `execute` (`src/maalimbus/daily/lux_task.py:65`), with `result['saved_team']={slot, keywords, deployment}` attached.
+- **Step-by-step business actions (navigation part)**: `target(record)` (`src/maalimbus/daily/lux_task.py:45`) recognizes only two pages: `HOME`'s three independently readable widgets Window / Sinners / Inventory plus a unique `Drive`, and `DRIVE`'s `Luxcavation`; past `DRIVE` there is no independently verified next stop.
+- **Termination conditions**: reject = an unfinished mirror run (`active_mirror_run_blocks_lux_navigation`), an illegal choice, or an existing intent belonging to another task/team; stop = the session ended or the input bound was exceeded, and `lux_task.execute` returns `lux_navigation_successor_requires_verification` after successfully clicking Drive (`src/maalimbus/daily/lux_task.py:127-128`), which **does not count as pass**.
 - **Evidence produced**: `lux-menu-home-input.json` / `lux-menu-drive-input.json` input reports, `user-lux-task-transaction.json` intent file, `lux_navigation_stopped` event, `agent-result.json`.
 
 
@@ -867,12 +867,12 @@ sequenceDiagram
   Note over A,M: At most two menu inputs, no farming or consumption / 最多两次菜单输入，不刷本或消费
 ```
 
-Source boundaries: `src/maalimbus/lux_task.py:11` (`check_run`, `prepare`, `execute`).
+Source boundaries: `src/maalimbus/daily/lux_task.py:11` (`check_run`, `prepare`, `execute`).
 
 ## 4.5 `thread`: Automatic Thread Stage
 
 - **Trigger entry**: `ThreadTask` (`assets/resource/base/pipeline/mirror.json:2386`), option `thread_team` (`assets/interface.json:146-148`); UI text at `assets/i18n/zh_cn.json:81-82`, with the same unsupported scope as the experience stage.
-- **Step-by-step business actions**: shares one code path with `experience` (`agent/recognition.py:1623-1633`), differing only in `task='thread'` and the node name `LuxThreadTeam`. `lux_task.prepare` (`src/maalimbus/lux_task.py:21`) selects the saved team via `luxcavation[task+'_team']`, and `lux_task.execute` (`src/maalimbus/lux_task.py:65`) uses the same `HOME`→`DRIVE` navigation.
+- **Step-by-step business actions**: shares one code path with `experience` (`agent/recognition.py:1623-1633`), differing only in `task='thread'` and the node name `LuxThreadTeam`. `lux_task.prepare` (`src/maalimbus/daily/lux_task.py:21`) selects the saved team via `luxcavation[task+'_team']`, and `lux_task.execute` (`src/maalimbus/daily/lux_task.py:65`) uses the same `HOME`→`DRIVE` navigation.
 - **Termination conditions**: exactly as in 4.4 (same function, same reason set).
 - **Evidence produced**: same as 4.4, only with `task='thread'` in the report; event names remain `lux-menu-<scene>-input.json`.
 - **Stated status**: `README.md:51` lists experience/thread as verified for "independent task entries referencing saved teams", with the unfinished part being "the actual stage, cost and combat flow; currently saves the scene and stops". `docs/acceptance.md:1315-1322` likewise admits only menu navigation, leaving actual Lux stage selection, farming, cost/receipt and GUI dispatch open.
@@ -880,9 +880,9 @@ Source boundaries: `src/maalimbus/lux_task.py:11` (`check_run`, `prepare`, `exec
 ## 4.6 `rewards`: Claim Rewards
 
 - **Trigger entry**: `RewardsTask` (`assets/resource/base/pipeline/mirror.json:2397`), option `reward_module_budget` (`assets/interface.json:155-158`); UI text at `assets/i18n/zh_cn.json:83-84` (requires this round's module budget; mail and daily-quest claiming are not supported yet).
-- **Step-by-step business actions** (`agent/recognition.py:1614-1622`): first `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])` (`src/maalimbus/reward_task_budget.py:6`), which requires a currently existing "verified, unpaid five-floor clear" run and binds the cap to that scope; then `reward_task.execute` (`src/maalimbus/reward_task.py:72`), with a 90-second deadline (`agent/recognition.py:1619`).
-- **Step-by-step business actions (claim loop)**: each round `execute` calls `runner.observe` (`src/maalimbus/runner.py:657`) to read one page; `action_for` (`src/maalimbus/reward_task.py:15`) maps the page to `claim` / `confirm` / `receipt` / `pass` (`src/maalimbus/reward_task.py:10 ACTIONS`); then `runner.one_shot_click` sends one click and writes a `reward-<action>-input.json` input report; only back on `HOME` does it call `finish` (`src/maalimbus/reward_task.py:27`) to audit receipts and advance rotation. The loop is bounded at 5 iterations (`src/maalimbus/reward_task.py:108`).
-- **Termination conditions**: success = `finish` passes the receipt chain and the independent HOME verification, returning `mirror_payout_and_home_verified` (`src/maalimbus/reward_task.py:68`); reject = there is no verified complete mirror run, returning `completed_mirror_run_required` (`:97-99`); stop = the page/successor is unproven, the input bound is exhausted, or the device was interrupted (`:115`, `:129-132`).
+- **Step-by-step business actions** (`agent/recognition.py:1614-1622`): first `reward_task_budget.apply(..., get_node_data('RewardModuleBudget')['attach']['maximum'])` (`src/maalimbus/reward/reward_task_budget.py:6`), which requires a currently existing "verified, unpaid five-floor clear" run and binds the cap to that scope; then `reward_task.execute` (`src/maalimbus/reward/reward_task.py:72`), with a 90-second deadline (`agent/recognition.py:1619`).
+- **Step-by-step business actions (claim loop)**: each round `execute` calls `runner.observe` (`src/maalimbus/mirror/runner.py:657`) to read one page; `action_for` (`src/maalimbus/reward/reward_task.py:15`) maps the page to `claim` / `confirm` / `receipt` / `pass` (`src/maalimbus/reward/reward_task.py:10 ACTIONS`); then `runner.one_shot_click` sends one click and writes a `reward-<action>-input.json` input report; only back on `HOME` does it call `finish` (`src/maalimbus/reward/reward_task.py:27`) to audit receipts and advance rotation. The loop is bounded at 5 iterations (`src/maalimbus/reward/reward_task.py:108`).
+- **Termination conditions**: success = `finish` passes the receipt chain and the independent HOME verification, returning `mirror_payout_and_home_verified` (`src/maalimbus/reward/reward_task.py:68`); reject = there is no verified complete mirror run, returning `completed_mirror_run_required` (`:97-99`); stop = the page/successor is unproven, the input bound is exhausted, or the device was interrupted (`:115`, `:129-132`).
 - **Evidence produced**: `reward-<action>-input.json` input reports, `user-reward-claim-transaction.json` transaction, `user-run-ledger.json` ledger events, `reward_task_stopped` event, `agent-result.json`.
 
 
@@ -923,12 +923,12 @@ sequenceDiagram
   Note over E,L: If final write fails, recover exact archived events without input or rotation / 最后写失败只核归档恢复，不再输入或轮换
 ```
 
-Source boundaries: `src/maalimbus/reward_task.py:27` (`finish`, `execute`); `src/maalimbus/reward_receipt_audit.py:1`; `src/maalimbus/storage.py:247` (`RunStore.record`).
+Source boundaries: `src/maalimbus/reward/reward_task.py:27` (`finish`, `execute`); `src/maalimbus/reward/reward_receipt_audit.py:1`; `src/maalimbus/common/storage.py:247` (`RunStore.record`).
 
 ## 4.7 `stamina`: Stamina Exchange (Not Implemented)
 
 - **Trigger entry**: `StaminaTask` (`assets/resource/base/pipeline/mirror.json:2408`), no option; UI text at `assets/i18n/zh_cn.json:85-86`: "in-budget stamina exchange recognition is still in development; it currently saves the scene and stops, without spending".
-- **Step-by-step business actions** (`agent/recognition.py:1634-1637`): `stamina` falls into the branch beyond mirror — it only does one `runner.observe(observer, now+30)` (`src/maalimbus/runner.py:657`), then puts the observation record into the result and returns.
+- **Step-by-step business actions** (`agent/recognition.py:1634-1637`): `stamina` falls into the branch beyond mirror — it only does one `runner.observe(observer, now+30)` (`src/maalimbus/mirror/runner.py:657`), then puts the observation record into the result and returns.
 - **Termination conditions**: **it never passes.** The result is fixed at `passed=False, reason='task_page_policy_not_implemented', input_sent=False, verified_clear=False` (`agent/recognition.py:1636-1637`); no stamina or currency is spent.
 - **Evidence produced**: the frame pair from one observation + a `main_task_stopped` event + `agent-result.json`; the unit test `tests/test_main_task_dispatch.py:45 test_unimplemented_task_captures_evidence_and_returns_failure_without_input` pins "captures evidence, returns failure, zero input".
 - **Stated status**: `README.md:52` lists stamina exchange / daily rewards as verified for "independent entry and budget basis", with the unfinished part being "the actual page and settlement; currently saves the scene and stops"; `docs/acceptance.md:944` likewise admits only a pure budget boundary passing, with no spending implementation.
@@ -952,7 +952,7 @@ flowchart LR
   H -. "not implemented / 未实现" .-> I["Stage, costs, farming and receipt / 关卡成本刷本到账"]
 ```
 
-Source boundaries: `agent/recognition.py:1` (`MainTaskAction.run`); `src/maalimbus/lux_task.py:65`; `src/maalimbus/reward_task.py:72`.
+Source boundaries: `agent/recognition.py:1` (`MainTaskAction.run`); `src/maalimbus/daily/lux_task.py:65`; `src/maalimbus/reward/reward_task.py:72`.
 
 ## 4.8 Unverified / To Be Confirmed
 
@@ -963,7 +963,7 @@ Every anchor this chapter opened and confirmed appears as a `path:line` above. T
 - **End-to-end GUI dispatch unverified**: none of the six paths was clicked through a real-device GUI for this chapter. The "six native task entries" recorded at `docs/acceptance.md:156-158` only rendered six options on the same GUI, with the task disabled at the time, no game connection, and no GUI Start dispatch.
 - **`open_game` cold launch unverified**: `docs/acceptance.md:158` states outright that cold launch is still unaccepted (only "MuMu already in foreground" was separately verified not to relaunch, with zero input).
 - **`mirror` real-device result unverified**: the real-device run cited here (`pi-20261012-112240`) ended with `reason=unexpected_successor`, `passed=false` (`docs/acceptance.md:2-8`) — a stopping point, not a clear.
-- **`experience`/`thread`/`stamina` page policies unimplemented**: all three still have no stage/page policy code, and the body records them as "unimplemented" per the current state at `src/maalimbus/lux_task.py:127-128`, `agent/recognition.py:1636-1637` and `README.md:51-52`.
+- **`experience`/`thread`/`stamina` page policies unimplemented**: all three still have no stage/page policy code, and the body records them as "unimplemented" per the current state at `src/maalimbus/daily/lux_task.py:127-128`, `agent/recognition.py:1636-1637` and `README.md:51-52`.
 - **`rewards` real-device paid claiming unverified**: `docs/acceptance.md:1284-1287` says the actual GUI Start dispatch and the current Team7 five-times paid claim are still unverified, with only the retained receipt chain proven offline.
 - **Policy-piece internals not line-checked**: the `route_plan.py` / `gift_plan.py` / `shop_priority.py` listed in 4.3 had only their top-level symbols and line numbers checked, not their full implementations read line by line.
 - **Evidence directory prefix**: the default prefix from `loop_directory` is `pi-` (`agent/recognition.py:1334-1335`); this chapter did not compare the actual `evidence/runtime/` directory listing on every machine, and only cites paths already registered in `docs/acceptance.md`.
@@ -1000,7 +1000,7 @@ flowchart TD
   J -->|no| L["Refuse change during a run / 局内拒绝改队"]
 ```
 
-Source boundaries: `src/maalimbus/storage.py:151` (`point_at`, `abandon`, `record`); `src/maalimbus/task_preferences.py:1`; `src/maalimbus/team_navigation.py:1`.
+Source boundaries: `src/maalimbus/common/storage.py:151` (`point_at`, `abandon`, `record`); `src/maalimbus/settings/task_preferences.py:1`; `src/maalimbus/team/team_navigation.py:1`.
 
 <a id="feature-4-11"></a>
 

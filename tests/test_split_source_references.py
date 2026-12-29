@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import capture_retention as retention,workspace,native_image_archive as archive,cold_retention as cold
+from maalimbus.evidence import capture_retention as retention, native_image_archive as archive, cold_retention as cold
+from maalimbus.common import workspace
 from test_capture_retention import run
 from test_cold_retention import corpus
 

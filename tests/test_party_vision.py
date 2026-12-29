@@ -2,7 +2,7 @@
 import cv2
 import pytest
 
-from maalimbus import party_vision as party
+from maalimbus.battle import party_vision as party
 
 
 class Read:
@@ -102,29 +102,29 @@ def test_the_counter_is_read_a_second_time_from_its_own_crop():
                         _Read('8', (470, 55, 40, 50)),
                         _Read('12', (560, 55, 60, 50))])
 
-    rows = __import__('maalimbus.party_vision', fromlist=['counter_reads']).counter_reads(
+    rows = __import__('maalimbus.battle.party_vision', fromlist=['counter_reads']).counter_reads(
         run_direct, image)
     assert seen['shape'][0] > 300 and seen['shape'][1] > 900, 'the crop is enlarged first'
     assert [r['text'] for r in rows] == ['Total Participants', '8', '12']
     # and the remapped boxes land where the panel actually is
-    x, y, _, _ = __import__('maalimbus.party_vision', fromlist=['counter_crop']).counter_crop((1920, 1080))
+    x, y, _, _ = __import__('maalimbus.battle.party_vision', fromlist=['counter_crop']).counter_crop((1920, 1080))
     assert x <= rows[1]['box'][0] <= x + 307
     assert y <= rows[1]['box'][1] <= y + 97
-    assert __import__('maalimbus.party_vision', fromlist=['participants']).participants(
+    assert __import__('maalimbus.battle.party_vision', fromlist=['participants']).participants(
         [_Read(r['text'], tuple(r['box'])) for r in rows], (1920, 1080)) == (8, 12)
 
 
 def test_a_counter_that_cannot_be_read_returns_nothing_rather_than_raising():
     import numpy as np
     image = np.zeros((1080, 1920, 3), dtype=np.uint8)
-    assert __import__('maalimbus.party_vision', fromlist=['counter_reads']).counter_reads(
+    assert __import__('maalimbus.battle.party_vision', fromlist=['counter_reads']).counter_reads(
         lambda big: (_ for _ in ()).throw(RuntimeError('ocr wedged')), image) == []
 
 
 def test_the_counter_falls_back_to_the_enlarged_panel_read():
     """Whole-frame OCR drops the counter; the panel read must still answer (D25)."""
     import numpy as np
-    from maalimbus.party_vision import deployment_count
+    from maalimbus.battle.party_vision import deployment_count
 
     class Read:
         def __init__(self, text, box, score=.9):

@@ -3,7 +3,7 @@ import sys,json,hashlib
 from pathlib import Path
 import cv2
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.map_vision import map_clicks
+from maalimbus.mirror_map.map_vision import map_clicks
 path=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261012-112240/frame-0095.png'
 pixels=cv2.imread(str(path));assert pixels is not None
 original=map_clicks(pixels)

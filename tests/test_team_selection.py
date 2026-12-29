@@ -6,8 +6,9 @@ header that prints `Preset #1` is the control that opens the preset column, so t
 presses it and reads again -- bounded, because a column that has not cycled in
 SELECT_TEAM_TRIES presses is not going to.
 """
-import maalimbus.window as window
-from maalimbus import pages, team_vision
+import maalimbus.mirror.window as window
+from maalimbus.screen import pages
+from maalimbus.team import team_vision
 
 
 def _controls():
@@ -53,7 +54,7 @@ def test_the_refusal_is_what_the_ladder_and_the_census_see():
 
 
 def test_the_reader_hands_over_the_header_box():
-    from maalimbus.vision import Text
+    from maalimbus.screen.vision import Text
     records = [Text('TEAMS #1', (150, 254, 84, 21), 0.99)]
     header = team_vision.saved_team_header(records, (1920, 1080))
     assert header['slot'] == 1 and header['box'] == (150, 254, 84, 21)

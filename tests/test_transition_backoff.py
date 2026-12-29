@@ -8,7 +8,7 @@ short animation still gets a short poll.
 """
 import pytest
 
-from maalimbus.runner import transition_pause
+from maalimbus.mirror.runner import transition_pause
 
 
 def test_the_first_poll_is_the_measured_short_one():
@@ -44,7 +44,7 @@ def test_a_transition_poll_is_not_spaced_by_the_input_cadence(tmp_path, monkeypa
     gap 1.0-1.3 s while the count reached 52 in one turn -- the input-spacing subtraction
     ate the whole backoff.
     """
-    from maalimbus import runner
+    from maalimbus.mirror import runner
     loop = runner.MirrorRunner.__new__(runner.MirrorRunner)
     slept = []
     monkeypatch.setattr(runner.time, 'sleep', lambda s: slept.append(round(float(s), 2)))

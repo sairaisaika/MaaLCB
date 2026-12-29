@@ -16,9 +16,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import local_assets
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.theme_vision import ThemeCatalog
+from maalimbus.release import local_assets
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.mirror.theme_vision import ThemeCatalog
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))

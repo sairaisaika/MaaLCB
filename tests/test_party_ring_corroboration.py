@@ -13,7 +13,7 @@ import pathlib
 import cv2
 import pytest
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FRAME = ROOT / 'evidence' / 'runtime' / 'packaged-mirror-20261025-143225' / 'frame-0002.png'

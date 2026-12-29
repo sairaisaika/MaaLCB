@@ -7,12 +7,13 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import pages, window
+from maalimbus.screen import pages
+from maalimbus.mirror import window
 
 ROOT = Path(__file__).resolve().parents[1]
-VISION = ROOT / 'src' / 'maalimbus' / 'vision.py'
+VISION = ROOT / 'src' / 'maalimbus' / 'screen' / 'vision.py'
 AGENT = ROOT / 'agent' / 'recognition.py'
-WINDOW = ROOT / 'src' / 'maalimbus' / 'window.py'
+WINDOW = ROOT / 'src' / 'maalimbus' / 'mirror' / 'window.py'
 
 
 def _vision_names():
@@ -99,7 +100,7 @@ def _inline_counts():
     population instead of the spelling it happened to be written in.
     """
     return pages.dispatch_sites(
-        (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8'))
+        (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8'))
 
 
 def test_the_runner_does_not_accumulate_new_page_specific_checks():
@@ -127,7 +128,7 @@ def test_the_ratchet_counts_more_than_the_one_spelling_it_replaced():
     and the suite would still be green -- which is how the first ratchet managed
     to guard two thirds of the surface it described.
     """
-    source = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     one_spelling = len(re.findall(r"page\s*==\s*'([A-Z][A-Z0-9_]*)'", source))
     counted = sum(pages.dispatch_sites(source).values())
     assert counted > one_spelling, (counted, one_spelling)
@@ -159,7 +160,7 @@ def test_a_question_about_something_else_is_not_a_page_dispatch():
 def test_a_new_site_in_an_invisible_form_trips_the_real_ratchet():
     """The counter-example: the whole file plus one `page in (...)` site -- the
     form the first ratchet never saw -- and the failure names the page."""
-    source = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     grown = pages.dispatch_sites(
         source + "\ndef _extra(page):\n    return page in ('MAP',)\n")
     assert pages.inline_overrun(grown) == ['MAP']
@@ -217,7 +218,7 @@ def test_the_dead_lock_pages_all_have_a_contract():
 
 def test_a_click_replaced_before_the_page_settled_is_named_not_dropped():
     """The invariant the 2026-10-22 live run broke: 3 clicks, 1 verdict."""
-    from maalimbus.pages import superseded_click
+    from maalimbus.screen.pages import superseded_click
     assert superseded_click([1329, 307, 190, 190], [1152, 521, 190, 190]) is True
     assert superseded_click([1329, 307, 190, 190], [1329, 307, 190, 190]) is False
     assert superseded_click(None, [1, 2, 3, 4]) is False

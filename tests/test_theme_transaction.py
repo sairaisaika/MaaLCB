@@ -1,6 +1,6 @@
 import pytest
-from maalimbus.theme_transaction import ThemeTransaction
-from maalimbus.map_vision import MapHeader
+from maalimbus.mirror.theme_transaction import ThemeTransaction
+from maalimbus.mirror_map.map_vision import MapHeader
 class Catalog:
     def identity(self,name):return name
 

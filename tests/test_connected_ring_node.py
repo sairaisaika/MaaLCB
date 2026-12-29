@@ -2,9 +2,10 @@
 import json
 from pathlib import Path
 import cv2,numpy as np,pytest
-from maalimbus.map_node_geometry import connected_ring_node
-from maalimbus import map_vision,runner
-from maalimbus.window import plan_step
+from maalimbus.mirror_map.map_node_geometry import connected_ring_node
+from maalimbus.mirror_map import map_vision
+from maalimbus.mirror import runner
+from maalimbus.mirror.window import plan_step
 
 
 FRAME=Path(__file__).resolve().parents[1]/'evidence/runtime/packaged-mirror-20261117-142233/frame-0013.json'

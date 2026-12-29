@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 FAILURE=dict(callback='MapObservation',node='WindowMapObserve',error_type='ValueError',

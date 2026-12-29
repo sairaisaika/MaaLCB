@@ -5,11 +5,12 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import capture_retention, learning_dataset as data
-from maalimbus import native_image_archive as archive
-from maalimbus.native_evidence import frame_reference
-from maalimbus.review_storage import original_byte_documents
-from maalimbus.semantic_labels import persist_frame_proposals
+from maalimbus.evidence import capture_retention
+from maalimbus.learning import learning_dataset as data
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.evidence.native_evidence import frame_reference
+from maalimbus.evidence.review_storage import original_byte_documents
+from maalimbus.learning.semantic_labels import persist_frame_proposals
 from test_archive_page_ownership import closed_original
 
 
@@ -125,10 +126,10 @@ def test_cold_readers_refuse_corruption_and_foreign_roots(tmp_path,fault):
 
 @pytest.mark.parametrize('resize',[False,True])
 def test_actual_reviewed_sinner_export_has_same_bytes_and_pixels_when_cold(tmp_path,resize):
-    from maalimbus.sinner_dataset import manifest,export,verify_export,split
+    from maalimbus.learning.sinner_dataset import manifest,export,verify_export,split
     episode=next(str(i) for i in range(20) if split(str(i))=='train')
     path,pixels,proposal=pending(tmp_path,episode);image=path.with_suffix('.png')
-    from maalimbus.sinner_detection import LABELS
+    from maalimbus.learning.sinner_detection import LABELS
     boxes=[dict(label=LABELS[0],box=[1,1,10,10])]
     # Independent explicit review; the pending proposal itself is never approved.
     proof=tmp_path/'independent-human-review.json'

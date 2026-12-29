@@ -8,7 +8,7 @@ import pathlib
 
 import pytest
 
-from maalimbus import map_vision
+from maalimbus.mirror_map import map_vision
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 

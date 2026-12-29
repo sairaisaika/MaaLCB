@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from maalimbus import run_metrics  # noqa: E402
+from maalimbus.report import run_metrics  # noqa: E402
 
 PAGE_EVENTS = ("map_observed", "battle_observed", "loop_heartbeat")
 STOP_EVENTS = ("mirror_loop_stopped", "mirror_loop_error", "window_no_progress", "window_stall")

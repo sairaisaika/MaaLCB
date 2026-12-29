@@ -5,10 +5,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.shop_value_training import review_sample
-from maalimbus import shop_value_training as training
-from maalimbus.shop_review_state import automatic_owned,merge_outcome
-from maalimbus.shop_outcomes import sync
+from maalimbus.learning.shop_value_training import review_sample
+from maalimbus.learning import shop_value_training as training
+from maalimbus.shop.shop_review_state import automatic_owned,merge_outcome
+from maalimbus.shop.shop_outcomes import sync
 
 
 def fixture(tmp_path,review):
@@ -157,7 +157,7 @@ def test_optional_teacher_failure_cannot_turn_a_verified_purchase_into_a_game_fa
 
 
 def test_collector_capacity_failure_precedes_sample_and_image_writes(tmp_path,monkeypatch):
-    import maalimbus.shop_outcomes as collector
+    import maalimbus.shop.shop_outcomes as collector
     folder,ledger=valid_sample(tmp_path);tx=transaction_for(folder)
     fresh=tmp_path/'fresh-review'
     def full(*a,**kw):raise ValueError('Workspace budget exceeded')
@@ -167,7 +167,7 @@ def test_collector_capacity_failure_precedes_sample_and_image_writes(tmp_path,mo
 
 
 def test_evidence_created_during_copy_is_not_replaced(tmp_path,monkeypatch):
-    import maalimbus.shop_outcomes as collector
+    import maalimbus.shop.shop_outcomes as collector
     origin=tmp_path/'source';target=tmp_path/'target'
     origin.write_bytes(b'original');expected=hashlib.sha256(origin.read_bytes()).hexdigest()
     copy=collector.shutil.copyfile
@@ -262,7 +262,7 @@ def test_cli_distinguishes_preserved_decisions_from_automatic_updates(tmp_path):
 
 
 def test_capacity_failure_preserves_both_label_files(tmp_path,monkeypatch):
-    from maalimbus import workspace
+    from maalimbus.common import workspace
     folder,ledger=valid_sample(tmp_path);before=pair(folder)
     def full(*a,**kw):raise ValueError('Workspace budget exceeded')
     monkeypatch.setattr(workspace,'reserve_output',full)
@@ -294,7 +294,7 @@ def test_unknown_outcome_kind_is_not_guessed_as_a_low_value_label():
 
 
 def test_runner_reports_label_state_without_claiming_training_or_purchase_control(capsys):
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
     runner=object.__new__(MirrorRunner);runner.artifacts={}
     runner.note('shop_purchase_learning_samples',samples=3,automatic_labels_ready=2,manual_labels_preserved=1)
     text=capsys.readouterr().out

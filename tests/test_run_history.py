@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-from maalimbus import run_history
+from maalimbus.report import run_history
 
 
 def stamp(second):

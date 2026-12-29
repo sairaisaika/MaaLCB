@@ -10,7 +10,7 @@ one of those twenty-eight carried a dismissal.  Measured 2026-10-23 after the fi
 named, 43 dismissing, 21 hooked, **0 unjudgeable**.  The declaration therefore moved from
 "has no proof" to "is judged only by the page changing", which is weaker than a named
 successor -- and for the words the archive shows never moving at all, it is wrong, which
-is :data:`maalimbus.pages.PLANS_AWAITING_A_STATE_PROOF` (D56, derived in
+is :data:`maalimbus.screen.pages.PLANS_AWAITING_A_STATE_PROOF` (D56, derived in
 ``tests/test_plan_outcomes.py``).
 
 The gate below fails when a new acting plan has no proof and is not declared, when a
@@ -22,12 +22,12 @@ import ast
 import json
 from pathlib import Path
 
-import maalimbus.plan_reasons as plan_reasons
-import maalimbus.window as window
-from maalimbus import pages
-from maalimbus.runner import FakeDevice, MirrorRunner
+import maalimbus.mirror.plan_reasons as plan_reasons
+import maalimbus.mirror.window as window
+from maalimbus.screen import pages
+from maalimbus.mirror.runner import FakeDevice, MirrorRunner
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 # 28 until D57 taught the index to read the `or` fallback a plan uses to pick its word

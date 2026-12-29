@@ -5,10 +5,10 @@ from pathlib import Path
 import cv2
 import pytest
 
-from maalimbus import star_vision
-from maalimbus.grace_vision import conversion_state,observed_board
-from maalimbus.native_evidence import bound_frame
-from maalimbus.vision import Text
+from maalimbus.mirror import star_vision
+from maalimbus.mirror.grace_vision import conversion_state,observed_board
+from maalimbus.evidence.native_evidence import bound_frame
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 CAPTURES=ROOT/'evidence/runtime/packaged-mirror-20261116-192008'

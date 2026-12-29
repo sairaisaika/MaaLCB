@@ -10,7 +10,7 @@ import json
 import pathlib
 import types
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 HEADER = {'text': 'Exploring Floor 5', 'box': [60, 127, 338, 49], 'score': .96}
 

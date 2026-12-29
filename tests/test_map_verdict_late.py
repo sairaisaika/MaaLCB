@@ -15,8 +15,8 @@ import pathlib
 
 import pytest
 
-import maalimbus.runner as runner
-from maalimbus.runner import MirrorRunner
+import maalimbus.mirror.runner as runner
+from maalimbus.mirror.runner import MirrorRunner
 
 
 class _Journal:
@@ -137,7 +137,7 @@ def test_the_streak_is_not_spent_when_the_verdict_is_unjudged(tmp_path):
 
 
 def test_the_click_table_counts_an_unjudged_verdict_apart():
-    from maalimbus import run_metrics
+    from maalimbus.report import run_metrics
     assert 'unjudged' in run_metrics.CLICK_VERDICTS
     assert run_metrics.CLICK_VERDICTS != ('accepted', 'rejected')
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import inspect
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_the_jump_guard_reads_the_previous_centre():

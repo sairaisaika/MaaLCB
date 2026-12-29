@@ -51,23 +51,23 @@ stateDiagram-v2
 
 | 层 | 位置 | 产出 |
 | --- | --- | --- |
-| ① 全屏 OCR + 分类 | `agent/recognition.py:140` `LimbusRecognition.observe()` 取整屏 OCR，`agent/recognition.py:168` 调 `scene = classify(records, self.locale, size)`；`classify` 定义在 `src/maalimbus/vision.py:63` | 45 个页面常量，兜底 `UNKNOWN`（`src/maalimbus/vision.py:473`） |
+| ① 全屏 OCR + 分类 | `agent/recognition.py:140` `LimbusRecognition.observe()` 取整屏 OCR，`agent/recognition.py:168` 调 `scene = classify(records, self.locale, size)`；`classify` 定义在 `src/maalimbus/screen/vision.py:63` | 45 个页面常量，兜底 `UNKNOWN`（`src/maalimbus/screen/vision.py:473`） |
 | ② 局部复读与独立页探针 | `agent/recognition.py:169-201` 地图页头复读、`:202-209` 战斗 `TURN`、`:210-222` `HARD`；`UNKNOWN` 时再用独立控件把页面升为 `INITIAL_GIFTS`（`agent/recognition.py:223-224`）、`STAR_GRACES`（`:225-226`）、`DEPLOYMENT`（`:227-228`） | 修正后的 `scene` |
 | ③ 观测事件落地 | `limbus_map_observe` → `agent/recognition.py:1130` `MapObservation` 写 `map_observed`（`agent/recognition.py:1146`）；战斗帧由 `limbus_battle_observe` 写 `battle_observed`（`agent/recognition.py:1184`） | 观战记录里的 `scene` 字段 |
-| ④ 驱动侧改名 | `src/maalimbus/runner.py:838` `resolve_scene()`：`scene == 'UNKNOWN'` 且检定提示词读到 `commence` 时升为 `EVENT_CHECK`（`src/maalimbus/runner.py:846`）；随后交 `src/maalimbus/window.py:79` `resolve_overlay()` | 最终 `page` |
+| ④ 驱动侧改名 | `src/maalimbus/mirror/runner.py:838` `resolve_scene()`：`scene == 'UNKNOWN'` 且检定提示词读到 `commence` 时升为 `EVENT_CHECK`（`src/maalimbus/mirror/runner.py:846`）；随后交 `src/maalimbus/mirror/window.py:79` `resolve_overlay()` | 最终 `page` |
 
-`resolve_overlay`（`src/maalimbus/window.py:79`）是唯一一处「**后判定的覆盖层压过先判定的页面**」：命中教学浮层时无论底下是什么页都返回 `TUTORIAL`（`src/maalimbus/window.py:88`）。
+`resolve_overlay`（`src/maalimbus/mirror/window.py:79`）是唯一一处「**后判定的覆盖层压过先判定的页面**」：命中教学浮层时无论底下是什么页都返回 `TUTORIAL`（`src/maalimbus/mirror/window.py:88`）。
 
 判定依据本身登记在锚点注册表 `assets/resource/base/anchors.json`：45 个页面（`pages`），3 个尚未定案的页面（`pending`：`identity_filter`、`reward_settle`、`run_end_entry_return`），reference 尺寸 1280×720，并由 `tools/verify_anchors.py` 用留档观测离线复检（`anchors.json` 的 `note` 字段原文说明了 roi 与 geometry 锚点的区别）。
 
 两条容易踩的事实：
 
-- **`BEFORE_ENTRY` 不是识别出来的页面。** `src/maalimbus/window.py:339` 把它和 `MIRROR_ENTRY` 放在同一个分支（`if page in ('MIRROR_ENTRY', 'BEFORE_ENTRY')`），`assets/resource/base/anchors.json` 里也有 `before_entry` 页面；但 `vision.classify` 的 50 个 `return` 常量里没有它，`agent/recognition.py` 也不会产出它。它是兼容用的同义分支。
-- **`learning_dataset.py` 的 reviewed 标签不是运行时的页面名。** `src/maalimbus/learning_dataset.py:7` 的 `LABELS` 只有 11 个（`STAR_GRACES`、`THEME_PACKS`、`MAP`、`PRE_BATTLE_TEAM`、`BATTLE_HUD`、`GIFT_PICK`、`GIFT_GET`、`EVENT_CHOICE`、`SHOP`、`RUN_COMPLETE`、`UNKNOWN`），是给以后的学习型分类器准备的人工标签集，文件自己也写明「Explicit reviewed page label required; OCR scene is not ground truth」（`src/maalimbus/learning_dataset.py:8`）。它既不是运行时的页面全集，也不含 `RUN_COMPLETE` 之外的结算页。
+- **`BEFORE_ENTRY` 不是识别出来的页面。** `src/maalimbus/mirror/window.py:339` 把它和 `MIRROR_ENTRY` 放在同一个分支（`if page in ('MIRROR_ENTRY', 'BEFORE_ENTRY')`），`assets/resource/base/anchors.json` 里也有 `before_entry` 页面；但 `vision.classify` 的 50 个 `return` 常量里没有它，`agent/recognition.py` 也不会产出它。它是兼容用的同义分支。
+- **`learning_dataset.py` 的 reviewed 标签不是运行时的页面名。** `src/maalimbus/learning/learning_dataset.py:7` 的 `LABELS` 只有 11 个（`STAR_GRACES`、`THEME_PACKS`、`MAP`、`PRE_BATTLE_TEAM`、`BATTLE_HUD`、`GIFT_PICK`、`GIFT_GET`、`EVENT_CHOICE`、`SHOP`、`RUN_COMPLETE`、`UNKNOWN`），是给以后的学习型分类器准备的人工标签集，文件自己也写明「Explicit reviewed page label required; OCR scene is not ground truth」（`src/maalimbus/learning/learning_dataset.py:8`）。它既不是运行时的页面全集，也不含 `RUN_COMPLETE` 之外的结算页。
 
 ### 5.1.2 运行生命周期状态图
 
-此图是账本与领奖事务组合的逻辑状态机，不是页面跳转清单。Preparing / EntryPending / Entered 对应 active.phase；Victory / Rewarded 从 active.victory / active.reward 派生；ClaimPending 对应领奖事务 pending。边上写事件、守卫与状态效果；不是调用关系，也不表示未知时可以重复输入。页面识别仍见 5.1.1，部署和礼物事务的细分状态见后文。依据是 `src/maalimbus/storage.py` 的 RunStore.start / entry_intent / entry_observed / record / abandon，以及 `src/maalimbus/reward_task.py` 的回执入账。
+此图是账本与领奖事务组合的逻辑状态机，不是页面跳转清单。Preparing / EntryPending / Entered 对应 active.phase；Victory / Rewarded 从 active.victory / active.reward 派生；ClaimPending 对应领奖事务 pending。边上写事件、守卫与状态效果；不是调用关系，也不表示未知时可以重复输入。页面识别仍见 5.1.1，部署和礼物事务的细分状态见后文。依据是 `src/maalimbus/common/storage.py` 的 RunStore.start / entry_intent / entry_observed / record / abandon，以及 `src/maalimbus/reward/reward_task.py` 的回执入账。
 
 ```mermaid
 stateDiagram-v2
@@ -89,14 +89,14 @@ stateDiagram-v2
 
 读这张图的四个要点：
 
-1. **`MAP` 是唯一枢纽。** 地图页只有一个被证明过的前向输入（`map_node_click_is_the_only_proven_forward_input`，`src/maalimbus/window.py:531`），所有楼层内页面都从它进出。
+1. **`MAP` 是唯一枢纽。** 地图页只有一个被证明过的前向输入（`map_node_click_is_the_only_proven_forward_input`，`src/maalimbus/mirror/window.py:531`），所有楼层内页面都从它进出。
 2. **`[*]` 不是开局时的真实状态。** 驱动是被外部任务在某一个不确定的页面上启动的，所以第一帧通常是 `UNKNOWN`，靠 `HOME`/`DRIVE` 回到已知位置。
-3. **`RUN_REWARD_*` 只是输入回执，不是到账证据。** `RUN_REWARD_CONFIRM` 与 `RUN_REWARD_BONUS` 的 Confirm 在账本里刻意不记任何事件（`src/maalimbus/run_wiring.py:68-73`），真正的到账由独立回执事务证明（见 5.2）。
+3. **`RUN_REWARD_*` 只是输入回执，不是到账证据。** `RUN_REWARD_CONFIRM` 与 `RUN_REWARD_BONUS` 的 Confirm 在账本里刻意不记任何事件（`src/maalimbus/mirror/run_wiring.py:68-73`），真正的到账由独立回执事务证明（见 5.2）。
 4. **箭头分两类，行号只保证第二类。** 只要该页的分支里有一次 `_plan(...)`，那行就是「唯一被允许的输入」，箭头本身也等于它的 `expect=(...)`；而 `MIRROR_ENTRY→ENTRY_CONFIRM`、`ENTRY_CONFIRM→RESUME_DIALOG`、`EVENT_CHOICE→EVENT_CHECK`、`EVENT_CHECK→EVENT_CHECK_RESULT`、`CUTSCENE→MAP`、`BATTLE_HUD→BATTLE_TIP` 这几条是实机跑出来的**页面顺序**，它们的目标不在那一行的 `expect` 里（计划只允许自身或更保守的后继，多出来的一跳会被记成 `unexpected_successor` 并重试一次）。`BATTLE_RESULT` 更彻底：`window.py:328` 在那一页只 `_refuse`，把结算推给 pipeline 的 `PostBattleObserve`（`assets/resource/base/pipeline/mirror.json:1420`）。
 
 ### 5.1.3 只有一种安全输入的页面
 
-有些页面看起来有多个按钮，但其中一个会花掉不可逆的资源或接受驱动器没有选择的状态，于是这些页面被登记成「只观察」。`src/maalimbus/window.py:36` 的 `OBSERVE_ONLY` 就是这份名单：
+有些页面看起来有多个按钮，但其中一个会花掉不可逆的资源或接受驱动器没有选择的状态，于是这些页面被登记成「只观察」。`src/maalimbus/mirror/window.py:36` 的 `OBSERVE_ONLY` 就是这份名单：
 
 | 页面 | 被禁掉的东西 | 为什么 |
 | --- | --- | --- |
@@ -104,18 +104,18 @@ stateDiagram-v2
 | `EVENT_DIALOG` | 任何输入 | 事件对话框的选项不在本轮范围内 |
 | `REWARD_SETTLE` | 任何输入 | 结算动画期间输入会被吞掉 |
 | `FLOOR_GIFTS` | 任何输入 | 礼物选择页要由事务驱动（`gift_pick` 而不是整页点击） |
-| `BATTLE_RESULT` | 任何输入 | 结果演出期输入会被吞掉（`src/maalimbus/window.py:328`） |
+| `BATTLE_RESULT` | 任何输入 | 结果演出期输入会被吞掉（`src/maalimbus/mirror/window.py:328`） |
 | `UNKNOWN` | 任何输入 | 未命名页面只有 `UNKNOWN_DIALOG` 的关闭控件一种安全输入 |
 
-同一类「只有一个安全方向」的写法还有两处对照：`WINDOW_RESET` 只允许点 Cancel（`src/maalimbus/window.py:375`，周记录重置通知上的 Confirm 永远不点），`EXPIRED_SESSION` 只允许点 Confirm（`src/maalimbus/window.py:180`，会话过期只有领奖一条路）。
+同一类「只有一个安全方向」的写法还有两处对照：`WINDOW_RESET` 只允许点 Cancel（`src/maalimbus/mirror/window.py:375`，周记录重置通知上的 Confirm 永远不点），`EXPIRED_SESSION` 只允许点 Confirm（`src/maalimbus/mirror/window.py:180`，会话过期只有领奖一条路）。
 
 <details>
 <summary>5.1 证据索引</summary>
 
-- 页面常量全集：`src/maalimbus/vision.py:65-473`（50 个 `return`）。
+- 页面常量全集：`src/maalimbus/screen/vision.py:65-473`（50 个 `return`）。
 - 页面判定补充：`agent/recognition.py:140-228`。
-- 驱动侧改名与覆盖层：`src/maalimbus/runner.py:838`、`src/maalimbus/window.py:79-88`。
-- 每个页面的输入与后继：`src/maalimbus/window.py:139-953`（`_plan_step`）。
+- 驱动侧改名与覆盖层：`src/maalimbus/mirror/runner.py:838`、`src/maalimbus/mirror/window.py:79-88`。
+- 每个页面的输入与后继：`src/maalimbus/mirror/window.py:139-953`（`_plan_step`）。
 - 锚点注册表：`assets/resource/base/anchors.json`；离线复检：`tools/verify_anchors.py`。
 </details>
 
@@ -144,18 +144,18 @@ stateDiagram-v2
 
 | 文件 | `pending` 的真实取值 | intent / 确认的位置 |
 | --- | --- | --- |
-| `config/user-floor-gift-transaction.json` | `{kind:'pick'}`, `{kind:'commit'}`, `{kind:'refuse_owned'}`, `{kind:'receipt'}` | `src/maalimbus/floor_gift_transaction.py:51`、`:103`、`:113`、`:148` |
-| `config/user-grace-transaction.json` | `{card, cost, before, proof}` | `src/maalimbus/grace_transaction.py:109`，确认 `:113-117` |
-| `config/user-initial-transaction.json` | `{row, title, before, capacity, proof}` | `src/maalimbus/initial_transaction.py:20`，确认 `:22-27` |
-| `config/user-deployment-transaction.json` | `{kind:'card'\|'clear', before, capacity, card}` | `src/maalimbus/deployment_transaction.py:12`，确认 `:58-63`；另存 `saved_order` / `unavailable` 与复活收据 `revives`（`:69` 读、`:73` 记账） |
-| `config/user-theme-transaction.json` | `{floor, name, proof}` | `src/maalimbus/theme_transaction.py:11`，确认 `:12-17`（确认时追加 `map_proof`） |
-| `config/user-reward-claim-transaction.json` | 字符串 `'reserved'` → `'claim'` → `'confirm'`（不是 dict） | `src/maalimbus/reward_claim_transaction.py:66`、`:74` |
-| `config/user-shop-<scope>.json` | `{kind:'purchase'\|'refresh', stage:'card_intent'\|'confirm_intent'\|'overlay_intent'\|'refresh_intent', ...}` | `src/maalimbus/shop_transaction.py:286`、`:313`、`:343`、`:383`；买成写 `bought`（`:458`）、刷新回执写 `refresh_receipts`（`:478`），标题比对走 `_same_title`（`:52`，混淆字表 `_CONFUSABLE` `:44`） |
+| `config/user-floor-gift-transaction.json` | `{kind:'pick'}`, `{kind:'commit'}`, `{kind:'refuse_owned'}`, `{kind:'receipt'}` | `src/maalimbus/gifts/floor_gift_transaction.py:51`、`:103`、`:113`、`:148` |
+| `config/user-grace-transaction.json` | `{card, cost, before, proof}` | `src/maalimbus/mirror/grace_transaction.py:109`，确认 `:113-117` |
+| `config/user-initial-transaction.json` | `{row, title, before, capacity, proof}` | `src/maalimbus/gifts/initial_transaction.py:20`，确认 `:22-27` |
+| `config/user-deployment-transaction.json` | `{kind:'card'\|'clear', before, capacity, card}` | `src/maalimbus/team/deployment_transaction.py:12`，确认 `:58-63`；另存 `saved_order` / `unavailable` 与复活收据 `revives`（`:69` 读、`:73` 记账） |
+| `config/user-theme-transaction.json` | `{floor, name, proof}` | `src/maalimbus/mirror/theme_transaction.py:11`，确认 `:12-17`（确认时追加 `map_proof`） |
+| `config/user-reward-claim-transaction.json` | 字符串 `'reserved'` → `'claim'` → `'confirm'`（不是 dict） | `src/maalimbus/reward/reward_claim_transaction.py:66`、`:74` |
+| `config/user-shop-<scope>.json` | `{kind:'purchase'\|'refresh', stage:'card_intent'\|'confirm_intent'\|'overlay_intent'\|'refresh_intent', ...}` | `src/maalimbus/shop/shop_transaction.py:286`、`:313`、`:343`、`:383`；买成写 `bought`（`:458`）、刷新回执写 `refresh_receipts`（`:478`），标题比对走 `_same_title`（`:52`，混淆字表 `_CONFUSABLE` `:44`） |
 
 三条从真实数据里读出来的形状差异，写代码或读账本时不能想当然：
 
 1. **`pending` 不总是对象。** `user-reward-claim-transaction.json` 用字符串（`'reserved'` / `'claim'` / `'confirm'`），其余六个用 dict。当前文件里它的值是 `null`、并且 `completed=true`、`reward_received=true`（见下文实测值）。
-2. **确认之后不一定回到 `idle`。** `floor_gift_transaction` 的 `commit` 在最终后继页上会直接把 `pending` 清成 `None` 并置 `completed=True`（`src/maalimbus/floor_gift_transaction.py:192`），而 `pick` 则回到 `idle` 等下一次选择（`:92-95`）。
+2. **确认之后不一定回到 `idle`。** `floor_gift_transaction` 的 `commit` 在最终后继页上会直接把 `pending` 清成 `None` 并置 `completed=True`（`src/maalimbus/gifts/floor_gift_transaction.py:192`），而 `pick` 则回到 `idle` 等下一次选择（`:92-95`）。
 3. **`receipt` 与「到账」是两件事。** `user-reward-claim-transaction.json` 里 `module_balance_delta_verified` 当前是 `false`：回执证明的是「我按了并且看到了回执」，不是「余额多了」。`docs/design.md:32-41` 的收据审计条目明确写了「never verifies an unseen balance delta」。
 
 <details>
@@ -172,7 +172,7 @@ stateDiagram-v2
 
 ### 5.2.1 会话开始对账（重启后统一处理在途记录）
 
-每个事务的在途记录都会跨过重启保留，以前只在它自己的页面回来时才结算。游戏在做到一半时被关掉（停止后关游戏、退出软件、崩溃），下一次会话就接着一堆没有页面会回答的记录，由各模块各自发现、各自停下：2026-11-26 到 11-29 的 16 次停止里有 6 次是这一类。现在 `src/maalimbus/session_resume.py` 在每个运行器开始时武装一次（`arm`，读出上一次同一局会话最后看到的页面），在进入副本前的页面和进入后的第一个稳定页面上按一张表统一处理（`reconcile`），之后不再出现：
+每个事务的在途记录都会跨过重启保留，以前只在它自己的页面回来时才结算。游戏在做到一半时被关掉（停止后关游戏、退出软件、崩溃），下一次会话就接着一堆没有页面会回答的记录，由各模块各自发现、各自停下：2026-11-26 到 11-29 的 16 次停止里有 6 次是这一类。现在 `src/maalimbus/mirror/session_resume.py` 在每个运行器开始时武装一次（`arm`，读出上一次同一局会话最后看到的页面），在进入副本前的页面和进入后的第一个稳定页面上按一张表统一处理（`reconcile`），之后不再出现：
 
 | 记录与阶段 | 可能已花费？ | 重启后 |
 |---|---|---|
@@ -188,7 +188,7 @@ stateDiagram-v2
 
 ## 5.3 轮换账本状态机
 
-`config/user-run-ledger.json` 是唯一记录「跑到哪一局、下一局用哪支队」的文件，实现在 `src/maalimbus/storage.py:126` 的 `RunStore`。它的核心规则是：**只有五个楼层、最终胜利、奖励到账、回到入口这四件事全部按顺序被证据证明过，轮换才前进一格。**
+`config/user-run-ledger.json` 是唯一记录「跑到哪一局、下一局用哪支队」的文件，实现在 `src/maalimbus/common/storage.py:126` 的 `RunStore`。它的核心规则是：**只有五个楼层、最终胜利、奖励到账、回到入口这四件事全部按顺序被证据证明过，轮换才前进一格。**
 
 ```mermaid
 stateDiagram-v2
@@ -211,25 +211,25 @@ stateDiagram-v2
 
 | `phase` | 谁写 | 前置条件 |
 | --- | --- | --- |
-| `preparing` | `RunStore.start()`（`src/maalimbus/storage.py:177`） | 没有 active 时才建 |
-| `entry_pending` | `RunStore.entry_intent()`（`src/maalimbus/storage.py:186`），调用点 `src/maalimbus/runner.py:2469` | 必须先有 Enter 前那一帧的 sha256 |
-| `entry_pending`（加警告） | `RunStore.entry_warning_intent()`（`src/maalimbus/storage.py:213`），调用点 `src/maalimbus/runner.py:2471` | 同一 phase 内只允许一次 |
-| `entered` | `RunStore.entry_observed()`（`src/maalimbus/storage.py:199`），调用点 `src/maalimbus/runner.py:1533` | 后继页只能是 `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` 之一 |
+| `preparing` | `RunStore.start()`（`src/maalimbus/common/storage.py:177`） | 没有 active 时才建 |
+| `entry_pending` | `RunStore.entry_intent()`（`src/maalimbus/common/storage.py:186`），调用点 `src/maalimbus/mirror/runner.py:2469` | 必须先有 Enter 前那一帧的 sha256 |
+| `entry_pending`（加警告） | `RunStore.entry_warning_intent()`（`src/maalimbus/common/storage.py:213`），调用点 `src/maalimbus/mirror/runner.py:2471` | 同一 phase 内只允许一次 |
+| `entered` | `RunStore.entry_observed()`（`src/maalimbus/common/storage.py:199`），调用点 `src/maalimbus/mirror/runner.py:1533` | 后继页只能是 `STAR_GRACES` / `INITIAL_GIFTS` / `THEME_PACKS` / `MAP` 之一 |
 
-推进（或回退）轮换的三条路径，都在 `src/maalimbus/run_wiring.py`：
+推进（或回退）轮换的三条路径，都在 `src/maalimbus/mirror/run_wiring.py`：
 
-- **正常收尾**：`entry_returned` 事件把 active 整个搬进 `receipts`（截断到最近 50 条）、`completed_runs += 1`、`rotation = (rotation + 1) % len(team_slots)`（`src/maalimbus/storage.py:283-287`）。
-- **作废（`abandon`）**：会话过期确认后把 active 搬进 `abandoned`（同样截断到 50 条）并附 `abandoned_at`，**轮换不动**，同一支队下次再来（`src/maalimbus/run_wiring.py:129-153`）。
-- **对账（`reconcile`）**：如果在账本还认为有局在跑时却看到了入口队伍页，说明游戏那边这局已经没了；此时若 `victory && reward` 已经成立，就补记一次 `entry_returned` 当作 receipt 而不是作废（`src/maalimbus/run_wiring.py:183-197`），否则作废（`:198-205`）。
+- **正常收尾**：`entry_returned` 事件把 active 整个搬进 `receipts`（截断到最近 50 条）、`completed_runs += 1`、`rotation = (rotation + 1) % len(team_slots)`（`src/maalimbus/common/storage.py:283-287`）。
+- **作废（`abandon`）**：会话过期确认后把 active 搬进 `abandoned`（同样截断到 50 条）并附 `abandoned_at`，**轮换不动**，同一支队下次再来（`src/maalimbus/mirror/run_wiring.py:129-153`）。
+- **对账（`reconcile`）**：如果在账本还认为有局在跑时却看到了入口队伍页，说明游戏那边这局已经没了；此时若 `victory && reward` 已经成立，就补记一次 `entry_returned` 当作 receipt 而不是作废（`src/maalimbus/mirror/run_wiring.py:183-197`），否则作废（`:198-205`）。
 
-**每周奖励（Weekly Bonus）只花在赚到它的那一局上。** 领奖可能问第二遍「要不要花每周奖励」，而每周奖励只有三个、每周重置、不结转，所以答案不能从画面读，只能从账本推：`run_wiring.earned_its_payout()`（`src/maalimbus/run_wiring.py:208-252`）比较最新 receipt 的 `settled_at` 与最新 `abandoned` 的 `abandoned_at`；两者缺一就返回 False，因为「不知道」不是花掉稀缺资源的理由（`:243-250`）。
+**每周奖励（Weekly Bonus）只花在赚到它的那一局上。** 领奖可能问第二遍「要不要花每周奖励」，而每周奖励只有三个、每周重置、不结转，所以答案不能从画面读，只能从账本推：`run_wiring.earned_its_payout()`（`src/maalimbus/mirror/run_wiring.py:208-252`）比较最新 receipt 的 `settled_at` 与最新 `abandoned` 的 `abandoned_at`；两者缺一就返回 False，因为「不知道」不是花掉稀缺资源的理由（`:243-250`）。
 
-`config/user-run-ledger.json` 当前实测：`team_slots=[5,4,1,6,2,7,3]`、`rotation=5`（指向 slot 7）、`completed_runs=2`、`active.team=7`、`active.floors=[1,2,3]`、`active.phase="entered"`、`active.events` 三个 `floor_clear`、`receipts` 2 条、`abandoned` 7 条。`team_slots` 的顺序与 `config/user-team-profiles.json` 的 `teams[].slot` 顺序一致（同一份 `[5,4,1,6,2,7,3]`），这不是巧合：`RunStore.__init__` 会用 `ProfileStore` 的 slot 顺序校验既有账本，不一致就拒绝启动（`src/maalimbus/storage.py:69-74`）。
+`config/user-run-ledger.json` 当前实测：`team_slots=[5,4,1,6,2,7,3]`、`rotation=5`（指向 slot 7）、`completed_runs=2`、`active.team=7`、`active.floors=[1,2,3]`、`active.phase="entered"`、`active.events` 三个 `floor_clear`、`receipts` 2 条、`abandoned` 7 条。`team_slots` 的顺序与 `config/user-team-profiles.json` 的 `teams[].slot` 顺序一致（同一份 `[5,4,1,6,2,7,3]`），这不是巧合：`RunStore.__init__` 会用 `ProfileStore` 的 slot 顺序校验既有账本，不一致就拒绝启动（`src/maalimbus/common/storage.py:69-74`）。
 
 轮换只能通过三个显式入口改动，手工编辑 `rotation` 是被排除在支持范围外的做法：
 
-- `seed_run_store()`（`src/maalimbus/storage.py:96`）——只在文件不存在时写；`overwrite=True` 也仅在账本「什么都没记过」时允许；
-- `RunStore.point_at()`（`src/maalimbus/storage.py:151`）——把轮换指向某支已存队伍，active 非空时拒绝；
+- `seed_run_store()`（`src/maalimbus/common/storage.py:96`）——只在文件不存在时写；`overwrite=True` 也仅在账本「什么都没记过」时允许；
+- `RunStore.point_at()`（`src/maalimbus/common/storage.py:151`）——把轮换指向某支已存队伍，active 非空时拒绝；
 - CLI：`tools/run_ledger.py:46`（seed）、`:54`（abandon）、`:64`（point_at）。
 
 ## 5.4 数据模型图
@@ -503,14 +503,14 @@ erDiagram
 
 | 实体 | 文件 | 谁写 |
 | --- | --- | --- |
-| `user-run-ledger` | `config/user-run-ledger.json` | `RunStore`（`src/maalimbus/storage.py:126`）+ `run_wiring`（`src/maalimbus/run_wiring.py:81`） |
-| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore`（`src/maalimbus/storage.py`），上限 40 支、slot 必须唯一 |
+| `user-run-ledger` | `config/user-run-ledger.json` | `RunStore`（`src/maalimbus/common/storage.py:126`）+ `run_wiring`（`src/maalimbus/mirror/run_wiring.py:81`） |
+| `user-team-profiles` | `config/user-team-profiles.json` | `ProfileStore`（`src/maalimbus/common/storage.py`），上限 40 支、slot 必须唯一 |
 | `user-launch` | `config/user-launch.json` | 用户/启动器 |
 | `user-mirror-settings` | `config/user-mirror-settings.json` | 用户；`module_budget_pending` 是账号侧「不许花钱」的设置 |
 | `user-difficulty-transaction` | `config/user-difficulty-transaction.json` | 难度证据事务（`hard=true`，账号级） |
 | `difficulty-switch-progress` / `initial-gift-progress` / `star-selection-progress` | `config/*.json` | 已无读者（2026-11-27）。这三个进度文件只被纯管线的旧镜牢层读写，那一层删除后程序不再读它们，也不会删除用户目录里已有的文件。`user-mirror-settings.json` 里的 `graces` / `enhance` / `max_starlight` / `convert_remaining_starlight` 四个字段同理；星光购买现在由队伍设置或任务选项决定，由循环自己读 |
 | `user-*-transaction` × 4 | `config/user-{deployment,floor-gift,grace,initial,theme}-transaction.json` | 见 5.2 表 |
-| `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward_claim_transaction.py`；原生奖励任务也会直接写（`src/maalimbus/reward_task.py:47-48`） |
+| `user-reward-claim-transaction` | `config/user-reward-claim-transaction.json` | `src/maalimbus/reward/reward_claim_transaction.py`；原生奖励任务也会直接写（`src/maalimbus/reward/reward_task.py:47-48`） |
 | `user-shop-*` / `user-exploration-*` | `config/user-shop-<scope>.json` 等 | 一局一个文件，文件名里的 `<scope>` 与 `scope` 字段同值 |
 | `user-update-state` | `config/user-update-state.json` | 更新检查（ETag + `retry_at` 退避） |
 | `interface` | `assets/interface.json` | 1.2 MB 的声明文件；`option` 有 175 个键（其中 80 个是每队两项的 `global_team_N_systems`／`global_team_N_order`，另有 `mirror_queue_N` 这类按队伍展开的项；2026-11-23 之前每队 15 项、共 695 个键、3.5 MB） |
@@ -539,7 +539,7 @@ erDiagram
 <details>
 <summary>本章实际打开读过的文件</summary>
 
-`AGENTS.md`、`PROJECT.md`（约定）、`docs/design.md`、`config/` 全部 17 个 JSON、`assets/interface.json`、`assets/resource/base/anchors.json`、`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`、`assets/resource/{en,jp}/locale.json`、`assets/resource/base/gift-plan.json`、`assets/i18n/{zh_cn,en_us,ja_jp}.json`、`src/maalimbus/vision.py`、`src/maalimbus/window.py`、`src/maalimbus/runner.py`、`src/maalimbus/storage.py`、`src/maalimbus/run_wiring.py`、`src/maalimbus/learning_dataset.py`、`src/maalimbus/floor_gift_transaction.py`、`src/maalimbus/grace_transaction.py`、`src/maalimbus/initial_transaction.py`、`src/maalimbus/deployment_transaction.py`、`src/maalimbus/theme_transaction.py`、`src/maalimbus/reward_claim_transaction.py`、`src/maalimbus/shop_transaction.py`、`src/maalimbus/reward_task.py`、`src/maalimbus/shop_outcomes.py`、`agent/recognition.py`、`tools/run_ledger.py`。
+`AGENTS.md`、`PROJECT.md`（约定）、`docs/design.md`、`config/` 全部 17 个 JSON、`assets/interface.json`、`assets/resource/base/anchors.json`、`assets/resource/base/pipeline/mirror.json`、`assets/resource/base/pipeline/sinner-neural.json`、`assets/resource/{en,jp}/locale.json`、`assets/resource/base/gift-plan.json`、`assets/i18n/{zh_cn,en_us,ja_jp}.json`、`src/maalimbus/screen/vision.py`、`src/maalimbus/mirror/window.py`、`src/maalimbus/mirror/runner.py`、`src/maalimbus/common/storage.py`、`src/maalimbus/mirror/run_wiring.py`、`src/maalimbus/learning/learning_dataset.py`、`src/maalimbus/gifts/floor_gift_transaction.py`、`src/maalimbus/mirror/grace_transaction.py`、`src/maalimbus/gifts/initial_transaction.py`、`src/maalimbus/team/deployment_transaction.py`、`src/maalimbus/mirror/theme_transaction.py`、`src/maalimbus/reward/reward_claim_transaction.py`、`src/maalimbus/shop/shop_transaction.py`、`src/maalimbus/reward/reward_task.py`、`src/maalimbus/shop/shop_outcomes.py`、`agent/recognition.py`、`tools/run_ledger.py`。
 </details>
 <a id="feature-5-5"></a>
 
@@ -570,7 +570,7 @@ erDiagram
   }
 ```
 
-源码落点：`src/maalimbus/unknown_exploration.py:1`; `src/maalimbus/learning_dataset.py:1`; `src/maalimbus/shop_value_training.py:422`; `src/maalimbus/neural_shadow.py:98`.
+源码落点：`src/maalimbus/screen/unknown_exploration.py:1`; `src/maalimbus/learning/learning_dataset.py:1`; `src/maalimbus/learning/shop_value_training.py:422`; `src/maalimbus/learning/neural_shadow.py:98`.
 
 <a id="feature-5-6"></a>
 

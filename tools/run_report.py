@@ -20,7 +20,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus import run_history, run_report  # noqa: E402
+from maalimbus.report import run_history, run_report  # noqa: E402
 
 SOURCES = (('evidence/runtime', 'packaged-mirror-*'), ('dist/MaaLimbus/evidence/runtime', 'pi-*'))
 

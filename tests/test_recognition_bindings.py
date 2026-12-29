@@ -34,7 +34,7 @@ def test_the_writer_no_longer_hardcodes_no_party():
 
 def test_actual_agent_adapter_keeps_context_route_after_a_composite_pinch():
     from types import SimpleNamespace
-    from maalimbus.runner import MaaDevice
+    from maalimbus.mirror.runner import MaaDevice
     calls=[]
     def native(entry,override):
         calls.append((entry,override));return SimpleNamespace(status=SimpleNamespace(succeeded=True))

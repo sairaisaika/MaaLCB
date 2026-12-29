@@ -11,7 +11,7 @@ import urllib.error
 
 import pytest
 
-from maalimbus import asset_fetch, local_assets
+from maalimbus.release import asset_fetch, local_assets
 
 COMMIT = '431b432e22f0b0da08b95d7c478fa213be20b3e8'
 

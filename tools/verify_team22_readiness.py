@@ -6,10 +6,10 @@ scenario is not sufficient when its requested execution capabilities are absent.
 import argparse,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.policies import Team
-from maalimbus.learning_dataset import digest,local_file
-from maalimbus.vision import Text,find
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.common.policies import Team
+from maalimbus.learning.learning_dataset import digest,local_file
+from maalimbus.screen.vision import Text,find
 
 
 def check(root,frame):

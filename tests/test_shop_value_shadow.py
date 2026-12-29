@@ -1,6 +1,6 @@
 """A trained candidate cannot silently become a live purchasing controller."""
 from types import SimpleNamespace
-from maalimbus.shop_value_shadow import rank_preview
+from maalimbus.learning.shop_value_shadow import rank_preview
 
 
 def test_missing_value_model_preserves_rule_order_and_input_limits(tmp_path):

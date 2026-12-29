@@ -33,13 +33,14 @@ def main():
     from maa.tasker import Tasker
     from maa.pipeline import JRecognitionType
     from maa.custom_action import CustomAction
-    from maalimbus import workspace,runner
-    from maalimbus.native_evidence import configure_host,bound_frame,observation_frame
-    from maalimbus.jobs import wait_job,wait_task
-    from maalimbus.controller_lease import ControllerLease
-    from maalimbus.update_install import private_hashes,closed_app
-    from maalimbus.build_fingerprint import source_snapshot
-    from maalimbus.replay import ReplayController
+    from maalimbus.common import workspace
+    from maalimbus.mirror import runner
+    from maalimbus.evidence.native_evidence import configure_host,bound_frame,observation_frame
+    from maalimbus.common.jobs import wait_job,wait_task
+    from maalimbus.common.controller_lease import ControllerLease
+    from maalimbus.release.update_install import private_hashes,closed_app
+    from maalimbus.common.build_fingerprint import source_snapshot
+    from maalimbus.evidence.replay import ReplayController
     from recognition import LimbusRecognition,Journal
     app=ROOT/'dist/MaaLimbus';closed_app(app)
     snapshot=source_snapshot(ROOT);private=private_hashes(app)
@@ -79,7 +80,7 @@ def main():
             assert resource.register_custom_action('deployment_counter_read_probe',CounterProbe())
             assert resource.override_pipeline({'DeploymentCounterReadProbe':dict(recognition='DirectHit',
                 action='Custom',custom_action='deployment_counter_read_probe',next=[],on_error=[])})
-            with patch('maalimbus.semantic_labels.persist_frame_proposals',return_value={'status':'diagnostic_quarantined'}):
+            with patch('maalimbus.learning.semantic_labels.persist_frame_proposals',return_value={'status':'diagnostic_quarantined'}):
                 task=wait_task(tasker,tasker.post_task('DeploymentCounterReadProbe'),deadline=time.monotonic()+180)
             assert task['task_succeeded'] and task['stop_confirmed'] and not task['timed_out'],task
             assert not controller.attempts and recognition.callback_failure is None

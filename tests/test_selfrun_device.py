@@ -13,7 +13,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 def _probe():
     import sys
     sys.path.insert(0, str(ROOT / 'src'))
-    from maalimbus import agent_probe
+    from maalimbus.device import agent_probe
     return agent_probe
 
 

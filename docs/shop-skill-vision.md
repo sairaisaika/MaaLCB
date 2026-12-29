@@ -1,6 +1,6 @@
 # Shop shelf and skill-replacement reader (offline)
 
-`src/maalimbus/shop_skill_vision.py` reads two screens it never touches a device to see:
+`src/maalimbus/shop/shop_skill_vision.py` reads two screens it never touches a device to see:
 
 - `read_shelf` — what the Mirror Dungeon shop shelf is announcing and at what price.
 - `read_subpage` — what an *opened* skill-replacement subpage proves about one swap.

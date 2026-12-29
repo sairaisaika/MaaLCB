@@ -4,8 +4,8 @@ import json
 import cv2
 import numpy as np
 import pytest
-from maalimbus.storage import write_json
-from maalimbus.unknown_exploration import Exploration,candidates
+from maalimbus.common.storage import write_json
+from maalimbus.screen.unknown_exploration import Exploration,candidates
 
 
 def frame(root,name,scene='UNKNOWN',value=0,labels=('Back',)):
@@ -81,7 +81,7 @@ def test_pending_zero_blocks_every_other_control_and_restart_episode(tmp_path):
     assert resumed.choose(r,episode='second') is None
     with pytest.raises(ValueError,match='candidate absent'):
         resumed.reserve(before,c,point,450,episode='second')
-    from maalimbus.unknown_exploration import NavigationOutcomeUnproven
+    from maalimbus.screen.unknown_exploration import NavigationOutcomeUnproven
     with pytest.raises(NavigationOutcomeUnproven):resumed.finish(before,'UNKNOWN')
     assert e.path.read_bytes()==saved and resumed.data['pending']==0
 
@@ -112,7 +112,7 @@ def test_acknowledged_unchanged_attempt_keeps_human_review(tmp_path):
 
 
 def test_unknown_dialog_change_is_not_a_positive_dispatch_receipt(tmp_path):
-    from maalimbus.unknown_exploration import NavigationOutcomeUnproven
+    from maalimbus.screen.unknown_exploration import NavigationOutcomeUnproven
     before,r=frame(tmp_path,'before');after,_=frame(tmp_path,'after','UNKNOWN_DIALOG',20)
     e=Exploration(tmp_path/'state.json',tmp_path/'review','run')
     e.reserve(before,e.choose(r),(10,6),450);saved=e.path.read_bytes()

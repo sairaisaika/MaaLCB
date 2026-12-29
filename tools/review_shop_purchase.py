@@ -2,13 +2,13 @@
 
 This is the explicit manual writer alongside the objective delayed-outcome teacher.
 It records a manual decision with distinct provenance, then re-reads the dataset through
-:mod:`maalimbus.shop_value_training` so the reviewer sees whether the episode is trainable
+:mod:`maalimbus.learning.shop_value_training` so the reviewer sees whether the episode is trainable
 or which evidence rule still excludes it. Automatic collection preserves this decision.
 
 It never touches the evidence. Frames, their hashes, ``sample.json`` and the
 ``outcome-<sha>.json`` copy are read-only here; the only writes are ``review.json`` and,
 with an explicit ``--eligible``, the two eligibility flags in ``outcome.json``. That flag
-is refused unless :func:`~maalimbus.shop_value_training.verify_episode_evidence` re-reads
+is refused unless :func:`~maalimbus.learning.shop_value_training.verify_episode_evidence` re-reads
 the bytes and the run ledger and verifies them -- the same check the loader runs before a
 training row may exist -- so approving cannot manufacture evidence.
 
@@ -28,7 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import shop_value_training as training  # noqa: E402
+from maalimbus.learning import shop_value_training as training  # noqa: E402
 
 DEFAULT_SAMPLES = ROOT / training.DEFAULT_SAMPLES
 
@@ -140,10 +140,10 @@ def decide(folder, *, approve=False, reject=False, benefit=None, eligible=False,
 
 def collect_scope(config, scope):
     import re
-    from maalimbus.controller_lease import ControllerLease
-    from maalimbus.shop_learning import sync_receipts
-    from maalimbus.shop_outcomes import refresh_scope
-    from maalimbus.shop_transaction import ShopTransaction
+    from maalimbus.common.controller_lease import ControllerLease
+    from maalimbus.learning.shop_learning import sync_receipts
+    from maalimbus.shop.shop_outcomes import refresh_scope
+    from maalimbus.shop.shop_transaction import ShopTransaction
 
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,128}', scope):
         raise ValueError('Invalid purchase outcome scope')

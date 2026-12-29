@@ -1,6 +1,6 @@
 """The `limbus_mirror_loop` action: what it reads, where it writes, what it reports.
 
-The action drives `maalimbus.runner` from inside a Maa task, so these tests hand it the
+The action drives `maalimbus.mirror.runner` from inside a Maa task, so these tests hand it the
 same things the PI hands it -- a controller that only posts jobs, and a context whose
 `run_task` is the pipeline -- and then read the run directory it leaves behind. The
 pipeline is replayed from archived pages, so no device, no game, and no ADB is involved.
@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT / 'agent'))
 import recognition
 from recognition import (AgentTasker, Journal, LimbusRecognition, MirrorLoopAction,
                          loop_budget, loop_directory, loop_parameters, loop_store)
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 #: A real archived page: the run summary that only needs its claim clicked, and the page
 #: the run reads back afterwards to see what that click did.
@@ -297,7 +297,7 @@ def test_the_budget_is_checked_between_steps(tmp_path, monkeypatch):
     """
     import time as _time
     from types import SimpleNamespace
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
     clock = {'now': 0.0}
     monkeypatch.setattr(_time, 'monotonic', lambda: clock['now'])
     runner = MirrorRunner.__new__(MirrorRunner)

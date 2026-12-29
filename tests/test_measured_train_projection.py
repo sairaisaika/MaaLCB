@@ -8,10 +8,11 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus import map_vision,runner
-from maalimbus.native_evidence import frame_reference
-from maalimbus.native_image_archive import read_png
-from maalimbus.vision import Text
+from maalimbus.mirror_map import map_vision
+from maalimbus.mirror import runner
+from maalimbus.evidence.native_evidence import frame_reference
+from maalimbus.evidence.native_image_archive import read_png
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 CAPTURES=ROOT/'evidence/runtime/packaged-mirror-20261118-080819'

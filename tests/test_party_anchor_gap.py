@@ -6,7 +6,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.runner import party_anchor_gap  # noqa: E402
+from maalimbus.mirror.runner import party_anchor_gap  # noqa: E402
 
 
 def test_a_read_party_has_no_gap():
@@ -22,7 +22,7 @@ def test_a_missing_party_that_still_offers_nodes_names_the_party_gap():
 
 
 def test_the_loop_writes_the_gap_as_its_own_event():
-    source = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     tree = ast.parse(source)
     records = [node for node in ast.walk(tree)
                if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)

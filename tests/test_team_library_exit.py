@@ -5,9 +5,9 @@ the game on the Sinners page; the scheduled list reached the Mirror task and it 
 on its first look with page_is_observe_only. The bar below is retyped from that frame's
 OCR (the account number beside the level is left out).
 """
-from maalimbus import daily_pages as pages
-from maalimbus.vision import Text
-from maalimbus.window import CLICK, RECORD, plan_step, successor_ok
+from maalimbus.daily import daily_pages as pages
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import CLICK, RECORD, plan_step, successor_ok
 
 SIZE = (1920, 1080)
 BAR = [('093', (68, 956, 114, 80), .996), ('10/147', (546, 990, 78, 36), .984), ('LUNACY', (800, 950, 64, 30), .998),

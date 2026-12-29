@@ -1,5 +1,5 @@
 """Maa owns screenshot-to-device conversion for direct and Pipeline inputs."""
-from maalimbus.runner import MaaDevice
+from maalimbus.mirror.runner import MaaDevice
 
 
 class Job:

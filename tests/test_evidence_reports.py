@@ -6,7 +6,7 @@ import zipfile
 
 import pytest
 
-from maalimbus import capture_retention, evidence_reports as reports
+from maalimbus.evidence import capture_retention, evidence_reports as reports
 
 
 def _sha(body):

@@ -19,7 +19,8 @@ import pathlib
 
 import pytest
 
-from maalimbus import pages, run_metrics
+from maalimbus.screen import pages
+from maalimbus.report import run_metrics
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
@@ -124,7 +125,7 @@ def _ending_calls(source):
 def test_every_direct_ending_writer_names_a_path():
     """A writer that omits `stop_path` puts the run back in the unrecorded bucket."""
     offenders = []
-    for path in (REPO / 'src' / 'maalimbus' / 'runner.py',
+    for path in (REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py',
                  REPO / 'agent' / 'recognition.py'):
         for event, line, keywords, unpacks in _ending_calls(path.read_text(encoding='utf-8')):
             if 'stop_path' not in keywords and not unpacks:

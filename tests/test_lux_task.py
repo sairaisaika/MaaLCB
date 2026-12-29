@@ -2,8 +2,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from copy import deepcopy
 import pytest
-from maalimbus.lux_task import target,execute,prepare
-from maalimbus.storage import read_json,write_json
+from maalimbus.daily.lux_task import target,execute,prepare
+from maalimbus.common.storage import read_json,write_json
 
 
 def test_active_mirror_blocks_before_observation_and_input(tmp_path):
@@ -31,9 +31,9 @@ def test_invalid_lux_transaction_stops_before_observation(tmp_path,value):
 
 
 def preference_fixture(directory):
-    from maalimbus.storage import ProfileStore
-    from maalimbus.policies import Team
-    from maalimbus.task_preferences import TaskPreferences
+    from maalimbus.common.storage import ProfileStore
+    from maalimbus.common.policies import Team
+    from maalimbus.settings.task_preferences import TaskPreferences
     ProfileStore(directory/'user-team-profiles.json').save([Team(2,frozenset({'Charge'})),Team(7,frozenset({'Poise'}))])
     p=TaskPreferences(directory)
     p.set_lux_defaults(experience_team=7,thread_team=2)
@@ -60,7 +60,7 @@ def test_prepare_conflicting_or_invalid_intent_preserves_all_private_bytes(tmp_p
 
 
 def test_prepare_same_pending_team_keeps_preferences_and_intent_without_save(tmp_path,monkeypatch):
-    from maalimbus.task_preferences import TaskPreferences
+    from maalimbus.settings.task_preferences import TaskPreferences
     preference_fixture(tmp_path)
     write_json(tmp_path/'user-lux-task-transaction.json',dict(task='experience',team=7,pending=True))
     before={p.name:p.read_bytes() for p in tmp_path.iterdir()}

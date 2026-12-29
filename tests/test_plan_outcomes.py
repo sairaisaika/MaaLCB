@@ -25,7 +25,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT / 'src') not in sys.path:
     sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import pages, plan_outcomes, plan_reasons  # noqa: E402
+from maalimbus.screen import pages
+from maalimbus.mirror import plan_outcomes, plan_reasons  # noqa: E402
 
 
 def _archive(tmp_path, name, rows):

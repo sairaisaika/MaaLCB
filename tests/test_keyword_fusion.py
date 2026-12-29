@@ -4,8 +4,8 @@ The grid is read from pixels (fusion_grid); the reading below is the live lit li
 pi-20261129-111303 frame-0216 (Charge II, Burn II, Tremor I, Charge I), whose gifts are
 all of the team's keywords, plus made-up spares for the fusing path.
 """
-from maalimbus import fusion_grid
-from maalimbus.fusion_vision import next_input
+from maalimbus.gifts import fusion_grid
+from maalimbus.gifts.fusion_vision import next_input
 
 TEAM = ['Burn', 'Charge', 'Tremor']
 LIVE = [dict(box=[970, 394, 90, 90], tier=2, keyword='Charge'), dict(box=[1115, 394, 90, 90], tier=2, keyword='Burn'),

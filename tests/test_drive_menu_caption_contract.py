@@ -4,9 +4,9 @@ from pathlib import Path
 from types import SimpleNamespace
 import numpy as np
 import pytest
-from maalimbus.drive_menu_native import repair
-from maalimbus.vision import Text,classify,drive_menu_probe,DRIVE_MIRROR_BAND
-from maalimbus.native_gestures import frame_coordinates
+from maalimbus.screen.drive_menu_native import repair
+from maalimbus.screen.vision import Text,classify,drive_menu_probe,DRIVE_MIRROR_BAND
+from maalimbus.device.native_gestures import frame_coordinates
 
 ROOT=Path(__file__).resolve().parents[1]
 LOCALE=json.loads((ROOT/'assets/resource/en/locale.json').read_bytes())

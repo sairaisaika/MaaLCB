@@ -10,12 +10,12 @@ sys.path[:0]=[str(ROOT/'src'),str(ROOT/'tools')]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maalimbus.replay import blank_replay as Offline
-from maalimbus.jobs import wait_job
-from maalimbus.vision import Text
-from maalimbus.floor_trial_vision import repair_levels
-from maalimbus.floor_gifts import observe
-from maalimbus.gift_vision import GiftCatalog
+from maalimbus.evidence.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.screen.vision import Text
+from maalimbus.gifts.floor_trial_vision import repair_levels
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.gifts.gift_vision import GiftCatalog
 
 
 def main():
@@ -38,8 +38,8 @@ def main():
     report=dict(passed=True,controller='offline CustomController',device_input=False,
                 frame=str(path),png_sha256=hashlib.sha256(path.with_suffix('.png').read_bytes()).hexdigest(),
                 count=count,positive=proof,masked_negative=negative)
-    from maalimbus.shop_native import repair_refresh_cost
-    from maalimbus.shop_vision import refreshes
+    from maalimbus.shop.shop_native import repair_refresh_cost
+    from maalimbus.shop.shop_vision import refreshes
     shelf=ROOT/'evidence/runtime/window-20261012-024300/frame-0173.json'
     sr=json.loads(shelf.read_text());st=[Text(t['text'],tuple(t['box']),t['score']) for t in sr['ocr']]
     si=cv2.imread(str(shelf.with_suffix('.png')))

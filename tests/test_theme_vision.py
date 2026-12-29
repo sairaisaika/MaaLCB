@@ -5,10 +5,10 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.policies import Team
-from maalimbus.storage import ProfileStore,team_from_json
-from maalimbus.theme_vision import ThemeCatalog,theme_page,pack_candidates,recommend_pack
-from maalimbus.vision import Text
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import ProfileStore,team_from_json
+from maalimbus.mirror.theme_vision import ThemeCatalog,theme_page,pack_candidates,recommend_pack
+from maalimbus.screen.vision import Text
 
 ROOT=Path(__file__).resolve().parents[1]
 

@@ -23,10 +23,10 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_preflight import foreground
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import wait_job, wait_task
-from maalimbus.adb_device import (build, discover, foreground_of, input_policy,
+from maalimbus.device.adb_preflight import foreground
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job, wait_task
+from maalimbus.device.adb_device import (build, discover, foreground_of, input_policy,
                                    names)
 from recognition import Journal, LimbusRecognition, MapObservation
 

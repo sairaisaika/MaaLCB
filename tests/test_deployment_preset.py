@@ -6,8 +6,8 @@ board's team anyway -- an input the transaction could never verify, four waits, 
 stop. Nothing on that page can be proven against the ledger, so the page is refused by
 name and the loop never acts on the wrong team (D117).
 """
-import maalimbus.window as window
-from maalimbus import pages
+import maalimbus.mirror.window as window
+from maalimbus.screen import pages
 
 
 def _controls():

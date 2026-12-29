@@ -6,8 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.initial_gifts import receipt_name
-from maalimbus.vision import Text
+from maalimbus.gifts.initial_gifts import receipt_name
+from maalimbus.screen.vision import Text
 
 
 def verify(title, output_name):

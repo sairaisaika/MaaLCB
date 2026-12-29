@@ -4,8 +4,8 @@ import os
 
 import pytest
 
-from maalimbus import native_image_archive as archive
-from maalimbus.native_evidence import frame_reference
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.evidence.native_evidence import frame_reference
 from test_observation_frame import capture
 
 

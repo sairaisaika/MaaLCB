@@ -6,7 +6,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src')]
 
-from maalimbus import runner  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 
 def _state(**extra):

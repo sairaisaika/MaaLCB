@@ -2,7 +2,7 @@
 import json
 import numpy as np
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def record():

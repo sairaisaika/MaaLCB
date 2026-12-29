@@ -1,6 +1,6 @@
 # The window runner
 
-`src/maalimbus/runner.py` is the Mirror Dungeon loop itself, with the screen and the
+`src/maalimbus/mirror/runner.py` is the Mirror Dungeon loop itself, with the screen and the
 input taken out of it.
 
 It exists because the loop used to live inside `tools/window_step.py`, which is a
@@ -13,7 +13,7 @@ device. The loop is now the library, and the two things it needs are injected:
 * an **input** leaves through a *device* -- a Maa controller inside an agent custom
   action, the ADB controller the CLI already builds, or an in-memory stand-in in a test.
 
-The decisions did not move: the same `maalimbus.window.plan_step` plans the same single
+The decisions did not move: the same `maalimbus.mirror.window.plan_step` plans the same single
 input per page, the same loop guard, claim guard, unknown-page budget, map tries and
 defeat tries bound it, and the same journal events, evidence frames and ledger events
 are written. `tools/window_step.py` is now only its command line.
@@ -74,9 +74,9 @@ condition that ended the window, and `observation` is the record the CLI writes 
 
 `run()` is the outer loop that was in `main()`: it walks `step()` up to `steps` times,
 sleeps `interval` between them, keeps the receipt and ledger side effects
-(`maalimbus.run_wiring`), and returns the same summary dict the CLI prints.
+(`maalimbus.mirror.run_wiring`), and returns the same summary dict the CLI prints.
 
-`settings` is a `maalimbus.runner.Settings` bag, an argparse namespace, or a mapping;
+`settings` is a `maalimbus.mirror.runner.Settings` bag, an argparse namespace, or a mapping;
 anything left out keeps the CLI's default, so a test only names what it cares about.
 
 ## Who uses it

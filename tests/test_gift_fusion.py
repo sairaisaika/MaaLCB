@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import gift_fusion
-from maalimbus.gift_fusion import Recipes, keyword_chance, random_fusion, result_tier
+from maalimbus.gifts import gift_fusion
+from maalimbus.gifts.gift_fusion import Recipes, keyword_chance, random_fusion, result_tier
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'assets/resource/base' / gift_fusion.FILE

@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ENTRY = '''import os, sys
 from pathlib import Path
 phase = os.environ.get("MAALIMBUS_DIAGNOSTIC_PHASE", "registered")
-from maalimbus import runtime_paths
+from maalimbus.common import runtime_paths
 runtime_paths.ROOT = Path(os.environ["MAAFW_BINARY_PATH"]).parent
 from maa.agent.agent_server import AgentServer
 if phase != "minimal":

@@ -1,7 +1,7 @@
 """Production verdict.frame is the original input; later observation is separate."""
 import hashlib,json
 import cv2,numpy as np,pytest
-from maalimbus import capture_retention as r
+from maalimbus.evidence import capture_retention as r
 
 
 def chain(tmp_path):

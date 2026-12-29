@@ -20,8 +20,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.map_vision import gold_badge_drop, gold_marks  # noqa: E402
-from maalimbus.learning_dataset import read_image
+from maalimbus.mirror_map.map_vision import gold_badge_drop, gold_marks  # noqa: E402
+from maalimbus.learning.learning_dataset import read_image
 
 NODE_TYPES = ('battle', 'event', 'shop', 'reward', 'rest', 'unknown')
 OUT = ROOT / 'assets/resource/base/map-labels/hand-reviewed.jsonl'

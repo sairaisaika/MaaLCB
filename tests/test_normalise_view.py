@@ -1,5 +1,5 @@
 """Centring ends on a measurement: centred, or out of rounds -- never on a count alone."""
-from maalimbus.runner import normalise_view
+from maalimbus.mirror.runner import normalise_view
 
 SIZE = (1920, 1080)
 

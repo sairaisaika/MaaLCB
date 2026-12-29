@@ -14,11 +14,11 @@ twelve rounds of a page that could no longer answer.
 
 import json
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 def test_the_ending_has_a_name_and_a_kind():
-    import maalimbus.pages as pages
+    import maalimbus.screen.pages as pages
     assert runner.BATTLE_UNREADABLE == 'the_battle_stayed_unreadable'
     assert pages.kind_of(reason=runner.BATTLE_UNREADABLE) == 'unreadable_text'
     assert pages.STOP_KINDS[runner.BATTLE_UNREADABLE] == 'unreadable_text'
@@ -198,7 +198,7 @@ def test_an_unread_board_is_pressed_at_the_fights_remembered_spots(tmp_path, mon
     A board that stays unread is pressed at the spots this fight's read board had,
     BOARD_PRESSES times at most, and the run stops only after that.
     """
-    from maalimbus.battle_chrome import BOARD_PRESSES
+    from maalimbus.battle.battle_chrome import BOARD_PRESSES
     monkeypatch.setattr(runner.time, 'sleep', lambda *a, **k: None)
     events = tmp_path / 'events.jsonl'
     device = runner.FakeDevice()
@@ -216,7 +216,7 @@ def test_an_unread_board_is_pressed_at_the_fights_remembered_spots(tmp_path, mon
 
 
 def test_spots_are_kept_per_fight():
-    from maalimbus import battle_chrome
+    from maalimbus.battle import battle_chrome
     spots = {}
     battle_chrome.remember(spots, {'reason': 'win_rate_is_the_proven_auto_assign_control',
                                    'target': (1662, 796, 90, 21)})

@@ -9,9 +9,9 @@ import ast
 import pathlib
 import pytest
 
-from maalimbus import pages
+from maalimbus.screen import pages
 
-WINDOW = pathlib.Path('src/maalimbus/window.py')
+WINDOW = pathlib.Path('src/maalimbus/mirror/window.py')
 
 
 def _refusal_reasons(path=WINDOW):
@@ -43,7 +43,7 @@ def test_every_refusal_reason_is_registered():
     unknown = sorted(r for r in reasons if r not in known)
     assert not unknown, (
         'unregistered refusal reason(s): %s\n'
-        'Register each in maalimbus.pages.REFUSALS with the state it belongs to, or '
+        'Register each in maalimbus.screen.pages.REFUSALS with the state it belongs to, or '
         'reuse an existing reason -- do not add a new page-specific string.'
         % ', '.join(unknown[:12]))
 
@@ -56,7 +56,7 @@ def test_every_refusal_names_one_of_the_closed_kinds():
     six situations it is.  That is the whole point: the string is page-specific, the
     class is not.
     """
-    from maalimbus import pages
+    from maalimbus.screen import pages
     allowed = {'missing_control', 'no_candidate', 'attempts_exhausted',
                'unreadable_text', 'bad_saved_state', 'refused_by_policy'}
     unknown = {reason: kind for reason, kind in pages.REFUSALS.items()
@@ -81,7 +81,7 @@ def test_each_kind_maps_to_exactly_one_action():
     moved onto ``escalate_ladder`` -- a contract that fails a deliberate decision is
     not a contract about the decision.
     """
-    from maalimbus import pages
+    from maalimbus.screen import pages
     assert set(pages.RECOVERY_BY_KIND) == set(pages.REFUSAL_KINDS)
     actions = set(pages.RECOVERY_BY_KIND.values())
     assert actions <= set(pages.RECOVERY_ACTIONS), (
@@ -108,7 +108,7 @@ def test_an_action_narrows_the_rungs_and_never_invents_one():
     run), a policy refusal must not move the device at all, and an *unknown* action
     must fall back to the measured ladder rather than inventing a safer-looking one.
     """
-    from maalimbus import pages
+    from maalimbus.screen import pages
     ladder = (('pinch_out', 1), ('drag_down', 2), ('drag_up', 3), ('pan_left', 4), ('wait', 5))
     assert pages.ladder_for('stop', ladder) == ()
     for action in ('bind_control', 'reread_text', 'recompute_state'):

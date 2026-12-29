@@ -15,8 +15,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import pages, run_metrics
-from maalimbus.runner import RECOVERY_LADDER
+from maalimbus.screen import pages
+from maalimbus.report import run_metrics
+from maalimbus.mirror.runner import RECOVERY_LADDER
 
 REPO = Path(__file__).resolve().parent.parent
 

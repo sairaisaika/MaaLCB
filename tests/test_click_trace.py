@@ -1,4 +1,4 @@
-from maalimbus.click_trace import classify
+from maalimbus.device.click_trace import classify
 
 
 def test_no_click_yet_is_not_a_fault():

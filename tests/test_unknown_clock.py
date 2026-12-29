@@ -2,7 +2,7 @@
 
 import time
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_the_unknown_clock_default_is_a_clock_and_not_a_page_budget():

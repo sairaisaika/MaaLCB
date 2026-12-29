@@ -17,9 +17,9 @@ def frozen_observe(pixels,expected,directory,transport):
     import cv2,numpy as np
     from maa.tasker import Tasker
     from maa.pipeline import JRecognitionType,JCustomRecognition
-    from maalimbus.jobs import wait_job
-    from maalimbus.native_evidence import bound_frame
-    from maalimbus.replay import blank_replay
+    from maalimbus.common.jobs import wait_job
+    from maalimbus.evidence.native_evidence import bound_frame
+    from maalimbus.evidence.replay import blank_replay
     from verify_packaged_agent_ipc import verify
     journal=directory/'journal';captured={}
     def probe(client,resource,process):
@@ -83,13 +83,13 @@ def main():
     from maa.library import Library
     from maa.resource import Resource
     from maa.tasker import Tasker
-    from maalimbus.jobs import wait_job
-    from maalimbus.replay import blank_replay
-    from maalimbus.native_evidence import bound_frame,configure_host
-    from maalimbus.build_fingerprint import source_snapshot
-    from maalimbus.map_vision import map_header
-    from maalimbus.runner import candidates_of,controls_by_id,REGISTRY
-    from maalimbus.vision import Text
+    from maalimbus.common.jobs import wait_job
+    from maalimbus.evidence.replay import blank_replay
+    from maalimbus.evidence.native_evidence import bound_frame,configure_host
+    from maalimbus.common.build_fingerprint import source_snapshot
+    from maalimbus.mirror_map.map_vision import map_header
+    from maalimbus.mirror.runner import candidates_of,controls_by_id,REGISTRY
+    from maalimbus.screen.vision import Text
     if not args.packaged:
         from recognition import Journal,LimbusRecognition
     implementation=source_snapshot(ROOT)
@@ -132,12 +132,12 @@ def main():
                 return value.nodes[-1].recognition if value and value.nodes else None
         for i,case in enumerate(cases):
             source=Path(case['path']);binding,original=bound_frame(source)
-            from maalimbus.native_image_archive import read_png
+            from maalimbus.evidence.native_image_archive import read_png
             pixels=cv2.imdecode(np.frombuffer(read_png(source.with_suffix('.png')),dtype=np.uint8),cv2.IMREAD_COLOR)
             if pixels is None:raise ValueError('Original captured PNG is not decodable')
             factor=args.side/pixels.shape[1]
             pixels=cv2.resize(pixels,(args.side,round(pixels.shape[0]*factor)),interpolation=cv2.INTER_AREA)
-            from maalimbus.native_gestures import frame_coordinates
+            from maalimbus.device.native_gestures import frame_coordinates
             for calibration_box in case.get('erase',[]):
                 x,y,w,h=frame_coordinates(calibration_box,(pixels.shape[1],pixels.shape[0]))
                 pixels[y:y+h,x:x+w]=0
@@ -188,35 +188,35 @@ def main():
                 row['passed']=bool(row['passed'] and header and header.floor==case.get('floor') and header.pack==case.get('pack')
                     and (not case.get('connected') or record.get('map_connected_step')))
             if case['scene']=='PRE_BATTLE_TEAM':
-                from maalimbus.runner import team_state
-                from maalimbus.team_vision import carries_saved_order
+                from maalimbus.mirror.runner import team_state
+                from maalimbus.team.team_vision import carries_saved_order
                 state=team_state(record,controls)
                 row['deployment']=state
                 order=[3,4,9,1,7,2,12,5,8,10,11,6]
                 row['inherited_order']=carries_saved_order(state['numbers'],order,state['participants'])
                 row['passed']=bool(row['passed'] and row['inherited_order'])
             if case['scene']=='BATTLE_HUD' and ('start_box' in case or case.get('reject_start')):
-                from maalimbus.battle_vision import start_button
+                from maalimbus.battle.battle_vision import start_button
                 found=start_button(records,record['size'],pixels)
                 row['start_box']=found
                 expected=frame_coordinates(case['start_box'],record['size']) if case.get('start_box') else None
                 row['passed']=bool(row['passed'] and ((found is None) if case.get('reject_start')
                     else (found and max(abs(a-b) for a,b in zip(found,expected))<=3)))
             if case['scene']=='THEME_PACKS':
-                from maalimbus.theme_vision import ThemeCatalog,theme_page,pack_candidates
+                from maalimbus.mirror.theme_vision import ThemeCatalog,theme_page,pack_candidates
                 catalog=ThemeCatalog(ROOT/'assets/resource/base')
                 mode=theme_page(pixels,catalog,records,locale)
                 packs=pack_candidates(pixels,records,catalog)
                 row.update(mode=mode,packs=[dict(name=p.name,box=p.box) for p in packs])
                 row['passed']=bool(row['passed'] and mode=='hard' and any(p.name for p in packs))
             if case['scene']=='SHOP_PURCHASE':
-                from maalimbus.shop_vision import matching_purchase_question,purchase_balances
+                from maalimbus.shop.shop_vision import matching_purchase_question,purchase_balances
                 row['balances']=purchase_balances(records,record['size'])
                 row['purchase_target']=matching_purchase_question(records,
                     case['name'],case['price'],record['size'],coins=case['coins'])
                 row['passed']=bool(row['passed'] and row['purchase_target'])
             if case['scene'] in ('STAR_GRACES','STAR_CONFIRM'):
-                from maalimbus.grace_vision import available_starlight,observed_board,conversion_state
+                from maalimbus.mirror.grace_vision import available_starlight,observed_board,conversion_state
                 row['available']=available_starlight(records,record['size'])
                 row['passed']=bool(row['passed'] and row['available']==case['available'])
                 if case['scene']=='STAR_GRACES':
@@ -236,8 +236,8 @@ def main():
         # Exercise Maa's actual MultiSwipe geometry against a declared offline
         # touch sink; this is separate from the input-forbidden OCR controller.
         import numpy as np
-        from maalimbus.replay import ReplayController
-        from maalimbus.native_gestures import map_pinch,pinch_node
+        from maalimbus.evidence.replay import ReplayController
+        from maalimbus.device.native_gestures import map_pinch,pinch_node
         from maa.define import MaaControllerFeatureEnum
         gesture=ReplayController(np.zeros((round(args.side*9/16),args.side,3),np.uint8),
             expects=lambda *args:True,features=int(MaaControllerFeatureEnum.UseMouseDownAndUpInsteadOfClick))
@@ -264,7 +264,7 @@ def main():
         actual_frozen_observer=args.packaged,installed=installed,
         main_task_dispatch_verified=False,gui_start_verified=False,production_training_samples_added=0,
         scope='retained resize/observer replay; not live full-run or independent model quality')
-    from maalimbus.workspace import reserve_output
+    from maalimbus.common.workspace import reserve_output
     payload=json.dumps(result,indent=2,ensure_ascii=False)
     reserve_output(args.report,len(payload.encode('utf8')),application_root=ROOT)
     args.report.write_text(payload,encoding='utf8')

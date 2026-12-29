@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.shop_transaction import refreshed_gifts
+from maalimbus.shop.shop_transaction import refreshed_gifts
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -66,7 +66,7 @@ def test_a_gift_is_never_taken_for_a_service(title):
 
 
 def test_the_exact_label_is_still_required_to_act_on_a_service():
-    from maalimbus.shop_skill_vision import is_skill_service, looks_like_skill_service
+    from maalimbus.shop.shop_skill_vision import is_skill_service, looks_like_skill_service
     assert looks_like_skill_service("Replace Hong Lu's Skil") and not is_skill_service("Replace Hong Lu's Skil")
 
 
@@ -77,8 +77,8 @@ RUN = 'dist/MaaLimbus/evidence/runtime/pi-20261121-200305'
 def test_the_live_super_shop_frames_read_five_gifts_each():
     import json
 
-    from maalimbus import shop_transaction as st
-    from maalimbus.vision import Text
+    from maalimbus.shop import shop_transaction as st
+    from maalimbus.screen.vision import Text
 
     def gifts(frame):
         record = json.loads((ROOT / RUN / (frame + '.json')).read_text(encoding='utf-8'))

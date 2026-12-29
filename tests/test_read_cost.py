@@ -12,7 +12,7 @@ import pathlib
 
 import pytest
 
-from maalimbus import run_metrics
+from maalimbus.report import run_metrics
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 RECOGNITION = REPO / 'agent' / 'recognition.py'

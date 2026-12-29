@@ -10,10 +10,10 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from maalimbus.shop_revive import (KEY_POSITIONS, heal_sinner, heal_sinners_options,
+from maalimbus.shop.shop_revive import (KEY_POSITIONS, heal_sinner, heal_sinners_options,
                                    key_losses, modal_bottom_control, picker_slot,
                                    saved_order, slot_box, unavailable_sinners)
-from maalimbus.vision import Text
+from maalimbus.screen.vision import Text
 
 
 def row(text, box, score=.99):

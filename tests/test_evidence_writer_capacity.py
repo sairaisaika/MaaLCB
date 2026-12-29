@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from maalimbus import documents, runtime_paths, storage, workspace
+from maalimbus.evidence import documents
+from maalimbus.common import runtime_paths, storage, workspace
 
 
 def test_document_refuses_before_overwriting_existing_evidence(tmp_path, monkeypatch):

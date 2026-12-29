@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import local_assets
-from maalimbus.release_package import export_assets
-from maalimbus.update_stage import StageError
+from maalimbus.release import local_assets
+from maalimbus.release.release_package import export_assets
+from maalimbus.release.update_stage import StageError
 
 from test_release_package import candidate, manifest
 
@@ -114,7 +114,7 @@ def test_the_package_lists_the_absent_game_assets_as_pending():
 
 def test_the_published_self_test_carries_no_build_machine_path(tmp_path):
     """build-info.json travels with the package; where it was built is nobody's business."""
-    from maalimbus import public_privacy
+    from maalimbus.release import public_privacy
 
     app = tmp_path / 'Users' / 'someone' / 'build' / 'MaaLimbus-win-x64'
     (app / 'config').mkdir(parents=True)

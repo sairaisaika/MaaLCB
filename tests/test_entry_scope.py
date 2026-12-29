@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import pytest
-from maalimbus.storage import RunStore,read_json
-from maalimbus.run_wiring import reconcile,settle_entry_successor
+from maalimbus.common.storage import RunStore,read_json
+from maalimbus.mirror.run_wiring import reconcile,settle_entry_successor
 
 
 def fixture(tmp_path):
@@ -86,14 +86,14 @@ def test_any_named_page_after_the_team_page_ends_that_visit():
     # settled late, the mark "reconciled on this visit" stayed, and the third run
     # reached the team page with the finished run's id.
     from pathlib import Path
-    from maalimbus.run_wiring import entry_visit_over
+    from maalimbus.mirror.run_wiring import entry_visit_over
     for page in ('STAR_GRACES', 'INITIAL_GIFTS', 'THEME_PACKS', 'MAP', 'HOME', 'RUN_CLAIM', 'LEVEL_WARNING'):
         assert entry_visit_over(page), page
     for page in ('DUNGEON_TEAM', 'UNKNOWN', 'LOADING', None, ''):
         assert not entry_visit_over(page), page
     # The loop lifts the mark before it decides whether this team page needs its
     # reconciliation, whatever path the previous click's settle took.
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     lift = source.index("if state.get('entry_reconciled') and entry_visit_over(page):")
     block = source.index("if page=='DUNGEON_TEAM' and self.store is not None and not settings.observe_only and not state.get('entry_reconciled'):")
     assert lift < block and source[lift:block].count("state['entry_reconciled']=False") == 1
@@ -104,13 +104,13 @@ def test_the_next_runs_scope_starts_the_per_run_state_over():
     # with configured_initial_gift_not_offered, because the first run's "the group was
     # opened once" was still set and the group was never opened for the new run.
     from pathlib import Path
-    from maalimbus.run_wiring import PER_RUN_STATE, start_run_state
+    from maalimbus.mirror.run_wiring import PER_RUN_STATE, start_run_state
     state = dict(initial_preview_requested=True, initial_picked=2, initial_receipt=dict(title='x'), step=571,
                  map_acted_once=True)
     start_run_state(state)
     assert state['initial_preview_requested'] is False and state['initial_picked'] == 0
     assert state['initial_receipt'] is None and state['step'] == 571 and state['map_acted_once'] is True
     assert set(PER_RUN_STATE) == {'initial_preview_requested', 'initial_picked', 'initial_receipt'}
-    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (Path(__file__).resolve().parents[1] / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     block = source.index('if previous_scope!=self.run_id:')
     assert 'start_run_state(state)' in source[block:source.index("self.note('mirror_run_scope_changed'", block)]

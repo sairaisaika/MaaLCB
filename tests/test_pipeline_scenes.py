@@ -43,7 +43,7 @@ def pipeline_scenes() -> set:
 
 def agent_source() -> str:
     sources = [ROOT / 'agent' / 'recognition.py']
-    sources += sorted((ROOT / 'src' / 'maalimbus').glob('*.py'))
+    sources += sorted((ROOT / 'src' / 'maalimbus').rglob('*.py'))
     return '\n'.join(path.read_text(encoding='utf-8') for path in sources)
 
 

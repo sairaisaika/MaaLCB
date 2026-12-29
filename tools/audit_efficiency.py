@@ -1,6 +1,6 @@
 """The six figures phase 6 asks for, computed from the journals alone.
 
-`src/maalimbus/run_metrics.py` already owns the definitions; this tool only prints them,
+`src/maalimbus/report/run_metrics.py` already owns the definitions; this tool only prints them,
 so a report quotes one implementation instead of recounting by hand (the session published
 two wrong numbers by recounting: D50's 81+51, D56's 28 unjudgeable words).
 
@@ -14,7 +14,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import run_metrics  # noqa: E402
+from maalimbus.report import run_metrics  # noqa: E402
 
 
 def main(argv=None):

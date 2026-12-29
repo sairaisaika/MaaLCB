@@ -4,9 +4,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.storage import RunStore,write_json
+from maalimbus.mirror import runner
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.common.storage import RunStore,write_json
 
 
 def loop_for(tmp_path,monkeypatch,page,**settings):

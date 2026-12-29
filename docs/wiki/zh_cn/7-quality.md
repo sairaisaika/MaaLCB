@@ -66,9 +66,9 @@ directory.mkdir(parents=True)
 
 哈希不是装饰，下游会**重新计算并比对**：
 
-- `src/maalimbus/floor_gift_transaction.py:225` 与 `:257-258` 在读回保留证据时重算 PNG 的 sha256，与存档的 `image_sha256` 不符即拒绝。
-- `src/maalimbus/anchors.py:83-84` 要求几何锚点必须带 `frame` 或 `sha256` 之一，`:93` 的填充逻辑从帧的 `image_sha256` 取哈希。
-- `src/maalimbus/gift_vision.py:44`、`:52` 校验 64 位十六进制摘要，并在读取图标文件时比对文件哈希。
+- `src/maalimbus/gifts/floor_gift_transaction.py:225` 与 `:257-258` 在读回保留证据时重算 PNG 的 sha256，与存档的 `image_sha256` 不符即拒绝。
+- `src/maalimbus/screen/anchors.py:83-84` 要求几何锚点必须带 `frame` 或 `sha256` 之一，`:93` 的填充逻辑从帧的 `image_sha256` 取哈希。
+- `src/maalimbus/gifts/gift_vision.py:44`、`:52` 校验 64 位十六进制摘要，并在读取图标文件时比对文件哈希。
 
 `evidence/runtime` 下实测有 **931 个 `events.jsonl`**（递归统计）。
 
@@ -140,7 +140,7 @@ flowchart BT
     L1["单元层<br/>tests/*.py<br/>128 个文件 / 1099 个 test 函数"]
     L2["契约层<br/>tests/test_pipeline_spec.py :32-:93<br/>9 个测试 → 守卫 tools/verify_pipeline_spec.py (247 行)"]
     L3["重放层<br/>43 个测试文件引用 evidence/runtime (256 处)<br/>例: tests/test_gift_receipt_settling.py"]
-    L4["事务不变量层<br/>src/maalimbus/floor_gift_transaction.py:225, :257-258<br/>哈希与 successor 后置条件"]
+    L4["事务不变量层<br/>src/maalimbus/gifts/floor_gift_transaction.py:225, :257-258<br/>哈希与 successor 后置条件"]
     L5["实机层(非自动化)<br/>evidence/runtime/pi-* + docs/acceptance.md<br/>人工/脚本核对，不进 pytest"]
     L1 --> L2 --> L3 --> L4 --> L5
 ```
@@ -159,20 +159,20 @@ flowchart BT
 |---|---|---|---|
 | 五层镜牢循环（full five-floor loop） | pipeline 里没有实现镜牢本体五层循环，`dist/MaaLimbus` 只有入口链（`MirrorHard` 链）能跑；打包信息把它列为 pending 第一条 | MXU 里点 `mirror_loop` 任务无法走完整局，GUI 端到端不可验收 | 2026-10-08 交接记录（本机开发记录，不随公开仓库）；本机构建产物 `dist/MaaLimbus/build-info.json` 的 `pending` 字段（`MXU UI validation`、`live input postcondition`、`full five-floor loop`）。2026-11-21 更新：安装版经 MXU「开始任务」续跑同一局并打通第 5 层，见[当前检查点](9-execution-plan.md#current-checkpoint)；由一次 GUI 启动从入场跑完整局仍未验收 |
 | 地图节点身份（map-identity blocker） | `pi-20261012-112240` 自行结束于 `reason=unexpected_successor steps=17 clicks_sent=17 passed=false`，454 次观测全部 `route.reason=current_position_not_proven verified_clear=false`，floor2 从未推进 | 运行停在 MAP 阶段，未触及战斗/商店/floor3/通关 | `docs/acceptance.md:3-10` |
-| GET 浮层确认**已**接进 runner | `src/maalimbus/runner.py:1744` 在商店页调 `ShopTransaction.reserve_overlay_acknowledgement`（`src/maalimbus/shop_transaction.py:347`）；`docs/acceptance.md:12-29` 的 `wired_in_runner=false` 是当时的记录，已被代码推翻 | 原先担心的「真实购买以 `shop_receipt_successor_not_proven` 安全停机」不再是必然，实机 2026-10-12 的购买链条（4.3.1）走的正是这条 | `src/maalimbus/runner.py:1744`；`src/maalimbus/shop_transaction.py:347` |
+| GET 浮层确认**已**接进 runner | `src/maalimbus/mirror/runner.py:1744` 在商店页调 `ShopTransaction.reserve_overlay_acknowledgement`（`src/maalimbus/shop/shop_transaction.py:347`）；`docs/acceptance.md:12-29` 的 `wired_in_runner=false` 是当时的记录，已被代码推翻 | 原先担心的「真实购买以 `shop_receipt_successor_not_proven` 安全停机」不再是必然，实机 2026-10-12 的购买链条（4.3.1）走的正是这条 | `src/maalimbus/mirror/runner.py:1744`；`src/maalimbus/shop/shop_transaction.py:347` |
 | 实机购买 + 货架 receipt | 「live Purchase」与「货架 receipt」已于 2026-10-12 实机走通（见 4.3.1；`docs/shop-revive.md` 记录复活那一笔 3093→2993）；保留帧 0239 的离线重放仍是另一条独立证据；「GET 确认、GUI 续跑、五层整局」**仍未**证明 | 花钱与回执已有一条实机链路，「一局跑完」仍缺 | `docs/acceptance.md:1573-1581`（原文）；本页 4.3.1 |
-| 战斗 HUD 的第二种版式没有可证的开始控件 | 实测同一场战斗存在两种 HUD：START 可见的那种由 `battle_vision.start_button` 取到转盘；另一种（Win Rate 标题左移到 x≈1484、整簇左移约 290px）既没有 START、转盘也是暗的，`start_box=None`，窗口于是在 8 轮无进展后按设计以 `battle_progress_stalled` 停窗（`src/maalimbus/runner.py:1675`） | 碰上这种版式的战斗无法自动推进，只能停窗等人 | `src/maalimbus/battle_vision.py:1`；实测 `tools/window_step.py --observe-page` 在同一画面复现 `turn=7 start_box=null` |
-| 十二槽身份教师 | 源码与当前安装包含身份教师及按帧去重日志；完整账户和独立质量仍未验收 | 网格槽位与印刷部署徽章分开，影子预测不是教师真值 | `src/maalimbus/pre_battle_identity.py:1`；`src/maalimbus/runner.py:1` |
-| 神经识别（sinner detector） | 已有真实训练 ONNX 和 Maa 原生影子推理；独立生产质量未通过，quality/production/input flags 为 false | 影子预测不控制输入；独立教师、人工复核和跨局验证仍需完善，参见 3.8 | `src/maalimbus/neural_shadow.py:98`；`docs/acceptance.md:1601-1604` |
+| 战斗 HUD 的第二种版式没有可证的开始控件 | 实测同一场战斗存在两种 HUD：START 可见的那种由 `battle_vision.start_button` 取到转盘；另一种（Win Rate 标题左移到 x≈1484、整簇左移约 290px）既没有 START、转盘也是暗的，`start_box=None`，窗口于是在 8 轮无进展后按设计以 `battle_progress_stalled` 停窗（`src/maalimbus/mirror/runner.py:1675`） | 碰上这种版式的战斗无法自动推进，只能停窗等人 | `src/maalimbus/battle/battle_vision.py:1`；实测 `tools/window_step.py --observe-page` 在同一画面复现 `turn=7 start_box=null` |
+| 十二槽身份教师 | 源码与当前安装包含身份教师及按帧去重日志；完整账户和独立质量仍未验收 | 网格槽位与印刷部署徽章分开，影子预测不是教师真值 | `src/maalimbus/team/pre_battle_identity.py:1`；`src/maalimbus/mirror/runner.py:1` |
+| 神经识别（sinner detector） | 已有真实训练 ONNX 和 Maa 原生影子推理；独立生产质量未通过，quality/production/input flags 为 false | 影子预测不控制输入；独立教师、人工复核和跨局验证仍需完善，参见 3.8 | `src/maalimbus/learning/neural_shadow.py:98`；`docs/acceptance.md:1601-1604` |
 | 日本语识别 | 日语原生标签与更新/设备区块有保留证据，但「不证明日语游戏识别或 GUI 任务执行」 | 日服部署不可验收 | `docs/acceptance.md:104-106` |
 | 账号对账 | 129 exact owned matches / 78 unresolved observations，「still partial」；缺失的 JP 别名与 system row、空布尔量是显式 unknown | 库存状态可能不完整 | `docs/acceptance.md:36-37` |
-| 队伍选择与回滑 | 独立标题和当前 sidebar 行定位已接 Runner；Team1/Team2 固定与轮换保留帧测试通过 | 真实产品入口跨屏滑回 Team1/Team2 尚未验收，不用单测代替 | `src/maalimbus/team_navigation.py:1`；`tests/test_team_navigation.py:1` |
+| 队伍选择与回滑 | 独立标题和当前 sidebar 行定位已接 Runner；Team1/Team2 固定与轮换保留帧测试通过 | 真实产品入口跨屏滑回 Team1/Team2 尚未验收，不用单测代替 | `src/maalimbus/team/team_navigation.py:1`；`tests/test_team_navigation.py:1` |
 | 自更新 | `tools/check_update.py` 已能条件请求并暂存到 `build/updates`，缺的是**带资产的 GitHub release** | 用户收不到更新 | 2026-10-08 交接记录（本机开发记录，不随公开仓库） |
 | Windows 打包 | v0.1.2 候选实际构建及隔离新版安装已有证据；旧候选不含全部后续修复 | 最新源码重建、公开分发和重启仍需分别验收，构建成功不是发布验收 | `tools/build_windows_package.py:1`；`docs/wiki/zh_cn/6-deployment.md:1` |
 | 完整镜牢与桌面分发 | 早期 Hard5 通关、领奖历史及实际候选构建保留；当前最新 pipeline 仍需完整连续产品实测 | 不抹掉历史通关，不以旧成功替代新代码验收 | `docs/wiki/zh_cn/4-business-flows.md:1`；`tools/build_windows_package.py:1` |
 | 每日 / Lux / 体力任务执行策略 | 「Four daily/lux/stamina task execution policies are still unfinished」；`CurrentTeam7 paid5/weekly0` 的 receipt 仍未见到 | 日常任务链路不可自动执行 | `docs/acceptance.md:152-154` |
 | Lux stage / farm / receipt 与 GUI dispatch | 源码改动未安装，「Lux stage/farm/receipt and GUI dispatch remain unverified」 | Lux 流程未验收 | `docs/acceptance.md:96-97` |
-| GUI 派发与公开更新 | 实际 GUI Start 已执行入场与初始阶段；公开新版下载/安装/重启仍开放 | 派发入口可运行不等于整局自动完成 | `docs/wiki/zh_cn/4-business-flows.md:1`；`src/maalimbus/startup_update.py:1` |
+| GUI 派发与公开更新 | 实际 GUI Start 已执行入场与初始阶段；公开新版下载/安装/重启仍开放 | 派发入口可运行不等于整局自动完成 | `docs/wiki/zh_cn/4-business-flows.md:1`；`src/maalimbus/release/startup_update.py:1` |
 | MaaFramework 一致性覆盖范围 | 未做 PI/MXU 实跑（只读接口未驱动）；工具包自动探测耗时未测；33 个从任务入口不可达的节点是「报告而非删除」；未使用的协议特性不做任何断言 | 协议符合性只在「本项目已用到的字段」上成立 | `docs/maaframework-conformance.md:136-144` |
 | 文档与代码的数值漂移 | `docs/maaframework-conformance.md:110` 记 `mirror.json` 有 `89 nodes`，实测顶层节点数为 **792**；2026-10-08 交接记录（本机开发记录，不随公开仓库） 写 `tests/test_pipeline_spec.py` 有 17 条，实测 **9** 条 | 旧文档的绝对数字不可直接引用 | `docs/maaframework-conformance.md:110-111`；2026-10-08 交接记录（本机开发记录，不随公开仓库）；实测 `python -c "import json;print(len(json.load(open('assets/resource/base/pipeline/mirror.json',encoding='utf-8'))))"` → `792`；`Select-String -Path tests/test_pipeline_spec.py -Pattern '^def test_'` → 9 行 |
 | 套件与真实实例的资源竞争 | 真实 app 运行时，`tests/test_controller_lease.py` 与 `tests/test_update_install.py` 会因 `%LOCALAPPDATA%/MaaLimbus/controller.lock` 报 `PermissionError [Errno 13]` | 本机套件结果需要人工区分环境失败与代码缺陷 | `docs/acceptance.md:1484-1490` |

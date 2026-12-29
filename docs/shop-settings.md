@@ -14,7 +14,7 @@ question:
 > given the stored settings and this launch's choice — what refresh limit and what coin
 > reserve is the run allowed to use?
 
-Module: `src/maalimbus/shop_settings.py`. Tests: `tests/test_shop_settings.py`.
+Module: `src/maalimbus/shop/shop_settings.py`. Tests: `tests/test_shop_settings.py`.
 Resolver: `resolve_shop_settings(saved, overrides)` — a pure function that returns a
 JSON-safe decision card and writes no state.
 
@@ -77,7 +77,7 @@ The run owner's rule is *keep 500, carry at most 1500 out of a shop*. The reserv
 the carry cap is the ceiling, and it is a policy of the run owner rather than a per-launch
 choice, so it has no drop-down:
 
-* `CARRY_CAP_COINS = 1500` lives in `src/maalimbus/shop_settings.py` and is the runtime default
+* `CARRY_CAP_COINS = 1500` lives in `src/maalimbus/shop/shop_settings.py` and is the runtime default
   of `shop_carry_cap_coins` (`runner._defaults()`). `Settings` accepts an integer **0–3000** and
   refuses anything else (`Invalid bounded shop settings`), so a hand-supplied value is checked
   the same way as the reserve.

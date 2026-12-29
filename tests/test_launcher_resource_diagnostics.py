@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import resource_diagnostics
-from maalimbus.runtime_paths import ROOT
+from maalimbus.report import resource_diagnostics
+from maalimbus.common.runtime_paths import ROOT
 
 SNAPSHOT_KEYS = {'version', 'sampled_at', 'interval_ms', 'cpu_percent_semantics',
                  'process_provider', 'processes', 'system', 'gpu', 'process_gpu'}

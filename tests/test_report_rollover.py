@@ -7,7 +7,8 @@ import zipfile
 
 import pytest
 
-from maalimbus import capture_retention, evidence_reports, workspace
+from maalimbus.evidence import capture_retention, evidence_reports
+from maalimbus.common import workspace
 
 spec = importlib.util.spec_from_file_location(
     'rollover', Path(__file__).resolve().parents[1] / 'tools/rollover_report_archive.py')

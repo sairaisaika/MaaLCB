@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import pre_battle_identity as teacher
+from maalimbus.team import pre_battle_identity as teacher
 
 INDEX = Path(__file__).resolve().parents[1] / 'assets/resource/base/identity-index.json'
 
@@ -22,7 +22,7 @@ INDEX = Path(__file__).resolve().parents[1] / 'assets/resource/base/identity-ind
 def test_native_frontline_caption_demands_agreeing_complete_title_rows(index,second_middle,expected,size):
     from types import SimpleNamespace
     import numpy as np
-    from maalimbus.deployment_identity_native import read_frontline_titles
+    from maalimbus.team.deployment_identity_native import read_frontline_titles
 
     answers=iter(('Haute Couture::','Le Noir','Brand Manager','Hauté Couture:',second_middle,'Brand Manager'))
 

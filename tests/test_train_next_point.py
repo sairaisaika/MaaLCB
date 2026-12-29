@@ -11,7 +11,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import map_vision  # noqa: E402
+from maalimbus.mirror_map import map_vision  # noqa: E402
 
 FIXTURE = ROOT / 'tests' / 'fixtures' / 'frames' / 'map-20261031-154323'
 

@@ -1,5 +1,5 @@
 import pytest
-from maalimbus import stillness as S
+from maalimbus.screen import stillness as S
 
 
 def test_a_still_changing_screen_is_not_a_stall():

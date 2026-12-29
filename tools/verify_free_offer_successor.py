@@ -3,11 +3,11 @@ import json,hashlib,sys,cv2
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.floor_gifts import observe
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.gift_vision import GiftCatalog
-from maalimbus.initial_gifts import receipt_name
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.gift_vision import GiftCatalog
+from maalimbus.gifts.initial_gifts import receipt_name
+from maalimbus.screen.vision import Text
 
 
 def main():

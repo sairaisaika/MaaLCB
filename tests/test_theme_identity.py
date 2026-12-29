@@ -9,8 +9,8 @@ import pathlib
 
 import pytest
 
-from maalimbus.theme_transaction import ThemeTransaction
-from maalimbus.theme_vision import ThemeCatalog
+from maalimbus.mirror.theme_transaction import ThemeTransaction
+from maalimbus.mirror.theme_vision import ThemeCatalog
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CATALOG = ROOT / 'assets/resource/base'

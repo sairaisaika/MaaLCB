@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import event_log  # noqa: E402
+from maalimbus.report import event_log  # noqa: E402
 
 #: the shape of the user's failed run of 2026-10-12 01:00 (dist evidence, pi-20261012-010039)
 SWALLOWED = {
@@ -114,7 +114,7 @@ def test_a_stop_that_is_a_count_prints_its_numbers():
     plain = event_log.step_lines({'step': 1, 'page_before': 'MAP', 'passed': True}, 1)
     assert not any(line.startswith('       detail: ') for line in plain)
 def test_structured_stop_context_reports_shortfall_and_unsent_notice():
-    from maalimbus.event_log import stop_context
+    from maalimbus.report.event_log import stop_context
     text = stop_context({
         'stop_detail': {'page': 'GIFT_GET', 'floor': 5, 'item': 'Millarca',
                         'price': 204, 'pending_stage': 'confirm_intent',

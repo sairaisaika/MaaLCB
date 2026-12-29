@@ -2,8 +2,9 @@
 import hashlib,json
 from pathlib import Path
 import cv2,numpy as np,pytest
-from maalimbus.hud_evidence import diagnostic_index
-from maalimbus import capture_retention as retention,workspace
+from maalimbus.evidence.hud_evidence import diagnostic_index
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
 
 
 def recorder(base,name,minute,scope='scope'):

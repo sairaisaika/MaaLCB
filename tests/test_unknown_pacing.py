@@ -9,7 +9,7 @@ hazard is flat, so a longer pause is latency rather than patience -- while one r
 """
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 UNKNOWN_PLAN = {'page': 'UNKNOWN', 'action': 'wait', 'target': None, 'node': None,
                 'expect': (), 'reason': 'the_page_could_not_be_named', 'advance': False}
@@ -117,7 +117,7 @@ def test_the_pacing_is_a_bounded_setting():
 
 def test_the_unreadable_page_is_asked_for_by_the_vocabulary():
     """D44's ratchet forbids a new page comparison in the runner; D81 moved it here."""
-    from maalimbus import pages
+    from maalimbus.screen import pages
 
     assert pages.is_unreadable('UNKNOWN') is True
     assert pages.is_unreadable('MAP') is False

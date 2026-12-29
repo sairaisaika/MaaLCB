@@ -3,10 +3,11 @@ from copy import deepcopy
 import hashlib,json
 from pathlib import Path
 import cv2,pytest
-from maalimbus.hud_evidence import diagnostic_index
-from maalimbus.battle_vision import start_button
-from maalimbus.vision import Text
-from maalimbus import capture_retention as retention,workspace
+from maalimbus.evidence.hud_evidence import diagnostic_index
+from maalimbus.battle.battle_vision import start_button
+from maalimbus.screen.vision import Text
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
 
 SOURCE=Path(__file__).resolve().parents[1]/'evidence/runtime/packaged-mirror-20261117-134824/frame-0066.json'
 pytestmark=pytest.mark.skipif(not SOURCE.with_suffix('.png').is_file(),reason='Private native HUD fixture')

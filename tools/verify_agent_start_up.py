@@ -2,7 +2,7 @@
 
     python tools/verify_agent_start_up.py [--json]
 
-Wraps `maalimbus.agent_probe`, so the harness and this check cannot disagree about what
+Wraps `maalimbus.device.agent_probe`, so the harness and this check cannot disagree about what
 "the agent started" means (D170).
 """
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus import agent_probe  # noqa: E402  (after the path is in place)
+from maalimbus.device import agent_probe  # noqa: E402  (after the path is in place)
 
 if __name__ == '__main__':
     raise SystemExit(agent_probe.main())

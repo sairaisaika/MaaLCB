@@ -3,9 +3,9 @@ import hashlib,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.initial_gifts import receipt_name
-from maalimbus.vision import Text
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.gifts.initial_gifts import receipt_name
+from maalimbus.screen.vision import Text
 
 
 def main():

@@ -13,12 +13,12 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
-from maalimbus.replay import ReplayController
+from maalimbus.evidence.replay import ReplayController
 
 ROOT=_pathlib.Path(__file__).resolve().parents[1]
 _sys.path[:0]=[str(ROOT/'src'),str(ROOT/'agent')]
 from recognition import Journal,LimbusRecognition,LimbusTerminal
-from maalimbus.jobs import wait_job,wait_task
+from maalimbus.common.jobs import wait_job,wait_task
 
 PIPELINE = {
     'OfflineMapHeader': {

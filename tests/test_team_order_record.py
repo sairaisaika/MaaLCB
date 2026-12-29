@@ -6,8 +6,8 @@ team screen. The record is how a player checks which order a run used.
 """
 from datetime import datetime, timezone
 
-from maalimbus import team_order_record
-from maalimbus.storage import SINNERS, read_json
+from maalimbus.team import team_order_record
+from maalimbus.common.storage import SINNERS, read_json
 
 NOW = datetime(2026, 11, 24, 2, 0, tzinfo=timezone.utc)
 # The number printed on each of the twelve cards, in roster order: Hong Lu (card 6) is

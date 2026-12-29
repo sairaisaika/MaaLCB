@@ -2,10 +2,10 @@
 import argparse,sys,json,shutil
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.learning_dataset import digest
-from maalimbus.sinner_detection import LABELS
-from maalimbus.neural_shadow import verified_model
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.learning.learning_dataset import digest
+from maalimbus.learning.sinner_detection import LABELS
+from maalimbus.learning.neural_shadow import verified_model
 
 
 def main():
@@ -17,7 +17,7 @@ def main():
     p.add_argument('--roi-mode',choices=['full_frame','verified_card_edges'],default='full_frame')
     a=p.parse_args();card=read_json(a.training);native=read_json(a.evaluation)
     if a.dataset:
-        from maalimbus.sinner_dataset import verify_export
+        from maalimbus.learning.sinner_dataset import verify_export
         verify_export(ROOT,a.dataset,research=card.get('research_only') is True)
         if digest(a.dataset/'manifest.json')!=card.get('dataset_manifest_sha256'):
             raise ValueError('Actual reviewed dataset differs')

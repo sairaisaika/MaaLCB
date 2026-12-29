@@ -13,12 +13,12 @@ import pathlib
 import types
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-RUNNER = ROOT / 'src' / 'maalimbus' / 'runner.py'
+RUNNER = ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
 
 
 def _loop(now=100.0):
     """A loop that only carries the clock and the two fields the rule reads."""
-    import maalimbus.runner as runner_module
+    import maalimbus.mirror.runner as runner_module
     loop = runner_module.MirrorRunner.__new__(runner_module.MirrorRunner)
     loop.artifacts = {}
     loop._clock = now
@@ -26,7 +26,7 @@ def _loop(now=100.0):
 
 
 def _pause_with(monkeypatch, *, now, input_at, interval=4.0):
-    import maalimbus.runner as runner_module
+    import maalimbus.mirror.runner as runner_module
 
     monkeypatch.setattr(runner_module.time, 'monotonic', lambda: now)
     loop = _loop()
@@ -95,7 +95,7 @@ def test_the_loop_uses_the_rule_and_not_a_bare_sleep():
 def test_the_pause_is_zero_when_the_step_already_waited_long_enough(monkeypatch):
     loop = _loop()
     loop.artifacts['input_at'] = 100.0
-    import maalimbus.runner as runner_module
+    import maalimbus.mirror.runner as runner_module
     monkeypatch.setattr(runner_module.time, 'monotonic', lambda: 130.0)
     assert loop._pause_between_steps(4.0) == 0.0
     # and the loop would then skip the sleep entirely rather than sleeping 0

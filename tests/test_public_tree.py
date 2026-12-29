@@ -40,7 +40,7 @@ def categories(name, data=b'plain text\n'):
 
 
 @pytest.mark.parametrize('name, expected', [
-    ('src/maalimbus/runner.py', []),
+    ('src/maalimbus/mirror/runner.py', []),
     ('docs/examples/config/user-task-settings.json', []),
     ('requirements-lock.txt', []),
     ('LICENSE', []),

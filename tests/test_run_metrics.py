@@ -1,4 +1,4 @@
-from maalimbus.run_metrics import summarise
+from maalimbus.report.run_metrics import summarise
 
 
 def test_a_run_with_no_refusals_reports_no_rate_rather_than_zero():
@@ -23,7 +23,7 @@ def test_an_acceptance_that_did_not_move_the_party_is_not_counted_as_movement():
 
 
 def test_a_recovery_counts_only_if_the_engine_acts_again_soon():
-    from maalimbus.run_metrics import recovery_effect
+    from maalimbus.report.run_metrics import recovery_effect
     acted = [{'event': 'window_recovery'}, {'event': 'map_observed'},
              {'event': 'map_click_result', 'outcome': 'rejected'}]
     silent = [{'event': 'window_recovery'}] + [{'event': 'map_observed'}] * 4
@@ -33,7 +33,7 @@ def test_a_recovery_counts_only_if_the_engine_acts_again_soon():
 
 
 def test_a_recovery_that_keeps_the_same_page_advanced_nothing():
-    from maalimbus.run_metrics import recovery_advanced
+    from maalimbus.report.run_metrics import recovery_advanced
     busy = [{'event': 'map_observed', 'page': 'MAP'},
             {'event': 'window_recovery'},
             {'event': 'map_observed', 'page': 'MAP'},
@@ -55,7 +55,7 @@ def test_a_run_that_died_without_a_stop_is_not_counted_as_success():
     process failed natively (`exit 3221226505`) with `stop: null`.  Every rate derived
     from stops treated that run as absent rather than as a failure.
     """
-    from maalimbus import run_metrics
+    from maalimbus.report import run_metrics
     crashed = [{'event': 'map_observed', 'floor': 1}, {'event': 'map_observed', 'floor': 1}]
     assert run_metrics.summarise(crashed)['ended_without_a_stop'] is True
 
@@ -66,7 +66,7 @@ def test_a_run_that_died_without_a_stop_is_not_counted_as_success():
 
 def test_one_definition_of_stopped():
     """Two tools disagreed about the same corpus; the journal now decides."""
-    from maalimbus.run_metrics import stopped_in_events
+    from maalimbus.report.run_metrics import stopped_in_events
     assert stopped_in_events([{'event': 'map_observed'},
                               {'event': 'mirror_loop_stopped'}]) is True
     assert stopped_in_events([{'event': 'map_observed'},

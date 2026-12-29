@@ -8,7 +8,8 @@ the fallback order: a readable caption still wins, an unreadable one gets the fi
 
 import pytest
 
-from maalimbus import battle_vision, window
+from maalimbus.battle import battle_vision
+from maalimbus.mirror import window
 
 SIZE = (1920, 1080)   # (width, height), the order `find` uses
 

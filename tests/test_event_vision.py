@@ -8,7 +8,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.event_vision import (ODDS_TEMPLATE_DIR, OPTION_BAND,
+from maalimbus.mirror.event_vision import (ODDS_TEMPLATE_DIR, OPTION_BAND,
                                     best_check_choice, check_box, check_stage,
                                     choice_options, gift_hints, odds_scores,
                                     preferred_choice)  # noqa: E402
@@ -17,7 +17,7 @@ SIZE = (1920, 1080)
 
 
 def test_factory_question_uses_no_label_instead_of_helper_caption():
-    from maalimbus.event_vision import cyborg_city_choice
+    from maalimbus.mirror.event_vision import cyborg_city_choice
     recs=[dict(text='<DO YOU LOVE THE CITY YOU LIVE IN?>',box=[114,641,484,26],score=.98),
           dict(text='Yes.',box=[1096,309,80,26],score=.99),
           dict(text='Press the button to proceed.',box=[1096,333,290,26],score=.99),
@@ -34,9 +34,9 @@ def test_factory_question_uses_no_label_instead_of_helper_caption():
 
 
 def test_result_skip_requires_own_high_confidence_header_and_one_button():
-    from maalimbus.event_vision import result_skip
-    from maalimbus.vision import Text
-    from maalimbus.window import plan_step, successor_ok
+    from maalimbus.mirror.event_vision import result_skip
+    from maalimbus.screen.vision import Text
+    from maalimbus.mirror.window import plan_step, successor_ok
 
     locale={'result':r'^Result$', 'skip':r'^SKIP$'}
     header=Text('Result',(1068,168,140,42),.99)
@@ -51,7 +51,7 @@ def test_result_skip_requires_own_high_confidence_header_and_one_button():
 
 
 def test_unchanged_result_consumes_budget_only_after_a_dispatched_action():
-    from maalimbus.event_vision import result_stalled
+    from maalimbus.mirror.event_vision import result_stalled
 
     records=[dict(text='A long blue tongue',box=[110,541,222,28])]
     state={}
@@ -64,7 +64,7 @@ def test_unchanged_result_consumes_budget_only_after_a_dispatched_action():
 
 
 def test_factory_result_panel_requires_exact_event_context():
-    from maalimbus.event_vision import factory_result_panel
+    from maalimbus.mirror.event_vision import factory_result_panel
     recs=[dict(text='Result',box=[1068,168,138,42],score=.99),
           dict(text='No.',box=[1062,317,44,32],score=.99),
           dict(text='After a short notice, the factory exploded with a massive bang.',box=[110,573,740,30],score=.99),
@@ -77,7 +77,7 @@ def test_factory_result_panel_requires_exact_event_context():
 
 
 def test_rec_clock_does_not_count_as_event_result_progress():
-    from maalimbus.event_vision import event_result_content
+    from maalimbus.mirror.event_vision import event_result_content
     records=[dict(text='Same resolved outcome',box=[1090,470,320,28],score=.99),
              dict(text='00:00:25:32',box=[136,200,128,22],score=.99)]
     first=event_result_content(records,SIZE)

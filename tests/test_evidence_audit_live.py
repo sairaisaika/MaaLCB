@@ -10,8 +10,8 @@ import pathlib
 
 import pytest
 
-from maalimbus.evidence_audit import inconsistent_decisions, recovery_kinds, silent_recoveries
-from maalimbus.pages import REFUSAL_KINDS, recovery_for
+from maalimbus.evidence.evidence_audit import inconsistent_decisions, recovery_kinds, silent_recoveries
+from maalimbus.screen.pages import REFUSAL_KINDS, recovery_for
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EVIDENCE = sorted(glob.glob(str(ROOT / 'evidence' / 'runtime' / 'packaged-mirror-*')))

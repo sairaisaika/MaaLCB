@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'src'))
 
-from maalimbus import anchors  # noqa: E402
+from maalimbus.screen import anchors  # noqa: E402
 
 DEFAULT_REGISTRY = 'assets/resource/base/anchors.json'
 DEFAULT_TEMPLATE_ROOT = 'assets/resource/base'

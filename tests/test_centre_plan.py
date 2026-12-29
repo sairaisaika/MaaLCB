@@ -1,5 +1,5 @@
 """A centred view is a loop on a measurement, not a fixed number of drags."""
-from maalimbus.runner import centre_plan
+from maalimbus.mirror.runner import centre_plan
 
 SIZE = (1920, 1080)
 

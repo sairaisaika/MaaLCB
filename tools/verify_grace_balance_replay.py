@@ -11,9 +11,9 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from recognition import Journal,LimbusRecognition
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.grace_vision import available_starlight
-from maalimbus.replay import ReplayController
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.mirror.grace_vision import available_starlight
+from maalimbus.evidence.replay import ReplayController
 class Replay(ReplayController):
     def __init__(self,image):super().__init__();self.image=image
     def screencap(self):return self.image.copy()
@@ -32,7 +32,7 @@ def main():
         result=wait_task(tasker,tasker.post_task('Probe',{'Probe':{'recognition':'Custom','custom_recognition':'limbus_scene','custom_recognition_param':{'scene':scene},'action':'DoNothing','timeout':2000}}),deadline=time.monotonic()+10)
         events=[json.loads(l) for l in (journal.directory/'events.jsonl').read_text().splitlines()]
         frame=json.loads((journal.directory/(rec.cache[3]+'.json')).read_text())
-        from maalimbus.vision import Text
+        from maalimbus.screen.vision import Text
         actual=available_starlight([Text(t['text'],tuple(t['box']),t['score']) for t in frame['ocr']],(1920,1080))
         assert actual==expected,(number,actual,expected)
         results.append(dict(source=str(source),available=actual,device_input=False,evidence=str(journal.directory)))

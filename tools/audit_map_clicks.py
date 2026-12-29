@@ -13,8 +13,8 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import run_metrics
-from maalimbus.run_metrics import settled_clicks  # noqa: E402
+from maalimbus.report import run_metrics
+from maalimbus.report.run_metrics import settled_clicks  # noqa: E402
 
 
 def main(argv=None):

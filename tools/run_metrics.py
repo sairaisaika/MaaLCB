@@ -5,7 +5,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from maalimbus.run_metrics import summarise          # noqa: E402
+from maalimbus.report.run_metrics import summarise          # noqa: E402
 
 EVIDENCE = ROOT / 'evidence' / 'runtime'
 

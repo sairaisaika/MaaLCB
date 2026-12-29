@@ -29,10 +29,10 @@ from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.toolkit import Toolkit
 
-from maalimbus.adb_device import build, discover, foreground_of, foreground_any_of, input_policy, pin_input
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.jobs import dispatch, wait_job, wait_task, stop_tasker, call_with_a_deadline
-from maalimbus import runner
+from maalimbus.device.adb_device import build, discover, foreground_of, foreground_any_of, input_policy, pin_input
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.jobs import dispatch, wait_job, wait_task, stop_tasker, call_with_a_deadline
+from maalimbus.mirror import runner
 
 
 def verdict(record, outcome, started, *, ending=None, completion=None, requested_runs=None):
@@ -94,7 +94,7 @@ def open_game_first(tasker,directory,*,wait=None):
     record=json.loads(answer.read_text(encoding='utf-8')) if answer.is_file() else None
     value=dict(task=outcome,result=record,passed=False)
     if record is not None:
-        from maalimbus.workspace import reserve_output
+        from maalimbus.common.workspace import reserve_output
         target=Path(directory)/'open-game-result.json';body=answer.read_bytes()
         reserve_output(target,len(body),application_root=ROOT);target.write_bytes(body)
     value['passed']=bool(outcome.get('task_succeeded') and not outcome.get('timed_out')
@@ -186,7 +186,7 @@ def main():
         # Without a GUI log the driver used to run the packaged defaults while the GUI
         # held the player's real choices.  Both are read now, so "which team and which
         # build" has one source: the configuration the player actually set.
-        from maalimbus import gui_preferences, mirror_task_options
+        from maalimbus.settings import gui_preferences, mirror_task_options
         prefs=gui_preferences.read()
         result['gui_preferences']=gui_preferences.describe(prefs)
         from_gui=mirror_task_options.gui_override(prefs)
@@ -208,7 +208,7 @@ def main():
                 result['gui_choice_from_config']=sorted(full)
                 result['gui_choices']=[list(row) for row in chosen]
     Library.open(app / 'maafw', agent_server=False)
-    from maalimbus.native_evidence import configure_host
+    from maalimbus.evidence.native_evidence import configure_host
     result['native_evidence_policy']=configure_host(directory / 'debug')
     lease = ControllerLease.acquire(ROOT / 'build/controller.lock')
     record = None
@@ -257,7 +257,7 @@ def main():
                        'MAALIMBUS_RUN_DIR': str(directory)}
         if args.data_directory:
             environment['MAALIMBUS_DATA_PATH'] = str(args.data_directory.resolve())
-        from maalimbus.runtime_paths import data_directory
+        from maalimbus.common.runtime_paths import data_directory
         result['private_state_binding'] = str(data_directory(app) if args.data_directory is None
                                               else args.data_directory.resolve())
         with (directory / 'agent.stdout.log').open('w') as stdout, \

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import inspect
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_every_stage_of_the_funnel_is_named():

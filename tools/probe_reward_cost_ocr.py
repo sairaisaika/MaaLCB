@@ -7,8 +7,8 @@ ROOT=_pathlib.Path(__file__).resolve().parents[1]
 from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
-from maalimbus.jobs import wait_job,wait_task
-from maalimbus.replay import ReplayController as Replay
+from maalimbus.common.jobs import wait_job,wait_task
+from maalimbus.evidence.replay import ReplayController as Replay
 from maa.custom_recognition import CustomRecognition
 from maa.pipeline import JOCR,JRecognitionType
 

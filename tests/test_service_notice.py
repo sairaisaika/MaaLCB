@@ -2,8 +2,9 @@
 from pathlib import Path
 import copy,hashlib,json
 import pytest
-from maalimbus import service_notice,runner
-from maalimbus.vision import Text,classify
+from maalimbus.screen import service_notice
+from maalimbus.mirror import runner
+from maalimbus.screen.vision import Text,classify
 from test_recovery_budget import _loop
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -88,7 +89,7 @@ def test_known_notice_recovered_by_reread_reaches_the_same_zero_input_owner(tmp_
 
 def test_native_idle_reconciliation_cannot_retire_a_run_from_the_modal_background(tmp_path):
     from test_mirror_startup_reconciliation import old_run
-    from maalimbus.run_wiring import reconcile_idle_entry
+    from maalimbus.mirror.run_wiring import reconcile_idle_entry
     store,scope=old_run(tmp_path/'config');before=store.path.read_bytes()
     proof=ROOT/'evidence/runtime/packaged-mirror-20261118-200244/frame-0011.json'
     # This original historical producer incorrectly called the modal MIRROR_ENTRY.
@@ -204,7 +205,7 @@ def test_storage_reobserve_does_not_reserve_or_consume_notice_attempt(tmp_path,m
 
 @needs_notice
 def test_acknowledgement_write_failure_records_sent_input_and_preserves_disk_intent(tmp_path,monkeypatch):
-    from maalimbus import unknown_exploration
+    from maalimbus.screen import unknown_exploration
     loop=service_loop(tmp_path,monkeypatch)
     write=unknown_exploration.write_json
     def fail_ack(path,data):

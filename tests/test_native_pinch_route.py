@@ -3,8 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.native_gestures import pinch_node
+from maalimbus.mirror import runner
+from maalimbus.device.native_gestures import pinch_node
 
 
 @pytest.mark.parametrize('identity', ['', None, 'present'])

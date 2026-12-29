@@ -2,8 +2,8 @@
 import argparse,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'));sys.path.insert(0,str(ROOT/'tools'))
-from maalimbus.learning_dataset import digest,local_file,read_image
-from maalimbus.sinner_detection import LABELS
+from maalimbus.learning.learning_dataset import digest,local_file,read_image
+from maalimbus.learning.sinner_detection import LABELS
 from compare_sinner_preprocessing import proposals,square,letterbox
 import cv2,numpy as np
 parser=argparse.ArgumentParser()

@@ -7,7 +7,7 @@ import inspect
 from types import SimpleNamespace
 
 import pytest
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 @pytest.mark.parametrize(('wait', 'expected'), [

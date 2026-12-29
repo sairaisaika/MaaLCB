@@ -1,6 +1,6 @@
 from types import SimpleNamespace
 
-from maalimbus.jobs import wait_task
+from maalimbus.common.jobs import wait_task
 
 
 def test_dead_agent_cancels_existing_task_without_waiting_for_run_deadline():

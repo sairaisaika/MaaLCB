@@ -22,7 +22,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
 
-from maalimbus.run_metrics import ending as _ending
+from maalimbus.report.run_metrics import ending as _ending
 
 STOPS = {'mirror_loop_stopped', 'mirror_loop_error'}
 

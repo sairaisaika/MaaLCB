@@ -19,7 +19,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import run_metrics  # noqa: E402
+from maalimbus.report import run_metrics  # noqa: E402
 
 
 def _row(event, utc, **fields):

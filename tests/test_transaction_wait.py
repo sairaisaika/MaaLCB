@@ -22,7 +22,7 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import runner  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 
 class _Tx:
@@ -112,7 +112,7 @@ def test_a_page_that_reads_clears_the_blocked_wait():
 def test_the_ending_names_the_transaction_and_not_a_missing_step():
     """The first live test wrote `no_step_recorded`: the reason has to come from the
     branch, and `_end_session` is the one writer of it."""
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert 'self._end_session(ending,' in source
     assert 'SUBMIT_TRANSITION_UNREADABLE' in source
     assert "blocked_by=list(state.get('unknown_blockers') or [])" in source
@@ -141,7 +141,7 @@ def test_a_loop_that_ends_on_a_blocker_writes_the_reason_it_was_given():
 def test_the_ending_has_a_name_of_its_own():
     assert runner.PENDING_TRANSACTION_UNREADABLE == ('the_outcome_of_a_pending_transaction'
                                                      '_is_unreadable')
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert 'ending,done=True' in source.replace(' ', '')
     assert 'blocked_by=blockers' in source
 
@@ -157,7 +157,7 @@ def test_the_budget_is_a_bounded_setting():
 
 def test_the_gate_does_not_grow_a_new_ending_of_its_own():
     """One ending per cause: the blocked wait ends through the same session end."""
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     start = source.index('def _pending_transaction_wait')
     body = source[start:source.index('def _submit_transition_wait')]
     assert 'unknown_blockers' in body
@@ -229,7 +229,7 @@ def test_the_transition_blocker_is_recognised_in_both_spellings():
 
 def test_the_ending_that_belongs_to_a_transition_has_its_own_name():
     assert runner.SUBMIT_TRANSITION_UNREADABLE == 'the_submitted_turn_never_showed_a_page'
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert 'SUBMIT_TRANSITION_UNREADABLE' in source
     # one writer: the branch still ends through `_end_session`
     start = source.index('def _submit_transition_wait')

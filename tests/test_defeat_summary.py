@@ -6,12 +6,12 @@ in the top-right panel, three tips, a quote, one 'Confirm' in the corner). It wa
 the transient DEFEAT banner and waited out for sixteen frames until
 page_unreadable_after_waiting. The rows below are frame-0856's.
 """
-from maalimbus import runner
+from maalimbus.mirror import runner
 import json
 from pathlib import Path
 
-from maalimbus.vision import Text, classify
-from maalimbus.window import plan_step
+from maalimbus.screen.vision import Text, classify
+from maalimbus.mirror.window import plan_step
 
 SIZE = (1920, 1080)
 ROWS = [

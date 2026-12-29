@@ -1,6 +1,6 @@
-from maalimbus.window import plan_step, successor_ok
-from maalimbus.team_vision import selected_saved_team
-from maalimbus.vision import Text
+from maalimbus.mirror.window import plan_step, successor_ok
+from maalimbus.team.team_vision import selected_saved_team
+from maalimbus.screen.vision import Text
 
 
 def test_team_two_follows_the_saved_charge_tremor_order_and_hong_lu_last():

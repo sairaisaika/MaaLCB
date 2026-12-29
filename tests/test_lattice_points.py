@@ -1,7 +1,7 @@
 """格阵外推：我方格子常常没被检出，但格子本身是规则网格。"""
 from __future__ import annotations
 
-import maalimbus.map_vision as vision
+import maalimbus.mirror_map.map_vision as vision
 
 # 两列三行，间距 192，边长 190
 BOXES = [[100, 100, 190, 190], [292, 100, 190, 190],

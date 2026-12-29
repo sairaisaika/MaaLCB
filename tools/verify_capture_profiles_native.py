@@ -32,11 +32,11 @@ def main():
     import cv2
     from maa.library import Library
     from maa.tasker import Tasker
-    from maalimbus import workspace
-    from maalimbus.native_evidence import configure_host,bound_frame
-    from maalimbus.jobs import wait_job,wait_task
-    from maalimbus.replay import ReplayController
-    from maalimbus.build_fingerprint import source_snapshot
+    from maalimbus.common import workspace
+    from maalimbus.evidence.native_evidence import configure_host,bound_frame
+    from maalimbus.common.jobs import wait_job,wait_task
+    from maalimbus.evidence.replay import ReplayController
+    from maalimbus.common.build_fingerprint import source_snapshot
     from verify_packaged_agent_ipc import verify
     directory=args._temporary;source=source_snapshot(ROOT)
     verifier_sha=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
@@ -101,7 +101,7 @@ def main():
             assert reference['captured_at']==record.get('utc')
             assert reference['size']==record['size']
             bindings.append(dict(identity=binding,record_json=Path(row['result_record']).read_text()))
-        from maalimbus.capture_geometry import frame_coordinates
+        from maalimbus.device.capture_geometry import frame_coordinates
         for row in rows[:2]:
             measured=[e for e in events() if e.get('event')=='battle_observed'
                       and e.get('frame')==Path(row['result_record']).stem][-1]

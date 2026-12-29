@@ -11,9 +11,9 @@ from maa.controller import Win32Controller
 from maa.define import MaaWin32ScreencapMethodEnum, MaaWin32InputMethodEnum
 from maa.library import Library
 from maa.toolkit import Toolkit
-from maalimbus.jobs import wait_job
-from maalimbus.windows_preflight import process_identity
-from maalimbus.controller_lease import ControllerLease
+from maalimbus.common.jobs import wait_job
+from maalimbus.device.windows_preflight import process_identity
+from maalimbus.common.controller_lease import ControllerLease
 
 
 def main():

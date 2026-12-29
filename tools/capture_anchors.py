@@ -38,7 +38,7 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO / 'src') not in sys.path:
     sys.path.insert(0, str(REPO / 'src'))
 
-from maalimbus import anchors as anchor_module  # noqa: E402
+from maalimbus.screen import anchors as anchor_module  # noqa: E402
 
 DEFAULT_REGISTRY = REPO / 'assets' / 'resource' / 'base' / 'anchors.json'
 DEFAULT_TEMPLATE_ROOT = REPO / 'assets' / 'resource' / 'base'

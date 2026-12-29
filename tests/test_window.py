@@ -23,8 +23,8 @@ def _archived_json(relative):
 
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.vision import Text, classify  # noqa: E402
-from maalimbus.window import (ANY, CLICK, FORBIDDEN_CONTROLS, NODE, RECORD,
+from maalimbus.screen.vision import Text, classify  # noqa: E402
+from maalimbus.mirror.window import (ANY, CLICK, FORBIDDEN_CONTROLS, NODE, RECORD,
                               SWIPE, plan_step, resolve_overlay,
                               step_result, successor_ok)  # noqa: E402
 
@@ -669,7 +669,7 @@ def test_the_gift_pickup_popup_is_acknowledged_with_its_confirm():
 def test_the_battle_result_is_waited_out_rather_than_stopped_on():
     # Live: build/window-run62.json stopped on BATTLE_RESULT with nothing sent, and the
     # next observation already showed the post-battle story and then the map.
-    from maalimbus.window import WAIT_PAGES
+    from maalimbus.mirror.window import WAIT_PAGES
     # D120: the scene loader is a wait page too -- it has no control to take.
     # 2026-12-01: Luxcavation's two pages are waited on too; only its own task presses them.
     assert WAIT_PAGES == ('UNKNOWN', 'BATTLE_RESULT', 'DEFEAT', 'LOADING', 'LUXCAVATION', 'LUX_LEVEL_SELECT')
@@ -681,8 +681,8 @@ def test_the_wiped_run_is_waited_into_its_dialog_and_the_battle_expects_it():
     # over Gebura's line with no rows drawn yet; run-continue-18 stopped on it
     # ('page_is_observe_only') because only BATTLE_DEFEAT had a plan. The banner is waited
     # out, and a battle that kills the team is allowed to hand over to it.
-    from maalimbus.vision import classify
-    from maalimbus.window import plan_step
+    from maalimbus.screen.vision import classify
+    from maalimbus.mirror.window import plan_step
     frame = json.loads(
         _archived_json('runtime/window-20261007-195545/frame-0222.json'))
     words = json.loads((ROOT / 'assets/resource/en/locale.json').read_text('utf-8'))
@@ -1491,7 +1491,7 @@ def test_shop_without_an_anchored_leave_stays_put():
 
 
 def test_the_purchase_question_answers_its_own_confirm_and_nothing_else():
-    # The question is its own page (maalimbus.vision): it may only ever receive the
+    # The question is its own page (maalimbus.screen.vision): it may only ever receive the
     # Confirm read off its own frame.  A buy or a refresh offered alongside it is not
     # sent behind the question, and a question whose Confirm could not be read is
     # recorded instead of clicked -- both would otherwise spend a purchase twice or
@@ -1561,8 +1561,8 @@ def test_a_map_that_refuses_every_click_offers_its_own_resume_control():
     So when the runner has seen the refusal streak it hands the plan a progress control,
     and the plan must use it instead of another node.
     """
-    from maalimbus.window import plan_step
-    from maalimbus.run_wiring import MAP_FORWARD_REASON
+    from maalimbus.mirror.window import plan_step
+    from maalimbus.mirror.run_wiring import MAP_FORWARD_REASON
     candidates = [[100, 100, 40, 40]]
     plain = plan_step('MAP', candidates=candidates, candidate_index=0, controls={})
     assert plain['reason'] == MAP_FORWARD_REASON
@@ -1580,7 +1580,7 @@ def test_the_progress_panel_resumes_and_never_offers_another_control():
     it and Config would change settings mid-run, so the planner may only ever offer the
     bound Resume row.
     """
-    from maalimbus.window import plan_step
+    from maalimbus.mirror.window import plan_step
     resume = [500, 380, 280, 44]
     plan = plan_step('DUNGEON_PROGRESS',
                      controls={'dungeon_progress.continue_button': resume})
@@ -1598,7 +1598,7 @@ def test_a_suspended_exploration_is_reentered_through_the_entry_not_continued():
     entry dialog's Resume is what re-enters.  So once the refusal streak has tripped, the
     panel may only offer that window control and that Resume -- never Continue.
     """
-    from maalimbus.window import plan_step
+    from maalimbus.mirror.window import plan_step
     resume = [500, 380, 280, 44]
     away = [700, 540, 120, 44]
     plan = plan_step('DUNGEON_PROGRESS',

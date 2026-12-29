@@ -11,8 +11,9 @@ import pytest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'agent'))
 import recognition
-from maalimbus import evidence_capacity as capacity,runner
-from maalimbus.native_evidence import observation_frame
+from maalimbus.evidence import evidence_capacity as capacity
+from maalimbus.mirror import runner
+from maalimbus.evidence.native_evidence import observation_frame
 
 
 def prepared(tmp_path,monkeypatch):

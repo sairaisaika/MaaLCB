@@ -1,7 +1,7 @@
 """A node action is bounded and visible, the way a page read is.
 
 Negative case, action door: after `dea7028` and `92be12e` bounded every read,
-`src/maalimbus/runner.py` still called `run_node(self.tasker, plan['node'],
+`src/maalimbus/mirror/runner.py` still called `run_node(self.tasker, plan['node'],
 self.deadline)` -- the whole run's budget as the window for one action.  A node that
 never came back could therefore sit inside the budget exactly like the read that
 motivated D37, and no watchdog could name it: only reads stamped
@@ -18,8 +18,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.runner import ActionNeverReturned, FakeDevice, MirrorRunner, bounded_action
+from maalimbus.mirror import runner
+from maalimbus.mirror.runner import ActionNeverReturned, FakeDevice, MirrorRunner, bounded_action
 
 NODE = "MirrorDrive"
 

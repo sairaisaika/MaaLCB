@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.paid_reward_action import MEASURED_OFFERS, scoped_module_cap
-from maalimbus.reward_task_budget import STANDING_CHOICES, apply_standing
-from maalimbus.storage import read_json, write_json
+from maalimbus.reward.paid_reward_action import MEASURED_OFFERS, scoped_module_cap
+from maalimbus.reward.reward_task_budget import STANDING_CHOICES, apply_standing
+from maalimbus.common.storage import read_json, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 ANY_MEASURED_OFFER = max(cost for cost, weekly in MEASURED_OFFERS)

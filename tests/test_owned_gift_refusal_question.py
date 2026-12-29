@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.floor_gift_transaction import FloorGiftTransaction, refusal_confirm_target
-from maalimbus.window import plan_step
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction, refusal_confirm_target
+from maalimbus.mirror.window import plan_step
 
 QUESTION = dict(size=[1920, 1080], ocr=[
     dict(text='Continue without choosing an E.G.O Gift?', box=[686, 502, 544, 28], score=.99),

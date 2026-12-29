@@ -4,8 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import runner
-from maalimbus.storage import write_json
+from maalimbus.mirror import runner
+from maalimbus.common.storage import write_json
 
 
 @pytest.mark.parametrize('point,allowed', [([150,150],True),([151,150],False),([100,49],False)])

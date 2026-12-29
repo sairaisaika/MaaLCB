@@ -1,7 +1,7 @@
 """A party reading outside the board, or in the HUD band, is not the party."""
 import numpy as np
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def _frame(w=1920, h=1080):

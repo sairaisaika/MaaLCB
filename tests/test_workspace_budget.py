@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pathlib
 
-from maalimbus import workspace
+from maalimbus.common import workspace
 
 
 def _fake_tree(root: pathlib.Path) -> None:

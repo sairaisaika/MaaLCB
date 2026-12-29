@@ -2,10 +2,10 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from maalimbus.team_navigation import browse
-from maalimbus.team_vision import selected_saved_team
-from maalimbus.vision import Text
-from maalimbus.window import plan_step
+from maalimbus.team.team_navigation import browse
+from maalimbus.team.team_vision import selected_saved_team
+from maalimbus.screen.vision import Text
+from maalimbus.mirror.window import plan_step
 
 def row(n,y=470):return Text('TEAMS #%d'%n,(150,y,120,28),.99)
 
@@ -58,9 +58,9 @@ def test_scroll_back_to_first_teams_then_click_and_confirm_independent_header(wa
 
 @pytest.mark.parametrize('mode,target',[('single',1),('single',2),('rotation',1),('rotation',2)])
 def test_runner_uses_ledger_team_and_current_sidebar_in_actual_entry_step(tmp_path,monkeypatch,mode,target):
-    from maalimbus.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
-    from maalimbus.storage import RunStore
-    import maalimbus.runner as module
+    from maalimbus.mirror.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
+    from maalimbus.common.storage import RunStore
+    import maalimbus.mirror.runner as module
     import cv2
     retained=Path(__file__).resolve().parents[1]/'dist/MaaLimbus/evidence/runtime/pi-20261013-000909/frame-0005.json'
     if not retained.exists():pytest.skip('actual entry frame not retained')
@@ -90,10 +90,10 @@ def test_runner_uses_ledger_team_and_current_sidebar_in_actual_entry_step(tmp_pa
     assert not device.clicks and not device.swipes
 
 def test_entry_frame_calls_global_reconcile_without_prior_shop_branch(tmp_path,monkeypatch):
-    from maalimbus.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
+    from maalimbus.mirror.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
     import cv2
-    from maalimbus.storage import RunStore
-    import maalimbus.runner as module
+    from maalimbus.common.storage import RunStore
+    import maalimbus.mirror.runner as module
     frame=Path(__file__).resolve().parents[1]/'dist/MaaLimbus/evidence/runtime/pi-20261013-000909/frame-0005.json'
     if not frame.exists():pytest.skip('local failing entry frame not retained')
     monkeypatch.setenv('MAALIMBUS_DATA_PATH',str(tmp_path))
@@ -111,9 +111,9 @@ def test_entry_frame_calls_global_reconcile_without_prior_shop_branch(tmp_path,m
     assert not device.clicks and not device.swipes and store.data['active']['id']==scope
 
 def test_new_entry_rebinds_scope_files_and_result_without_claiming_previous_success(tmp_path,monkeypatch):
-    from maalimbus.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
-    from maalimbus.storage import RunStore,write_json
-    import maalimbus.runner as module
+    from maalimbus.mirror.runner import MirrorRunner,FakeDevice,FrameObserver,REGISTRY
+    from maalimbus.common.storage import RunStore,write_json
+    import maalimbus.mirror.runner as module
     import cv2
     frame=Path(__file__).resolve().parents[1]/'dist/MaaLimbus/evidence/runtime/pi-20261013-000909/frame-0005.json'
     if not frame.exists():pytest.skip('local entry frame not retained')

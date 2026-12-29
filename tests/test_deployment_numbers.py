@@ -1,7 +1,7 @@
 """The printed deployment order is read from several framings and adopted by agreement.
 
 The native reader exists because the full-frame detector loses some of the small printed
-digits (src/maalimbus/deployment_numbers_native.py). A number is adopted only when two
+digits (src/maalimbus/team/deployment_numbers_native.py). A number is adopted only when two
 framings of that card's band read the same one, so these tests pin the ways that rule can go
 wrong on a live page: a framing that clips the glyph, a framing that reads a different digit,
 and a page where only one framing manages to read anything at all.
@@ -16,9 +16,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'agent')]
 
-from maalimbus.deployment_numbers_native import CROP_BANDS, read_assignments  # noqa: E402
-from maalimbus.team_vision import assignment_box  # noqa: E402
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.team.deployment_numbers_native import CROP_BANDS, read_assignments  # noqa: E402
+from maalimbus.team.team_vision import assignment_box  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 CARD = (355, 236, 190, 248)
 BAND = assignment_box(CARD)

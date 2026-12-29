@@ -17,7 +17,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import pages, runner
+from maalimbus.screen import pages
+from maalimbus.mirror import runner
 
 
 class Job:

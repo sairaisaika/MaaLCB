@@ -39,7 +39,7 @@ def trim_image_bundle(bundle,name,root,*,imports=static_imports):
     trimming if source calls those APIs or a bundled PE imports that backend.
     """
     if name!='MaaLimbusAgent':return None
-    from maalimbus.update_install import plain_path,plain_tree
+    from maalimbus.release.update_install import plain_path,plain_tree
     bundle=plain_path(bundle);plain_tree(bundle)
     if bundle.name!=name or bundle.parent.name!='dist':
         raise ValueError('Expected a generated frozen candidate, not an installed component')

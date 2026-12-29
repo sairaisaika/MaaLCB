@@ -2,9 +2,9 @@
 import copy,json,shutil
 from pathlib import Path
 import pytest
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.floor_receipt_recovery import recover_closed_receipts
-from maalimbus.storage import write_json
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.floor_receipt_recovery import recover_closed_receipts
+from maalimbus.common.storage import write_json
 
 ROOT=Path(__file__).resolve().parents[1]
 RETAINED=ROOT/'evidence/runtime/packaged-mirror-20261117-120542'
@@ -73,7 +73,7 @@ def test_new_substitution_uses_unique_owned_pick_instead_of_selection_order(tmp_
 
 def test_runner_resume_dispatches_retained_chain_before_any_new_get(tmp_path):
     from types import SimpleNamespace
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.mirror.runner import MirrorRunner
     tx,base=fixture(tmp_path);events=[]
     runner=SimpleNamespace(run_id=tx.data['scope'],note=lambda event,**fields:events.append((event,fields)))
     assert MirrorRunner._resolve_floor_receipt(runner,tx,'MAP',None,base.parent/'fresh',{'scene':'MAP'})

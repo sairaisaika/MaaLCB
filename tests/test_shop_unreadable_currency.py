@@ -4,7 +4,7 @@ from __future__ import annotations
 import pathlib
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[1]
-          / 'src' / 'maalimbus' / 'shop_transaction.py')
+          / 'src' / 'maalimbus' / 'shop' / 'shop_transaction.py')
 
 
 def test_an_unreadable_counter_keeps_the_intent():

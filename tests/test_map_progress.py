@@ -1,5 +1,5 @@
 """The tried-spot memory that keeps the window from replaying a swallowed click."""
-from maalimbus.map_progress import MapProgress
+from maalimbus.mirror_map.map_progress import MapProgress
 
 
 def test_a_named_new_floor_starts_a_new_layout():

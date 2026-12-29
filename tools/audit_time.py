@@ -22,7 +22,7 @@ def main(argv=None):
 
     here = pathlib.Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(here / 'src'))
-    from maalimbus import run_metrics
+    from maalimbus.report import run_metrics
 
     directories = None
     if root is not None:

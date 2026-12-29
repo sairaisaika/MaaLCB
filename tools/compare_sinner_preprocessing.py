@@ -2,9 +2,9 @@
 import argparse,json,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.learning_dataset import digest,local_file,read_image
-from maalimbus.sinner_detection import LABELS
-from maalimbus.neural_shadow import verified_card_rois
+from maalimbus.learning.learning_dataset import digest,local_file,read_image
+from maalimbus.learning.sinner_detection import LABELS
+from maalimbus.learning.neural_shadow import verified_card_rois
 import cv2,numpy as np
 THRESHOLD=.9
 

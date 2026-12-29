@@ -12,7 +12,7 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.archives import extract_checked
+from maalimbus.release.archives import extract_checked
 from patch_mxu_client import patch
 PIN='9fa8cc51e8ff8cd89d99f3ea55fe3a7a82e6ede3'
 UPSTREAM_SHA='b350877c03598922b14d1804923e331361acf64534494945274b80b5d28cec35'

@@ -11,9 +11,9 @@ import pathlib
 
 import pytest
 
-from maalimbus import floor_gift_transaction as gift_ledger
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.floor_gifts import Offer, Trial
+from maalimbus.gifts import floor_gift_transaction as gift_ledger
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.floor_gifts import Offer, Trial
 
 
 def _ledger(path, proof, **extra):

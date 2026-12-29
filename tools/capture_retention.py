@@ -6,9 +6,10 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus import capture_retention,workspace
-from maalimbus.controller_lease import ControllerLease
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention
+from maalimbus.common import workspace
+from maalimbus.common.controller_lease import ControllerLease
+from maalimbus.common.storage import write_json
 
 
 def main():

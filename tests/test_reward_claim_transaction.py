@@ -1,8 +1,8 @@
 import pytest
 import copy
-from maalimbus.storage import write_json,read_json
-from maalimbus.reward_claim_transaction import RewardClaimTransaction
-from maalimbus.run_wiring import ledger_event,REWARD_CONFIRM_REASON,BONUS_CONFIRM_REASON
+from maalimbus.common.storage import write_json,read_json
+from maalimbus.reward.reward_claim_transaction import RewardClaimTransaction
+from maalimbus.mirror.run_wiring import ledger_event,REWARD_CONFIRM_REASON,BONUS_CONFIRM_REASON
 
 POLICY=dict(max_reward_modules=6,module_budget_pending=False,reward_budget_scope='run')
 OFFER=dict(currency='enkephalin_modules',cost=6,weekly=1)

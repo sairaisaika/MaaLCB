@@ -16,8 +16,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'src'), str(ROOT / 'agent')]
 import recognition
-from maalimbus import evidence_capacity, runner, workspace
-from maalimbus.vision import Text
+from maalimbus.evidence import evidence_capacity
+from maalimbus.mirror import runner
+from maalimbus.common import workspace
+from maalimbus.screen.vision import Text
 
 
 def digest(path):

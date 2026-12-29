@@ -14,7 +14,8 @@ import pathlib
 
 import pytest
 
-from maalimbus import pages, window
+from maalimbus.screen import pages
+from maalimbus.mirror import window
 
 DERIVED = window.dispatch_facts()
 SOURCE = pathlib.Path(window.__file__).read_text(encoding='utf-8')

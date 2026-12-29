@@ -3,8 +3,8 @@ import json,hashlib,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.floor_gift_transaction import FloorGiftTransaction,refusal_confirm_target
-from maalimbus.runner import unselected_reward_successor
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction,refusal_confirm_target
+from maalimbus.mirror.runner import unselected_reward_successor
 
 def main():
     tx=FloorGiftTransaction(ROOT/'config/user-floor-gift-transaction.json')

@@ -4,7 +4,7 @@ Usage:
     python tools/export_map_dataset.py [--runs N] [--out build/map-dataset]
 
 A map frame is labelled by the same reader the live loop already trusts
-(`maalimbus.map_vision.gold_marks`): the game draws a gold ring above every node it
+(`maalimbus.mirror_map.map_vision.gold_marks`): the game draws a gold ring above every node it
 offers, and the node itself sits a fixed distance below that ring.  The exporter turns
 that into object-detection boxes so a native `NeuralNetworkDetect` candidate can be
 trained and then compared against the rule on held-out frames.
@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.map_vision import gold_badge_drop, gold_marks  # noqa: E402
-from maalimbus.learning_dataset import read_image,original_bytes
+from maalimbus.mirror_map.map_vision import gold_badge_drop, gold_marks  # noqa: E402
+from maalimbus.learning.learning_dataset import read_image,original_bytes
 
 NODE_SIDE = 120
 

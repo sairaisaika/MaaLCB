@@ -2,7 +2,7 @@
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = (ROOT / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+SOURCE = (ROOT / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
 
 
 def test_the_map_branch_normalises_the_view_before_it_asks_for_candidates():
@@ -12,7 +12,7 @@ def test_the_map_branch_normalises_the_view_before_it_asks_for_candidates():
 
 
 def test_normalisation_reuses_a_stable_map_but_rearms_after_a_battle(tmp_path):
-    from maalimbus.runner import MirrorRunner, FakeDevice
+    from maalimbus.mirror.runner import MirrorRunner, FakeDevice
     loop=MirrorRunner(FakeDevice(),directory=tmp_path,settings={})
     loop.state['view_normalised']=True
     assert loop._normalise_view_once({'scene':'MAP'}) is None
@@ -23,7 +23,7 @@ def test_normalisation_reuses_a_stable_map_but_rearms_after_a_battle(tmp_path):
 
 
 def test_observe_only_does_not_change_the_view_or_its_normalization_state(tmp_path):
-    from maalimbus.runner import MirrorRunner, FakeDevice
+    from maalimbus.mirror.runner import MirrorRunner, FakeDevice
     loop=MirrorRunner(FakeDevice(),directory=tmp_path,settings={'observe_only':True})
     loop.state['view_normalised']=True
     loop._normalise_view_once({'scene':'BATTLE_HUD'})

@@ -10,8 +10,8 @@ the frame itself is local evidence.
 import json
 from pathlib import Path
 
-from maalimbus.vision import Text, classify
-from maalimbus.window import CLICK, plan_step
+from maalimbus.screen.vision import Text, classify
+from maalimbus.mirror.window import CLICK, plan_step
 
 LOCALES = Path(__file__).resolve().parents[1] / 'assets/resource'
 WORDS = json.loads((LOCALES / 'en/locale.json').read_text(encoding='utf-8'))

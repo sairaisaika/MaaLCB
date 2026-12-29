@@ -2,9 +2,9 @@
 import argparse,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.storage import read_json,write_json
-from maalimbus.learning_dataset import digest,local_file
-from maalimbus.owned_inventory import owned_page,reconcile_titles
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.learning.learning_dataset import digest,local_file
+from maalimbus.team.owned_inventory import owned_page,reconcile_titles
 
 
 def assemble(root,frames,index_path):

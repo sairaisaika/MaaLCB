@@ -1,6 +1,6 @@
 import pytest
-from maalimbus.deployment_transaction import DeploymentTransaction
-from maalimbus.window import plan_step
+from maalimbus.team.deployment_transaction import DeploymentTransaction
+from maalimbus.mirror.window import plan_step
 ORDER=[6,2,4,9,12,7,11,10,3,1,8,5]
 PROOF=dict(accepted=True,image_sha256='actual-hash',frame='actual-frame',unavailable=[6],participants=[0,11])
 

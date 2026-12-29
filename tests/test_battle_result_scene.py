@@ -11,7 +11,7 @@ verifier requires every historical JSON/PNG pair before claiming integration.
 import json
 from pathlib import Path
 
-from maalimbus.vision import Text, classify
+from maalimbus.screen.vision import Text, classify
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALES = ROOT / 'assets' / 'resource'

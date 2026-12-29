@@ -15,8 +15,8 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from maalimbus import drive_menu_native as menu
-from maalimbus.vision import Text, classify
+from maalimbus.screen import drive_menu_native as menu
+from maalimbus.screen.vision import Text, classify
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCALE = json.loads((ROOT / 'assets/resource/en/locale.json').read_bytes())

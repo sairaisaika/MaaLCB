@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pathlib
 import pytest
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 
@@ -20,7 +20,7 @@ def test_a_sent_map_verdict_records_action_without_inventing_progress(tmp_path,o
 
 
 def test_the_header_ending_still_reads_the_flag():
-    source = (REPO / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+    source = (REPO / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     index = source.index('>= 6 or waited >= 20.0')
     block = source[index:index + 400]
     assert "state.get('map_acted_once')" in block

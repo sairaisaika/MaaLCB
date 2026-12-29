@@ -4,9 +4,9 @@ from pathlib import Path
 from types import SimpleNamespace
 import sys
 ROOT=Path(__file__).resolve().parents[1];sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.lux_task import target,execute,prepare
-from maalimbus.storage import read_json,write_json
-from maalimbus.storage import ProfileStore
+from maalimbus.daily.lux_task import target,execute,prepare
+from maalimbus.common.storage import read_json,write_json
+from maalimbus.common.storage import ProfileStore
 config=ROOT/'config';names=['user-run-ledger.json','user-mirror-settings.json','user-reward-claim-transaction.json','user-team-profiles.json']
 names+=['user-task-settings.json','user-lux-task-transaction.json']
 hashes={n:hashlib.sha256((config/n).read_bytes()).hexdigest() if (config/n).exists() else None for n in names}
@@ -30,5 +30,5 @@ for task in ('experience','thread'):
 assert all((hashlib.sha256((config/n).read_bytes()).hexdigest() if (config/n).exists() else None)==hashes[n] for n in names)
 write_json(ROOT/'build/lux-navigation-retained-verification.json',dict(passed=True,retained_frames=frames,current_run_exclusion=blocked,
  preparation_exclusion=preparation_blocked,private_hashes=hashes,private_hashes_unchanged=True,device_controller=False,input_sent=False,lux_stage_selection_verified=False,lux_farming_verified=False,
- source_sha256=hashlib.sha256((ROOT/'src/maalimbus/lux_task.py').read_bytes()).hexdigest()))
+ source_sha256=hashlib.sha256((ROOT/'src/maalimbus/daily/lux_task.py').read_bytes()).hexdigest()))
 print('Two retained menu frames and current Mirror exclusion verified with zero inputs.')

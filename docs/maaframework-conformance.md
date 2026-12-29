@@ -72,7 +72,7 @@ status and wait are separate calls).
 
 ## The controller
 
-* Discovery uses the toolkit, not a hand-written guess: `src/maalimbus/adb_device.py`
+* Discovery uses the toolkit, not a hand-written guess: `src/maalimbus/device/adb_device.py`
   calls `Toolkit.find_adb_devices(adb_path)` and builds
   `AdbController(record['adb_path'], record['address'], int(record['screencap_methods']), methods, record['config'])`,
   i.e. the methods the toolkit measured for this device.
@@ -84,7 +84,7 @@ status and wait are separate calls).
 * Input is only ever sent when discovery offered EmulatorExtras (MuMu 12 serves the touch
   through the host, which is what once moved the user's mouse); read-only passes build the
   same controller with `MaaAdbInputMethodEnum.Null`. That policy is our own choice, stated
-  in `src/maalimbus/adb_device.py`'s docstring, and it is stricter than the framework
+  in `src/maalimbus/device/adb_device.py`'s docstring, and it is stricter than the framework
   requires.
 
 ## ProjectInterface V2

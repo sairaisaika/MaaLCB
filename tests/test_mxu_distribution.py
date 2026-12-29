@@ -2,7 +2,7 @@ import hashlib
 import json
 import zipfile
 import pytest
-from maalimbus.mxu_distribution import digest,validate_artifact
+from maalimbus.release.mxu_distribution import digest,validate_artifact
 
 def artifact(tmp_path):
     root=tmp_path/'repo';(root/'desktop/mxu').mkdir(parents=True);(root/'tools').mkdir()

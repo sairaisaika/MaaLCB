@@ -11,8 +11,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.floor_gifts import single_free_page_is_priced
-from maalimbus.vision import Text
+from maalimbus.gifts.floor_gifts import single_free_page_is_priced
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 ROWS = [('Acquire E.G.O Gift', (978, 230, 146, 22), .96), ('First-aid Kit', (884, 270, 146, 27), 1.0),

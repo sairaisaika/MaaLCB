@@ -4,7 +4,8 @@ import os
 
 import pytest
 
-from maalimbus import capture_retention, workspace
+from maalimbus.evidence import capture_retention
+from maalimbus.common import workspace
 
 
 def test_unchanged_bytes_reuse_immutable_parse_but_missing_file_is_not_cached(tmp_path):

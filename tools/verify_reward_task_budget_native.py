@@ -8,9 +8,9 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
 from maa.library import Library
 from maa.resource import Resource
-from maalimbus.jobs import wait_job
-from maalimbus.reward_task_budget import apply
-from maalimbus.storage import INTERFACE_LIMIT,read_json,write_json
+from maalimbus.common.jobs import wait_job
+from maalimbus.reward.reward_task_budget import apply
+from maalimbus.common.storage import INTERFACE_LIMIT,read_json,write_json
 
 
 def main():
@@ -44,7 +44,7 @@ def main():
     proof=dict(passed=True,native_cases=parsed,private_hashes=hashes,private_hashes_unchanged=True,
                isolated_scope=scope,device_controller=False,input_sent=False,installed_gui_verified=False,
                source_sha256={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in (
-                   'assets/interface.json','assets/resource/base/pipeline/mirror.json','src/maalimbus/reward_task_budget.py')})
+                   'assets/interface.json','assets/resource/base/pipeline/mirror.json','src/maalimbus/reward/reward_task_budget.py')})
     write_json(ROOT/'build/reward-task-budget-native-verification.json',proof)
     print(json.dumps(proof))
 

@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import capture_retention as retention, workspace
-from maalimbus.storage import write_json
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
+from maalimbus.common.storage import write_json
 
 
 def finished_then_failed(root):

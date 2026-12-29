@@ -12,8 +12,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus.floor_gifts import Offer, Trial, rank
-from maalimbus.gift_facts import TIER_VALUE, GiftFacts
+from maalimbus.gifts.floor_gifts import Offer, Trial, rank
+from maalimbus.gifts.gift_facts import TIER_VALUE, GiftFacts
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / 'assets/resource/base'

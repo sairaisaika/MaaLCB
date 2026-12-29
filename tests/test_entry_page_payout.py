@@ -12,9 +12,10 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import page_names, pages, reward_task
-from maalimbus.paid_reward_action import entry_balance_receipt, prepare
-from maalimbus.storage import read_json, write_json
+from maalimbus.screen import page_names, pages
+from maalimbus.reward import reward_task
+from maalimbus.reward.paid_reward_action import entry_balance_receipt, prepare
+from maalimbus.common.storage import read_json, write_json
 
 
 def row(text, box, score=1.0):
@@ -120,7 +121,7 @@ def test_the_entry_page_is_the_return_page_only_for_that_finished_route(tmp_path
 
 
 def test_the_audit_takes_the_balance_receipt_in_place_of_the_receipt_page(tmp_path, monkeypatch):
-    from maalimbus import reward_receipt_audit as audit
+    from maalimbus.reward import reward_receipt_audit as audit
     records = dict(
         claim=dialog(),
         confirm=dict(scene='RUN_REWARD_CONFIRM', size=[1920, 1080], ocr=[
@@ -197,10 +198,10 @@ def test_the_task_log_names_each_recognised_page_without_repeating_itself():
 
 def test_the_loop_and_the_payout_both_write_what_they_recognised():
     root = Path(__file__).resolve().parents[1]
-    runner = (root / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    runner = (root / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     assert runner.index("self.journal.record('step_finished'") < runner.index('step_line(memory')
     assert 'reward_task.entry_return(config, self.run_id, record)' in runner
-    payout = (root / 'src/maalimbus/reward_task.py').read_text(encoding='utf-8')
+    payout = (root / 'src/maalimbus/reward/reward_task.py').read_text(encoding='utf-8')
     assert "record.get('scene')=='HOME' or entry_return(config,scope,record)" in payout
 
 
@@ -228,7 +229,7 @@ def test_a_mirror_step_line_names_the_floor_the_node_and_the_step_within_it(tmp_
 
 
 def test_the_floor_is_the_highest_proven_pack_of_this_run(tmp_path):
-    from maalimbus.theme_transaction import ThemeTransaction
+    from maalimbus.mirror.theme_transaction import ThemeTransaction
     tx = ThemeTransaction(tmp_path / 'theme.json')
     assert tx.current_floor('run') is None
     tx.data = dict(scope='run', pending=dict(floor=3, name='C', proof='f3'),

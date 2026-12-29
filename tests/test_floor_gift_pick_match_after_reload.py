@@ -12,8 +12,8 @@ floor_gift_original_pick_offer_not_proven. Two causes:
 """
 import json
 
-from maalimbus.floor_gift_transaction import FloorGiftTransaction
-from maalimbus.floor_gifts import Offer, Trial
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
+from maalimbus.gifts.floor_gifts import Offer, Trial
 
 BOX = (0, 0, 10, 10)
 

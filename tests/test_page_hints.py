@@ -6,8 +6,8 @@ number and no local path.
 """
 import json
 
-from maalimbus import page_hints, page_names
-from maalimbus.vision import Text
+from maalimbus.screen import page_hints, page_names
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 BAR = [('Window', (1188, 968, 92, 32), .998), ('Sinners', (1308, 968, 90, 28), .999), ('Drive', (1438, 968, 68, 28), .996),

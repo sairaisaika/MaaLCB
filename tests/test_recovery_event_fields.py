@@ -9,9 +9,9 @@ import pathlib
 
 import pytest
 
-from maalimbus.pages import kind_of
+from maalimbus.screen.pages import kind_of
 
-RUNNER = pathlib.Path(__file__).resolve().parents[1] / 'src' / 'maalimbus' / 'runner.py'
+RUNNER = pathlib.Path(__file__).resolve().parents[1] / 'src' / 'maalimbus' / 'mirror' / 'runner.py'
 
 
 def _note_calls(source):
@@ -51,8 +51,8 @@ def test_the_shared_fields_name_the_kind_from_a_runner_stop_reason():
 
 def test_the_shared_builder_fills_a_kind_for_both_real_shapes():
     """Called unbound: the builder touches no instance state, only the tables."""
-    from maalimbus import pages
-    from maalimbus.runner import MirrorRunner
+    from maalimbus.screen import pages
+    from maalimbus.mirror.runner import MirrorRunner
 
     # shape of the pinch path: `entry.reason` carries the refusal
     pinch = MirrorRunner._recovery_fields(

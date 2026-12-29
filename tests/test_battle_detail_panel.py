@@ -15,8 +15,8 @@ import pytest
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'src'))
 
-from maalimbus.battle_vision import battle_hud  # noqa: E402
-from maalimbus.vision import Text  # noqa: E402
+from maalimbus.battle.battle_vision import battle_hud  # noqa: E402
+from maalimbus.screen.vision import Text  # noqa: E402
 
 RUN = REPO / 'evidence' / 'runtime' / 'packaged-mirror-20261031-125442'
 
@@ -58,7 +58,7 @@ def test_both_titles_far_from_their_band_are_not_enough():
 
 
 def test_the_back_box_is_a_share_of_the_picture_not_a_pixel():
-    from maalimbus.battle_vision import detail_back_box
+    from maalimbus.battle.battle_vision import detail_back_box
     for size in ((1920, 1080), (1280, 720)):
         left, top, width, height = detail_back_box(size)
         assert 0.02 * size[0] <= left <= 0.05 * size[0]
@@ -70,7 +70,7 @@ def test_the_back_box_is_a_share_of_the_picture_not_a_pixel():
 
 
 def test_the_detail_page_is_closed_by_its_own_back_button():
-    from maalimbus import window
+    from maalimbus.mirror import window
     back = (58, 25, 90, 78)
     plan = window.plan_step('BATTLE_HUD', page_detail={'back': back})
     assert plan['action'] == 'click'
@@ -81,6 +81,6 @@ def test_the_detail_page_is_closed_by_its_own_back_button():
 
 
 def test_without_a_detail_page_the_board_still_refuses():
-    from maalimbus import window
+    from maalimbus.mirror import window
     plan = window.plan_step('BATTLE_HUD')
     assert plan.get('reason') == 'battle_has_no_proven_control'

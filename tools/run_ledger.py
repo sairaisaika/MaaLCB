@@ -15,15 +15,15 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
-from maalimbus.storage import RunStore, read_json, seed_run_store  # noqa: E402
+from maalimbus.common.storage import RunStore, read_json, seed_run_store  # noqa: E402
 
 DEFAULT = 'config/user-run-ledger.json'
 
 
 def route_status(data, rows):
     """Show the recorded location and route without authorizing a resume input."""
-    from maalimbus.native_evidence import journal_scope
-    from maalimbus.run_wiring import journey_progress
+    from maalimbus.evidence.native_evidence import journal_scope
+    from maalimbus.mirror.run_wiring import journey_progress
 
     run_id = (data.get('active') or {}).get('id')
     result = dict(progress=journey_progress(data, run_id), observed_path=[],

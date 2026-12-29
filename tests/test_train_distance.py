@@ -1,7 +1,7 @@
 """车头外推的几何不变量（D413）。"""
 from __future__ import annotations
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 
 def test_two_steps_away_is_where_the_formula_says():

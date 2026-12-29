@@ -3,9 +3,9 @@ import json,sys
 from pathlib import Path
 from types import SimpleNamespace
 import pytest
-from maalimbus.shop_vision import native_purchase_dialog,matching_purchase_question
-from maalimbus.vision import Text,classify
-from maalimbus.shop_native import repair_purchase_balances
+from maalimbus.shop.shop_vision import native_purchase_dialog,matching_purchase_question
+from maalimbus.screen.vision import Text,classify
+from maalimbus.shop.shop_native import repair_purchase_balances
 
 
 def rows():
@@ -54,7 +54,7 @@ def test_a_purchase_dialog_that_wraps_its_name_still_authorizes_the_reserved_off
 
 
 def test_purchase_confirmation_accepts_the_native_get_notice_as_successor():
-    from maalimbus.window import plan_step
+    from maalimbus.mirror.window import plan_step
     p=plan_step('SHOP_PURCHASE',shop={'confirm':[1092,706,128,34]})
     assert 'GIFT_GET' in p['expect']
 
@@ -87,7 +87,7 @@ def test_only_the_own_unique_purchased_badge_is_the_receipts_witness(tmp_path,ba
 @pytest.mark.parametrize('displayed', ['Oracle','Scalpel',None])
 def test_shop_notice_requires_the_reserved_gift_in_its_own_title_band(tmp_path,displayed):
     from test_shop_transaction import setup,reserve,frame,shelf,question,row
-    from maalimbus.shop_transaction import ShopNoticeNameUnproven
+    from maalimbus.shop.shop_transaction import ShopNoticeNameUnproven
 
     tx,before=setup(tmp_path);reserve(tx,before)
     tx.reserve_confirm('scope','floor1:shop1',frame(tmp_path,'dialog',question(),'SHOP_PURCHASE'))

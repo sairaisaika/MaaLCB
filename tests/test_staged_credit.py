@@ -5,7 +5,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from maalimbus import evidence_capacity as capacity,workspace,runner
+from maalimbus.evidence import evidence_capacity as capacity
+from maalimbus.common import workspace
+from maalimbus.mirror import runner
 from test_evidence_capacity import captured,Controller
 
 

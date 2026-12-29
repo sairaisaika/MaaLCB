@@ -1,7 +1,8 @@
 """A recovered node ends its failure episode; page toggles do not."""
 from copy import deepcopy
 import pytest
-from maalimbus import runner,map_dispatch
+from maalimbus.mirror import runner
+from maalimbus.mirror_map import map_dispatch
 
 
 def prior_episode():

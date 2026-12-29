@@ -3,10 +3,10 @@ import json
 from pathlib import Path
 from dataclasses import replace
 import pytest
-from maalimbus.vision import Text
-from maalimbus.reward_vision import gift_cards
-from maalimbus.floor_gifts import observe
-from maalimbus.gift_vision import GiftCatalog
+from maalimbus.screen.vision import Text
+from maalimbus.reward.reward_vision import gift_cards
+from maalimbus.gifts.floor_gifts import observe
+from maalimbus.gifts.gift_vision import GiftCatalog
 ROOT=Path(__file__).resolve().parents[1]
 FRAME=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261012-174217/frame-0084.json'
 

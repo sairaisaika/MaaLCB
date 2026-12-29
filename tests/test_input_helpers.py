@@ -16,7 +16,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus import input_helpers  # noqa: E402
+from maalimbus.device import input_helpers  # noqa: E402
 
 
 def app_with_helpers(tmp_path, *, helpers=True, universal=True):

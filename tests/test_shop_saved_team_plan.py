@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 import pytest
-from maalimbus.gift_plan import shop_wanted
-from maalimbus.policies import Team
+from maalimbus.gifts.gift_plan import shop_wanted
+from maalimbus.common.policies import Team
 
 
 def test_shop_uses_saved_two_keyword_system_and_block_wins():

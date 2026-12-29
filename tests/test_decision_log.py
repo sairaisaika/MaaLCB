@@ -1,5 +1,5 @@
-from maalimbus.decision_log import lines, signature
-from maalimbus.event_log import report
+from maalimbus.report.decision_log import lines, signature
+from maalimbus.report.event_log import report
 
 def test_rule_components_and_direction_visible_in_console_and_finished_log():
     row=dict(title='Example',score=20,score_components=dict(trial=60,synergy=-40,already_owned=0,visible_benefit=0))

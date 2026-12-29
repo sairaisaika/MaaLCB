@@ -3,8 +3,9 @@ import hashlib,json
 from pathlib import Path
 import cv2,numpy as np,pytest
 from test_hud_evidence import recorder,save
-from maalimbus.hud_evidence import diagnostic_index
-from maalimbus import capture_retention as retention,workspace
+from maalimbus.evidence.hud_evidence import diagnostic_index
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
 
 
 @pytest.mark.parametrize('fault',[None,'missing_pack','changed_image','stale_capture','unknown_input'])

@@ -1,7 +1,7 @@
 """A dead producer cannot leave its host inside an unbounded stop call."""
 import threading,time
 from types import SimpleNamespace
-from maalimbus import jobs
+from maalimbus.common import jobs
 
 
 def test_stop_deadline_covers_posting_the_native_request_before_a_job_exists():

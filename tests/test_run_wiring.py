@@ -2,11 +2,11 @@
 import json
 from types import SimpleNamespace
 
-from maalimbus.run_wiring import (BONUS_CONFIRM_REASON, ENTRY_CONFIRM_REASON,
+from maalimbus.mirror.run_wiring import (BONUS_CONFIRM_REASON, ENTRY_CONFIRM_REASON,
                                  EXPIRED_CONFIRM_REASON,
                                  MAP_FORWARD_REASON, REWARD_CONFIRM_REASON,
                                  earned_its_payout, expire, ledger_event, reconcile, settle)
-from maalimbus.storage import RunStore, read_json, seed_run_store
+from maalimbus.common.storage import RunStore, read_json, seed_run_store
 
 MAP = dict(page='MAP', reason=MAP_FORWARD_REASON)
 ORDER = (5, 4, 1, 6, 2, 7, 3)

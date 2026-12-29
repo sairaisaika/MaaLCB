@@ -8,7 +8,7 @@ import pathlib
 
 import pytest
 
-from maalimbus import runner
+from maalimbus.mirror import runner
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -26,7 +26,7 @@ def test_the_path_may_be_clicked_and_the_guesses_may_not():
 
 
 def test_the_order_covers_every_kind_the_reader_can_emit():
-    from maalimbus import map_vision
+    from maalimbus.mirror_map import map_vision
     assert set(runner.CLICK_KIND_ORDER) >= {
         'path_node', 'lit_icon', 'bright_lit_icon', 'gold_badge_node', 'lit_node',
         'relaxed_node', 'badge_mark', 'neutral_outline_candidate',

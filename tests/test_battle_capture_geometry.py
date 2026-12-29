@@ -6,9 +6,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.battle_vision import dial_control, start_button
-from maalimbus.capture_geometry import frame_coordinates
-from maalimbus.vision import Text
+from maalimbus.battle.battle_vision import dial_control, start_button
+from maalimbus.device.capture_geometry import frame_coordinates
+from maalimbus.screen.vision import Text
 
 
 def image_at(side, *, radius=60, centre=(1389, 818)):

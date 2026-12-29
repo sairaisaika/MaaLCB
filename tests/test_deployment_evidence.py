@@ -8,8 +8,9 @@ import cv2
 import numpy as np
 import pytest
 
-from maalimbus.deployment_evidence import selection_commit,validate_commit,diagnostic_index
-from maalimbus import capture_retention as retention,workspace
+from maalimbus.team.deployment_evidence import selection_commit,validate_commit,diagnostic_index
+from maalimbus.evidence import capture_retention as retention
+from maalimbus.common import workspace
 
 
 def frame(root,n,picked):

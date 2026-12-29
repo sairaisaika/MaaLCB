@@ -14,7 +14,7 @@ import json
 
 import pytest
 
-from maalimbus import transaction_ledger as ledger
+from maalimbus.mirror import transaction_ledger as ledger
 
 
 def test_every_intent_in_the_loop_has_a_reader():
@@ -151,13 +151,13 @@ def test_a_method_reached_by_name_is_a_reference_too(tmp_path):
     A census that only counted `x.method` attributes called the method dead while the
     loop was using it, which would push the next reader to delete the retirement.
     """
-    from maalimbus import transaction_ledger as ledger
+    from maalimbus.mirror import transaction_ledger as ledger
 
     source = 'def step(self):\n    fn = getattr(self.deployment_transaction, "retire_foreign", None)\n'
     assert 'deployment_transaction.retire_foreign' not in ledger.dead_api(source)
 
 
 def test_a_method_nobody_names_is_still_reported(tmp_path):
-    from maalimbus import transaction_ledger as ledger
+    from maalimbus.mirror import transaction_ledger as ledger
 
     assert 'deployment_transaction.revived_cards' in ledger.dead_api('def step(self):\n    pass\n')

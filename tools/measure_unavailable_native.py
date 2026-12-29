@@ -10,8 +10,8 @@ from maa.library import Library
 from maa.resource import Resource
 from maa.tasker import Tasker
 from maa.pipeline import JOCR,JRecognitionType
-from maalimbus.jobs import wait_job
-from maalimbus.replay import blank_replay as Offline
+from maalimbus.common.jobs import wait_job
+from maalimbus.evidence.replay import blank_replay as Offline
 Library.open(ROOT/'dist/MaaLimbus/maafw',agent_server=False)
 r=Resource();wait_job(r.post_bundle(ROOT/'assets/resource/base'))
 c=Offline();wait_job(c.post_connection());t=Tasker();assert t.bind(r,c)
@@ -23,10 +23,10 @@ for roi in [(704,1020,25,32),(706,1021,21,30),(702,1018,29,36),(708,1022,18,29)]
     d=native(JRecognitionType.OCR,JOCR(roi=roi,only_rec=True,threshold=.9),image)
     rows.append(dict(roi=roi,results=[dict(text=x.text,score=x.score) for x in d.all_results] if d else []))
 print(json.dumps(rows))
-from maalimbus.deployment_availability_native import read_availability
-from maalimbus.vision import Text
-from maalimbus.storage import write_json
-from maalimbus.deployment_transaction import DeploymentTransaction
+from maalimbus.team.deployment_availability_native import read_availability
+from maalimbus.screen.vision import Text
+from maalimbus.common.storage import write_json
+from maalimbus.team.deployment_transaction import DeploymentTransaction
 import tempfile,hashlib
 source=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261012-180805/frame-0198.json'
 record=json.loads(source.read_text(encoding='utf-8'))

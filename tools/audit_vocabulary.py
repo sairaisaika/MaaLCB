@@ -12,15 +12,15 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.pages import REFUSALS, STOP_KINDS  # noqa: E402
-from maalimbus.reason_kinds import kind_for, role_of  # noqa: E402
+from maalimbus.screen.pages import REFUSALS, STOP_KINDS  # noqa: E402
+from maalimbus.mirror.reason_kinds import kind_for, role_of  # noqa: E402
 
 KEYS = ('reason', 'stopped', 'stopped_reason', 'plan_reason')
 
 
 def literals(source_dir=None):
     found = set()
-    for name in glob.glob(str(source_dir or ROOT / 'src' / 'maalimbus' / '*.py')):
+    for name in glob.glob(str(source_dir or ROOT / 'src' / 'maalimbus' / '**' / '*.py'), recursive=True):
         tree = ast.parse(pathlib.Path(name).read_text(encoding='utf-8'))
         for node in ast.walk(tree):
             if isinstance(node, ast.Dict):
@@ -50,7 +50,7 @@ def main():
     # The recovery table can only answer for names that are failures; plan intents and
     # evidence labels never get a class, so counting them as "unmapped" measures the size
     # of the prose vocabulary instead of the debt the table owes.
-    from maalimbus.reason_provenance import roles as provenance_roles
+    from maalimbus.mirror.reason_provenance import roles as provenance_roles
     decided, conflicted = provenance_roles()
     owed = sorted(name for name in names
                   if name not in known and decided.get(name) == 'failure')

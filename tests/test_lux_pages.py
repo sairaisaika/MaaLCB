@@ -5,8 +5,8 @@ stages 08-10, the Thread tab on a day when only Sloth was open, and Thread's Lev
 Select list. The rows are the OCR of those three screenshots; the screenshots themselves
 are local evidence.
 """
-from maalimbus import lux_pages
-from maalimbus.vision import Text
+from maalimbus.daily import lux_pages
+from maalimbus.screen.vision import Text
 
 SIZE = (1920, 1080)
 
@@ -174,7 +174,7 @@ def test_drives_luxcavation_caption_is_read_enlarged_only_for_the_luxcavation_ta
 
     import numpy as np
 
-    from maalimbus import drive_menu_native as menu
+    from maalimbus.screen import drive_menu_native as menu
     locale = json.loads((Path(__file__).resolve().parents[1] / 'assets/resource/en/locale.json').read_bytes())
     # The Drive page as the full-frame read gives it: the header and the Mirror card, no Luxcavation.
     page = texts([('Inferno', (1614, 200, 182, 48), 1.0), ('Mirror', (620, 301, 84, 30), .93),

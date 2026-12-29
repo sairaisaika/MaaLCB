@@ -2,7 +2,7 @@
 import json,shutil
 from pathlib import Path
 import pytest
-from maalimbus.runner import pre_battle_identity_evidence
+from maalimbus.mirror.runner import pre_battle_identity_evidence
 ROOT=Path(__file__).resolve().parents[1]
 FRAME=ROOT/'dist/MaaLimbus/evidence/runtime/pi-20261012-174217/frame-0012.json'
 

@@ -11,8 +11,8 @@ import types
 
 import pytest
 
-import maalimbus.runner as runner
-from maalimbus.vision import Text
+import maalimbus.mirror.runner as runner
+from maalimbus.screen.vision import Text
 
 
 class _Journal:

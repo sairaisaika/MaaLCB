@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import launcher_cache
+from maalimbus.release import launcher_cache
 
 
 def setup(root):

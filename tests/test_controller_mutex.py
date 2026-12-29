@@ -7,7 +7,7 @@ import threading
 import uuid
 
 import pytest
-from maalimbus import controller_lease as leases
+from maalimbus.common import controller_lease as leases
 
 
 pytestmark=pytest.mark.skipif(sys.platform!='win32',reason='Windows native mutex')
@@ -17,7 +17,7 @@ def test_named_controller_mutex_blocks_another_process(tmp_path,monkeypatch):
     name='Local\\MaaLimbus.Test.'+uuid.uuid4().hex
     monkeypatch.setattr(leases,'CONTROLLER_MUTEX_NAME',name)
     held=leases.ControllerLease(tmp_path/'controller.lock')
-    code=('from maalimbus import controller_lease as l;import sys;'
+    code=('from maalimbus.common import controller_lease as l;import sys;'
           'l.CONTROLLER_MUTEX_NAME=sys.argv[1];'
           'x=l.ControllerLease("controller.lock");x.close()')
     environment={**os.environ,'PYTHONPATH':str(Path(__file__).resolve().parents[1]/'src')}

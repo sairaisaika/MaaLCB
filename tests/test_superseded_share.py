@@ -1,5 +1,5 @@
 """目标抖动不算替换（D422）。"""
-from maalimbus.pages import superseded_click
+from maalimbus.screen.pages import superseded_click
 
 
 def test_a_few_pixels_are_the_same_tile():

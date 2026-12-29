@@ -1,5 +1,5 @@
-from maalimbus.initial_gifts import row_target
-from maalimbus.vision import Text
+from maalimbus.gifts.initial_gifts import row_target
+from maalimbus.screen.vision import Text
 
 
 def test_same_row_adjacent_title_fragments_retain_full_name():

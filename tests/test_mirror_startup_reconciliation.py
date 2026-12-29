@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import cv2
 import numpy as np
 import pytest
-from maalimbus.storage import RunStore, ProfileStore, SINNERS, read_json, write_json
-from maalimbus.policies import Team
-from maalimbus.run_wiring import reconcile_idle_entry
+from maalimbus.common.storage import RunStore, ProfileStore, SINNERS, read_json, write_json
+from maalimbus.common.policies import Team
+from maalimbus.mirror.run_wiring import reconcile_idle_entry
 
 
 def frame(folder, *, page='MIRROR_ENTRY', before='Before Entry', score=.99):
@@ -84,7 +84,7 @@ def test_gui_start_prepares_old_run_before_applying_both_real_option_shapes(tmp_
     import sys
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
     import recognition
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases,'lease_path',lambda p:tmp_path/'unit-start.lock')
     config=tmp_path/'config';store,scope=old_run(config);evidence=tmp_path/'evidence'
     monkeypatch.setenv('MAALIMBUS_DATA_PATH',str(config))
@@ -113,7 +113,7 @@ def test_an_unreadable_run_page_keeps_the_old_run_and_still_reaches_the_loop(tmp
     import sys
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
     import recognition
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases,'lease_path',lambda p:tmp_path/'unit-start.lock')
     config=tmp_path/'config';store,scope=old_run(config);evidence=tmp_path/'evidence'
     monkeypatch.setenv('MAALIMBUS_DATA_PATH',str(config))
@@ -144,7 +144,7 @@ def test_an_unreadable_run_page_keeps_the_old_run_and_still_reaches_the_loop(tmp
 
 def test_capacity_refusal_during_mxu_preflight_writes_terminal_result(tmp_path,monkeypatch):
     import recognition
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases,'lease_path',lambda p:tmp_path/'unit-start.lock')
     config=tmp_path/'config'
     store,_=old_run(config)
@@ -177,7 +177,7 @@ def test_settings_refusal_has_result_human_log_and_no_callback_poison(tmp_path,m
     import sys
     sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'agent'))
     import recognition
-    import maalimbus.controller_lease as leases
+    import maalimbus.common.controller_lease as leases
     monkeypatch.setattr(leases,'lease_path',lambda p:tmp_path/'unit-start.lock')
     monkeypatch.setattr(recognition,'data_directory',lambda *a:tmp_path/'config')
     monkeypatch.setattr(recognition.InputPreflight,'run',lambda *a:True)

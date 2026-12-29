@@ -6,8 +6,8 @@ import sys
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus.reward_receipt_audit import verify
-from maalimbus.storage import read_json
+from maalimbus.reward.reward_receipt_audit import verify
+from maalimbus.common.storage import read_json
 
 
 def main():

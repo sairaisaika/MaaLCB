@@ -81,7 +81,7 @@ def _own_controller_mutex(request, monkeypatch):
     against the real lease keep the real name (and skip while it is held).
     """
     if request.node.nodeid not in NEEDS_FREE_LEASE:
-        from maalimbus import controller_lease
+        from maalimbus.common import controller_lease
         monkeypatch.setattr(controller_lease, 'CONTROLLER_MUTEX_NAME',
                             'Local\\MaaLimbus.Test.%d' % os.getpid())
     yield
@@ -158,7 +158,7 @@ def _local_prerequisites(request):
 # else is turned into a skip here: a plain `FileNotFoundError`, which is what a missing
 # tracked fixture raises, still fails the test.
 def _skip_for_missing_game_bitmap(outcome):
-    from maalimbus.local_assets import MissingLocalAssets
+    from maalimbus.release.local_assets import MissingLocalAssets
     error = outcome.excinfo[1] if outcome.excinfo else None
     if isinstance(error, MissingLocalAssets):
         outcome.force_exception(pytest.skip.Exception(
@@ -179,7 +179,7 @@ def pytest_runtest_call(item):
 # ---------------------------------------------------------------------------
 # Retired evidence: a frame that no fixture keeps is gone for ever
 # ---------------------------------------------------------------------------
-# The workspace budget (D355, `src/maalimbus/workspace.py`) retires runtime runs the
+# The workspace budget (D355, `src/maalimbus/common/workspace.py`) retires runtime runs the
 # fixture drop does not keep.  A test that names one of those runs then fails on
 # `FileNotFoundError`, which reads as a regression although the code is unchanged.
 # This guard turns exactly that case into a skip with the run's name, so a red suite

@@ -5,10 +5,10 @@ from types import SimpleNamespace
 import pytest
 sys.path.insert(0,str(Path(__file__).parent))
 from test_shop_transaction import setup,reserve,frame,shelf,question
-from maalimbus.shop_outcomes import sync
-from maalimbus.gift_plan import shop_wanted
-from maalimbus.policies import Team
-from maalimbus.storage import write_json,read_json
+from maalimbus.shop.shop_outcomes import sync
+from maalimbus.gifts.gift_plan import shop_wanted
+from maalimbus.common.policies import Team
+from maalimbus.common.storage import write_json,read_json
 
 
 def purchase(tmp_path):
@@ -41,7 +41,7 @@ def test_changed_purchase_proof_cannot_teach_value(tmp_path):
 def test_later_outcome_is_bound_to_exact_episode_and_copied_for_review(tmp_path,scope,bucket):
     # Set timestamp before reserving a separate transaction so the retained hash
     # stays immutable; this test's receipt simulates a prior well-bound action.
-    from maalimbus.shop_transaction import ShopTransaction
+    from maalimbus.shop.shop_transaction import ShopTransaction
     (tmp_path/'timed').mkdir()
     before=frame(tmp_path/'timed','before',shelf())
     payload=read_json(before);payload['utc']='2026-10-12T12:00:00+00:00';write_json(before,payload)

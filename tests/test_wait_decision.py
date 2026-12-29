@@ -1,6 +1,6 @@
 """A waiting step is counted, reported every fifth, and ends the loop at the limit."""
 
-from maalimbus.runner import WAIT_LIMIT, wait_decision
+from maalimbus.mirror.runner import WAIT_LIMIT, wait_decision
 
 
 def test_four_waits_say_nothing():

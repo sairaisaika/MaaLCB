@@ -1,5 +1,5 @@
 import pytest
-from maalimbus.deployment_transaction import DeploymentTransaction
+from maalimbus.team.deployment_transaction import DeploymentTransaction
 
 def test_inherited_four_participants_are_cleared_before_saved_order(tmp_path):
     p=tmp_path/'deployment.json';order=[3,4,9,1,7,2,12,5,8,10,11,6]

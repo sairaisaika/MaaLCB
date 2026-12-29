@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus.team_vision import selected_saved_team
-from maalimbus.vision import Text
+from maalimbus.team.team_vision import selected_saved_team
+from maalimbus.screen.vision import Text
 
 
 ROOT = Path(__file__).resolve().parents[1]

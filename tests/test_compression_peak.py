@@ -4,8 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from maalimbus import native_image_archive as archive,workspace
-from maalimbus.native_agent import native_temp
+from maalimbus.evidence import native_image_archive as archive
+from maalimbus.common import workspace
+from maalimbus.device.native_agent import native_temp
 from test_native_image_archive import batch
 
 

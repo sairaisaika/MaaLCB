@@ -2,7 +2,7 @@
 import pathlib
 
 SOURCE = (pathlib.Path(__file__).resolve().parents[1]
-          / 'src' / 'maalimbus' / 'map_vision.py')
+          / 'src' / 'maalimbus' / 'mirror_map' / 'map_vision.py')
 
 
 def test_the_extrapolation_refuses_the_tile_it_came_from():
@@ -14,6 +14,6 @@ def test_the_extrapolation_refuses_the_tile_it_came_from():
 
 def test_the_runner_hands_the_previous_party_over():
     runner = (pathlib.Path(__file__).resolve().parents[1]
-              / 'src' / 'maalimbus' / 'runner.py').read_text(encoding='utf-8')
+              / 'src' / 'maalimbus' / 'mirror' / 'runner.py').read_text(encoding='utf-8')
     assert 'previous=_previous_party' in runner
     assert '_previous_party = previous_party' in runner

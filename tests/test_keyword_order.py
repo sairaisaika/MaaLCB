@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from maalimbus import keyword_order
+from maalimbus.gifts import keyword_order
 
 
 @pytest.mark.parametrize('text', ['烧伤 充能 震颤', '烧充震', 'Burn > Charge > Tremor', 'burn,charge，震颤', '烧伤、充、Tremor'])

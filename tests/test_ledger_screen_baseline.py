@@ -16,8 +16,8 @@ import pytest
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from maalimbus.floor_gift_transaction import FloorGiftTransaction  # noqa: E402
-from maalimbus.floor_gifts import Offer, Trial  # noqa: E402
+from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction  # noqa: E402
+from maalimbus.gifts.floor_gifts import Offer, Trial  # noqa: E402
 
 
 def _offers(*, owned=False):
@@ -88,7 +88,7 @@ def test_one_pick_is_still_required_when_the_page_carried_nothing(tmp_path):
     tx = _fresh(tmp_path)
     tx.prepare("s", _offers(), {"chosen": 0, "required": 1}, "frame-0001")
     tx.intent("Melted Eyeball", {"chosen": 0, "required": 1}, "frame-0002")
-    from maalimbus.floor_gifts import Offer, Trial
+    from maalimbus.gifts.floor_gifts import Offer, Trial
     offers = [Offer("Melted Eyeball", "melted_eyeball", frozenset(), (0, 0, 10, 10),
                     Trial(0, "none", 0), False, "three_free_select_button", 0)]
     tx.observe_pick(offers, {"chosen": 1, "required": 1}, "frame-0003")
@@ -133,7 +133,7 @@ def test_a_ledger_says_which_reader_wrote_it(tmp_path):
     tx = _fresh(tmp_path)
     tx.prepare("s", _offers(owned=True), {"chosen": 1, "required": 1}, "frame-0001")
     on_disk = __import__("json").loads(tx.path.read_text(encoding="utf-8"))
-    assert on_disk["schema"] == __import__("maalimbus.floor_gift_transaction", fromlist=["x"]).SCHEMA
+    assert on_disk["schema"] == __import__("maalimbus.gifts.floor_gift_transaction", fromlist=["x"]).SCHEMA
     legacy = FloorGiftTransaction(tmp_path / "old.json")
     legacy.path.write_text(__import__("json").dumps({"scope": "s", "selected": [], "pending": None}), encoding="utf-8")
     assert FloorGiftTransaction(tmp_path / "old.json").schema == 1
@@ -142,7 +142,7 @@ def test_a_ledger_says_which_reader_wrote_it(tmp_path):
 def test_an_old_ledger_learns_the_adopted_title_from_its_proof(tmp_path):
     """D142: a record older than the reader is refreshed from the proof, not refused."""
     import json
-    from maalimbus.floor_gift_transaction import FloorGiftTransaction
+    from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
     offers = _offers(owned=True)
     proof = tmp_path / "frame-0001.json"
     proof.write_text(json.dumps({"ocr": [
@@ -166,7 +166,7 @@ def test_an_old_ledger_learns_the_adopted_title_from_its_proof(tmp_path):
 
 def test_a_proof_without_an_owned_caption_is_not_guessed(tmp_path):
     import json
-    from maalimbus.floor_gift_transaction import FloorGiftTransaction
+    from maalimbus.gifts.floor_gift_transaction import FloorGiftTransaction
     proof = tmp_path / "frame-0001.json"
     proof.write_text(json.dumps({"ocr": [{"text": "Select", "box": [1, 2, 3, 4], "score": 0.9}]}), encoding="utf-8")
     path = tmp_path / "user-floor-gift-transaction.json"

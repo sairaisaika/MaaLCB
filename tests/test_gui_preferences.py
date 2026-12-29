@@ -1,5 +1,5 @@
 import json
-from maalimbus import gui_preferences
+from maalimbus.settings import gui_preferences
 
 
 def _config(team='2', systems='Charge+Tremor', keyword='saved', search='saved'):

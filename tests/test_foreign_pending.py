@@ -15,8 +15,8 @@ import types
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
 
-from maalimbus.deployment_transaction import DeploymentTransaction  # noqa: E402
-from maalimbus import runner  # noqa: E402
+from maalimbus.team.deployment_transaction import DeploymentTransaction  # noqa: E402
+from maalimbus.mirror import runner  # noqa: E402
 
 
 def _ledger(tmp_path, scope, pending=None):
@@ -81,7 +81,7 @@ def test_a_quiet_ledger_is_not_touched(tmp_path):
 
 
 def test_the_retirement_happens_before_the_first_step(tmp_path):
-    source = (ROOT / 'src/maalimbus/runner.py').read_text(encoding='utf-8')
+    source = (ROOT / 'src/maalimbus/mirror/runner.py').read_text(encoding='utf-8')
     walk = source[source.index('    def _walk(self'):]
     body = walk[:walk.index('while self.state')]
     assert '_retire_foreign_pending()' in body

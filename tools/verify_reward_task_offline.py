@@ -7,9 +7,9 @@ import tempfile
 from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-from maalimbus import runner
-from maalimbus.reward_task import execute,finish
-from maalimbus.storage import read_json,write_json
+from maalimbus.mirror import runner
+from maalimbus.reward.reward_task import execute,finish
+from maalimbus.common.storage import read_json,write_json
 
 
 def main():

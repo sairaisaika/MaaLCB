@@ -1,7 +1,7 @@
 """Absent producer fields are not explicit null/conflicting scope facts."""
 import copy
 import pytest
-from maalimbus.native_evidence import journal_scope
+from maalimbus.evidence.native_evidence import journal_scope
 
 
 def test_missing_start_field_can_use_an_existing_explicit_episode_without_mutation():

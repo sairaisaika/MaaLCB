@@ -1,7 +1,7 @@
 """谁排最前：一张表说了算，不是三个 if 抢。"""
 from __future__ import annotations
 
-import maalimbus.runner as runner
+import maalimbus.mirror.runner as runner
 
 
 def test_the_table_prefers_the_head_marker():
